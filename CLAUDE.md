@@ -409,7 +409,9 @@ et `… config --worktree user.email "<adresse noreply>"` (`<machine>` : `poste`
 machine distante, par exemple `vps-prod-1-dev` ; l'adresse réelle, fournie par Julien, ne vit que dans
 la configuration des worktrees, jamais dans le dépôt). Jamais `user.name` ni `user.email` en
 `--global` ou en `--local` : ces deux portées changeraient aussi l'identité du dossier principal
-(`extensions.worktreeConfig`, lui, s'écrit en portée locale, comme ci-dessus). Sans identité, aucun commit ne
+(`extensions.worktreeConfig`, lui, s'écrit en portée locale, comme ci-dessus). Exception, le VPS de
+dev : son clone ne sert qu'aux agents (aucun travail de Julien), l'identité des agents y est posée
+une fois en `--local` dans le clone et vaut pour tous ses worktrees. Sans identité, aucun commit ne
 passe sur une machine qui n'a pas de configuration globale.
 
 Deux sessions ou agents qui vérifient en même temps (vérifications ciblées avec base de test ou
