@@ -36,7 +36,7 @@ COMPOSE=()
 init_compose() {
   local name=""
   if [ -f "${ENV_FILE}" ]; then
-    name="$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' "${ENV_FILE}" | tail -n 1)"
+    name="$(read_compose_project_name "${ENV_FILE}")"
   fi
   COMPOSE=("${ENGINE}" compose)
   if [ -n "${name}" ]; then

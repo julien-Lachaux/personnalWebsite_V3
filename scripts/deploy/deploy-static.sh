@@ -10,8 +10,9 @@
 #
 # Étapes : somme vérifiée AVANT toute extraction (somme fausse : rien n'est modifié) ; extraction dans un
 # dossier de travail puis déplacement vers DEPLOY_DIR/site/releases/<version>/ ; bascule atomique du lien
-# `current` (lien temporaire puis `mv -T`) ; trois versions gardées ; `compose up -d` puis rechargement de
-# Caddy (CSP) ; copie des pages de secours pour le Caddy de l'hôte (STATIC_ERRORS_DIR).
+# `current` (lien temporaire puis `mv -T`) ; `compose up -d` puis rechargement de Caddy (CSP) ; trois
+# versions gardées (élagage après un rechargement réussi) ; copie des pages de secours pour le Caddy de
+# l'hôte (STATIC_ERRORS_DIR).
 #
 # Variables d'environnement :
 #   DEPLOY_DIR                dossier de l'appli (défaut /opt/siteperso-v3 ; VPS : /srv/apps/site-perso) ; le
@@ -22,7 +23,10 @@
 #   STATIC_ERRORS_DIR         pages de secours de l'hôte (défaut /srv/site-perso-errors) ; absent : copie ignorée
 #   DEPLOY_COMPOSE            commande compose (défaut « docker compose » ; VPS : « docker-compose »)
 #   DRY_RUN=1                 valide et affiche le plan, ne modifie rien
-# Codes de sortie : 0 terminé ; 1 erreur (la version active reste en place) ; 2 usage.
+# Codes de sortie : 0 terminé ; 1 erreur ; 2 usage. Avant la bascule, une erreur laisse la version active en
+# place. Si le rechargement de Caddy échoue (sortie 1), la nouvelle version est déjà active mais Caddy garde
+# la CSP de l'ancienne, et aucune version n'a été élaguée : relancer le même déploiement (version déjà active :
+# bascule et rechargement rejoués, puis élagage et pages de secours).
 set -euo pipefail
 
 # shellcheck source=scripts/deploy/common.sh
@@ -154,6 +158,12 @@ download_and_extract() {
   fi
   # Vérifiée avant la bascule : une CSP absente laisse la version active en place.
   [ -n "$(csp_value "${work}/extract/csp.caddy")" ] || die "CSP introuvable dans csp.caddy : archive refusée"
+  # Importé tel quel par Caddy (`import csp.*`) : une seule ligne `header Content-Security-Policy "…"`, sans
+  # accolade, sinon une directive ajoutée s'exécuterait dans la configuration.
+  if [ "$(awk 'END { print NR }' "${work}/extract/csp.caddy")" != "1" ] \
+    || ! grep -Eq '^[[:space:]]*header Content-Security-Policy "[^"{}]*"$' "${work}/extract/csp.caddy"; then
+    die "csp.caddy refusé : une seule ligne « header Content-Security-Policy \"…\" » sans accolade est attendue"
+  fi
 
   rm -rf "${SITE_DIR}/releases/${version}"
   mv "${work}/extract" "${SITE_DIR}/releases/${version}"
@@ -237,7 +247,7 @@ else
 fi
 
 switch_current
-prune_releases
 reload_caddy
+prune_releases
 copy_error_pages
 log "Terminé."
