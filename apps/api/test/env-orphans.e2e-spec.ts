@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -120,6 +121,38 @@ describe('scripts/env-orphans.sh', () => {
     expect(result.status).toBe(0);
     const actions = calls().filter((call) => /^(stop|rm|volume)\b/.test(call));
     expect(actions).toEqual(['stop id-1 id-2', 'rm id-1 id-2']);
+  });
+
+  it("ne tient pas pour orphelins les projets d'un worktree présent (.env, pile locale, pile d'essai VPS)", () => {
+    const repo = join(workdir, 'depot');
+    mkdirSync(join(repo, 'scripts'), { recursive: true });
+    mkdirSync(join(repo, 'docker'));
+    copyFileSync(script, join(repo, 'scripts', 'env-orphans.sh'));
+    copyFileSync(
+      fileURLToPath(new URL('../../../scripts/container-engine.sh', import.meta.url)),
+      join(repo, 'scripts', 'container-engine.sh'),
+    );
+    expect(spawnSync(hostPath('git'), ['init', '-q', repo], { stdio: 'ignore' }).status).toBe(0);
+    writeFileSync(join(repo, '.env'), 'COMPOSE_PROJECT_NAME=siteperso-v3-zz-orphelin\n');
+    const result = spawnSync(bash, [join(repo, 'scripts', 'env-orphans.sh')], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { PATH: bin, CONTAINER_ENGINE: 'podman' },
+    });
+    expect(result.stdout).toContain('Aucun projet compose orphelin.');
+
+    // Pile d'essai VPS : <base>-vps, écrit par scripts/deploy/vps-stack.sh dans docker/.env.vps-test.
+    writeFileSync(join(repo, '.env'), 'COMPOSE_PROJECT_NAME=siteperso-v3-autre\n');
+    writeFileSync(
+      join(repo, 'docker', '.env.vps-test'),
+      'COMPOSE_PROJECT_NAME=siteperso-v3-zz-orphelin\n',
+    );
+    const vps = spawnSync(bash, [join(repo, 'scripts', 'env-orphans.sh')], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { PATH: bin, CONTAINER_ENGINE: 'podman' },
+    });
+    expect(vps.stdout).toContain('Aucun projet compose orphelin.');
   });
 
   it('refuse un paramètre inconnu avec le code 2, sans appeler le moteur', () => {

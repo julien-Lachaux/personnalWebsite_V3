@@ -4,8 +4,8 @@
 # test et son serveur Playwright, avec un healthcheck toutes les 2 s.
 #   env-orphans.sh             simulation : liste les projets orphelins, n'arrête rien
 #   env-orphans.sh --confirm   arrête (stop) puis supprime (rm) les conteneurs de ces projets ; aucun volume
-# Un projet appartient à un worktree si le COMPOSE_PROJECT_NAME de son `.env` racine ou de
-# `docker/.env.local` (pile locale) le nomme ; sans `.env`, le nom par défaut est `siteperso-v3`
+# Un projet appartient à un worktree si le COMPOSE_PROJECT_NAME de son `.env` racine, de
+# `docker/.env.local` (pile locale) ou de `docker/.env.vps-test` (pile d'essai VPS) le nomme ; sans `.env`, le nom par défaut est `siteperso-v3`
 # (docker-compose.yml). Les projets de déploiement (`siteperso-v3-prod`, `siteperso-v3-static`) ne sont
 # jamais touchés. Moteur : scripts/container-engine.sh (podman ou docker).
 # Code de sortie : 0 (rien à faire, simulation ou nettoyage réussi), 1 (erreur), 2 (usage).
@@ -38,7 +38,7 @@ known_projects() {
   while IFS= read -r dir; do
     [ -d "${dir}" ] || continue
     found=0
-    for file in "${dir}/.env" "${dir}/docker/.env.local"; do
+    for file in "${dir}/.env" "${dir}/docker/.env.local" "${dir}/docker/.env.vps-test"; do
       if [ -f "${file}" ]; then
         name="$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' "${file}" | tail -n 1)"
         if [ -n "${name}" ]; then
