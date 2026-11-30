@@ -45,6 +45,7 @@
     "db:deleted:list": "pnpm --filter @siteperso/api db:deleted:list",
     "db:deleted:purge": "pnpm --filter @siteperso/api db:deleted:purge",
     "db:down": "bash scripts/compose.sh down",
+    "env:orphans": "bash scripts/env-orphans.sh",
     "stack:up": "bash scripts/deploy/local-stack.sh up",
     "stack:logs": "bash scripts/deploy/local-stack.sh logs",
     "stack:ps": "bash scripts/deploy/local-stack.sh ps",

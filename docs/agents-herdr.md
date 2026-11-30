@@ -138,6 +138,9 @@ Playwright en même temps. Donc :
   (tests e2e, Playwright, génération, mutation) ; un agent de revue ou de doc peut s'y ajouter ;
 - **un seul lot sur Podman** à la fois, désigné par la session principale ; les autres se limitent aux tests
   sans conteneurs jusqu'à ce qu'elle le libère ;
+- fin de lot : `pnpm db:down` (et `pnpm stack:down` après une pile d'essai) dans le worktree avant son retrait ;
+  `pnpm env:orphans` retrouve les projets compose d'un worktree déjà retiré (lot 63) ;
+  jamais de processus podman tué ni de `timeout` autour de podman ;
 - `TEST_MAX_WORKERS=2` dans le `.env` racine de chaque worktree, Playwright avec `--workers=2` ;
 - une pile d'essai sous `systemd-run --user --scope` avec `MemoryMax` et `TasksMax`.
 

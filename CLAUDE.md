@@ -436,6 +436,12 @@ lit dans l'environnement puis dans le `.env` racine (qu'il charge déjà pour le
 et la passe à `workers` ; sans valeur, défaut de Playwright (moitié des cœurs), en CI compris ; `--workers` en
 ligne de commande l'emporte ; une valeur invalide arrête Playwright (`app/playwright-workers.spec.ts`).
 
+Fin de lot (lot 63, décision du 25 nov. 2026) : avant que l'orchestrateur ne retire un worktree, `pnpm db:down` dans ce
+worktree (et `pnpm stack:down` après un essai de la pile locale), sinon son PostgreSQL de test et son serveur Playwright
+tournent encore (healthcheck toutes les 2 s) ; `pnpm env:orphans` liste les projets `siteperso-v3-*` dont le worktree
+n'existe plus (simulation), `--confirm` les arrête. Sous Podman : ne jamais tuer un processus podman ni l'interrompre par
+`timeout`, une seule pile complète à la fois.
+
 Cache Turborepo (lot F1 bis, D13) : chaque worktree a le sien, `.turbo/cache` à sa racine
 (`cacheDir` explicite de `turbo.json`) ; sans lui, Turborepo 2.x partage le cache du checkout
 principal entre tous les worktrees et rejoue le journal d'un autre worktree (ses chemins à

@@ -132,6 +132,9 @@ millions de tokens au total ; le lot 3 et le lot 6 sont les plus coûteux.
   et le déplacement local de `develop`.
 - Worktrees (lot 14) : l'orchestrateur les crée et les retire ; les agents ne retirent, ne
   déplacent ni n'élaguent un worktree (`git worktree remove`, `move`, `prune` refusés).
+  Avant de le retirer, `pnpm db:down` dans ce worktree (et `pnpm stack:down` après un essai de la pile locale) arrête ses
+  conteneurs ; `pnpm env:orphans` (simulation, `--confirm` pour agir) retrouve ceux d'un worktree déjà retiré (lot 63).
+  Sous Podman : ne jamais tuer un processus podman ni l'interrompre par `timeout`, une seule pile complète à la fois.
 - Le lot 0 crée des modules NestJS vides déjà enregistrés pour chaque ressource : les deux agents
   API du lot 3 ne touchent ensuite que leurs propres fichiers.
 - Depuis le lot 8 : l'orchestrateur lance les agents de `.claude/agents/` par leur nom, dans le
