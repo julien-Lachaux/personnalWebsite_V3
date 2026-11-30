@@ -156,3 +156,10 @@ L'orchestrateur lit l'usage avant chaque lancement et à chaque compte rendu, et
 terminaux (« You've used N% of your weekly limit »). À 90 % : ne plus rien lancer ; demander aux agents en
 cours (`hc send`) de finir leur commande, de ne rien commiter de partiel et de s'arrêter, sans jamais les
 interrompre au milieu d'une commande podman ; puis faire le point avec Julien.
+
+Une session d'orchestration par lot (décision de Julien du 28 nov. 2026, lot 59) : la session principale
+démarre neuve pour chaque lot, ou fait `/clear` entre deux lots. Rien n'est perdu : l'état du chantier est
+dans Trello (cartes, listes) et dans le dépôt (branches, comptes rendus de `docs/comptes-rendus/`). Elle tourne
+sur Opus 5.5 par défaut et compacte automatiquement à 250 000 tokens (`model` et `autoCompactWindow` de
+`.claude/settings.json`, valeurs à ajuster après mesure) ; Fable seulement sur demande de Julien, pour un
+arbitrage (`/model fable`). Voir `docs/03-organisation-agents.md`, « Modèles et efforts par rôle ».
