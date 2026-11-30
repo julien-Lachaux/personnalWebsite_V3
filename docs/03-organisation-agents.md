@@ -187,7 +187,7 @@ jugement exigé, l'effort de raisonnement avec la difficulté de la tâche.
 
 | Rôle / tâche | Modèle | Effort |
 |---|---|---|
-| Orchestrateur (session principale) | Fable 5.1 jusqu'à la limite hebdomadaire, puis Opus 5.5 | session |
+| Orchestrateur (session principale) | Opus 5.5 par défaut (`model` de `.claude/settings.json`) ; Fable 5.1 seulement sur demande de Julien, pour un arbitrage (`/model fable`) | session |
 | Chef de projet : backlog, alignement, comptes rendus | Sonnet 5.5 | medium |
 | Chef de projet : recette d'un lot (exécution de commandes, contrôle de critères) | Sonnet 5.5 | medium |
 | Dev base de données (SQL, runner, seeds, traductions EN) | Sonnet 5.5 | medium |
@@ -198,6 +198,13 @@ jugement exigé, l'effort de raisonnement avec la difficulté de la tâche.
 | Corrections après recette | Sonnet 5.5 | medium |
 | Revue code et revue sécurité (lot 6, adversariales) | Opus 5.5 | high |
 | Arbitrage d'un désaccord entre recette et dev, recette finale | Opus 5.5 | high |
+
+Orchestrateur (décision de Julien du 28 nov. 2026, audit du travail avec l'IA, § 3-C ; lot 59) :
+Opus 5.5 par défaut et compactage automatique à 250 000 tokens (`autoCompactWindow` de
+`.claude/settings.json`), valeurs proposées par l'audit, à ajuster après mesure. Fable a sa propre
+limite hebdomadaire : la session principale n'y passe que sur demande de Julien, pour un arbitrage.
+Les agents lancés par `claude --agent <rôle>` gardent le modèle de leur frontmatter
+(`.claude/agents/<rôle>.md`), qui l'emporte sur le `model` de `.claude/settings.json`.
 
 Règle : on commence au niveau indiqué ; si un agent échoue deux fois sur la même tâche, on monte
 d'un cran (effort puis modèle) plutôt que de boucler.
