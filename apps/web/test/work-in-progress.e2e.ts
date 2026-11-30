@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
 import { buildPolicy, collectHashes } from '../../../scripts/deploy/csp-hashes.mjs';
-import { watch } from './support/csp-watch.js';
+import { PUBLIC_DIR, watch } from './support/csp-watch.js';
 import { expectAxeClean, waitForHydration } from './support/e2e.js';
 
 // Page « travaux en cours » (lot 31), à chaque taille d'écran des maquettes, en clair et en sombre,
@@ -16,7 +16,6 @@ import { expectAxeClean, waitForHydration } from './support/e2e.js';
 // - sous la CSP stricte du déploiement (celle de scripts/deploy/csp-hashes.mjs, empreintes relevées sur
 //   les pages générées), sans violation ni erreur de console.
 
-const PUBLIC_DIR = resolve(import.meta.dirname, '../.output/public');
 /** Lien social `linkedin` du CV de test, lu par `generate:fixtures` (fr et en). */
 const LINKEDIN_URL = 'https://www.linkedin.com/in/example';
 
