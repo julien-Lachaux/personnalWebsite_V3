@@ -47,7 +47,7 @@ ensure_env_file() {
   fi
   local base="siteperso-v3" run_dir
   if [ -f "${REPO_DIR}/.env" ]; then
-    base="$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' "${REPO_DIR}/.env" | tail -n 1)"
+    base="$(read_compose_project_name "${REPO_DIR}/.env")"
     base="${base:-siteperso-v3}"
   fi
   run_dir="$(mktemp -d "${TMPDIR:-/tmp}/siteperso-vps-run.XXXXXX")"
@@ -77,7 +77,7 @@ if [ "${command}" = "down" ] && [ ! -f "${ENV_FILE}" ]; then
   exit 0
 fi
 ensure_env_file
-PROJECT="$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' "${ENV_FILE}" | tail -n 1)"
+PROJECT="$(read_compose_project_name "${ENV_FILE}")"
 RUN_DIR="$(sed -n 's/^PROD_RUN_DIR=//p' "${ENV_FILE}" | tail -n 1)"
 if [ -z "${PROJECT}" ] || [ -z "${RUN_DIR}" ]; then
   die "COMPOSE_PROJECT_NAME ou PROD_RUN_DIR manque dans ${ENV_FILE}"

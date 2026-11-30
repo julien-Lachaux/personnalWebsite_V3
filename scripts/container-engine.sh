@@ -38,3 +38,17 @@ container_engine() {
   fi
   echo "${engine}"
 }
+
+# Nom de projet compose (COMPOSE_PROJECT_NAME) d'un fichier d'environnement : dernière occurrence, comme la
+# lit compose (espaces autour, guillemets simples ou doubles, fin de ligne Windows retirés). Vide si absente.
+read_compose_project_name() {
+  local value
+  value="$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' "$1" | tail -n 1 | tr -d '\r')"
+  value="${value#"${value%%[![:space:]]*}"}"
+  value="${value%"${value##*[![:space:]]}"}"
+  case "${value}" in
+  \"*\") value="${value#\"}"; value="${value%\"}" ;;
+  \'*\') value="${value#\'}"; value="${value%\'}" ;;
+  esac
+  printf '%s' "${value}"
+}

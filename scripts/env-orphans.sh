@@ -40,7 +40,7 @@ known_projects() {
     found=0
     for file in "${dir}/.env" "${dir}/docker/.env.local" "${dir}/docker/.env.vps-test"; do
       if [ -f "${file}" ]; then
-        name="$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' "${file}" | tail -n 1)"
+        name="$(read_compose_project_name "${file}")"
         if [ -n "${name}" ]; then
           echo "${name}"
           found=1
