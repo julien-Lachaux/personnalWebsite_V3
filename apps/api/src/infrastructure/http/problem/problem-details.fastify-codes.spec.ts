@@ -55,16 +55,17 @@ describe('toProblemDetails : erreurs Fastify à code connu', () => {
     });
   });
 
-  it('garde le message d’une HttpException sans cause connue', () => {
-    expect(toProblemDetails(new HttpException('Message public', 400), '/x').detail).toBe(
-      'Message public',
-    );
-    expect(
-      toProblemDetails(
-        new HttpException('Message public', 400, { cause: new Error('autre') }),
-        '/x',
-      ).detail,
-    ).toBe('Message public');
+  it.each([
+    ['absente', undefined],
+    ['null', null],
+    ['chaîne', 'FST_ERR_CTP_BODY_TOO_LARGE'],
+    ['erreur sans code', new Error('autre')],
+    ['code qui n’est pas une chaîne', { code: 413 }],
+    ['code inconnu', { code: 'FST_ERR_AUTRE' }],
+  ])('garde le message d’une HttpException dont la cause est %s', (_label, cause) => {
+    const exception = new HttpException('Message public', 400, { cause });
+
+    expect(toProblemDetails(exception, '/x').detail).toBe('Message public');
   });
 
   it('garde le message de l’erreur pour un code absent de la table', () => {

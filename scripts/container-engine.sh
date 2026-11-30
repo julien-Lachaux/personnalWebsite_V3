@@ -47,8 +47,14 @@ read_compose_project_name() {
   value="${value#"${value%%[![:space:]]*}"}"
   value="${value%"${value##*[![:space:]]}"}"
   case "${value}" in
-  \"*\") value="${value#\"}"; value="${value%\"}" ;;
-  \'*\') value="${value#\'}"; value="${value%\'}" ;;
+  \"*\")
+    value="${value#\"}"
+    value="${value%\"}"
+    ;;
+  \'*\')
+    value="${value#\'}"
+    value="${value%\'}"
+    ;;
   esac
   printf '%s' "${value}"
 }
