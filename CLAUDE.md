@@ -400,6 +400,20 @@ guillemets doubles. Hors du dépôt : rien à ignorer ni à exclure des outils (
 Vitest), et le dossier des projets ne se remplit plus d'un dossier par lot. Sur le VPS de dev :
 `$HOME/Projects/WorkTrees/<projet>/lot<N>`. Un worktree existant reste où il est jusqu'à son retrait.
 
+Identité git des agents (décision de Julien du 30 nov. 2026) : chaque worktree de lot porte sa propre
+identité de commit, posée par l'orchestrateur à la création du worktree, sans toucher à celle du
+dossier principal (`develop`, identité de Julien). Le dépôt a `extensions.worktreeConfig` activé
+(une fois par clone : `git config extensions.worktreeConfig true`), puis, pour chaque worktree :
+`git -C "$HOME/Projets/WorkTrees/<projet>/lotN" config --worktree user.name "IA Agent (<machine>)"`
+et `… config --worktree user.email "<adresse noreply>"` (`<machine>` : `poste`, ou le nom de la
+machine distante, par exemple `vps-prod-1-dev` ; l'adresse réelle, fournie par Julien, ne vit que dans
+la configuration des worktrees, jamais dans le dépôt). Jamais `user.name` ni `user.email` en
+`--global` ou en `--local` : ces deux portées changeraient aussi l'identité du dossier principal
+(`extensions.worktreeConfig`, lui, s'écrit en portée locale, comme ci-dessus). Exception, le VPS de
+dev : son clone ne sert qu'aux agents (aucun travail de Julien), l'identité des agents y est posée
+une fois en `--local` dans le clone et vaut pour tous ses worktrees. Sans identité, aucun commit ne
+passe sur une machine qui n'a pas de configuration globale.
+
 Deux sessions ou agents qui vérifient en même temps (vérifications ciblées avec base de test ou
 navigateurs, règle D26, ou un `pnpm check` local) doivent isoler leurs conteneurs : chacun
 crée un `.env` à la racine de SON worktree (gitignoré) avec `COMPOSE_PROJECT_NAME`,
