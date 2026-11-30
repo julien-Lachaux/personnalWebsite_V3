@@ -338,6 +338,7 @@ test('les libellés français à chercher dans les pages anglaises sont relevés
 const ENGLISH_PAGES = [
   { path: '/en', file: null },
   { path: '/en/accessibility', file: null },
+  { path: '/en/work-in-progress', file: null },
   { path: '/en/unknown-page', file: 'en/404.html' },
 ] as const;
 

@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 import { buildPolicy, collectHashes } from '../../../scripts/deploy/csp-hashes.mjs';
+import { watch } from './support/csp-watch.js';
 import { expectAxeClean, waitForHydration } from './support/e2e.js';
 
 // Page « travaux en cours » (lot 31), à chaque taille d'écran des maquettes, en clair et en sombre,
@@ -211,38 +212,13 @@ test.describe('page « travaux en cours » sous la CSP stricte', () => {
       expect(policy).toMatch(/script-src 'self' 'sha256-/);
       expect(policy).not.toContain('unsafe');
 
-      await page.route('**/*', async (route) => {
-        const request = route.request();
-        if (request.resourceType() !== 'document') return route.continue();
-        const pathname = new URL(request.url()).pathname;
-        const document = PAGES.find((candidate) => candidate.path === pathname);
-        if (document === undefined) return route.continue();
-        return route.fulfill({
-          status: 200,
-          contentType: 'text/html; charset=utf-8',
-          headers: { 'content-security-policy': policy },
-          body: readFileSync(join(PUBLIC_DIR, document.file)),
-        });
-      });
-      await page.addInitScript(() => {
-        const seen: string[] = [];
-        Object.defineProperty(window, '__cspViolations', { value: seen });
-        document.addEventListener('securitypolicyviolation', (event) => {
-          seen.push(`${event.violatedDirective} bloque ${event.blockedURI || 'en ligne'}`);
-        });
-      });
-      const errors: string[] = [];
-      page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text());
-      });
-      page.on('pageerror', (error) => errors.push(String(error)));
-      const violations = () =>
-        page.evaluate(() => (window as unknown as { __cspViolations: string[] }).__cspViolations);
+      // Surveillance commune (support/csp-watch.ts), sans tolérance d'un 404 : ces pages existent.
+      const observed = await watch(page, policy);
 
       await page.goto(wip.path, { waitUntil: 'networkidle' });
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(wip.title);
       await expect(page.locator('html')).toHaveAttribute('data-theme', /^(clair|sombre)$/);
-      expect(await violations()).toEqual([]);
+      expect(await observed.violations()).toEqual([]);
 
       await page
         .getByRole('banner')
@@ -250,8 +226,8 @@ test.describe('page « travaux en cours » sous la CSP stricte', () => {
         .click();
       await expect(page).toHaveURL(wip.other);
       await page.waitForLoadState('networkidle');
-      expect(await violations()).toEqual([]);
-      expect(errors).toEqual([]);
+      expect(await observed.violations()).toEqual([]);
+      expect(observed.errors).toEqual([]);
     });
   }
 });

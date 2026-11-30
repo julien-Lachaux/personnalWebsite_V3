@@ -1,9 +1,7 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-
 import { expect, test, type Page } from '@playwright/test';
 
 import { buildPolicy, collectHashes } from '../../../scripts/deploy/csp-hashes.mjs';
+import { PUBLIC_DIR, watch as watchPage } from './support/csp-watch.js';
 import { analyzeWcag22AA, gotoMounted } from './support/e2e.js';
 
 // CSP stricte (lot F9a, BF-14) : le site généré s'affiche sous la politique que le proxy de
@@ -17,72 +15,17 @@ import { analyzeWcag22AA, gotoMounted } from './support/e2e.js';
 // `{path}/index.html`, sinon `404.html` en 404) ; les autres ressources viennent du serveur statique
 // des parcours. Un témoin vérifie que la politique est bien appliquée et les violations relevées.
 
-const publicDir = resolve(import.meta.dirname, '../.output/public');
+// La surveillance (service du document, violations, erreurs) est commune avec
+// work-in-progress.e2e.ts : support/csp-watch.ts.
 
 /** Politique servie par le déploiement, empreintes relevées sur les pages générées. */
 function deployedPolicy(): string {
-  return buildPolicy(collectHashes(publicDir));
+  return buildPolicy(collectHashes(PUBLIC_DIR));
 }
 
-/** Fichier servi pour un chemin, comme le proxy : `{path}`, `{path}/index.html`, sinon la 404. */
-function documentFor(pathname: string): { status: number; file: string } {
-  const path = join(publicDir, decodeURIComponent(pathname));
-  if (path.startsWith(publicDir)) {
-    if (existsSync(path) && statSync(path).isFile()) return { status: 200, file: path };
-    const index = join(path, 'index.html');
-    if (existsSync(index)) return { status: 200, file: index };
-  }
-  const notFound = pathname === '/en' || pathname.startsWith('/en/') ? 'en/404.html' : '404.html';
-  return { status: 404, file: join(publicDir, notFound) };
-}
-
-interface Watch {
-  readonly violations: () => Promise<string[]>;
-  readonly errors: string[];
-}
-
-/**
- * Sert chaque document avec la politique donnée et relève, dès le premier octet, les violations de
- * la CSP (`securitypolicyviolation`), les erreurs de console et les exceptions de la page.
- */
-async function watch(page: Page, policy: string): Promise<Watch> {
-  await page.route('**/*', async (route) => {
-    const request = route.request();
-    if (request.resourceType() !== 'document') return route.continue();
-    const { status, file } = documentFor(new URL(request.url()).pathname);
-    return route.fulfill({
-      status,
-      contentType: 'text/html; charset=utf-8',
-      headers: { 'content-security-policy': policy },
-      body: readFileSync(file),
-    });
-  });
-  await page.addInitScript(() => {
-    const seen: string[] = [];
-    Object.defineProperty(window, '__cspViolations', { value: seen });
-    document.addEventListener('securitypolicyviolation', (event) => {
-      seen.push(
-        `${event.violatedDirective} bloque ${event.blockedURI || 'en ligne'} (${event.sourceFile || 'page'}:${event.lineNumber}:${event.columnNumber})`,
-      );
-    });
-  });
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() !== 'error') return;
-    // Le navigateur journalise le statut d'un document en erreur : c'est le 404 attendu d'une
-    // adresse inconnue (vérifié par le statut de la réponse), pas une erreur de la page.
-    const location = message.location().url;
-    const documentStatus = /^Failed to load resource: the server responded with a status of 404\b/;
-    if (documentStatus.test(message.text()) && location === page.url()) return;
-    errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(String(error)));
-  return {
-    violations: () =>
-      page.evaluate(() => (window as unknown as { __cspViolations: string[] }).__cspViolations),
-    errors,
-  };
-}
+/** Le 404 attendu d'une adresse inconnue (statut vérifié par le parcours) n'est pas une erreur. */
+const watch = (page: Page, policy: string) =>
+  watchPage(page, policy, { tolerateNotFoundDocument: true });
 
 const pages = [
   { path: '/', status: 200, lang: 'fr', heading: 'Développeur full-stack' },
