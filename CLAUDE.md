@@ -407,8 +407,9 @@ dossier principal (`develop`, identité de Julien). Le dépôt a `extensions.wor
 `git -C "$HOME/Projets/WorkTrees/<projet>/lotN" config --worktree user.name "IA Agent (<machine>)"`
 et `… config --worktree user.email "<adresse noreply>"` (`<machine>` : `poste`, ou le nom de la
 machine distante, par exemple `vps-prod-1-dev` ; l'adresse réelle, fournie par Julien, ne vit que dans
-la configuration des worktrees, jamais dans le dépôt). Jamais `--global`, jamais `--local` : ces
-deux portées changeraient aussi l'identité du dossier principal. Sans identité, aucun commit ne
+la configuration des worktrees, jamais dans le dépôt). Jamais `user.name` ni `user.email` en
+`--global` ou en `--local` : ces deux portées changeraient aussi l'identité du dossier principal
+(`extensions.worktreeConfig`, lui, s'écrit en portée locale, comme ci-dessus). Sans identité, aucun commit ne
 passe sur une machine qui n'a pas de configuration globale.
 
 Deux sessions ou agents qui vérifient en même temps (vérifications ciblées avec base de test ou
