@@ -187,7 +187,7 @@ jugement exigé, l'effort de raisonnement avec la difficulté de la tâche.
 
 | Rôle / tâche | Modèle | Effort |
 |---|---|---|
-| Orchestrateur (session principale) | Opus 5.5 par défaut (`model` de `.claude/settings.json`) ; Fable 5.1 seulement sur demande de Julien, pour un arbitrage (`/model fable`) | session |
+| Orchestrateur (session principale) | Opus 5.5 par défaut (`model` de `.claude/settings.json`) ; Fable seulement sur demande de Julien, pour un arbitrage (`/model fable`) | session |
 | Chef de projet : backlog, alignement, comptes rendus | Sonnet 5.5 | medium |
 | Chef de projet : recette d'un lot (exécution de commandes, contrôle de critères) | Sonnet 5.5 | medium |
 | Dev base de données (SQL, runner, seeds, traductions EN) | Sonnet 5.5 | medium |
@@ -207,7 +207,7 @@ Les agents lancés par `claude --agent <rôle>` gardent le modèle de leur front
 (`.claude/agents/<rôle>.md`) : une session `--agent` prend le modèle de l'agent (documentation des
 sous-agents de Claude Code), ce que confirme l'en-tête de démarrage de l'onglet. Le compactage à
 250 000 tokens vaut en revanche pour toutes les sessions du dépôt, agents compris : en session
-`--agent`, le `autoCompactWindow` d'un frontmatter n'a pas d'effet.
+`--agent`, le frontmatter ne porte pas ce réglage (à constater par `/context` après fusion).
 
 Règle : on commence au niveau indiqué ; si un agent échoue deux fois sur la même tâche, on monte
 d'un cran (effort puis modèle) plutôt que de boucler.
