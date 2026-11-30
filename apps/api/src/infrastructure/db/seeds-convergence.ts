@@ -143,7 +143,10 @@ export async function convergeToSeeds(tx: TransactionSql, log: LogFn): Promise<v
 
     if (entity.hasSlug) {
       const absent = await tx<{ slug: string }[]>`
-        update ${tx(entity.table)} p set deleted_at = now()
+        update ${tx(entity.table)} p set deleted_at = now()${
+          // Une compétence retirée perd son rang de stack principale : il peut revenir à une autre.
+          entity.table === 'skills' ? tx`, main_stack_order = null` : tx``
+        }
         where p.deleted_at is null
           and not (p.xmin = pg_current_xact_id()::xid)
           and exists (select 1 from ${tx(entity.table)} q where q.xmin = pg_current_xact_id()::xid)
