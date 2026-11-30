@@ -6,7 +6,7 @@
 #     packages/contracts/) : claude-opus-5-5, 40 tours ;
 #   - sinon diff limité à docs/ : claude-sonnet-5-5, 10 tours ;
 #   - sinon : claude-sonnet-5-5, 40 tours ;
-#   - liste vide ou illisible : choix prudent (claude-opus-5-5, 40 tours), message sur la sortie d'erreur.
+#   - liste vide : choix prudent (claude-opus-5-5, 40 tours), message sur la sortie d'erreur.
 # Seuls des préfixes de la racine du dépôt comptent (`apps/docker/` n'est pas `docker/`).
 set -euo pipefail
 
@@ -18,12 +18,7 @@ fi
 opus='claude-opus-5-5'
 sonnet='claude-sonnet-5-5'
 
-paths=()
-if ! mapfile -t paths; then
-  echo "Liste des fichiers illisible : choix prudent (Opus, 40 tours)." >&2
-  printf 'model=%s\nmax_turns=40\n' "$opus"
-  exit 0
-fi
+mapfile -t paths
 
 count=0
 sensitive=0

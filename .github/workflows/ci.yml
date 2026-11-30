@@ -587,6 +587,8 @@ jobs:
         id: modele
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        # `bash` explicite : pose -eo pipefail, un échec de git diff ou du script fait échouer l'étape.
+        shell: bash
         run: |
           git diff --name-only --no-renames "$BASE_SHA" HEAD | bash scripts/ci/review-model.sh | tee -a "$GITHUB_OUTPUT"
       # claude-code-action v1.0.286 (publiée le 20 nov. 2026). Entrées : prompt, claude_args,
