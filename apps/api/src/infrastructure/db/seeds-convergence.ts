@@ -227,3 +227,40 @@ export async function assertEnglishTranslations(tx: TransactionSql): Promise<voi
     );
   }
 }
+
+/**
+ * Contrôle de fin de seed : aucune ligne servie ne référence une ligne marquée supprimée. Une
+ * compétence active d'un groupe marqué, ou une liaison (expérience, projet, vue d'ensemble IA) vers une
+ * compétence marquée, disparaîtrait silencieusement de l'API (la jointure écarte la ligne marquée) ;
+ * sur une base neuve le même contenu échoue déjà (slug inconnu). Même résultat sur les deux bases :
+ * retirer un parent des fichiers impose de retirer aussi ses enfants et ses liaisons.
+ */
+export async function assertNoReferenceToDeleted(tx: TransactionSql): Promise<void> {
+  const references = await tx<{ label: string }[]>`
+    select 'skills/' || s.slug || ' (groupe ' || g.slug || ')' as label
+    from skills s join skill_groups g on g.id = s.group_id
+    where s.deleted_at is null and g.deleted_at is not null
+    union all
+    select 'experience_skills/' || e.slug || ' → ' || s.slug
+    from experience_skills l join experiences e on e.id = l.experience_id
+    join skills s on s.id = l.skill_id
+    where e.deleted_at is null and s.deleted_at is not null
+    union all
+    select 'project_skills/' || p.slug || ' → ' || s.slug
+    from project_skills l join projects p on p.id = l.project_id
+    join skills s on s.id = l.skill_id
+    where p.deleted_at is null and s.deleted_at is not null
+    union all
+    select 'ai_overview_skills/ai-overview → ' || s.slug
+    from ai_overview_skills l join ai_overview a on a.id = l.ai_overview_id
+    join skills s on s.id = l.skill_id
+    where a.deleted_at is null and s.deleted_at is not null
+    order by 1`;
+  if (references.length > 0) {
+    throw new Error(
+      `Référence vers une ligne marquée supprimée (la ligne disparaîtrait de l'API) : ` +
+        `${references.map((row) => row.label).join(', ')}. ` +
+        `Retirer aussi ces compétences ou ces liaisons des seeds, ou remettre le parent.`,
+    );
+  }
+}

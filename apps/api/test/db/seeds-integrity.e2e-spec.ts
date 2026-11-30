@@ -89,4 +89,51 @@ describe('seeds rejoués sur une base seedée : rangs et références', () => {
       ['mysql', 6, false],
     ]);
   });
+
+  it('refuse un groupe de compétences retiré dont les compétences restent dans les seeds, sans rien changer', async () => {
+    const before = await sql`select slug, deleted_at from skill_groups order by slug`;
+    const directory = await seedsWith('0003_skills.sql', (content) =>
+      content
+        .replace("  ('devops', 6, true),\n  ('practices', 7, true)\n", "  ('devops', 6, true)\n")
+        .replace(
+          /insert into skill_groups_translations[^;]*where p\.slug = 'practices'[^;]*;\n/g,
+          '',
+        ),
+    );
+
+    await expect(run(directory)).rejects.toThrow(
+      /Référence vers une ligne marquée supprimée.*skills\/agile \(groupe practices\).*skills\/git \(groupe practices\)/,
+    );
+    expect(await sql`select slug, deleted_at from skill_groups order by slug`).toEqual(before);
+  });
+
+  it('refuse une compétence retirée qu’une liaison d’expérience référence encore', async () => {
+    const directory = await seedsWith('0003_skills.sql', (content) =>
+      content
+        .split('\n')
+        .filter((line) => !line.includes("('docker'"))
+        .join('\n'),
+    );
+
+    await expect(run(directory)).rejects.toThrow(
+      /Référence vers une ligne marquée supprimée.*experience_skills\/nopillo → docker/,
+    );
+  });
+
+  it('accepte de retirer une compétence et ses liaisons ensemble', async () => {
+    const withoutDocker = (content: string) =>
+      content
+        .split('\n')
+        .filter((line) => !line.includes("'docker'"))
+        .join('\n');
+    const directory = await seedsWith('0003_skills.sql', withoutDocker);
+    const experiences = join(directory, '0004_experiences.sql');
+    await writeFile(experiences, withoutDocker(await readFile(experiences, 'utf8')));
+
+    await run(directory);
+
+    const rows = await sql<{ deleted: boolean }[]>`
+      select deleted_at is not null as deleted from skills where slug = 'docker'`;
+    expect(rows).toEqual([{ deleted: true }]);
+  });
 });

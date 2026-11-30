@@ -9,6 +9,7 @@ import {
 import {
   assertEnglishTranslations,
   assertFrenchTranslations,
+  assertNoReferenceToDeleted,
   convergeToSeeds,
 } from './seeds-convergence.js';
 import { splitSqlStatements, statementVerb } from './sql-statements.js';
@@ -67,6 +68,7 @@ export async function runSeeds(options: SeedsOptions): Promise<string[]> {
         executed.push(file.name);
       }
       await convergeToSeeds(tx, (line) => messages.push(line));
+      await assertNoReferenceToDeleted(tx);
       await assertFrenchTranslations(tx);
       await assertEnglishTranslations(tx);
     });
