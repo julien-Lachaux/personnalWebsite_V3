@@ -60,8 +60,8 @@ supprimée : elle reste retrouvable.
 ## Cycle d'un lot
 
 1. **Lancement** (session principale) : numéro de lot = le suivant libre (vérifier les branches
-   `lot/*` existantes) ; worktree et branche `lot/N-nom` depuis `develop` à jour ; `.env` d'isolation
-   (section « Worktrees en parallèle » de `CLAUDE.md`). La carte passe **aussitôt** dans « En cours »
+   `lot/*` existantes) ; worktree et branche `lot/N-nom` depuis `develop` à jour ; emplacement du
+   worktree et `.env` d'isolation : section « Worktrees en parallèle » de `CLAUDE.md`. La carte passe **aussitôt** dans « En cours »
    avec, dans sa description ou un commentaire : branche, worktree, projet compose et ports.
 2. **Travail** (agents lancés dans herdr, `docs/agents-herdr.md`, ou OpenCode) : commits sur la branche,
    vérifications ciblées (D26), compte rendu. Une question pour Julien passe par lui avant d'implémenter.
