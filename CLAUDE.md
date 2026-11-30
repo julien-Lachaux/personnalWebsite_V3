@@ -390,6 +390,14 @@ facultatif : des valeurs par défaut sans donnée réelle sont dans `nuxt.config
 
 ## Worktrees en parallèle
 
+Emplacement (décision de Julien du 30 nov. 2026) : les worktrees ne se créent plus à côté du dépôt
+mais dans un dossier commun à tous ses projets, un sous-dossier par projet, un dossier par lot :
+`~/Projets/WorkTrees/<projet>/lot<N>` (ici `~/Projets/WorkTrees/personnalWebsite_V3/lot52`, `lot53`…),
+par `git worktree add -b lot/N-nom ~/Projets/WorkTrees/personnalWebsite_V3/lotN develop`. Hors du
+dépôt : rien à ignorer ni à exclure des outils (Prettier, ESLint, Vitest), et `~/Projets` ne se
+remplit plus d'un dossier par lot. Sur le VPS de dev : `~/Projects/WorkTrees/<projet>/lot<N>`. Un
+worktree existant reste où il est jusqu'à son retrait.
+
 Deux sessions ou agents qui vérifient en même temps (vérifications ciblées avec base de test ou
 navigateurs, règle D26, ou un `pnpm check` local) doivent isoler leurs conteneurs : chacun
 crée un `.env` à la racine de SON worktree (gitignoré) avec `COMPOSE_PROJECT_NAME`,
