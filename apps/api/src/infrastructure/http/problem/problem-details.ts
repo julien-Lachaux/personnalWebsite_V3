@@ -20,6 +20,32 @@ const STATUS_TITLES: Readonly<Record<number, string>> = {
 
 const INTERNAL_ERROR_DETAIL = 'Une erreur interne est survenue.';
 
+/**
+ * Détails français des erreurs Fastify connues (lecture du corps de la requête). Un code absent de cette
+ * table garde le message de l'erreur (anglais, public) : jamais de message interne exposé pour autant,
+ * les erreurs de statut 5xx restent génériques.
+ */
+const FASTIFY_ERROR_DETAILS: ReadonlyMap<string, string> = new Map([
+  ['FST_ERR_CTP_BODY_TOO_LARGE', 'Le corps de la requête est trop volumineux.'],
+  ['FST_ERR_CTP_INVALID_JSON_BODY', 'Le corps de la requête n’est pas un JSON valide.'],
+  ['FST_ERR_CTP_EMPTY_JSON_BODY', 'Le corps de la requête JSON ne peut pas être vide.'],
+  ['FST_ERR_CTP_INVALID_MEDIA_TYPE', 'Le type de contenu de la requête n’est pas pris en charge.'],
+  [
+    'FST_ERR_CTP_INVALID_CONTENT_LENGTH',
+    'La taille du corps de la requête ne correspond pas à son en-tête Content-Length.',
+  ],
+]);
+
+/** Détail français d'une erreur Fastify de code connu (`FST_ERR_…`), sinon `undefined`. */
+function knownFastifyDetail(exception: unknown): string | undefined {
+  if (typeof exception === 'object' && exception !== null && 'code' in exception) {
+    return typeof exception.code === 'string'
+      ? FASTIFY_ERROR_DETAILS.get(exception.code)
+      : undefined;
+  }
+  return undefined;
+}
+
 export function titleFor(status: number): string {
   return STATUS_TITLES[status] ?? 'Error';
 }
@@ -70,7 +96,12 @@ function detailOf(exception: HttpException): string | undefined {
  */
 export function toProblemDetails(exception: unknown, instance: string): ProblemDetails {
   if (exception instanceof HttpException) {
-    return problem(exception.getStatus(), detailOf(exception), instance);
+    // L'adaptateur Nest enveloppe une erreur Fastify de statut < 500 dans une HttpException (`cause`).
+    return problem(
+      exception.getStatus(),
+      knownFastifyDetail(exception.cause) ?? detailOf(exception),
+      instance,
+    );
   }
   if (exception instanceof EntityNotFoundError) {
     return problem(404, exception.message, instance);
@@ -80,7 +111,11 @@ export function toProblemDetails(exception: unknown, instance: string): ProblemD
   }
   const fastifyStatus = statusCodeOf(exception);
   if (fastifyStatus !== undefined && fastifyStatus < 500) {
-    return problem(fastifyStatus, (exception as Error).message, instance);
+    return problem(
+      fastifyStatus,
+      knownFastifyDetail(exception) ?? (exception as Error).message,
+      instance,
+    );
   }
   return problem(500, INTERNAL_ERROR_DETAIL, instance);
 }
