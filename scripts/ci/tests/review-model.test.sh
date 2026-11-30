@@ -26,6 +26,8 @@ is 'cas général (code applicatif)' "$(choice $'apps/api/src/main.ts\n')" "$son
 is 'cas général avec docs' "$(choice $'apps/web/app/app.vue\ndocs/trello.md\n')" "$sonnet"
 is 'docs et sensible' "$(choice $'docs/trello.md\nscripts/deploy/deploy.sh\n')" "$opus"
 is 'code, docs et sensible' "$(choice $'apps/api/src/main.ts\ndocs/trello.md\n.github/workflows/ci.yml\n')" "$opus"
+is 'chemin cité par git (guillemet) : prudence' "$(choice $'"docs/caf\\303\\251.md"\n')" "$opus"
+is 'chemin cité parmi des docs : prudence' "$(choice $'docs/a.md\n"apps/caf\\303\\251.ts"\n')" "$opus"
 is 'liste vide' "$(choice '')" "$opus"
 is 'lignes vides seules' "$(choice $'\n\n')" "$opus"
 is 'docsx/ n est pas docs/' "$(choice $'docsx/a.md\n')" "$sonnet"

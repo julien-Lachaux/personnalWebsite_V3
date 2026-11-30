@@ -7,6 +7,7 @@
 #   - sinon diff limité à docs/ : claude-sonnet-5-5, 10 tours ;
 #   - sinon : claude-sonnet-5-5, 40 tours ;
 #   - liste vide : choix prudent (claude-opus-5-5, 40 tours), message sur la sortie d'erreur.
+#   - une ligne qui commence par un guillemet (chemin cité par git) compte comme chemin sensible.
 # Seuls des préfixes de la racine du dépôt comptent (`apps/docker/` n'est pas `docker/`).
 set -euo pipefail
 
@@ -28,6 +29,8 @@ for path in "${paths[@]}"; do
   count=$((count + 1))
   case "$path" in
     .claude/* | .github/* | scripts/ci/* | scripts/deploy/* | docker/* | packages/contracts/*) sensitive=1 ;;
+    # Chemin cité par git (caractères non ASCII, guillemet) : préfixe illisible, choix prudent.
+    '"'*) sensitive=1 ;;
   esac
   case "$path" in
     docs/*) ;;

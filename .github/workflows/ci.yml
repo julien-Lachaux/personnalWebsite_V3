@@ -590,7 +590,16 @@ jobs:
         # `bash` explicite : pose -eo pipefail, un échec de git diff ou du script fait échouer l'étape.
         shell: bash
         run: |
-          git diff --name-only --no-renames "$BASE_SHA" HEAD | bash scripts/ci/review-model.sh | tee -a "$GITHUB_OUTPUT"
+          # core.quotePath=false : un chemin non ASCII sort tel quel, sans guillemets.
+          choix="$(git -c core.quotePath=false diff --name-only --no-renames "$BASE_SHA" HEAD | bash scripts/ci/review-model.sh)"
+          # Forme des sorties vérifiée avant de les écrire : sinon l'étape échoue.
+          modele="$(sed -n 's/^model=//p' <<<"$choix")"
+          tours="$(sed -n 's/^max_turns=//p' <<<"$choix")"
+          if ! [[ "$modele" =~ ^claude-[a-z0-9-]+$ && "$tours" =~ ^[0-9]+$ ]]; then
+            echo "Sortie de review-model.sh invalide : $choix" >&2
+            exit 1
+          fi
+          printf 'model=%s\nmax_turns=%s\n' "$modele" "$tours" | tee -a "$GITHUB_OUTPUT"
       # claude-code-action v1.0.286 (publiée le 20 nov. 2026). Entrées : prompt, claude_args,
       # claude_code_oauth_token, github_token, allow_fork_prs ; sortie : execution_file.
       - name: Revue par Claude Code
