@@ -573,8 +573,11 @@ commandes des agents : un nom propre au lot (`check-<lot>.log`), jamais un nom g
   dont `git worktree add -b lot/x <dossier> develop`.
 - Commits atomiques, un par micro-tâche, Conventional Commits en français :
   `feat(api): …`, `feat(contracts): …`, `feat(db): …`, `test(api): …`, `chore: …`, `docs: …`.
-  Chaque message se termine par une ligne vide puis
-  `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`.
+  Chaque message se termine par une ligne vide puis le trailer du modèle réellement utilisé pour
+  écrire le commit (décision de Julien du 30 nov. 2026), au nom exact que donne la session :
+  `Co-Authored-By: Claude <modèle et version> <noreply@anthropic.com>` (par exemple
+  `Claude Sonnet 5.5`). Une session ou un agent lancé sur un autre modèle porte donc le sien ;
+  aucun modèle n'est figé par ce fichier.
 - Aucun commit si le formatage Prettier des fichiers indexés (`pnpm format:staged`), `lint`,
   `typecheck` et `test` ne passent pas (hook pre-commit) ; les e2e des fichiers touchés doivent
   aussi passer avant de livrer un lot (vérifications ciblées, règle D26 ci-dessous).
