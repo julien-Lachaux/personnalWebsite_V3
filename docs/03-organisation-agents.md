@@ -204,7 +204,10 @@ Opus 5.5 par défaut et compactage automatique à 250 000 tokens (`autoCompactWi
 `.claude/settings.json`), valeurs proposées par l'audit, à ajuster après mesure. Fable a sa propre
 limite hebdomadaire : la session principale n'y passe que sur demande de Julien, pour un arbitrage.
 Les agents lancés par `claude --agent <rôle>` gardent le modèle de leur frontmatter
-(`.claude/agents/<rôle>.md`), qui l'emporte sur le `model` de `.claude/settings.json`.
+(`.claude/agents/<rôle>.md`) : une session `--agent` prend le modèle de l'agent (documentation des
+sous-agents de Claude Code), ce que confirme l'en-tête de démarrage de l'onglet. Le compactage à
+250 000 tokens vaut en revanche pour toutes les sessions du dépôt, agents compris : en session
+`--agent`, le `autoCompactWindow` d'un frontmatter n'a pas d'effet.
 
 Règle : on commence au niveau indiqué ; si un agent échoue deux fois sur la même tâche, on monte
 d'un cran (effort puis modèle) plutôt que de boucler.
