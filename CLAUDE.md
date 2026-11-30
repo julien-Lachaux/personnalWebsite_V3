@@ -405,8 +405,9 @@ identité de commit, posée par l'orchestrateur à la création du worktree, san
 dossier principal (`develop`, identité de Julien). Le dépôt a `extensions.worktreeConfig` activé
 (une fois par clone : `git config extensions.worktreeConfig true`), puis, pour chaque worktree :
 `git -C "$HOME/Projets/WorkTrees/<projet>/lotN" config --worktree user.name "IA Agent (<machine>)"`
-et `… config --worktree user.email "noreply@julien-lachaux.fr"` (`<machine>` : `poste`, ou le nom
-de la machine distante, par exemple `vps-prod-1-dev`). Jamais `--global`, jamais `--local` : ces
+et `… config --worktree user.email "<adresse noreply>"` (`<machine>` : `poste`, ou le nom de la
+machine distante, par exemple `vps-prod-1-dev` ; l'adresse réelle, fournie par Julien, ne vit que dans
+la configuration des worktrees, jamais dans le dépôt). Jamais `--global`, jamais `--local` : ces
 deux portées changeraient aussi l'identité du dossier principal. Sans identité, aucun commit ne
 passe sur une machine qui n'a pas de configuration globale.
 
