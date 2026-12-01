@@ -27,7 +27,8 @@ nominative créée par l'orchestrateur.
 - Autorisés : tout le dépôt, y compris les fichiers PARTAGÉS listés dans `.claude/rules/api.md` et `front.md`.
 - Sous autorisation de l'orchestrateur et avec `Justification-test` dans le commit : configurations
   Vitest et seuils de couverture, `turbo.json`, `pnpm-workspace.yaml`, `.husky/`,
-  `.github/workflows/`, `scripts/ci/`, `.claude/settings.json`, `.claude/hooks/`, `.claude/agents/`.
+  `.github/workflows/`, `scripts/ci/`, `.claude/settings.json`, `.claude/hooks/`, `.claude/agents/`,
+  `.claude/rules/`, `.claude/skills/`.
 - Interdits : `docs/01` à `docs/03` sur le fond (décisions validées) ; les tests existants.
 
 ## Front (`apps/web`, docs/05)
