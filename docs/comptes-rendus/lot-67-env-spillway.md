@@ -18,9 +18,9 @@
   `label=disable`).
 - `docker/Caddyfile.spillway` : HTTP simple sur le port 80, `auto_https off`, corps du site identique à
   `docker/Caddyfile`.
-- `apps/api/test/spillway-env.e2e-spec.ts` (nouveau, 23 tests) : surcharge résolue par compose, Caddyfile
+- `apps/api/test/spillway-env.e2e-spec.ts` (nouveau, 25 tests) : surcharge résolue par compose, Caddyfile
   (corps identique), crochet en simulation (refus des entrées invalides, commandes de `up` et `down`, fichier
-  d'environnement 600 et stable).
+  d'environnement 600 et stable, choix du moteur).
 - `docs/deploiement.md` (section « Environnements Spillway ») et `CLAUDE.md` (structure).
 
 ## Vérifications

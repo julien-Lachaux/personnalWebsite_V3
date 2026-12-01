@@ -6,6 +6,9 @@
 {
 	# Traefik est un pair privé du réseau `edge` : ses X-Forwarded-* (IP réelle du client) sont crus. Sans
 	# cette option, Caddy les écraserait et l'API compterait tout le trafic sous l'adresse de Traefik.
+	# Limite acceptée (serveur de dev) : tout pair privé d'`edge` (Caddy d'un autre environnement compris)
+	# peut annoncer une IP de client et contourner le quota. L'adresse de Traefik dépend du serveur et ne
+	# fait pas partie du contrat de l'outil : elle n'est pas écrite ici.
 	servers {
 		trusted_proxies static private_ranges
 	}

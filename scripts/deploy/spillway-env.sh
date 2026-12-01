@@ -19,7 +19,8 @@
 #   SPILLWAY_EDGE_NETWORK  réseau partagé avec Traefik (externe à la pile)
 # Variables reconnues :
 #   SPILLWAY_ENV_FILE   fichier d'environnement (défaut .spillway/.env.local, ignoré par git, droits 600)
-#   DRY_RUN=1           affiche les commandes qui modifient l'état au lieu de les exécuter
+#   DRY_RUN=1           affiche les commandes de compose et du moteur au lieu de les exécuter ; le fichier
+#                       d'environnement est quand même écrit (compose le lit, les tests le vérifient)
 #   CONTAINER_ENGINE    podman ou docker (scripts/container-engine.sh) ; absent, podman quand le client
 #                       docker n'a pas de démon (serveur Spillway : client installé avec docker-compose)
 #   SPILLWAY_WAIT_SECONDS  délai d'attente de la santé de l'API (défaut 300)
