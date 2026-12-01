@@ -400,6 +400,16 @@ guillemets doubles. Hors du dépôt : rien à ignorer ni à exclure des outils (
 Vitest), et le dossier des projets ne se remplit plus d'un dossier par lot. Sur le VPS de dev :
 `$HOME/Projects/WorkTrees/<projet>/lot<N>`. Un worktree existant reste où il est jusqu'à son retrait.
 
+**Un seul jeu de tests à la fois par machine** (lot 58) : plusieurs agents travaillent en parallèle,
+mais leurs tests ne tournent jamais ensemble (mémoire du VPS). Toujours par les scripts racine
+(`pnpm test`, `test:e2e`, `test:coverage`, `test:mutation`, `hooks:test`, `husky:test`, `check`, et le
+pre-commit), jamais `vitest` ni `pnpm --filter … test` en direct : ils passent par
+`scripts/test-lock.sh <commande…>`, verrou `flock` exclusif sur `${TEST_LOCK_FILE:-${XDG_RUNTIME_DIR:-/tmp}/siteperso-tests.lock}`
+commun à tous les worktrees. Un appel qui trouve le verrou pris attend et affiche une fois qui le tient
+(worktree, pid, début, lus dans `<fichier>.info`) ; un appel imbriqué (`check` → `hooks:test`) passe
+directement (`TEST_LOCK_HELD=1`, posée par le verrou) ; `TEST_LOCK=0` le désactive (CI si besoin).
+Testé par `.husky/tests/test-lock.test.mjs`.
+
 Identité git des agents (décision de Julien du 30 nov. 2026) : chaque worktree de lot porte sa propre
 identité de commit, posée par l'orchestrateur à la création du worktree, sans toucher à celle du
 dossier principal (`develop`, identité de Julien). Le dépôt a `extensions.worktreeConfig` activé
