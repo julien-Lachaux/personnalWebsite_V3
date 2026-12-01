@@ -30,6 +30,15 @@
   réseau, image ni fichier d'environnement restant.
 - `vitest --project e2e` sur `spillway-env`, `prod-vps`, `local-stack-script` : 40/40 ; ESLint, typecheck de
   l'API, Prettier, `pnpm lint:shell`, `pnpm integrity` : verts.
+- Essai réel sur `vps-dev-1` (1er déc. 2026), après installation de `docker-compose` 2.26 par Julien et activation de
+  `podman.socket` pour `spillway-agent` : `spillway-env up <clone> lot/67-env-spillway` (branche apportée par un
+  bundle git, rien poussé) → API saine, front généré et publié, URL servie par Traefik. Depuis le poste : `/`,
+  `/en`, `/accessibilite`, `/en/accessibility`, `/api/v1/health`, `/api/v1/cv?lang=en`, `sitemap.xml`,
+  `robots.txt` en 200 ; route inconnue 404 (HTML), route d'API inconnue 404 `problem+json`, `POST` 405 ; CSP,
+  HSTS, `nosniff`, `no-referrer` ; canonique et hreflang sur l'URL de l'environnement. Navigateur : pages FR
+  et EN hydratées, thème clair conservé d'une page à l'autre, console vide (aucune violation de CSP), aucune
+  ressource en erreur. Les parcours Playwright du dépôt ne visent que le site généré sur les fixtures
+  (`localhost`, `page.route`) : ils ne tournent pas contre une URL distante.
 
 ## Décisions
 - Caddy croit les `X-Forwarded-*` des pairs privés (`trusted_proxies static private_ranges`) : Traefik est sur
@@ -40,16 +49,16 @@
   l'indépendance des bases tient aux projets compose distincts, déjà démontrée par `verify-envs.sh` du serveur.
 
 ## Points ouverts
-- **Bloquant pour l'essai sur le serveur** : le fournisseur compose installé sur `vps-dev-1` est
-  `podman-compose` 1.3.0, qui refuse la surcharge. Démonstration (copie de `compose.prod.yml` et
-  `compose.spillway.yml` dans un dossier temporaire du serveur, chemins absolus) :
-  `podman-compose -p env-demo -f …/compose.prod.yml -f …/compose.spillway.yml config` →
-  `yaml.constructor.ConstructorError: could not determine a constructor for the tag '!reset'`
-  (`compose.spillway.yml`, ligne 15). Il faut `docker-compose` 2.24 ou plus comme fournisseur (installé par
-  root, hors du dossier de l'agent ; c'est déjà celui de la production sous Podman, `compose.vps.yml`) et le
-  socket Podman de l'utilisateur des agents (`systemctl --user enable --now podman.socket`, inactif
-  aujourd'hui). Décision de Julien attendue.
+- Correction faite pendant l'essai (`be0f8e6`) : le paquet docker-compose du serveur installe aussi le client
+  `docker`, sans démon ; le crochet retenait docker et le réseau `edge` restait introuvable. Il prend désormais
+  podman quand `docker info` échoue et que podman est là (deux tests).
+- **Disque du serveur très lent** : 20 écritures synchrones de 4 Ko en 14,6 s (≈ 0,7 s chacune), pression d'E/S
+  à 70 % (`/proc/pressure/io`), ≈ 16 écritures par seconde au plus, sans écriture différée en attente. Chaque
+  `podman exec` écrit plusieurs fois dans la base SQLite de Podman : 11 à 16 s pour un `exec true`. Le
+  healthcheck de l'API (délai 3 s) échoue donc en continu (« unhealthy ») alors que l'API répond ; un nouvel
+  `up` du même environnement attendrait la santé jusqu'au délai (300 s) puis échouerait. À voir côté serveur
+  (hébergeur, mesure `fio`) ; à défaut, allonger les délais des healthchecks dans `compose.spillway.yml`.
 - Redémarrage du serveur : les conteneurs rootless ne reviennent que si `podman-restart.service` (utilisateur)
-  est actif ; à décider côté serveur.
-- Ensuite : `spillway-env up` d'une branche réelle sur le serveur, vérification visuelle et parcours e2e sur
-  son URL.
+  est actif (inactif aujourd'hui) ; à décider côté serveur.
+- L'environnement `lot-67-env-spillway` reste en place pour la relecture de Julien
+  (`spillway-env down lot-67-env-spillway` pour le supprimer).
