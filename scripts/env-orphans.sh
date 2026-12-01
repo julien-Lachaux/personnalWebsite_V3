@@ -84,6 +84,10 @@ for project in "${orphans[@]}"; do
     echo "Orphelin (simulation) : ${project} (${#ids[@]} conteneur(s))"
     continue
   fi
+  if [ "${#ids[@]}" -eq 0 ]; then
+    echo "Projet déjà disparu, rien à arrêter : ${project}"
+    continue
+  fi
   echo "Arrêt de ${project}…"
   "${engine}" stop "${ids[@]}"
   "${engine}" rm "${ids[@]}"
