@@ -3,7 +3,8 @@
 #   review-model.sh < liste-des-fichiers-modifies   (un chemin par ligne, entrée standard)
 # Écrit sur la sortie standard `model=<modèle>` et `max_turns=<tours>` (format de $GITHUB_OUTPUT) :
 #   - un chemin sensible touché (.claude/, .github/, scripts/ci/, scripts/deploy/, docker/,
-#     packages/contracts/) : claude-opus-5-5, 40 tours ;
+#     packages/contracts/, et les consignes des agents : AGENTS.md ou CLAUDE.md, à la racine ou
+#     dans un dossier, L66-02) : claude-opus-5-5, 40 tours ;
 #   - sinon diff limité à docs/ : claude-sonnet-5-5, 10 tours ;
 #   - sinon : claude-sonnet-5-5, 40 tours ;
 #   - liste vide : choix prudent (claude-opus-5-5, 40 tours), message sur la sortie d'erreur.
@@ -29,6 +30,8 @@ for path in "${paths[@]}"; do
   count=$((count + 1))
   case "$path" in
     .claude/* | .github/* | scripts/ci/* | scripts/deploy/* | docker/* | packages/contracts/*) sensitive=1 ;;
+    # Consignes chargées par Claude Code et OpenCode (un CLAUDE.md ou AGENTS.md de dossier aussi).
+    AGENTS.md | CLAUDE.md | */AGENTS.md | */CLAUDE.md) sensitive=1 ;;
     # Chemin cité par git (caractères non ASCII, guillemet) : préfixe illisible, choix prudent.
     '"'*) sensitive=1 ;;
   esac

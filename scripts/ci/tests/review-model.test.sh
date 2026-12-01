@@ -36,6 +36,14 @@ is 'apps/docs/ n est pas docs/' "$(choice $'apps/docs/a.md\n')" "$sonnet"
 is 'x/.github/ n est pas .github/' "$(choice $'x/.github/a.yml\n')" "$sonnet"
 is 'scripts/cix/ n est pas scripts/ci/' "$(choice $'scripts/cix/a.sh\n')" "$sonnet"
 is 'chemin sensible sous un dossier docs reste sensible' "$(choice $'.claude/docs/a.md\n')" "$opus"
+# L66-02 : consignes des agents (AGENTS.md, CLAUDE.md), règles et skills de .claude/.
+for p in AGENTS.md CLAUDE.md apps/web/CLAUDE.md docs/AGENTS.md .claude/rules/api.md .claude/skills/release/SKILL.md; do
+  is "consignes des agents : $p" "$(choice "$p"$'\n')" "$opus"
+done
+is 'AGENTS.md parmi du code et des docs' "$(choice $'apps/api/src/main.ts\ndocs/trello.md\nAGENTS.md\n')" "$opus"
+is 'xAGENTS.md n est pas AGENTS.md' "$(choice $'xAGENTS.md\n')" "$sonnet"
+is 'CLAUDE.md.bak n est pas CLAUDE.md' "$(choice $'CLAUDE.md.bak\n')" "$sonnet"
+is 'docs/CLAUDE-notes.md reste une doc' "$(choice $'docs/CLAUDE-notes.md\n')" "$sonnet_docs"
 
 out="$(printf '' | bash "$script" 2>&1 >/dev/null)"
 is 'liste vide : message sur la sortie d erreur' "$([ -n "$out" ] && echo oui || echo non)" oui
