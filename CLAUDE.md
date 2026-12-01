@@ -24,7 +24,8 @@ chemin si le skill n'est pas chargé : `.claude/skills/lancer-un-lot/SKILL.md`,
   `claude --agent <rôle>`, PATH avec node et pnpm), visible et reprenable par Julien, jamais en
   sous-agent invisible ; autorisations créées avec `CLAUDE_PROJECT_DIR=<worktree>` ; pause de tout le
   travail à 90 % de la limite hebdomadaire d'usage. Recette et pièges : `docs/agents-herdr.md`.
-- Intégrité des tests, **Justification-test** et **sortie honorable** : `AGENTS.md`, section « Tests ».
+- Intégrité des tests, **Justification-test** et **sortie honorable** : `AGENTS.md`, section
+  « Tests : un test se protège, il ne se négocie pas ».
 - Garde-fous mécaniques : hooks de `.claude/settings.json` (`.claude/hooks/README.md`). Ils refusent
   les écritures d'oracles et comparent ceux-ci à un instantané en fin de tâche. Une exception
   (correcteur, qa, qa-front, lead-architecte, dev-devops) passe par une autorisation nominative que

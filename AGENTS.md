@@ -2,8 +2,9 @@
 
 Site perso V3 de Julien : API NestJS sur Fastify (`apps/api`), front Nuxt 4 généré en statique
 (`apps/web`), contrats Zod et OpenAPI (`packages/contracts`), SQL (`db/`). Décisions validées dans
-`docs/` (`01` modèle de données et contrat d'API, `02` stack, `03` organisation des agents, `04` et
-`05` front) : on les applique, on ne les rediscute pas dans le code. Suivi du chantier : `docs/trello.md`.
+`docs/` (`00` état des lieux de la V2, `01` modèle de données et contrat d'API, `02` stack, `03`
+organisation des agents, `04` et `05` front) : on les applique, on ne les rediscute pas dans le
+code. Suivi du chantier : `docs/trello.md`.
 
 Règles par zone, à lire avant d'y écrire ou d'y juger un diff : `.claude/rules/api.md` (`apps/api`,
 `packages/contracts`, `db`) et `.claude/rules/front.md` (`apps/web`). Procédures de la session
@@ -86,6 +87,10 @@ pnpm stack:up | stack:ps | stack:logs | stack:down [--volumes]   # pile locale =
   touchés (`stryker run --mutate <fichiers>`), `pnpm integrity`, et `pnpm hooks:test` ou
   `pnpm integrity:test` si les garde-fous sont touchés. Le pre-commit vérifie formatage, lint,
   typecheck et tests ; jamais `--no-verify`.
+- Machine partagée : conteneurs isolés par worktree et arrêtés en fin de lot (`pnpm db:down`) ;
+  sous Podman, ne jamais tuer un processus podman ni l'interrompre par `timeout`, une seule pile
+  complète à la fois ; journaux de commandes nommés par lot (`check-<lot>.log`). Détail : skill
+  `worktree`.
 
 ## Données personnelles
 
@@ -99,6 +104,9 @@ nettoyées ; ce n'est pas une fuite, et l'exception ne couvre que ce fichier.
 - `develop` : intégration ; `main` : production, réservée à Julien (push direct, étiquettes,
   déploiement). Une branche et un worktree par lot (`lot/N-nom`), fusion par pull request.
 - Seule la session principale pousse et écrit sur GitHub (`gh`) ; un agent ne fait que lire.
+  Fusion d'un lot par commit de merge (`gh pr merge --merge`, jamais squash ni rebase), aux trois
+  conditions : CI verte, revue `revue-pr` sans point bloquant (`VERDICT: OK`), recette acceptée.
+  Pull request vers `main` seulement après l'accord explicite de Julien, demandé à chaque release.
 - Jamais : push forcé, `--no-verify`, `git stash` nu (`git stash push -u -m <étiquette>`), écriture de
   la branche locale `main` (commit, merge, reset, `branch`, `update-ref`… ; `git tag` local et
   déplacement local de `develop` permis), étiquette publiée, suppression de branche distante,
