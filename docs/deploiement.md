@@ -671,6 +671,55 @@ production : `stack:up` les reconstruit à chaque lancement (le cache de couches
 rien n'a changé). Elles peuvent rester sur le poste après `stack:down` ; `docker image rm siteperso-api:prod
 siteperso-web-build:prod` les supprime.
 
+## Environnements Spillway : une branche = un environnement (lot 67)
+
+Sur le serveur de dev, l'outil `spillway-env` (hors de ce dépôt) crée pour une branche un worktree, un
+environnement isolé et une URL `https://<slug>.<domaine de dev>` joignable depuis le Tailnet seulement ;
+Traefik y tient le TLS (certificat générique). Le dépôt fournit la partie qui lui est propre, le crochet
+`.spillway/env.sh up|down`, exécuté depuis le worktree :
+
+| Fichier | Rôle |
+|---|---|
+| `.spillway/env.sh` | point d'entrée du contrat ; délègue à `scripts/deploy/spillway-env.sh` (analysé par shellcheck) |
+| `scripts/deploy/spillway-env.sh` | vérifie les variables reçues, écrit `.spillway/.env.local` (600, ignoré par git), démarre ou supprime la pile |
+| `docker/compose.spillway.yml` | surcharge de `compose.prod.yml` : aucun port publié, Caddy sur le réseau partagé `edge` sous l'alias `env-<slug>-web`, images étiquetées `env-<slug>` |
+| `docker/Caddyfile.spillway` | Caddy en HTTP simple sur le port 80, sans TLS ni redirection, corps du site identique à `docker/Caddyfile` |
+
+Contrat reçu de l'outil : `SPILLWAY_ENV_SLUG`, `SPILLWAY_ENV_NAME` (`env-<slug>`, nom du projet compose donc
+préfixe des conteneurs), `SPILLWAY_ENV_HOST`, `SPILLWAY_ENV_URL` (origine CORS de l'API et URL canonique des
+pages générées) et `SPILLWAY_EDGE_NETWORK`. Chaque valeur est vérifiée contre une forme stricte avant d'être
+écrite (slug DNS, nom `env-<slug>`, hôte qui commence par le slug, URL `https://<hôte>`).
+
+- `up` : `compose up -d --build`, attente du healthcheck de l'API par le moteur (aucun port sur l'hôte), puis
+  publication du front par `site.sh` comme la pile locale et la production (génération contre l'API de
+  l'environnement, rechargement de Caddy). Idempotent : relancé, il reconstruit et republie. Les mots de
+  passe de la base sont conservés d'un `up` à l'autre.
+- `down` : `compose down --volumes --remove-orphans` (base comprise), suppression des images `env-<slug>` et
+  du fichier d'environnement. Les volumes et réseaux de compose s'appellent `env-<slug>_…` (trait bas) : le
+  filet de sécurité de l'outil, qui cherche `env-<slug>-…`, ne les voit pas, d'où leur suppression ici.
+- Réseaux : seul Caddy rejoint `edge` ; l'API et PostgreSQL restent sur `app` et `data`, internes.
+- IP des clients : Caddy croit les `X-Forwarded-*` des pairs privés (`trusted_proxies static
+  private_ranges`), c'est-à-dire Traefik sur `edge` ; l'API compte donc le quota par client, pas sous
+  l'adresse de Traefik.
+- Contenu : base seedée comme en local, adresse de contact placeholder `contact@example.org`.
+
+Prérequis sur le serveur (hors dépôt) : un fournisseur compose pour `podman compose`, `docker-compose` 2.24
+ou plus (`!reset`, `!override`), et le socket de Podman de l'utilisateur des agents
+(`systemctl --user enable --now podman.socket`) ; `podman-compose` ne lit pas ces surcharges.
+
+Essai local, sans l'outil du serveur :
+
+```sh
+podman network create spillway-test-edge
+SPILLWAY_ENV_SLUG=essai SPILLWAY_ENV_NAME=env-essai SPILLWAY_ENV_HOST=essai.dev.example.org \
+  SPILLWAY_ENV_URL=https://essai.dev.example.org SPILLWAY_EDGE_NETWORK=spillway-test-edge .spillway/env.sh up
+podman run --rm --network spillway-test-edge docker.io/curlimages/curl -s http://env-essai-web/api/v1/health
+# … mêmes variables … .spillway/env.sh down
+```
+
+Vérifié par `apps/api/test/spillway-env.e2e-spec.ts` (surcharge résolue par compose, Caddyfile, crochet en
+simulation).
+
 ## Protection des branches et des étiquettes
 
 Décisions de Julien du 21 nov. 2026 : flux par pull requests vers `develop`, revue automatisée de chaque PR

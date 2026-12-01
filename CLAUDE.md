@@ -30,6 +30,9 @@ db/seeds/                 contenu SQL idempotent (upsert sur slug)
 docker-compose.yml        postgres (dev, :5432), postgres-test (:5433, tmpfs) et playwright
                           (navigateurs des e2e du front, :3100) ; ports et nom de projet
                           surchargeables par un `.env` racine (worktrees en parallèle)
+.spillway/env.sh          crochet `up|down` des environnements du serveur de dev (une branche = un
+                          environnement, lot 67) : scripts/deploy/spillway-env.sh, docker/compose.spillway.yml,
+                          docker/Caddyfile.spillway (docs/deploiement.md, « Environnements Spillway »)
 docs/                     décisions validées ; ne pas reformater (exclu de Prettier)
 docs/comptes-rendus/      compte rendu de chaque agent (lot-N-role.md)
 .claude/agents/           les quinze agents spécialisés (rôle, fichiers, méthode, interdits)
