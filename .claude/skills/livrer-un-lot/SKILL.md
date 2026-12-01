@@ -1,7 +1,6 @@
 ---
 name: livrer-un-lot
 description: Livraison d'un lot par la session principale - push de la branche lot/N-nom, pull request vers develop, suivi de la CI et de la revue revue-pr, recette, fusion par commit de merge, Trello et nettoyage du worktree.
-disable-model-invocation: true
 ---
 
 # Livrer un lot (session principale)

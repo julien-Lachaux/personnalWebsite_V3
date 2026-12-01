@@ -4,8 +4,9 @@
 
 Règles par chemin (`.claude/rules/`) : elles se chargent à la lecture d'un fichier de leur zone. Une
 revue, un triage, une recette ou un arbitrage qui juge un diff sans ouvrir ces fichiers lit d'abord
-`.claude/rules/api.md` ou `.claude/rules/front.md`. Skills de la session principale, à lire par leur
-chemin si le skill n'est pas chargé : `.claude/skills/lancer-un-lot/SKILL.md`,
+`.claude/rules/api.md` ou `.claude/rules/front.md`. Skills de la session principale, que le modèle
+charge de lui-même (jamais de `disable-model-invocation`, décision de Julien) ; à défaut, les lire
+par leur chemin : `.claude/skills/lancer-un-lot/SKILL.md`,
 `.claude/skills/livrer-un-lot/SKILL.md`, `.claude/skills/release/SKILL.md`,
 `.claude/skills/worktree/SKILL.md`.
 

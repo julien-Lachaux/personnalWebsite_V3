@@ -1,7 +1,6 @@
 ---
 name: lancer-un-lot
 description: Lancement d'un lot par la session principale - numéro, branche et worktree depuis develop, identité et isolation, carte Trello en cours, brief, autorisations, agent lancé dans herdr.
-disable-model-invocation: true
 ---
 
 # Lancer un lot (session principale)

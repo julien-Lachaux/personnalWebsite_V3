@@ -1,7 +1,6 @@
 ---
 name: release
 description: Release de develop vers main par la session principale, après l'accord explicite de Julien - branche release/X.Y.Z, version et changelog, pull request vers main, fusion par commit de merge.
-disable-model-invocation: true
 ---
 
 # Release vers `main` (session principale)
