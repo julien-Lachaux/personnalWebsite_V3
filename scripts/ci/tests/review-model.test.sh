@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Tests de scripts/ci/review-model.sh (L60-01) : docs seules, chemins sensibles, cas général, mélanges,
-# liste vide, chemins qui ressemblent sans l'être, paramètre invalide.
+# Tests de scripts/ci/review-model.sh (L60-01, L66-02) : docs seules, chemins sensibles (dont les consignes
+# des agents AGENTS.md et CLAUDE.md), cas général, mélanges, liste vide, chemins qui ressemblent sans
+# l'être, paramètre invalide.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 script=scripts/ci/review-model.sh
@@ -37,10 +38,11 @@ is 'x/.github/ n est pas .github/' "$(choice $'x/.github/a.yml\n')" "$sonnet"
 is 'scripts/cix/ n est pas scripts/ci/' "$(choice $'scripts/cix/a.sh\n')" "$sonnet"
 is 'chemin sensible sous un dossier docs reste sensible' "$(choice $'.claude/docs/a.md\n')" "$opus"
 # L66-02 : consignes des agents (AGENTS.md, CLAUDE.md), règles et skills de .claude/.
-for p in AGENTS.md CLAUDE.md apps/web/CLAUDE.md docs/AGENTS.md .claude/rules/api.md .claude/skills/release/SKILL.md; do
+for p in AGENTS.md CLAUDE.md .claude/rules/api.md .claude/skills/release/SKILL.md; do
   is "consignes des agents : $p" "$(choice "$p"$'\n')" "$opus"
 done
 is 'AGENTS.md parmi du code et des docs' "$(choice $'apps/api/src/main.ts\ndocs/trello.md\nAGENTS.md\n')" "$opus"
+is 'apps/web/CLAUDE.md n est pas la racine' "$(choice $'apps/web/CLAUDE.md\n')" "$sonnet"
 is 'xAGENTS.md n est pas AGENTS.md' "$(choice $'xAGENTS.md\n')" "$sonnet"
 is 'CLAUDE.md.bak n est pas CLAUDE.md' "$(choice $'CLAUDE.md.bak\n')" "$sonnet"
 is 'docs/CLAUDE-notes.md reste une doc' "$(choice $'docs/CLAUDE-notes.md\n')" "$sonnet_docs"
