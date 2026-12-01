@@ -49,7 +49,7 @@ La façon la plus simple est donc de créer l'onglet par l'application elle-mêm
 herdr-app do tab.new '{
   "name": "<lot>-<rôle>-<sujet>",
   "space": "<id de l espace>",
-  "folder": "<chemin absolu du worktree : voir « Worktrees en parallèle » de CLAUDE.md>",
+  "folder": "<chemin absolu du worktree : voir le skill worktree, .claude/skills/worktree/SKILL.md>",
   "argv": ["env", "PATH=<dossier de pnpm>:<dossier de node>:/usr/local/bin:/usr/bin:/bin",
            "claude", "--agent", "<rôle>", "--permission-mode", "auto"],
   "task": "Lis et applique le brief <chemin absolu du brief>",
