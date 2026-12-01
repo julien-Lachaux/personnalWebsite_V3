@@ -39,7 +39,7 @@ const RESOURCE_MODULES = [
 
 /**
  * Module racine. Fichier PARTAGÉ : au lot 3, les agents API n'y touchent pas, chaque module
- * de ressource est déjà enregistré ci-dessous (voir CLAUDE.md, règle « modules isolés »).
+ * de ressource est déjà enregistré ci-dessous (voir `.claude/rules/api.md`, règle « modules isolés »).
  */
 @Module({
   imports: [ConfigModule, DatabaseModule, HealthModule, DocsModule, ...RESOURCE_MODULES],
