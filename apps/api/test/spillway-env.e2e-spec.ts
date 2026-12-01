@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -275,6 +275,25 @@ describe('crochet .spillway/env.sh (scripts/deploy/spillway-env.sh)', () => {
     expect(first).toMatch(/^POSTGRES_PASSWORD=[0-9a-f]{48}$/m);
     expect(first).toMatch(/^API_DB_PASSWORD=[0-9a-f]{48}$/m);
     expect(second).toBe(first);
+  });
+
+  it.each([
+    ['podman quand le client docker n’a pas de démon (serveur Spillway)', 1, 'podman'],
+    ['docker quand son démon répond', 0, 'docker'],
+  ])('choisit %s', (_label, dockerInfoStatus, engine) => {
+    // Faux moteurs en tête du PATH : `docker info` sort avec le code donné, podman répond à tout.
+    const bin = join(directory, `bin-${engine}`);
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(join(bin, 'docker'), `#!/bin/sh\nexit ${dockerInfoStatus}\n`, { mode: 0o755 });
+    writeFileSync(join(bin, 'podman'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+
+    const result = env(['up'], {
+      CONTAINER_ENGINE: undefined,
+      PATH: `${bin}:${process.env['PATH'] ?? ''}`,
+    });
+
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain(`(dry-run) ${engine} compose -p env-demo `);
   });
 
   it('down supprime volumes, conteneurs orphelins, images de l’environnement et fichier d’environnement', () => {

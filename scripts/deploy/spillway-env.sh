@@ -20,7 +20,8 @@
 # Variables reconnues :
 #   SPILLWAY_ENV_FILE   fichier d'environnement (défaut .spillway/.env.local, ignoré par git, droits 600)
 #   DRY_RUN=1           affiche les commandes qui modifient l'état au lieu de les exécuter
-#   CONTAINER_ENGINE    podman ou docker (scripts/container-engine.sh)
+#   CONTAINER_ENGINE    podman ou docker (scripts/container-engine.sh) ; absent, podman quand le client
+#                       docker n'a pas de démon (serveur Spillway : client installé avec docker-compose)
 #   SPILLWAY_WAIT_SECONDS  délai d'attente de la santé de l'API (défaut 300)
 set -euo pipefail
 
@@ -175,6 +176,14 @@ esac
 }
 
 validate_input
+# Moteur : CONTAINER_ENGINE s'il est posé, sinon celui de container-engine.sh (docker s'il est installé),
+# sauf quand la commande `docker` n'a aucun démon joignable et que podman est là. C'est le serveur Spillway
+# (Podman sans privilèges) : son paquet docker-compose installe aussi le client docker, sans démon, et
+# Traefik comme le réseau partagé vivent sous Podman.
+if [ -z "${CONTAINER_ENGINE:-}" ] && command -v podman >/dev/null 2>&1 &&
+  command -v docker >/dev/null 2>&1 && ! docker info >/dev/null 2>&1; then
+  export CONTAINER_ENGINE=podman
+fi
 ENGINE="$(container_engine)" || die "aucun moteur de conteneurs utilisable"
 if [ "${ENGINE}" = podman ]; then
   # Bandeau « Executing external compose provider » de `podman compose` coupé.
