@@ -22,7 +22,7 @@ import {
   newGrantId,
   cliStateRoot,
   readAuthorizations,
-  writeAuthorizations,
+  updateAuthorizations,
 } from './lib/state.mjs';
 
 const USAGE =
@@ -86,7 +86,8 @@ function grant(root, args) {
     bound_to: null,
     revoked: false,
   };
-  writeAuthorizations(root, [...readAuthorizations(root), entry]);
+  // L54 : relecture et écriture sous verrou (une création simultanée ne s'écrase pas).
+  updateAuthorizations(root, (grants) => [...grants, entry]);
   audit(root, { event: 'grant', ...entry });
   process.stdout.write(
     `autorisation ${entry.id} : ${agent}, ${scope}, ${ticket}, jusqu'à ${entry.expires_at}\n`,
@@ -104,13 +105,17 @@ function list(root) {
 }
 
 function revoke(root, args) {
-  const grants = readAuthorizations(root);
-  const g = grants.find((x) => x.id === args.id);
+  // L54 : relecture et écriture sous verrou ; l'échec (exit) se décide hors du verrou.
+  let g;
+  updateAuthorizations(root, (grants) => {
+    g = grants.find((x) => x.id === args.id);
+    if (!g) return null;
+    // L26-05 : la date de révocation borne la conservation des écritures relevées sous elle.
+    if (!g.revoked) g.revoked_at = new Date().toISOString();
+    g.revoked = true;
+    return grants;
+  });
   if (!g) fail(`autorisation inconnue : ${args.id ?? '(absente)'}`);
-  // L26-05 : la date de révocation borne la conservation des écritures relevées sous elle.
-  if (!g.revoked) g.revoked_at = new Date().toISOString();
-  g.revoked = true;
-  writeAuthorizations(root, grants);
   audit(root, { event: 'revoke', id: g.id, agent: g.agent, ticket: g.ticket });
   process.stdout.write(`autorisation ${g.id} révoquée\n`);
 }
