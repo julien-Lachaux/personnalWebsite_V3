@@ -46,8 +46,10 @@ classe « test » hors des chemins d'écriture de la qa) ; configurations `vites
 `playwright.config.ts` (et ses variantes `playwright.<x>.config.<ext>`), `stryker.config.mjs`.
 Marqueurs de Playwright, repérés après `test` ou `test.describe` : `fixme` et `slow` refusés comme
 `skip`, `fail` traité comme l'échec attendu `fails` de Vitest (portée `fails`). Rôles limités :
-`qa-front` (tests seulement, comme `qa`), `chef-de-projet` (`docs/compte-rendu-<date>.md` seulement : ni `docs/backlog.md` ni `docs/comptes-rendus/`, L70-01, `tests/role-write-scopes.test.mjs`), `revue-a11y` (`docs/revues/`, comme les autres
-revues). Tests : `tests/front-oracles.test.mjs` et `scripts/ci/tests/front-integrity.test.sh`.
+`qa-front` (tests seulement, comme `qa`), `chef-de-projet` (`docs/compte-rendu-<date>.md`
+seulement : ni `docs/backlog.md` ni `docs/comptes-rendus/`, L70-01,
+`tests/role-write-scopes.test.mjs`), `revue-a11y` (`docs/revues/`, comme les autres revues). Tests :
+`tests/front-oracles.test.mjs` et `scripts/ci/tests/front-integrity.test.sh`.
 
 ## Vérification de fin de tâche (instantanés)
 
