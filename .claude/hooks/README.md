@@ -278,10 +278,15 @@ Refusé à tous les rôles, session principale comprise (lot 13 bis) :
   `herdr-app do tab.new` et pilote les onglets) suit la même règle : refusé aux agents (`do`, `shot`,
   `feedback`, `check`, `herdr-app` seul, toute autre commande ou option inconnue), sauf les lectures
   `herdr-app ls`, `commands`, `status` et `--help`, `--version`, `--skill`. Formes indirectes
-  refusées aussi : `env`, `nohup`, `setsid`, `xargs`, `exec`, `pnpm exec`, chemin absolu ou
-  `~/.local/bin/…`, `bash -c`, et les lanceurs `systemd-run`, `ssh`, `tmux`, `screen`, `parallel`,
-  `strace`, `script`… dont un argument nomme `claude`, `hc` ou `herdr-app`, `find -exec`, le paquet
-  npm `@anthropic-ai/claude-code` et le binaire versionné (`…/claude/versions/<n>`). Une option de
+  refusées aussi : `env`, `nohup`, `setsid`, `xargs`, `exec`, `pnpm exec`, `pnpm claude` et
+  `yarn claude` (binaire nommé directement), chemin absolu ou `~/.local/bin/…`, `bash -c`, et les
+  lanceurs `systemd-run`, `ssh`, `tmux`, `screen`, `parallel`, `strace`, `script`… dont un argument
+  nomme `claude`, `hc` ou `herdr-app`. Pour `at`, `batch` et `ssh`, le code lu sur l'entrée
+  standard (here-document, here-string, fichier, `at -f`) est examiné de même ; un tube, un fichier
+  illisible ou une expansion vers ces lanceurs est refusé aux agents. Les mots de `find -exec` sont
+  analysés comme une commande imbriquée (`find -exec bash -c 'claude'` refusé, `find -exec grep -l
+claude {} +` permis). Aussi : le paquet npm `@anthropic-ai/claude-code` et le binaire versionné
+  (`…/claude/versions/<n>`). Une option de
   `hc` placée avant la commande (hors `--json`, `--help`, `--version`, `--licenses`) est refusée :
   `hc --on ls run …` se lirait comme `ls`. Limites : l'analyseur lit des commandes, pas leurs
   effets ; un binaire copié ou lié sous un autre nom, un programme qui parle directement à

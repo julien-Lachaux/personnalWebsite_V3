@@ -67,3 +67,24 @@ Reprise d'un travail commencé sur un autre serveur (fichiers indexés, non comm
   encore ce refus : hors des chemins autorisés. À décider par l'orchestrateur.
 - La branche est en retard sur `origin/develop` (20 commits au début de la reprise) : à mettre à
   jour avant la fusion.
+
+## Suite par la session principale (2 déc. 2026)
+
+- Branche mise à jour depuis `origin/develop` (`ee86251`).
+- Revue de la PR 61, premier passage (`09ad7a8`) : `herdr-app` (fenêtre de herdr Desktop, qui lance
+  des agents par `herdr-app do tab.new`) refusé aux agents hors lectures (`ls`, `commands`,
+  `status`, `--help`, `--version`, `--skill`) ; un cas de test par lanceur de `LAUNCHERS`.
+- Revue de la PR 61, second passage :
+  - [bloquant] `find -exec` n'examinait que le premier mot : `find . -exec bash -c 'claude -p x' \;`,
+    `find . -exec ssh localhost claude \;` et `find . -exec systemd-run --user claude \;` passaient.
+    Les mots de `-exec` sont désormais analysés comme une commande imbriquée ; `find . -exec grep -l
+    claude {} +` reste permis.
+  - `at`, `batch`, `ssh` : le code lu sur l'entrée standard (here-document, here-string, fichier,
+    `at -f`) est examiné ; un tube, un fichier illisible ou une expansion est refusé aux agents. Le
+    cas irréaliste `at now claude` est complété par `echo 'claude -p x' | at now`,
+    `batch <<< claude`, `ssh localhost sh <<< 'claude -p x'`.
+  - `pnpm claude`, `pnpm hc run bash`, `yarn claude` : traités comme `pnpm exec`.
+  - `pnpm hooks:test` : 1681 sur 1681.
+- Reste ouvert : CLAUDE.md et la section « Git et garde-fous » des agents ne mentionnent pas ce
+  refus ; un lancement depuis le code d'un interpréteur (`node -e`) n'est pas reconnu (limite
+  documentée dans le README des hooks).

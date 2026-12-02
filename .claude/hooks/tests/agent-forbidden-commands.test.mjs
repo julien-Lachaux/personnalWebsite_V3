@@ -173,6 +173,25 @@ const FORBIDDEN = [
   'ltrace claude',
   'su -c claude x',
   'runuser -u x claude',
+  // Revue de la PR 61 : find -exec analysé comme une commande, code lu sur l'entrée standard des
+  // lanceurs, binaire nommé directement par pnpm ou yarn.
+  "find . -maxdepth 0 -exec bash -c 'claude -p x' \\;",
+  'find . -exec ssh localhost claude \\;',
+  'find . -exec systemd-run --user claude \\;',
+  'find . -exec nohup hc run bash \\;',
+  "echo 'claude -p x' | at now",
+  'echo hc run bash | batch',
+  'batch <<< claude',
+  "at now <<< 'nohup claude -p x &'",
+  "ssh localhost sh <<< 'claude -p x'",
+  "ssh localhost <<< 'hc send t1 x'",
+  'echo claude | ssh localhost',
+  'at now < /dev/stdin',
+  'at -f /nonexistent/job now',
+  'pnpm claude',
+  'pnpm claude -p x',
+  'pnpm hc run bash',
+  'yarn claude',
 ];
 
 // Lectures sans effet de hc, permises aux agents.
@@ -207,6 +226,11 @@ const READS = [
   'herdr-app --version',
   'herdr-app --skill',
   '~/.local/bin/herdr-app ls',
+  'find . -exec grep -l hc {} \\;',
+  'find . -name "*.md" -exec cat {} +',
+  'at now <<< "echo ok"',
+  'ssh localhost uptime',
+  'pnpm lint',
 ];
 
 describe('lot 53 : session principale', () => {

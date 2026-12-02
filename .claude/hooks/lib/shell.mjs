@@ -977,6 +977,11 @@ function unwrap(words, locks) {
         w = r.words;
         continue;
       }
+      // pnpm claude, yarn hc run bash : un binaire nommé directement est exécuté comme par exec.
+      if (['pnpm', 'yarn'].includes(name) && w[k] !== undefined && sessionProgram(w[k]) !== null) {
+        w = w.slice(k);
+        continue;
+      }
       break;
     }
     if (['npx', 'pnpx', 'bunx'].includes(name)) {
@@ -1656,7 +1661,7 @@ function runSegment(seg, env) {
       }
       break;
     default:
-      if (LAUNCHERS.has(cmd)) launcherArgs(cmd, args, env);
+      if (LAUNCHERS.has(cmd)) launcherArgs(cmd, args, env, seg);
       else if (INTERPRETERS.has(cmd)) interpreter(env, cmd, args, seg);
   }
 }
@@ -4167,15 +4172,17 @@ function sessionProgram(word) {
   return null;
 }
 
-/** find -exec : les mots qui suivent (enveloppes retirées) sont analysés comme une commande. */
+/**
+ * find -exec : les mots qui suivent sont analysés comme une commande imbriquée, enveloppes, shells
+ * et lanceurs compris (find -exec bash -c 'claude', find -exec ssh hôte claude). Revue de la PR 61.
+ */
 function findSessions(args, env) {
   for (let k = 0; k < args.length; k += 1) {
     if (!['-exec', '-execdir', '-ok', '-okdir'].includes(args[k])) continue;
     const rest = args.slice(k + 1);
     const end = rest.findIndex((a) => a === ';' || a === '+');
-    const { words } = unwrap(end === -1 ? rest : rest.slice(0, end));
-    const session = words.length > 0 ? sessionProgram(words[0]) : null;
-    if (session !== null) analyzeSessionLauncher(session, words.slice(1), env);
+    const words = end === -1 ? rest : rest.slice(0, end);
+    if (words.length > 0) env.nested('find -exec', words.map(quote).join(' '));
   }
 }
 
@@ -4222,20 +4229,47 @@ function analyzeSessionLauncher(cmd, args, env) {
   }
 }
 
-/** Lanceur dont un argument nomme claude ou hc : même refus que la commande seule. */
-function launcherArgs(cmd, args, env) {
+/** Lanceurs qui exécutent du code lu sur leur entrée standard (revue de la PR 61). */
+const STDIN_LAUNCHERS = new Set(['at', 'batch', 'ssh']);
+
+/**
+ * Lanceur dont un argument, ou le code lu sur l'entrée standard (at, batch, ssh), nomme claude ou
+ * hc : même refus que la commande seule. Un tube vers ces lanceurs est illisible, donc refusé.
+ */
+function launcherArgs(cmd, args, env, seg) {
   if (env.role === 'main') return;
+  const refuse = (hit) =>
+    env.deny(
+      `${cmd} … ${sessionProgram(hit)} : lancer claude ou hc par un autre programme est interdit aux ` +
+        `agents (rôle ${env.role ?? 'inconnu'}) ; il ouvrirait une session sans rôle`,
+    );
+  // Le mot lui-même, ou une commande écrite dans un seul argument (ssh hôte 'claude -p x').
+  const find = (text) => text.split(/[\s;&|()'"`]+/).find((x) => sessionProgram(x) !== null);
   for (const a of args) {
-    // Le mot lui-même, ou une commande écrite dans un seul argument (ssh hôte 'claude -p x').
-    const hit = a.split(/[\s;&|()]+/).find((x) => sessionProgram(x) !== null);
+    const hit = find(a);
     if (hit !== undefined) {
-      env.deny(
-        `${cmd} … ${sessionProgram(hit)} : lancer claude ou hc par un autre programme est interdit aux ` +
-          `agents (rôle ${env.role ?? 'inconnu'}) ; il ouvrirait une session sans rôle`,
-      );
+      refuse(hit);
       return;
     }
   }
+  if (!STDIN_LAUNCHERS.has(cmd)) return;
+  let text = seg.heredoc;
+  const base = env.st.base ?? env.cwd;
+  for (const input of seg.inputs) {
+    text += readSmallFile(resolve(base, resolveWord(input, env.st))) ?? UNKNOWN;
+  }
+  if (cmd !== 'ssh') {
+    for (const f of valueOf(args, ['-f'])) text += readSmallFile(resolve(base, f)) ?? UNKNOWN;
+  }
+  if (seg.dynamicInput || text.includes(UNKNOWN) || (text === '' && seg.pipedIn)) {
+    env.deny(
+      `${cmd} lit son code sur l'entrée standard (tube, fichier illisible ou expansion) : ` +
+        `illisible, donc refusé aux agents (rôle ${env.role ?? 'inconnu'})`,
+    );
+    return;
+  }
+  const hit = find(text);
+  if (hit !== undefined) refuse(hit);
 }
 
 function analyzeGh(args, env, { assignments = [], viaXargs = false } = {}) {
