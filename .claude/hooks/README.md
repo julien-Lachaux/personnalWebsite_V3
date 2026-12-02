@@ -266,6 +266,22 @@ Refusé à tous les rôles, session principale comprise (lot 13 bis) :
   lectures restent permises ; les seules écritures sont celles du flux par pull request de la
   session principale (ci-dessous).
 
+- `claude` et `hc` / `herdr-core` (lot 53) : le rôle vient d'`agent_type`, une session lancée sans
+  `--agent` a le rôle `main` ; un agent qui en ouvre une, ou qui pilote un terminal de la session
+  principale, en prendrait les droits. Refusés aux rôles autres que `main` : toute commande
+  `claude`, et toute commande `hc` qui lance, pilote, lit ou modifie un terminal (`run`, `send`,
+  `keys`, `exec`, `attach`, `read`, `interrupt`, `kill`, `put`, `file`, `wait`, `rm`, `label`,
+  `keep`, `events`, `server`, `update`, `machine`, `connect`, `hc` seul). Permis aux agents (lectures
+  sans effet, décision du lot 53) : `hc ls`, `hc get`, `hc templates`, `hc schema`, `--help`,
+  `--version`. Formes indirectes refusées aussi : `env`, `nohup`, `setsid`, `xargs`, `exec`,
+  `pnpm exec`, chemin absolu ou `~/.local/bin/…`, `bash -c`, et les lanceurs `systemd-run`, `ssh`,
+  `tmux`, `screen`, `parallel`, `strace`, `script`… dont un argument nomme `claude` ou `hc`,
+  `find -exec`, le paquet npm `@anthropic-ai/claude-code` et le binaire versionné
+  (`…/claude/versions/<n>`). Une option de `hc` placée avant la commande (hors `--json`, `--help`,
+  `--version`) est refusée : `hc --on ls run …` se lirait comme `ls`. Limite : l'analyseur lit des
+  commandes, pas leurs effets ; un binaire copié ou lié sous un autre nom, ou un programme qui parle
+  directement à herdr-core, n'est pas reconnu. Tests : `tests/agent-forbidden-commands.test.mjs`.
+
 Créer ou pousser une étiquette, pousser `main`, supprimer une branche distante et déployer sont
 réservés à Julien. La fusion dans `main` passe par une pull request `release/<version>` de la
 session principale, après l'accord explicite de Julien (L22-02, ci-dessous). Les refus de

@@ -1343,6 +1343,9 @@ function analyzeSegment(seg, env) {
     deny('mettre à jour les instantanés de test (vitest -u) affaiblit un oracle');
   }
 
+  const session = sessionProgram(head);
+  if (session !== null) analyzeSessionLauncher(session, args, env);
+
   switch (cmd) {
     case 'cd':
     case 'pushd': {
@@ -1553,6 +1556,7 @@ function analyzeSegment(seg, env) {
       break;
     }
     case 'find': {
+      findSessions(args, env);
       const acting = args.some((a) =>
         [
           '-delete',
@@ -1602,7 +1606,8 @@ function analyzeSegment(seg, env) {
       }
       break;
     default:
-      if (INTERPRETERS.has(cmd)) interpreter(env, cmd, args, seg);
+      if (LAUNCHERS.has(cmd)) launcherArgs(cmd, args, env);
+      else if (INTERPRETERS.has(cmd)) interpreter(env, cmd, args, seg);
   }
 }
 
@@ -4025,6 +4030,124 @@ function ghRunRerunRefusal(args, env, assignments, viaXargs) {
   if (jobs.some((j) => !/^[0-9]+$/.test(j)))
     return `${label} --job ${jobs[0]} : identifiant de job numérique attendu (${RUN_RERUN_FORM})`;
   return null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// claude et hc (herdr-core), lot 53. Le rôle vient du champ agent_type : une session lancée sans
+// --agent a le rôle main. Un agent qui lance `claude` (ou `hc run … claude`, ou pilote le terminal
+// de la session principale par `hc send|keys|exec…`) obtiendrait donc les droits de main (push,
+// écritures gh, autorisations). Refusés aux rôles autres que main : toute commande claude, et toute
+// commande hc qui lance, pilote, lit ou modifie un terminal ou une machine. Restent permises aux
+// agents les lectures sans effet de hc : ls, get, templates, schema, --help, --version.
+// Les formes indirectes (env, nohup, setsid, xargs, chemin absolu, pnpm exec…) sont dépliées par
+// unwrap ou basename avant d'arriver ici ; LAUNCHERS couvre les lanceurs qui prennent une commande
+// en argument sans que unwrap les connaisse (systemd-run, ssh, tmux…).
+
+const HC_READS = new Set(['ls', 'get', 'templates', 'schema']);
+const LAUNCHERS = new Set([
+  'systemd-run',
+  'ssh',
+  'tmux',
+  'screen',
+  'dtach',
+  'abduco',
+  'parallel',
+  'setpriv',
+  'chroot',
+  'unshare',
+  'nsenter',
+  'taskset',
+  'chrt',
+  'at',
+  'batch',
+  'cpulimit',
+  'flatpak-spawn',
+  'distrobox-enter',
+  'toolbox',
+  'busybox',
+  'strace',
+  'ltrace',
+  'script',
+  'su',
+  'runuser',
+]);
+const SESSION_PROGRAMS = new Set(['claude', 'hc', 'herdr-core']);
+const HC_FLAGS = new Set(['--json', '-h', '--help', '-V', '--version', '--licenses']);
+
+/** Programme de session désigné par ce mot (nom, chemin, paquet npm, binaire versionné), ou null. */
+function sessionProgram(word) {
+  const name = basename(word);
+  if (SESSION_PROGRAMS.has(name)) return name;
+  if (/^(claude-code(@.*)?|claude@.*)$/.test(name)) return 'claude';
+  if (/\/claude\/versions\/[^/]+$/.test(word)) return 'claude';
+  return null;
+}
+
+/** find -exec : les mots qui suivent (enveloppes retirées) sont analysés comme une commande. */
+function findSessions(args, env) {
+  for (let k = 0; k < args.length; k += 1) {
+    if (!['-exec', '-execdir', '-ok', '-okdir'].includes(args[k])) continue;
+    const rest = args.slice(k + 1);
+    const end = rest.findIndex((a) => a === ';' || a === '+');
+    const { words } = unwrap(end === -1 ? rest : rest.slice(0, end));
+    const session = words.length > 0 ? sessionProgram(words[0]) : null;
+    if (session !== null) analyzeSessionLauncher(session, words.slice(1), env);
+  }
+}
+
+function analyzeSessionLauncher(cmd, args, env) {
+  const { deny, role } = env;
+  if (role === 'main') return;
+  const who = `rôle ${role ?? 'inconnu'}`;
+  if (cmd === 'claude') {
+    deny(
+      `claude est interdit aux agents (${who}) : une session lancée sans --agent a le rôle main ` +
+        '(push, écritures gh, autorisations) ; seule la session principale lance claude',
+    );
+    return;
+  }
+  const sub = operands(args)[0];
+  // Une option avant la commande peut prendre une valeur (--on m) : la commande serait mal lue.
+  const before = sub === undefined ? [] : args.slice(0, args.indexOf(sub));
+  const unread = before.find((a) => !HC_FLAGS.has(a));
+  if (unread !== undefined) {
+    deny(
+      `${cmd} ${shown(unread)} avant la commande : illisible, donc refusé et interdit aux agents ` +
+        `(${who}) ; écris la commande en premier (hc ls, hc get)`,
+    );
+    return;
+  }
+  if (sub === undefined) {
+    if (args.some((a) => ['-h', '--help', '-V', '--version', '--licenses'].includes(a))) return;
+    deny(
+      `${cmd} sans commande ouvre ou attache un terminal : interdit aux agents (${who}) ; ` +
+        'seuls hc ls, hc get, hc templates, hc schema et --help leur restent permis',
+    );
+    return;
+  }
+  if (sub.includes(UNKNOWN) || !HC_READS.has(sub)) {
+    deny(
+      `${cmd} ${shown(sub)} lance, pilote, lit ou modifie un terminal : interdit aux agents ` +
+        `(${who}), car il peut ouvrir une session sans rôle ou piloter celle de la session ` +
+        'principale ; seuls hc ls, hc get, hc templates et hc schema leur restent permis',
+    );
+  }
+}
+
+/** Lanceur dont un argument nomme claude ou hc : même refus que la commande seule. */
+function launcherArgs(cmd, args, env) {
+  if (env.role === 'main') return;
+  for (const a of args) {
+    // Le mot lui-même, ou une commande écrite dans un seul argument (ssh hôte 'claude -p x').
+    const hit = a.split(/[\s;&|()]+/).find((x) => sessionProgram(x) !== null);
+    if (hit !== undefined) {
+      env.deny(
+        `${cmd} … ${sessionProgram(hit)} : lancer claude ou hc par un autre programme est interdit aux ` +
+          `agents (rôle ${env.role ?? 'inconnu'}) ; il ouvrirait une session sans rôle`,
+      );
+      return;
+    }
+  }
 }
 
 function analyzeGh(args, env, { assignments = [], viaXargs = false } = {}) {
