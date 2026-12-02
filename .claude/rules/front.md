@@ -215,6 +215,8 @@ Parcours Playwright de quelques fichiers : pas d'arguments après `--`
 `pnpm test:e2e --filter=…`, `turbo --dry=json` les montre remis aussi aux tâches dont dépend
 `test:e2e` : build, lint, typecheck, test:coverage) ; générer le site
 (`pnpm --filter @siteperso/web generate:fixtures`, et `generate:without-ai` pour
-`test/ai-placeholder.e2e.ts`), puis
-`bash scripts/test-lock.sh pnpm --filter @siteperso/web exec playwright test --workers=2`
-`<fichiers>` (chemins relatifs à `apps/web`).
+`test/ai-placeholder.e2e.ts`), puis (chemins relatifs à `apps/web`) :
+
+```sh
+bash scripts/test-lock.sh pnpm --filter @siteperso/web exec playwright test --workers=2 <fichiers>
+```

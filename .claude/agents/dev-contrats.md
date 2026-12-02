@@ -36,10 +36,14 @@ jour.
 4. `pnpm --filter @siteperso/contracts build`, `pnpm format`, puis les vérifications ciblées
    (règle D26, `AGENTS.md`) : `pnpm lint`, `pnpm typecheck`,
    `pnpm test:coverage --filter=@siteperso/contracts`, la mutation des seuls fichiers touchés,
-   sous le verrou des tests et chemins relatifs à `packages/contracts`
-   (`bash scripts/test-lock.sh pnpm --filter @siteperso/contracts exec stryker run`
-   `--mutate <fichiers>`), `pnpm integrity`. Pas de `pnpm check` ni de mutation
-   complète : l'unique vérification complète du lot est la CI de sa pull request.
+   sous le verrou des tests et chemins relatifs à `packages/contracts` :
+
+   ```sh
+   bash scripts/test-lock.sh pnpm --filter @siteperso/contracts exec stryker run --mutate <fichiers>
+   ```
+
+   puis `pnpm integrity`. Pas de `pnpm check` ni de mutation complète : l'unique vérification
+   complète du lot est la CI de sa pull request.
 
 ## Livrable
 
