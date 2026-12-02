@@ -20,6 +20,7 @@ import {
   rmdirSync,
   rmSync,
   statSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -249,7 +250,16 @@ function carryPath(root, key, top) {
  */
 export function ensureSnapshot(root, key, top) {
   const existing = readSnapshot(root, key, top);
-  if (existing) return existing;
+  if (existing) {
+    // L54 : signe de vie de l'agent, qui protège son instantané de l'élagage (pruneSnapshots).
+    try {
+      const seen = new Date();
+      utimesSync(snapshotPath(root, key, top), seen, seen);
+    } catch {
+      // Retiré entre-temps : l'instantané lu reste valable pour cet appel.
+    }
+    return existing;
+  }
   const carry = readJson(carryPath(root, key, top), null);
   const carried = {};
   if (carry && carry.key === key && carry.top === top && carry.tests) {
@@ -388,9 +398,9 @@ export function writeAuthorizations(root, grants) {
 // de façon exclusive (flag `wx`, atomique) :
 // - attente bornée (LOCK_WAIT_MS) par sommeil court, puis erreur : jamais d'attente infinie ;
 // - verrou périmé (plus vieux que LOCK_STALE_MS : titulaire tué en pleine section, qui ne dure que
-//   quelques millisecondes) repris : renommé de côté par un rename atomique (un seul repreneur
-//   gagne), réexaminé, puis supprimé ; s'il s'avère frais (un autre repreneur l'avait déjà remplacé),
-//   il est remis en place par un lien qui échoue si la place est reprise ;
+//   quelques millisecondes) repris : seul le détenteur de `….lock.reclaim` (créé de façon exclusive
+//   lui aussi) le supprime, après avoir revérifié son âge, donc un verrou frais n'est pas retiré ;
+//   un `.reclaim` périmé (repreneur tué) est supprimé à son tour ;
 // - libération seulement si le fichier porte encore le jeton de ce processus.
 // Les lectures sans modification (findAuthorization sans `consume`, list) ne prennent pas le verrou :
 // l'écriture atomique (rename) leur donne toujours une liste entière.
@@ -405,36 +415,32 @@ function sleepMs(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
-/** Retire le verrou s'il est périmé ; vrai si la place est libre ou a été libérée. */
-function reclaimStaleLock(path, now) {
-  let mtime;
+/** Âge d'un fichier en millisecondes, ou null s'il n'existe pas. */
+function ageOf(path) {
   try {
-    mtime = statSync(path).mtimeMs;
+    return Date.now() - statSync(path).mtimeMs;
   } catch {
-    return true;
+    return null;
   }
-  if (!(now - mtime > LOCK_STALE_MS)) return false;
-  const moved = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.stale`;
+}
+
+/** Retire le verrou s'il est périmé, sous le verrou de reprise. */
+function reclaimStaleLock(path) {
+  if (!(ageOf(path) > LOCK_STALE_MS)) return;
+  const guard = `${path}.reclaim`;
   try {
-    renameSync(path, moved);
-  } catch {
-    return true;
+    writeFileSync(guard, '', { flag: 'wx' });
+  } catch (error) {
+    if (error?.code !== 'EEXIST') throw error;
+    if (ageOf(guard) > LOCK_STALE_MS) rmSync(guard, { force: true });
+    return;
   }
-  let stale = true;
   try {
-    stale = now - statSync(moved).mtimeMs > LOCK_STALE_MS;
-  } catch {
-    stale = true;
+    // Revérifié sous le verrou de reprise : un autre repreneur a pu le remplacer entre-temps.
+    if (ageOf(path) > LOCK_STALE_MS) rmSync(path, { force: true });
+  } finally {
+    rmSync(guard, { force: true });
   }
-  if (!stale) {
-    try {
-      linkSync(moved, path);
-    } catch {
-      // Un autre processus a pris la place : son verrou l'emporte.
-    }
-  }
-  rmSync(moved, { force: true });
-  return stale;
 }
 
 function acquireLock(root, waitMs) {
@@ -449,7 +455,7 @@ function acquireLock(root, waitMs) {
     } catch (error) {
       if (error?.code !== 'EEXIST') throw error;
     }
-    if (reclaimStaleLock(path, Date.now())) continue;
+    reclaimStaleLock(path);
     if (Date.now() >= deadline)
       throw new Error(`verrou de ${authorizationsPath(root)} toujours pris après ${waitMs} ms`);
     sleepMs(5 + Math.floor(Math.random() * 20));
@@ -901,13 +907,15 @@ function pruneCarry(root, context) {
 
 /**
  * L54 : un agent tué avant sa fin de tâche laisse son instantané (`state/snapshots/<clé>/`) : aucune
- * fin de tâche ne le supprimera. Il est retiré s'il est plus vieux que SNAPSHOT_MAX_AGE_MS (date de
- * création, ou date du fichier s'il est illisible) : aucune tâche ne dure autant, l'instantané d'un
- * agent vivant, pris à son premier appel d'outil, est plus récent et n'est jamais touché.
+ * fin de tâche ne le supprimera. Il est retiré après SNAPSHOT_MAX_AGE_MS sans signe de vie : date du
+ * fichier, rafraîchie par ensureSnapshot à chaque appel d'outil qui consulte le dépôt (ou date de
+ * création relevée, si elle est plus récente). Un agent actif n'est donc pas touché, même ancien.
+ * Limite : un agent inactif plus de SNAPSHOT_MAX_AGE_MS puis repris refait un instantané.
+ * Chaque retrait est journalisé (`pruned-snapshot`).
  */
 export const SNAPSHOT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-// L'âge d'un instantané se mesure à l'horloge réelle (`snapshotsNow`), distincte du `now` simulé des
-// autres élagages : un temps simulé ne doit pas faire passer pour orphelin un agent vivant.
+// L'inactivité se mesure à l'horloge réelle (`snapshotsNow`), distincte du `now` simulé des autres
+// élagages : un temps simulé ne doit pas faire passer pour orphelin un agent vivant.
 
 function pruneSnapshots(root, now) {
   const base = join(root, 'snapshots');
@@ -919,17 +927,18 @@ function pruneSnapshots(root, now) {
       const path = join(dir, file);
       const s = readJson(path, null);
       const created = s !== null && typeof s === 'object' ? Date.parse(s.created) : Number.NaN;
-      let age = now - created;
-      if (!Number.isFinite(created)) {
-        try {
-          age = now - statSync(path).mtimeMs;
-        } catch {
-          continue;
-        }
+      let seen;
+      try {
+        seen = statSync(path).mtimeMs;
+      } catch {
+        continue;
       }
-      if (!(age > SNAPSHOT_MAX_AGE_MS)) continue;
+      if (Number.isFinite(created)) seen = Math.max(seen, created);
+      if (!(now - seen > SNAPSHOT_MAX_AGE_MS)) continue;
       rmSync(path, { force: true });
-      removed.push(Number.isFinite(created) ? 'orphelin' : 'illisible');
+      const reason = Number.isFinite(created) ? 'orphelin' : 'illisible';
+      audit(root, { event: 'pruned-snapshot', key: keyDir, top: s?.top, reason });
+      removed.push(reason);
     }
     removeIfEmpty(dir);
   }
@@ -937,7 +946,8 @@ function pruneSnapshots(root, now) {
 }
 
 /**
- * L26-05 : élague `state/authorized-writes/` (et convertit l'ancien journal) et `state/carry/`.
+ * L26-05 : élague `state/authorized-writes/` (et convertit l'ancien journal), `state/carry/` et,
+ * depuis L54, les instantanés orphelins.
  * Ne retire jamais une écriture qu'une vérification en cours pourrait retenir, ni un report
  * récent dont un test a toujours son empreinte. Retourne le nombre de fichiers retirés par motif.
  */
