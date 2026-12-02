@@ -5,7 +5,14 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -27,6 +34,11 @@ before(() => {
   repo = realpathSync(mkdtempSync(join(tmpdir(), 'garde-fous-l53-')));
   project = realpathSync(mkdtempSync(join(tmpdir(), 'garde-fous-l53-projet-')));
   execFileSync('git', ['init', '-q', '-b', 'lot/53-garde-fous-hc-claude'], { cwd: repo });
+  // Scripts lancés par un shell (revue de la PR 61, troisième passage).
+  writeFileSync(join(repo, 'x.sh'), '#!/bin/sh\nclaude -p x\n');
+  writeFileSync(join(repo, 'hc.sh'), 'cd /tmp && hc run bash\n');
+  writeFileSync(join(repo, 'quoted.sh'), 'cl""aude -p x\n');
+  writeFileSync(join(repo, 'ok.sh'), '# lancé sans claude\necho ok\n');
 });
 
 after(() => {
@@ -192,6 +204,22 @@ const FORBIDDEN = [
   'pnpm claude -p x',
   'pnpm hc run bash',
   'yarn claude',
+  // Revue de la PR 61, troisième passage : script d'un shell, code distant de ssh, lanceurs.
+  'bash x.sh',
+  'sh x.sh',
+  'zsh hc.sh',
+  'bash quoted.sh',
+  'ssh localhost \'cl""aude -p x\'',
+  "ssh localhost 'c\\laude'",
+  'xvfb-run claude',
+  'dbus-run-session claude',
+  'bwrap --bind / / claude',
+  'firejail claude',
+  'fakeroot claude',
+  'prlimit --nofile=10 claude',
+  'numactl -N 0 claude',
+  'sg wheel -c claude',
+  'pkexec claude',
 ];
 
 // Lectures sans effet de hc, permises aux agents.
@@ -231,6 +259,7 @@ const READS = [
   'at now <<< "echo ok"',
   'ssh localhost uptime',
   'pnpm lint',
+  'bash ok.sh',
 ];
 
 describe('lot 53 : session principale', () => {

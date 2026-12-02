@@ -283,11 +283,13 @@ Refusé à tous les rôles, session principale comprise (lot 13 bis) :
   lanceurs `systemd-run`, `ssh`, `tmux`, `screen`, `parallel`, `strace`, `script`… dont un argument
   nomme `claude`, `hc` ou `herdr-app`. Pour `at`, `batch` et `ssh`, le code lu sur l'entrée
   standard (here-document, here-string, fichier, `at -f`) est examiné de même ; un tube, un fichier
-  illisible ou une expansion vers ces lanceurs est refusé aux agents. Les mots de `find -exec` sont
-  analysés comme une commande imbriquée (`find -exec bash -c 'claude'` refusé, `find -exec grep -l
-claude {} +` permis). Aussi : le paquet npm `@anthropic-ai/claude-code` et le binaire versionné
-  (`…/claude/versions/<n>`). Une option de
-  `hc` placée avant la commande (hors `--json`, `--help`, `--version`, `--licenses`) est refusée :
+  illisible ou une expansion vers ces lanceurs est refusé aux agents. Guillemets et barres obliques
+  inverses sont retirés avant la recherche (`ssh hôte 'cl""aude'`). Le script d'un shell
+  (`bash x.sh`, `sh`, `zsh`) qui nomme `claude`, `hc` ou `herdr-app` hors commentaire est refusé.
+  Les mots de `find -exec` sont analysés comme une commande imbriquée : `find -exec bash -c claude`
+  est refusé, `find -exec grep -l claude {} +` permis. Aussi : le paquet npm
+  `@anthropic-ai/claude-code` et le binaire versionné (`…/claude/versions/<n>`). Une option de `hc`
+  placée avant la commande (hors `--json`, `--help`, `--version`, `--licenses`) est refusée :
   `hc --on ls run …` se lirait comme `ls`. Limites : l'analyseur lit des commandes, pas leurs
   effets ; un binaire copié ou lié sous un autre nom, un programme qui parle directement à
   herdr-core, ou un lancement depuis le code d'un interpréteur (`node -e "…spawn('claude')"`) ne

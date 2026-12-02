@@ -2078,6 +2078,15 @@ function runScript(env, cmd, path, seg) {
     return;
   }
   result.scripts.push({ path, base: st.base ?? env.cwd });
+  // Script d'un shell qui lance claude ou hc : même refus que bash -c (revue de la PR 61).
+  const hit = SHELLS.has(cmd) && env.role !== 'main' ? sessionWord(texts.join('\n')) : undefined;
+  if (hit !== undefined) {
+    deny(
+      `script ${path} lancé par ${cmd} : il nomme ${sessionProgram(hit)}, interdit aux agents ` +
+        `(rôle ${env.role ?? 'inconnu'}) ; il ouvrirait une session sans rôle ou piloterait un terminal`,
+    );
+    return;
+  }
   opaque(cmd, `${texts.join('\n')}\n${seg.heredoc}`, st.base, path);
 }
 
@@ -4125,6 +4134,16 @@ const LAUNCHERS = new Set([
   'script',
   'su',
   'runuser',
+  // Revue de la PR 61, troisième passage.
+  'xvfb-run',
+  'dbus-run-session',
+  'bwrap',
+  'firejail',
+  'fakeroot',
+  'prlimit',
+  'numactl',
+  'sg',
+  'pkexec',
 ]);
 const SESSION_PROGRAMS = new Set(['claude', 'hc', 'herdr-core', 'herdr-app']);
 const HC_FLAGS = new Set(['--json', '-h', '--help', '-V', '--version', '--licenses']);
@@ -4229,6 +4248,21 @@ function analyzeSessionLauncher(cmd, args, env) {
   }
 }
 
+/**
+ * Mot de code shell qui désigne claude ou hc, ou undefined. Les guillemets et barres obliques
+ * inverses sont retirés d'abord, comme le ferait le shell (cl""aude, c\laude) ; les lignes de
+ * commentaire sont ignorées. Revue de la PR 61.
+ */
+function sessionWord(text) {
+  return text
+    .split('\n')
+    .filter((line) => !/^\s*#/.test(line))
+    .join('\n')
+    .replace(/["'\\]/g, '')
+    .split(/[\s;&|()`]+/)
+    .find((x) => sessionProgram(x) !== null);
+}
+
 /** Lanceurs qui exécutent du code lu sur leur entrée standard (revue de la PR 61). */
 const STDIN_LAUNCHERS = new Set(['at', 'batch', 'ssh']);
 
@@ -4244,7 +4278,7 @@ function launcherArgs(cmd, args, env, seg) {
         `agents (rôle ${env.role ?? 'inconnu'}) ; il ouvrirait une session sans rôle`,
     );
   // Le mot lui-même, ou une commande écrite dans un seul argument (ssh hôte 'claude -p x').
-  const find = (text) => text.split(/[\s;&|()'"`]+/).find((x) => sessionProgram(x) !== null);
+  const find = sessionWord;
   for (const a of args) {
     const hit = find(a);
     if (hit !== undefined) {

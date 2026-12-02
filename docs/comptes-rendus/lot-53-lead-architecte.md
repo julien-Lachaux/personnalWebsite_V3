@@ -88,3 +88,12 @@ Reprise d'un travail commencé sur un autre serveur (fichiers indexés, non comm
 - Reste ouvert : CLAUDE.md et la section « Git et garde-fous » des agents ne mentionnent pas ce
   refus ; un lancement depuis le code d'un interpréteur (`node -e`) n'est pas reconnu (limite
   documentée dans le README des hooks).
+- Revue de la PR 61, troisième passage (`8ddfe8c`) :
+  - [bloquant] `bash x.sh` (ou `sh`, `zsh`) dont le script lance `claude` ou `hc` passait : le script
+    n'était examiné que pour `git push`. Le script d'un shell qui nomme un de ces programmes hors
+    commentaire est désormais refusé aux agents (même refus que `bash -c`). Aucun script shell du
+    dépôt ne les nomme.
+  - Guillemets et barres obliques inverses retirés avant la recherche (`ssh hôte 'cl""aude'`,
+    `'c\laude'`) ; lanceurs ajoutés à `LAUNCHERS` : `xvfb-run`, `dbus-run-session`, `bwrap`,
+    `firejail`, `fakeroot`, `prlimit`, `numactl`, `sg`, `pkexec`. `LAUNCHERS` reste une liste
+    fermée : un lanceur absent n'est pas reconnu (limite de l'analyse, déjà citée).
