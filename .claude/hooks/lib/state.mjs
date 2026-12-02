@@ -922,6 +922,10 @@ function pruneSnapshots(root, now) {
   const removed = [];
   for (const keyDir of listDir(base)) {
     const dir = join(base, keyDir);
+    // Revue de la PR 60 : une fin de tâche refusée garde exprès son instantané (L25-03) et consigne
+    // la violation ; l'élaguer laisserait une reprise tardive prendre un instantané déjà modifié et
+    // effacer la violation à sa prochaine fin de tâche « propre ». Gardé tant qu'elle existe.
+    if (existsSync(join(root, 'violations', `${keyDir}.json`))) continue;
     for (const file of listDir(dir)) {
       if (!file.endsWith('.json')) continue;
       const path = join(dir, file);
@@ -937,7 +941,7 @@ function pruneSnapshots(root, now) {
       if (!(now - seen > SNAPSHOT_MAX_AGE_MS)) continue;
       rmSync(path, { force: true });
       const reason = Number.isFinite(created) ? 'orphelin' : 'illisible';
-      audit(root, { event: 'pruned-snapshot', key: keyDir, top: s?.top, reason });
+      audit(root, { event: 'pruned-snapshot', key: s?.key ?? keyDir, top: s?.top, reason });
       removed.push(reason);
     }
     removeIfEmpty(dir);

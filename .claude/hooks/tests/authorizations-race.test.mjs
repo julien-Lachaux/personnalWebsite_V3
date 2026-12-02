@@ -34,6 +34,8 @@ import {
   pruneState,
   readAuthorizations,
   readSnapshot,
+  recordViolations,
+  clearViolations,
   SNAPSHOT_MAX_AGE_MS,
   updateAuthorizations,
   writeAuthorizations,
@@ -336,5 +338,20 @@ describe('L54 : élagage des instantanés orphelins', () => {
     const r = pruneState(root);
     assert.deepEqual(r.snapshots, { illisible: 1 });
     assert.equal(existsSync(dir), false);
+  });
+
+  it('l’instantané d’une clé à violation consignée n’est jamais élagué', () => {
+    ensureSnapshot(root, 'agent/refuse', project);
+    recordViolations(root, 'agent/refuse', 'qa', [{ rel: WORKFLOW, problem: 'oracle modifié' }]);
+    const later = Date.now() + 10 * SNAPSHOT_MAX_AGE_MS;
+    assert.deepEqual(pruneState(root, { snapshotsNow: later }).snapshots, {});
+    assert.notEqual(readSnapshot(root, 'agent/refuse', project), null);
+    clearViolations(root, 'agent/refuse');
+    assert.deepEqual(pruneState(root, { snapshotsNow: later }).snapshots, { orphelin: 1 });
+    assert.equal(readSnapshot(root, 'agent/refuse', project), null);
+    assert.deepEqual(
+      pruned().map((e) => e.key),
+      ['agent/refuse'],
+    );
   });
 });
