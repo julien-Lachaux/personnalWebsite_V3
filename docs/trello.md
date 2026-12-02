@@ -2,8 +2,10 @@
 
 Le suivi du chantier se fait sur le tableau Trello « Personal Website V3 » (espace de travail de
 Julien). Ce document dit comment le tenir : il s'applique à la session principale (orchestrateur),
-aux sessions de lot, aux agents et à OpenCode. Le détail technique reste dans le dépôt (`docs/lots.md`,
-`docs/backlog.md`, comptes rendus) : une carte résume et renvoie, elle ne remplace pas la doc.
+aux sessions de lot, aux agents et à OpenCode. Les tâches vivent dans Trello, les décisions durables
+dans `docs/`, le détail d'un lot dans la description de sa pull request (son compte rendu) : une carte
+résume et renvoie, elle ne remplace pas la doc. `docs/backlog.md` (gelé le 2 déc. 2026) et
+`docs/comptes-rendus/` sont des archives (décision de Julien du 28 nov. 2026).
 
 Décisions de Julien du 25 et du 26 nov. 2026.
 
@@ -64,9 +66,11 @@ supprimée : elle reste retrouvable.
    worktree et `.env` d'isolation : skill `worktree` (`.claude/skills/worktree/SKILL.md`). La carte passe **aussitôt** dans « En cours »
    avec, dans sa description ou un commentaire : branche, worktree, projet compose et ports.
 2. **Travail** (agents lancés dans herdr, `docs/agents-herdr.md`, ou OpenCode) : commits sur la branche,
-   vérifications ciblées (D26), compte rendu. Une question pour Julien passe par lui avant d'implémenter.
-3. **PR** (session principale) : push, `gh pr create --base develop --head lot/N-nom`, suivi de la CI
-   et de la revue. Le numéro de PR est noté sur la carte.
+   vérifications ciblées (D26), message de fin de session (`AGENTS.md`, « Compte rendu »). Une question
+   pour Julien passe par lui avant d'implémenter.
+3. **PR** (session principale) : push, `gh pr create --base develop --head lot/N-nom`, avec pour
+   description le compte rendu du lot (30 lignes au plus, skill `livrer-un-lot`), suivi de la CI et de
+   la revue. Le numéro de PR est noté sur la carte.
 4. **Fusion** (session principale) : aux trois conditions du skill `livrer-un-lot` (« Fusionner »)
    — CI verte, revue `revue-pr` sans point bloquant (`VERDICT: OK`), recette
    acceptée. Puis `gh pr merge --merge`, et la carte passe dans « Fusionné dans develop » avec le

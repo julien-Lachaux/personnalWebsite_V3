@@ -4,8 +4,9 @@ Synthèse, lot par lot, de ce qui a été fait depuis le 18 novembre 2026. Chaqu
 `lot/N-nom`, un worktree isolé, un agent (ou deux) qui livre, une recette du chef de projet, puis une
 fusion `--no-ff` dans la branche d'intégration par l'orchestrateur : `v3/backend` jusqu'au lot 12,
 `develop` depuis le lot 13 (git flow). Le détail de chaque lot est dans
-`docs/comptes-rendus/lot-N-*.md` ; les tickets et critères dans `docs/backlog.md` ; les décisions de
-référence dans `docs/01` à `docs/03`. Premier push sur GitHub (dépôt privé) le 19 novembre 2026 au soir,
+`docs/comptes-rendus/lot-N-*.md` (archive : depuis le lot 69, dans la description de sa pull request) ;
+les tickets et critères dans `docs/backlog.md` (gelé le 2 déc. 2026, depuis dans Trello) ; les
+décisions de référence dans `docs/01` à `docs/03`. Premier push sur GitHub (dépôt privé) le 19 novembre 2026 au soir,
 après la revue de sécurité de pré-publication (`docs/revues/securite-pre-publication-2026-11-19.md`) :
 `main` (avance rapide depuis l'intégration) et l'ancienne `v3/backend`, renommée `develop` au lot 13.
 
