@@ -12,3 +12,10 @@ allowBuilds:
 # Refuse l'installation si la version de Node ne correspond pas au champ « engines » du package.json
 # (pnpm 11+ ne lit plus ses réglages dans .npmrc).
 engineStrict: true
+
+# Versions imposées aux dépendances indirectes pour une faille que l'amont ne corrige pas encore.
+# tar : @mapbox/node-pre-gyp 2.0.3 (nuxt > nitropack > @vercel/nft) demande ^7, vulnérable (17 failles
+# « high », dont GHSA-25mm-r35j-6hgm et GHSA-mhqm-9wj8-w7r4) ; corrigé à partir de 8.0.0. À retirer
+# quand node-pre-gyp passera à tar 8.
+overrides:
+  tar: 8.0.4

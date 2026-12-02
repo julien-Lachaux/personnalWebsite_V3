@@ -47,7 +47,7 @@ test existant, une autorisation nominative de l'orchestrateur (identifiant du d�
    attendu, obtenu, capture ou trace) et un test en échec attendu (marqueur `fails` de Playwright
    ou de Vitest) nommé `BUG-F<n>`, écrit sous autorisation, commité avec
    `Justification-test: BUG-F<n> <raison>`.
-6. `pnpm format`, puis les vérifications ciblées (règle D26, CLAUDE.md) :
+6. `pnpm format`, puis les vérifications ciblées (règle D26, `AGENTS.md`) :
    `pnpm --filter @siteperso/web lint typecheck test:coverage`, les parcours Playwright ajoutés ou
    touchés, en passe répétée, `pnpm integrity` ; `pnpm db:down`. Pas de `pnpm check` ni de mutation
    complète : l'unique vérification complète du lot est la CI de sa pull request.

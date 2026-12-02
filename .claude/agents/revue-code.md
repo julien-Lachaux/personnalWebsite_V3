@@ -23,7 +23,7 @@ pas redécouvrir, la date du jour. Tu n'ouvres pas le rapport de revue de sécur
 
 ## Grille
 
-1. Règles hexagonales de CLAUDE.md : sens des dépendances, Nest hors `infrastructure/http`,
+1. Règles hexagonales de `.claude/rules/api.md` : sens des dépendances, Nest hors `infrastructure/http`,
    validation explicite, erreurs traduites en problem+json.
 2. Duplication entre modules (requêtes, règles recopiées qui divergent).
 3. Donnée incohérente ou limite : nul, vide, absent, non publié, traduction manquante.
