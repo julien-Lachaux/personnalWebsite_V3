@@ -71,5 +71,5 @@ db/migrations/        SQL manuel NNNN_description.sql (runner : apps/api/src/inf
 db/seeds/             contenu SQL idempotent
 docker-compose.yml    postgres (dev, :5432) et postgres-test (:5433, tmpfs)
 docs/                 état des lieux V2, modèle de données, stack, organisation
-docs/comptes-rendus/  compte rendu de chaque agent par lot
+docs/comptes-rendus/  archive ; le compte rendu d'un lot est la description de sa pull request
 ```

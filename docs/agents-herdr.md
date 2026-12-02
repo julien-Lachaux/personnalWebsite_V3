@@ -84,7 +84,8 @@ hc read tN | grep -q "Enter to confirm" && hc keys tN enter
 ### 4. Suivre
 
 - État : `hc get tN` (`status` : `working`, puis `done` ou `idle` à la fin d'un tour).
-- Écran : `hc read tN` (le compte rendu final de l'agent est en bas).
+- Écran : `hc read tN` (le message de fin de l'agent est en bas ; la session principale en tire la
+  description de la PR, skill `livrer-un-lot`).
 - Répondre à un agent arrêté (sortie honorable, question) : `hc send tN "<texte>"`. Le message est une
   consigne de l'orchestrateur : jamais un moyen de faire faire à l'agent ce que les garde-fous ou le
   classifieur ont refusé (voir « Ce qu'il ne faut pas faire »).
@@ -162,7 +163,7 @@ interrompre au milieu d'une commande podman ; puis faire le point avec Julien.
 
 Une session d'orchestration par lot (décision de Julien du 28 nov. 2026, lot 59) : la session principale
 démarre neuve pour chaque lot, ou fait `/clear` entre deux lots. Rien n'est perdu : l'état du chantier est
-dans Trello (cartes, listes) et dans le dépôt (branches, comptes rendus de `docs/comptes-rendus/`). Elle tourne
+dans Trello (cartes, listes), sur GitHub (descriptions de pull request) et dans le dépôt (branches). Elle tourne
 sur Opus 5.5 par défaut et compacte automatiquement à 250 000 tokens (`model` et `autoCompactWindow` de
 `.claude/settings.json`, valeurs à ajuster après mesure) ; Fable seulement sur demande de Julien, pour un
 arbitrage (`/model fable`). Voir `docs/03-organisation-agents.md`, « Modèles et efforts par rôle ».

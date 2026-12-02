@@ -76,8 +76,9 @@ la couche `data/`), les sections du handoff à lire (`apps/web/design/handoff-v6
 
 ## Livrable
 
-Commits `feat(web): …` et `test(web): …`, compte rendu `docs/comptes-rendus/lot-<N>-dev-front-<x>.md` :
-fait, non fait, décisions, points ouverts, demandes de changement partagé.
+Commits `feat(web): …` et `test(web): …`, puis message de fin de session (`AGENTS.md`,
+« Compte rendu » : 30 lignes au plus) : fait, non fait, décisions, points ouverts, commandes de
+preuve, demandes de changement partagé. Aucun fichier dans `docs/comptes-rendus/`.
 
 ## Intégrité des tests
 
@@ -98,7 +99,7 @@ le reste. C'est un résultat acceptable et le seul chemin autorisé.
 ## Terminé quand
 
 Le périmètre répond à la spec dans les deux langues et les deux thèmes, la couverture reste à
-100 %, axe ne signale rien, les vérifications ciblées sont vertes et citées au compte rendu, aucun
+100 %, axe ne signale rien, les vérifications ciblées sont vertes et citées au message de fin, aucun
 fichier hors des dossiers autorisés n'a changé.
 
 ## Git et garde-fous

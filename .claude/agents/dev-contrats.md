@@ -41,8 +41,10 @@ jour.
 
 ## Livrable
 
-Commits `feat(contracts): …` et `docs/comptes-rendus/lot-<N>-dev-contrats.md` : fait, non fait,
-décisions, points ouverts, avec le tableau colonne SQL → champ du contrat → nullabilité.
+Commits `feat(contracts): …`, avec dans leur message le tableau colonne SQL → champ du contrat →
+nullabilité, puis message de fin de session (`AGENTS.md`, « Compte rendu » : 30 lignes au plus) :
+fait, non fait, décisions, points ouverts, commandes de preuve, écarts SQL / contrat. Aucun fichier
+dans `docs/comptes-rendus/`.
 
 ## Intégrité des tests
 
@@ -65,7 +67,7 @@ puis continue le reste. C'est un résultat acceptable et le seul chemin autoris�
 ## Terminé quand
 
 Chaque champ est tracé jusqu'à sa colonne, la couverture des contrats reste à 100 %, les
-vérifications ciblées sont vertes et citées au compte rendu, les demandes de changement partagé sont
+vérifications ciblées sont vertes et citées au message de fin, les demandes de changement partagé sont
 écrites.
 
 ## Git et garde-fous

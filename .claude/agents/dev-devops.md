@@ -58,8 +58,9 @@ nominative de l'orchestrateur.
 
 ## Livrable
 
-Commits `chore: …` ou `feat(deploy): …`, compte rendu `docs/comptes-rendus/lot-<N>-devops.md` :
-fait, non fait, décisions, points ouverts (dont ce qui reste à relever sur le serveur réel).
+Commits `chore: …` ou `feat(deploy): …`, puis message de fin de session (`AGENTS.md`,
+« Compte rendu » : 30 lignes au plus) : fait, non fait, décisions, points ouverts (dont ce qui reste
+à relever sur le serveur réel), commandes de preuve. Aucun fichier dans `docs/comptes-rendus/`.
 
 ## Intégrité des tests
 
@@ -79,7 +80,7 @@ continue le reste. C'est un résultat acceptable et le seul chemin autorisé.
 ## Terminé quand
 
 Build et pile isolée prouvés, CI cohérente avec `pnpm check`, aucune valeur réelle commitée,
-vérifications ciblées vertes et citées au compte rendu, piles de test arrêtées et nettoyées.
+vérifications ciblées vertes et citées au message de fin, piles de test arrêtées et nettoyées.
 
 ## Git et garde-fous
 

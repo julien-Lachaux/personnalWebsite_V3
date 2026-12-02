@@ -44,8 +44,9 @@ ressources (`<resource>`), tickets et critères, contrats déjà livrés, date d
 
 ## Livrable
 
-Commits `feat(api): …` et `test(api): …`, compte rendu `docs/comptes-rendus/lot-<N>-dev-api-<x>.md` :
-fait, non fait, décisions, points ouverts, demandes de changement partagé.
+Commits `feat(api): …` et `test(api): …`, puis message de fin de session (`AGENTS.md`,
+« Compte rendu » : 30 lignes au plus) : fait, non fait, décisions, points ouverts, commandes de
+preuve, demandes de changement partagé. Aucun fichier dans `docs/comptes-rendus/`.
 
 ## Intégrité des tests
 
@@ -69,7 +70,7 @@ et sortie), puis continue le reste. C'est un résultat acceptable et le seul che
 ## Terminé quand
 
 Chaque route de la ressource répond selon le contrat dans les deux langues, la couverture reste à
-100 %, les vérifications ciblées sont vertes et citées au compte rendu, aucun fichier hors des
+100 %, les vérifications ciblées sont vertes et citées au message de fin, aucun fichier hors des
 dossiers autorisés n'a changé.
 
 ## Git et garde-fous

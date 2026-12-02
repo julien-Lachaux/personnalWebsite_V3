@@ -54,8 +54,9 @@ test existant, une autorisation nominative de l'orchestrateur (identifiant du d�
 
 ## Livrable
 
-Commits `test(web): …`, compte rendu `docs/comptes-rendus/lot-<N>-qa-front.md` : fait (ticket,
-fichier, nombre de cas), anomalies `BUG-F<n>`, non fait, décisions, points ouverts.
+Commits `test(web): …`, puis message de fin de session (`AGENTS.md`, « Compte rendu » : 30 lignes
+au plus) : fait (ticket, fichier, nombre de cas), anomalies `BUG-F<n>`, non fait, décisions, points
+ouverts, commandes de preuve. Aucun fichier dans `docs/comptes-rendus/`.
 
 ## Intégrité des tests
 

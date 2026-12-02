@@ -18,6 +18,20 @@ principale pousse et écrit sur GitHub ; aucun agent spécialisé ne pousse ni n
 - `gh pr create --base develop --head lot/N-nom --title … --body …` (`--base develop` et
   `--head lot/…` écrits en clair, obligatoires). Numéro de PR noté sur la carte Trello.
 
+## Description de la PR : le compte rendu du lot
+
+La session principale la tire des messages de fin de session des agents, après vérification (diff,
+commits) ; aucun fichier dans `docs/comptes-rendus/`, aucun `.patch`. 30 lignes au plus, ligne
+d'attribution comprise, mise à jour par `gh pr edit` (corrections, verdict de recette). Gabarit :
+
+```text
+**Fait** : <ticket> : <ce qui change> (<commits>)
+**Non fait** : <point et motif, ou « rien »>
+**Décisions** : <décision, motif, alternative écartée>
+**Points ouverts** : <point, sorties honorables et refus compris, ou « aucun »>
+**Preuves** : `<commande>` : <résultat>
+```
+
 ## Suivre
 
 - `gh pr view`, `gh pr diff`, `gh run list --branch lot/N-nom`, `gh run view <id>`
@@ -32,8 +46,9 @@ principale pousse et écrit sur GitHub ; aucun agent spécialisé ne pousse ni n
 - La CI (`.github/workflows/ci.yml`) tourne sur les pull requests (et sur un push direct de `main`
   par Julien, alors informative) ; elle s'arrête au premier échec, et la revue automatisée
   `revue-pr` passe après elle. La mutation reste informative.
-- Recette (chef-de-projet) : critères rejoués, diff des tests, `pnpm integrity <base>`, journal des
-  garde-fous, et CI verte exigée sur la tête de la branche.
+- Recette (chef-de-projet) : lit la description de la PR (numéro fourni) ; critères rejoués, diff
+  des tests, `pnpm integrity <base>`, journal des garde-fous, et CI verte exigée sur la tête de la
+  branche.
 - Si `develop` bouge avant la fusion, la branche du lot est mise à jour et la CI repasse : c'est ce
   run qui compte.
 

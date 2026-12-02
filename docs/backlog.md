@@ -1,3 +1,5 @@
+> **Backlog gelé le 2 déc. 2026** : les tâches vivent dans Trello, les décisions durables dans `docs/`.
+
 # Backlog du back-end V3
 
 Rédigé le 18 novembre 2026 par le chef de projet, dérivé strictement de `docs/01-modele-de-donnees.md`,

@@ -125,4 +125,12 @@ nettoyées ; ce n'est pas une fuite, et l'exception ne couvre que ce fichier.
 - Commits atomiques, un par micro-tâche, Conventional Commits en français (`feat(api): …`,
   `test(web): …`, `docs: …`), terminés par une ligne vide puis le trailer du modèle réellement
   utilisé : `Co-Authored-By: Claude <modèle et version> <noreply@anthropic.com>` (aucun modèle figé).
-- Chaque agent termine par un compte rendu court : fait, non fait, décisions, points ouverts.
+
+## Compte rendu
+
+- Chaque agent termine par un court message de fin de session, 30 lignes au plus : fait (commits),
+  non fait, décisions, points ouverts, commandes de preuve avec leur résultat. « Compte rendu »,
+  dans les consignes, désigne ce message.
+- La session principale en tire la description de la pull request, qui est le compte rendu du lot
+  (30 lignes au plus). Aucun nouveau fichier dans `docs/comptes-rendus/` (archive), ni `.patch`.
+- `docs/backlog.md` est gelé : les tâches vivent dans Trello, les décisions durables dans `docs/`.
