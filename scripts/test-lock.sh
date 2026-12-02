@@ -30,6 +30,8 @@ printf 'worktree=%s pid=%s depuis=%s\n' "$PWD" "$$" "$(date '+%Y-%m-%d %H:%M:%S'
 export TEST_LOCK_HELD=1
 
 status=0
-"$@" || status=$?
+# Le descripteur 9 est fermé pour la commande : un processus qu'elle détache (démon turbo,
+# conteneurs) ne doit pas garder le verrou après la fin du script.
+"$@" 9>&- || status=$?
 rm -f "$info"
 exit "$status"
