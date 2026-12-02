@@ -1,7 +1,7 @@
 # Lot 54 : course sur authorizations.json (lead-architecte, 2 déc. 2026)
 
-**État : correctif écrit et commité, mais NON prouvé par des tests dédiés** (création du fichier de
-test refusée par les garde-fous). Le lot ne remplit pas son critère de tests.
+**État : correctif écrit, commité et prouvé par des tests dédiés** (`authorizations-race.test.mjs`, écrit par la
+session principale, voir la dernière section ; la création du fichier avait été refusée à lead-architecte).
 
 Reprise d'un travail commencé sur un autre serveur : `0e7a6a3` (déjà commité) et `authorize.mjs`
 (indexé). Autorisation : `94158e7c` (config, L54).
@@ -64,12 +64,9 @@ par relecture. Scénarios à couvrir quand l'écriture sera possible :
 
 ## Points ouverts
 
-1. **Tests du lot** : à l'orchestrateur de décider qui les écrit et avec quelle exception. Sans eux,
-   je déconseille la fusion.
-2. **README des hooks** : verrou et élagage des instantanés à documenter (réservé au lot 53) ;
-   aujourd'hui documentés dans les commentaires de `lib/state.mjs`.
-3. **Branche en retard** de 20 commits sur `origin/develop`, qui modifie `policy.mjs`, le README et
-   ajoute un test des hooks : mise à jour à faire avant la pull request, puis `pnpm hooks:test`.
+1. **Tests du lot** : écrits par la session principale (dernière section). Clos.
+2. **README des hooks** : verrou et élagage des instantanés documentés dans `36409d6`. Clos.
+3. **Branche en retard** : mise à jour depuis `origin/develop` (dernière section). Clos.
 4. **Serveur lent** : le premier essai de commit de `3427e3c` a échoué sur des délais de 5 s dans
    `@siteperso/web#test` (`TEST_MAX_WORKERS=2` déjà posé, charge jusqu'à 21 pour 10 cœurs) ; le
    second essai, identique, est passé (1252 sur 1252).
@@ -83,6 +80,13 @@ par relecture. Scénarios à couvrir quand l'écriture sera possible :
   révocation concurrente par `authorize.mjs` et une mise à jour sans écriture.
 - Branche mise à jour depuis `origin/develop` (lot 58 compris) : `pnpm hooks:test` 1349 sur 1349,
   `pnpm integrity origin/develop` OK.
-- Non fait : faire tourner ce test sur une copie de `state.mjs` privée de son verrou, pour vérifier
-  qu'il détecte bien la perte d'écritures. Le garde-fou refuse de lancer hors du dépôt un script qui
-  mentionne un chemin d'oracle.
+- Démonstration sans verrou (revue de la PR 60) : `acquireLock` désactivé temporairement dans
+  `updateAuthorizations`, 6 des 8 tests du verrou échouent (créations, `authorize.mjs grant` en
+  parallèle, liaisons et révocation, verrou périmé, frais, reprise abandonnée) ; code restauré.
+- Revue de la PR 60 (`36409d6`) : l'instantané d'une clé à violation consignée n'est jamais élagué
+  (test dédié) ; `pruned-snapshot` journalise la clé d'origine ; README complété (élagage des
+  instantanés, verrou). `pnpm hooks:test` 1350 sur 1350.
+- Reste ouvert : `guard.mjs` n'écrit l'événement `pruned` que si `writes` ou `carry` est non vide,
+  pas pour un élagage qui ne retire que des instantanés (chaque retrait a déjà son
+  `pruned-snapshot`) ; à aligner dans un lot ultérieur. Limites acceptées ou non par Julien :
+  titulaire figé plus de 30 s, `.reclaim` abandonné repris deux fois.
