@@ -207,8 +207,8 @@ const REVIEW_DOCS = [/^docs\/revues\//];
  * reste vérifiée en recette). Le dossier temporaire de session est toujours libre.
  */
 export const ROLE_WRITE_SCOPES = {
-  qa: [...TEST_WRITES, /^docs\/comptes-rendus\//, ...ENV_FILES],
-  'qa-front': [...TEST_WRITES, /^docs\/comptes-rendus\//, ...ENV_FILES],
+  qa: [...TEST_WRITES, ...ENV_FILES],
+  'qa-front': [...TEST_WRITES, ...ENV_FILES],
   'revue-code': [...REVIEW_DOCS, ...ENV_FILES],
   'revue-securite': [...REVIEW_DOCS, ...ENV_FILES],
   'revue-a11y': [...REVIEW_DOCS, ...ENV_FILES],
@@ -216,12 +216,7 @@ export const ROLE_WRITE_SCOPES = {
   // L20-02 : revue d'une pull request en lecture seule ; sa revue part par le workflow, rien dans le
   // dépôt (le dossier temporaire de session reste libre).
   'revue-pr': [],
-  'chef-de-projet': [
-    /^docs\/backlog\.md$/,
-    /^docs\/comptes-rendus\//,
-    /^docs\/compte-rendu-[^/]+\.md$/,
-    ...ENV_FILES,
-  ],
+  'chef-de-projet': [/^docs\/compte-rendu-[^/]+\.md$/, ...ENV_FILES],
 };
 
 /** Vrai si le rôle peut écrire ce chemin relatif (rôle sans limite : toujours vrai). */

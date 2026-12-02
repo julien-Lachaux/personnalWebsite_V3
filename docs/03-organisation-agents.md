@@ -10,7 +10,7 @@ sont des fichiers d'agents : voir « Agents spécialisés » plus bas.
 | Rôle | Mission | Livrables |
 |---|---|---|
 | Orchestrateur | Script de workflow déterministe : enchaîne les lots, parallélise ce qui est indépendant, transmet les comptes rendus d'un lot au suivant, s'arrête aux points de contrôle. | journal d'exécution |
-| Chef de projet (CdP) | Transforme `docs/01` et `docs/02` en backlog : lots, tickets, critères d'acceptation, définition de « terminé ». À la fin de chaque lot, vérifie la livraison contre les critères et renvoie en correction si besoin. Rédige le compte rendu final. | `docs/backlog.md`, `docs/compte-rendu-<date>.md` |
+| Chef de projet (CdP) | Découpe `docs/01` et `docs/02` en lots, tickets, critères d'acceptation et définition de « terminé », rendus dans son message de fin (les tâches vivent dans Trello). À la fin de chaque lot, vérifie la livraison contre les critères et renvoie en correction si besoin. Rédige le compte rendu final. | `docs/compte-rendu-<date>.md` |
 | Lead back-end | Fondations : monorepo pnpm, squelette NestJS/Fastify hexagonal, Drizzle, Zod, OpenAPI, lint, Vitest, docker-compose dev, `CLAUDE.md` du repo (conventions que tous les agents suivent). | lot 0 |
 | Dev base de données | Migrations SQL, runner minimal, seed SQL idempotent du CV en FR et EN, texte alternatif de chaque image. | lot 1 |
 | Dev contrats | `packages/contracts` : schémas Zod de chaque ressource, génération OpenAPI, types partagés. | lot 2 |
@@ -29,7 +29,7 @@ lot 0 fondations ──┬── lot 1 SQL + seeds ──┐
 ```
 
 Points de contrôle où l'orchestrateur s'arrête et attend Julien :
-1. après le lot 0 et le backlog du CdP (structure du repo et conventions validées avant d'écrire du métier) ;
+1. après le lot 0 et le découpage du CdP (structure du repo et conventions validées avant d'écrire du métier) ;
 2. à la fin, avec le compte rendu du CdP.
 
 ## Règles communes (reprises dans le CLAUDE.md généré au lot 0)
@@ -42,7 +42,9 @@ Points de contrôle où l'orchestrateur s'arrête et attend Julien :
   et la fusionne par pull request ; les agents ne poussent ni n'écrivent sur GitHub.
 - Aucun e-mail ni téléphone nulle part dans le repo.
 - Traductions EN du contenu : produites par l'agent base de données, marquées « à relire » pour Julien.
-- Chaque agent livre un compte rendu court : fait, non fait, décisions prises, points ouverts.
+- Chaque agent termine par un message de fin de session de 30 lignes au plus : fait, non fait,
+  décisions prises, points ouverts, commandes de preuve. Le compte rendu d'un lot est la description
+  de sa pull request (« Compte rendu d'un lot et suivi des tâches », plus bas).
 
 ## Volume
 
@@ -155,7 +157,7 @@ l'agent fait, ce qui lui est refusé et la conduite face à un refus.
 | Agent | Mission | Écrit | Modèle, effort |
 |---|---|---|---|
 | lead-architecte | Fondations, fichiers partagés (back et front `apps/web`), outillage de test, de CI et garde-fous, arbitrage | tout le dépôt (oracles sous autorisation) | Opus, high |
-| chef-de-projet | Backlog, recette d'un lot (critères et processus), recette finale depuis un clone, synthèses, points de contrôle | backlog et comptes rendus seulement | Sonnet, medium (Opus à l'appel pour la recette finale) |
+| chef-de-projet | Découpage (lots, tickets, critères), recette d'un lot (critères et processus), recette finale depuis un clone, synthèses, points de contrôle | `docs/compte-rendu-<date>.md` (recette finale) seulement | Sonnet, medium (Opus à l'appel pour la recette finale) |
 | dev-sql | Migrations, seeds, runner, traductions EN « à relire » | `db/`, runner et CLI, nouveaux tests | Sonnet, medium |
 | dev-contrats | Schémas Zod, OpenAPI 3.2.0, nullabilité alignée sur le SQL | `packages/contracts/src/<resource>/` | Sonnet, medium |
 | dev-api | Une ressource hexagonale, règle « modules isolés », tests à 100 % | dossiers de sa ressource | Sonnet, high |
@@ -191,7 +193,7 @@ jugement exigé, l'effort de raisonnement avec la difficulté de la tâche.
 | Rôle / tâche | Modèle | Effort |
 |---|---|---|
 | Orchestrateur (session principale) | Opus 5.5 par défaut (`model` de `.claude/settings.json`) ; Fable seulement sur demande de Julien, pour un arbitrage (`/model fable`) | session |
-| Chef de projet : backlog, alignement, comptes rendus | Sonnet 5.5 | medium |
+| Chef de projet : découpage, alignement, synthèses | Sonnet 5.5 | medium |
 | Chef de projet : recette d'un lot (exécution de commandes, contrôle de critères) | Sonnet 5.5 | medium |
 | Dev base de données (SQL, runner, seeds, traductions EN) | Sonnet 5.5 | medium |
 | Dev contrats (Zod, OpenAPI) | Sonnet 5.5 | medium |
@@ -214,3 +216,16 @@ sous-agents de Claude Code), ce que confirme l'en-tête de démarrage de l'ongle
 
 Règle : on commence au niveau indiqué ; si un agent échoue deux fois sur la même tâche, on monte
 d'un cran (effort puis modèle) plutôt que de boucler.
+
+## Compte rendu d'un lot et suivi des tâches (décidé le 28 nov. 2026)
+
+Décision de Julien du 28 nov. 2026, confirmée le 2 déc. 2026. Source : audit du travail avec l'IA du
+28 nov. 2026, § 3-C (document hors dépôt) ; appliquée par le lot 69 (PR 62), puis par le lot 70
+(ce document et les chemins d'écriture des garde-fous).
+
+- Le compte rendu d'un lot est la description de sa pull request (30 lignes au plus : fait, non
+  fait, décisions, points ouverts, commandes de preuve), que la session principale tire du message
+  de fin de session de l'agent.
+- `docs/comptes-rendus/` est une archive : aucun nouveau fichier, aucun `.patch`.
+- `docs/backlog.md` est gelé : les tâches vivent dans Trello, les décisions durables dans `docs/`.
+- `docs/compte-rendu-<date>.md`, la synthèse de la recette finale du chef-de-projet, est conservé.
