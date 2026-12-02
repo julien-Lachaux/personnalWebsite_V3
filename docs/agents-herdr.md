@@ -1,6 +1,6 @@
 # Lancer les agents du dépôt dans herdr
 
-Décision de Julien (26 et 27 nov. 2026, lot F11) : la session principale (orchestrateur) ne délègue plus à
+Décision de Julien (26 et 27 nov. 2026) : la session principale (orchestrateur) ne délègue plus à
 des sous-agents invisibles. Chaque agent spécialisé (`.claude/agents/<rôle>.md`) tourne dans **un onglet de
 herdr Desktop**, où Julien le voit dans le panneau des agents, peut le lire, lui écrire ou le reprendre.
 Ce document est écrit pour être repris tel quel dans le boilerplate des futurs projets : il ne dépend ni de
@@ -123,7 +123,7 @@ hc read tN | grep -q "Enter to confirm" && hc keys tN enter
 ## Garde-fous
 
 - **Autorisations depuis un worktree** : `authorize.mjs` range l'état dans `CLAUDE_PROJECT_DIR` s'il est posé,
-  sinon dans le dépôt du dossier courant (worktree compris, lot 45), et annonce l'état visé sur la sortie
+  sinon dans le dépôt du dossier courant (worktree compris), et annonce l'état visé sur la sortie
   d'erreur (`état des garde-fous de <dossier> (…)`) : le relire. Une variable héritée qui désigne le checkout
   principal l'emporte sur le dossier courant ; le plus sûr reste de nommer le worktree :
 
@@ -162,7 +162,7 @@ Playwright en même temps. Donc :
 - **un seul lot sur Podman** à la fois, désigné par la session principale ; les autres se limitent aux tests
   sans conteneurs jusqu'à ce qu'elle le libère ;
 - fin de lot : `pnpm db:down` (et `pnpm stack:down` après une pile d'essai) dans le worktree avant son retrait ;
-  `pnpm env:orphans` retrouve les projets compose d'un worktree déjà retiré (lot 63) ;
+  `pnpm env:orphans` retrouve les projets compose d'un worktree déjà retiré ;
   jamais de processus podman tué ni de `timeout` autour de podman ;
 - `TEST_MAX_WORKERS=2` dans le `.env` racine de chaque worktree, Playwright avec `--workers=2` ;
 - une pile d'essai sous `systemd-run --user --scope` avec `MemoryMax` et `TasksMax`.
@@ -183,7 +183,7 @@ terminaux (« You've used N% of your weekly limit »). À 90 % : ne plus rien la
 cours (`hc send`) de finir leur commande, de ne rien commiter de partiel et de s'arrêter, sans jamais les
 interrompre au milieu d'une commande podman ; puis faire le point avec Julien.
 
-Une session d'orchestration par lot (décision de Julien du 28 nov. 2026, lot 59) : la session principale
+Une session d'orchestration par lot (décision de Julien du 28 nov. 2026) : la session principale
 démarre neuve pour chaque lot, ou fait `/clear` entre deux lots. Rien n'est perdu : l'état du chantier est
 dans Trello (cartes, listes), sur GitHub (descriptions de pull request) et dans le dépôt (branches). Elle tourne
 sur Opus 5.5 par défaut et compacte automatiquement à 250 000 tokens (`model` et `autoCompactWindow` de

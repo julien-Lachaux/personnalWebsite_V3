@@ -164,7 +164,7 @@ l'agent fait, ce qui lui est refusé et la conduite face à un refus.
 | dev-contrats | Schémas Zod, OpenAPI 3.2.0, nullabilité alignée sur le SQL | `packages/contracts/src/<resource>/` | Sonnet, medium |
 | dev-api | Une ressource hexagonale, règle « modules isolés », tests à 100 % | dossiers de sa ressource | Sonnet, high |
 | dev-devops | Docker, compose prod, Caddy, CI, déploiement, durcissement ; build statique du front, CSP | `docker/`, `scripts/deploy/`, CI sous autorisation | Sonnet, low |
-| dev-front | Un élément de base, une section ou un service du front : composants Vue accessibles, logique pure dans `app/domain/`, tests unitaires et de composants à 100 %, règle « modules isolés » du front | ses dossiers d'`apps/web` | Sonnet, high |
+| dev-front | Une section, un service ou un module de logique pure du front : composants Vue accessibles, logique pure dans `app/domain/`, tests unitaires et de composants à 100 %, règle « modules isolés » du front | ses dossiers d'`apps/web` | Sonnet, high |
 | qa | Matrices, conformité OpenAPI, sécurité HTTP, couverture, tests en échec attendu des défauts | tests seulement | Sonnet, medium |
 | qa-front | Parcours Playwright, matrice taille × thème × langue avec axe, régression visuelle, tests en échec attendu des défauts du front | tests seulement | Sonnet, medium |
 | revue-code | Revue adversariale en lecture seule, chaque finding reproduit, quatre contournements par le code ; grille Vue/Nuxt | `docs/revues/code-<date>.md` | Opus, high |
