@@ -198,8 +198,18 @@ apps/web/
 
 ```sh
 pnpm --filter @siteperso/web generate        # pages statiques fr et en dans apps/web/.output/public
-pnpm --filter @siteperso/web test            # unitaires + composants (projets unit et nuxt)
-pnpm --filter @siteperso/web test:coverage   # idem avec couverture, échoue sous 100 %
-pnpm --filter @siteperso/web test:e2e        # nuxt generate puis Playwright + axe (navigateurs démarrés)
-pnpm --filter @siteperso/web test:mutation   # Stryker sur app/domain et app/data
+# Tests : toujours par les scripts racine, sous le verrou scripts/test-lock.sh (AGENTS.md)
+pnpm test --filter=@siteperso/web            # unitaires + composants (projets unit et nuxt)
+pnpm test:coverage --filter=@siteperso/web   # idem avec couverture, échoue sous 100 %
+pnpm test:e2e --filter=@siteperso/web        # lint, typecheck, test:coverage, puis site généré
+                                             # sur fixtures, Playwright + axe (navigateurs démarrés)
+pnpm test:mutation --filter=@siteperso/web   # Stryker sur app/domain et app/data (CI, hors lot)
+# Mutation des seuls fichiers touchés (chemins relatifs à apps/web) :
+bash scripts/test-lock.sh pnpm --filter @siteperso/web exec stryker run --mutate <fichiers>
 ```
+
+Parcours Playwright de quelques fichiers : `pnpm test:e2e --filter=… -- <args>` ignore ses arguments
+(`docs/agents-herdr.md`) ; générer le site (`pnpm --filter @siteperso/web generate:fixtures`, et
+`generate:without-ai` pour `test/ai-placeholder.e2e.ts`), puis
+`bash scripts/test-lock.sh pnpm --filter @siteperso/web exec playwright test --workers=2`
+`<fichiers>` (chemins relatifs à `apps/web`).

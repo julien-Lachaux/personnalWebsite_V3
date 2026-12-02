@@ -119,8 +119,9 @@ hc read tN | grep -q "Enter to confirm" && hc keys tN enter
   de fixtures) sont refusés, à la session principale comme aux agents. Écrire par les outils d'édition ;
   lancer les tests de `scripts/ci/` par `pnpm integrity:test`.
 - **Parcours Playwright** : `pnpm --filter <paquet> test:e2e -- <args>` ignore ses arguments (et lance tout,
-  sur tous les cœurs). Générer le site, puis dans le paquet : `pnpm exec playwright test --workers=2
-  <fichiers>`.
+  sur tous les cœurs). Générer le site, puis depuis la racine, sous le verrou des tests :
+  `bash scripts/test-lock.sh pnpm --filter <paquet> exec playwright test --workers=2 <fichiers>`
+  (chemins relatifs au paquet).
 - **Conteneurs (Podman)** : ne jamais tuer un processus podman ni l'envelopper dans `timeout` (verrou
   orphelin, Podman bloqué jusqu'au redémarrage). Un agent qui lance `pnpm db:down` arrête aussi les
   navigateurs Playwright du même projet compose.

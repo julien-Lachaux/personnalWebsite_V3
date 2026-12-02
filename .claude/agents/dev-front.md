@@ -66,13 +66,16 @@ la couche `data/`), les sections du handoff à lire (`apps/web/design/handoff-v6
    puis le composable, puis le composant et son test monté par `mountSuspended` (rendu, clavier,
    attributs ARIA, deux langues).
 3. Couverture 100 % par du code réellement exécuté et des assertions sur le résultat ; mutation
-   des seuls fichiers touchés de `domain/` ou `data/`
-   (`pnpm --filter @siteperso/web exec stryker run --mutate <fichiers>`) sans survivant sur ce que
-   tu as ajouté.
-4. `pnpm format`, puis les vérifications ciblées (règle D26, `AGENTS.md`) :
-   `pnpm --filter @siteperso/web lint typecheck test:coverage`, les parcours Playwright des fichiers
-   touchés, `pnpm integrity` ; `pnpm db:down` en fin de lot. Pas de `pnpm check` ni de mutation
-   complète : l'unique vérification complète du lot est la CI de sa pull request.
+   des seuls fichiers touchés de `domain/` ou `data/`, sous le verrou des tests et chemins relatifs
+   à `apps/web`
+   (`bash scripts/test-lock.sh pnpm --filter @siteperso/web exec stryker run --mutate <fichiers>`)
+   sans survivant sur ce que tu as ajouté.
+4. `pnpm format`, puis les vérifications ciblées (règle D26, `AGENTS.md`), une commande chacune :
+   `pnpm --filter @siteperso/web lint`, `pnpm --filter @siteperso/web typecheck`,
+   `pnpm test:coverage --filter=@siteperso/web`, les parcours Playwright des fichiers touchés
+   (`.claude/rules/front.md`, sous le verrou), `pnpm integrity` ; `pnpm db:down` en fin de lot.
+   Pas de `pnpm check` ni de mutation complète : l'unique vérification complète du lot est la CI
+   de sa pull request.
 
 ## Livrable
 

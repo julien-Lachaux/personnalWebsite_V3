@@ -35,8 +35,10 @@ jour.
    document généré reste valide (OpenAPI 3.2.0) et contient la route.
 4. `pnpm --filter @siteperso/contracts build`, `pnpm format`, puis les vérifications ciblées
    (règle D26, `AGENTS.md`) : `pnpm lint`, `pnpm typecheck`,
-   `pnpm --filter @siteperso/contracts test:coverage`, la mutation des seuls fichiers touchés
-   (`stryker run --mutate <fichiers>`), `pnpm integrity`. Pas de `pnpm check` ni de mutation
+   `pnpm test:coverage --filter=@siteperso/contracts`, la mutation des seuls fichiers touchés,
+   sous le verrou des tests et chemins relatifs à `packages/contracts`
+   (`bash scripts/test-lock.sh pnpm --filter @siteperso/contracts exec stryker run`
+   `--mutate <fichiers>`), `pnpm integrity`. Pas de `pnpm check` ni de mutation
    complète : l'unique vérification complète du lot est la CI de sa pull request.
 
 ## Livrable

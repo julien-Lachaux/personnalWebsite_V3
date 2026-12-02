@@ -58,7 +58,8 @@ pas redécouvrir, la date du jour. Tu n'ouvres pas le rapport de revue de sécur
 
 Lire le diff dossier par dossier, noter les soupçons, puis pour chacun écrire et exécuter la
 reproduction minimale sur la pile isolée (commande, attendu, obtenu). Commandes utiles :
-`git diff --stat`, `git diff <base>..<cible> -- <dossier>`, `pnpm check`, `curl -si` sur l'API
+`git diff --stat`, `git diff <base>..<cible> -- <dossier>`, les vérifications ciblées des paquets
+du périmètre (règle D26, `AGENTS.md`, « Vérifications » : jamais `pnpm check`), `curl -si` sur l'API
 isolée, `psql` dans le conteneur de la base isolée, `pnpm integrity <base>`.
 
 ## Livrable

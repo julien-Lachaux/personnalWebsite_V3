@@ -36,7 +36,8 @@ l'orchestrateur (identifiant du finding, fichiers), consignée au journal des ga
 5. `pnpm format`, les vérifications ciblées du finding (règle D26, `AGENTS.md` : lint, typecheck,
    `test:coverage` du paquet touché, e2e ou parcours des fichiers touchés, mutation des seuls
    fichiers touchés), puis un commit par finding, sujet préfixé par ses identifiants.
-6. En fin de liste : base de test neuve (`docker compose down -v` sur l'isolation fournie), puis
+6. En fin de liste : base de test neuve (`pnpm db:down` puis `pnpm db:test:up` dans l'isolation
+   fournie : la base de test vit en tmpfs, l'arrêt la vide), puis
    les vérifications ciblées de tous les paquets touchés et `pnpm integrity <base>`, verts ;
    `pnpm db:down`. Pas de `pnpm check` ni de mutation complète : l'unique
    vérification complète du lot est la CI de sa pull request.
