@@ -849,16 +849,52 @@ function packageCommand(rest) {
 }
 
 /**
+ * Verrou des tests (lot 58) : scripts/test-lock.sh exécute ses arguments, c'est une enveloppe. Le
+ * nom du fichier suffit à la reconnaître (cd scripts && ./test-lock.sh …).
+ */
+const LOCK_SCRIPT = /(^|\/)test-lock\.sh$/;
+const isLockScript = (path) => !path.includes(UNKNOWN) && LOCK_SCRIPT.test(path);
+
+/**
+ * Verrou en tête de `w`, appelé directement ou par un shell : `at`, position du script ; `shell`,
+ * le shell qui le lit (null en appel direct). null si ce n'est pas le verrou.
+ */
+function lockWrapper(w) {
+  if (isLockScript(w[0])) return { at: 0, shell: null };
+  const shell = basename(w[0]);
+  if (!SHELLS.has(shell) && shell !== 'source' && shell !== '.') return null;
+  let k = 1;
+  while (k < w.length && /^[-+]./.test(w[k])) {
+    if (w[k] === '--') {
+      k += 1;
+      break;
+    }
+    // -c et -s : le shell lit son code ailleurs que dans un fichier de script.
+    if (/^-[a-zA-Z]*[cs]/.test(w[k])) return null;
+    if (/^[-+][a-zA-Z]*[oO]$/.test(w[k]) || ['--rcfile', '--init-file'].includes(w[k])) k += 1;
+    k += 1;
+  }
+  return k < w.length && isLockScript(w[k]) ? { at: k, shell } : null;
+}
+
+/**
  * Retire affectations de variables et enveloppes (sudo, env, timeout, xargs, pnpm exec…) en tête de
  * segment. `code` : code shell que l'enveloppe fait exécuter (env -S, watch, flock -c, npx -c…).
+ * `locks` reçoit les appels du verrou des tests retirés.
  */
-function unwrap(words) {
+function unwrap(words, locks) {
   let w = [...words];
   let viaXargs = false;
   const assignments = [];
   for (let guard = 0; guard < 30 && w.length > 0; guard += 1) {
     if (ASSIGNMENT.test(w[0])) {
       assignments.push(w.shift());
+      continue;
+    }
+    const lock = lockWrapper(w);
+    if (lock !== null) {
+      locks.push({ shell: lock.shell, path: w[lock.at] });
+      w = w.slice(lock.at + 1);
       continue;
     }
     const name = basename(w[0]);
@@ -1265,6 +1301,12 @@ export function analyzeCommand(
 }
 
 function analyzeSegment(seg, env) {
+  env.restore = null;
+  runSegment(seg, env);
+  env.restore?.();
+}
+
+function runSegment(seg, env) {
   const { st, deny, target, opaque, nested } = env;
   const word = (w) => resolveWord(w, st);
   for (const r of seg.redirects) {
@@ -1284,7 +1326,15 @@ function analyzeSegment(seg, env) {
     words.forEach((a) => assignVar(env, a));
     return;
   }
-  const { words: w, viaXargs, assignments, code } = unwrap(words);
+  const locks = [];
+  const { words: w, viaXargs, assignments, code } = unwrap(words, locks);
+  if (locks.length > 0) {
+    // Le script lu par un shell reste analysé comme tout script exécuté.
+    for (const l of locks) if (l.shell !== null) runScript(env, l.shell, l.path, seg);
+    // La commande enveloppée tourne dans un processus fils : son cd et ses variables n'en sortent pas.
+    const saved = { base: st.base, vars: new Map(st.vars) };
+    env.restore = () => Object.assign(st, saved);
+  }
   for (const a of assignments) {
     const name = a.slice(0, a.indexOf('='));
     const value = a.slice(a.indexOf('=') + 1);
