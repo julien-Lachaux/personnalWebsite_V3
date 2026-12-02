@@ -62,7 +62,7 @@ commande (`TEST_MAX_WORKERS=4 pnpm test:e2e`), qui l'emporte ; Turborepo la tran
 Playwright, en CI compris. Ignorée sous Stryker ; `--maxWorkers=<n>` ou `--workers` l'emporte ; une
 valeur invalide arrête l'outil avec un message.
 
-## Verrou des tests (lot 58)
+## Verrou des tests
 
 Plusieurs agents travaillent en parallèle, mais leurs tests ne tournent jamais ensemble (mémoire et
 disque de la machine). Les scripts racine de tests (`test`, `test:e2e`, `test:coverage`,

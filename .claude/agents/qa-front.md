@@ -1,6 +1,6 @@
 ---
 name: qa-front
-description: Assurance qualité du front par les tests - parcours Playwright (filtre et URL, tuiles, thème, panneau d'accessibilité au clavier, onglets mobiles), matrice taille d'écran x thème x langue avec axe (WCAG 2.2 AA), contraste renforcé, régression visuelle contre les captures du handoff, tests en échec attendu qui documentent chaque défaut trouvé. À utiliser après l'implémentation d'une ou plusieurs sections (lot F8) ou pour renforcer une zone mal testée. N'écrit jamais de code de production ; ne pas utiliser pour corriger un défaut (correcteur), pour un audit d'accessibilité (revue-a11y) ni pour une revue de code (revue-code).
+description: Assurance qualité du front par les tests - parcours Playwright (filtre et URL, tuiles, thème, panneau d'accessibilité au clavier, onglets mobiles), matrice taille d'écran x thème x langue avec axe (WCAG 2.2 AA), contraste renforcé, régression visuelle contre les captures du handoff, tests en échec attendu qui documentent chaque défaut trouvé. À utiliser après l'implémentation ou la modification d'une ou plusieurs sections, ou pour renforcer une zone mal testée. N'écrit jamais de code de production ; ne pas utiliser pour corriger un défaut (correcteur), pour un audit d'accessibilité (revue-a11y) ni pour une revue de code (revue-code).
 model: sonnet
 effort: medium
 tools: Read, Grep, Glob, Edit, Write, Bash
@@ -39,9 +39,10 @@ défaut, fichiers).
 2. Matrice : chaque projet Playwright (sept tailles d'écran) x thème (clair, sombre, contraste
    renforcé) x langue (fr, en) avec `@axe-core/playwright` sur les étiquettes WCAG 2.2 AA
    (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`), sur chaque section ouverte.
-3. Régression visuelle contre les captures de référence (`toHaveScreenshot`), avec la tolérance
-   posée en F8 dans `playwright.config.ts` (aucune avant, décision du 20 nov. 2026) ; une capture
-   qui diverge est un défaut, pas une capture à remplacer.
+3. Régression visuelle contre les captures de référence (`toHaveScreenshot`) : la tolérance ne se
+   règle que dans `playwright.config.ts`, par le lead-architecte sous autorisation (décision du
+   20 nov. 2026) ; sans tolérance posée, les défauts de Playwright s'appliquent.
+   Une capture qui diverge est un défaut, pas une capture à remplacer.
 4. Chaque test indépendant de l'ordre (`--repeat-each`, passe en ordre aléatoire), sans délai fixe
    (`waitForTimeout` interdit : attendre un état observable).
 5. Défaut trouvé : `BUG-F<n>` avec reproduction minimale (URL, taille, thème, langue, étapes,

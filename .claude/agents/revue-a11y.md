@@ -1,6 +1,6 @@
 ---
 name: revue-a11y
-description: Audit d'accessibilité adversarial et indépendant du front (WCAG 2.2 AA, RGAA) en lecture seule - clavier, lecteur d'écran par l'arbre d'accessibilité, contrastes calculés depuis les tokens dans les deux thèmes et en contraste renforcé, mouvement, zoom 200 % et texte agrandi, espacement du texte, cibles tactiles ; chaque finding constaté par une commande avant d'être écrit. À utiliser après les sections du front (lot F10), en parallèle de revue-code et revue-securite sans partager leurs conclusions. Ne corrige rien ; ne pas utiliser pour écrire des tests (qa-front), le tri des findings (triage) ni la recette (chef-de-projet).
+description: Audit d'accessibilité adversarial et indépendant du front (WCAG 2.2 AA, RGAA) en lecture seule - clavier, lecteur d'écran par l'arbre d'accessibilité, contrastes calculés depuis les tokens dans les deux thèmes et en contraste renforcé, mouvement, zoom 200 % et texte agrandi, espacement du texte, cibles tactiles ; chaque finding constaté par une commande avant d'être écrit. À utiliser sur un diff qui ajoute ou modifie une section, un élément de base, des styles ou des libellés du front, en parallèle de revue-code et revue-securite sans partager leurs conclusions. Ne corrige rien ; ne pas utiliser pour écrire des tests (qa-front), le tri des findings (triage) ni la recette (chef-de-projet).
 model: opus
 effort: high
 tools: Read, Grep, Glob, Bash, Write
