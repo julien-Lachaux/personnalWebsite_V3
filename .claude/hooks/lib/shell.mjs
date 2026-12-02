@@ -19,7 +19,16 @@
 // le hook de fin (comparaison des empreintes) et le script d'intégrité de la CI sont les filets.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  readSync,
+  realpathSync,
+  statSync,
+} from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
 /** Erreur de lecture d'une commande (guillemet non refermé…) : le hook refuse (fail-closed). */
@@ -977,6 +986,11 @@ function unwrap(words, locks) {
         w = r.words;
         continue;
       }
+      // pnpm claude, yarn hc run bash : un binaire nommé directement est exécuté comme par exec.
+      if (['pnpm', 'yarn'].includes(name) && w[k] !== undefined && sessionProgram(w[k]) !== null) {
+        w = w.slice(k);
+        continue;
+      }
       break;
     }
     if (['npx', 'pnpx', 'bunx'].includes(name)) {
@@ -1393,6 +1407,37 @@ function runSegment(seg, env) {
     deny('mettre à jour les instantanés de test (vitest -u) affaiblit un oracle');
   }
 
+  const session = sessionProgram(head);
+  if (session !== null) analyzeSessionLauncher(session, args, env);
+  else if (env.role !== 'main' && head.includes('/') && !head.includes(UNKNOWN)) {
+    // ./x.sh, /chemin/x : un script shell exécuté directement suit la règle de bash x.sh.
+    // Illisible donc refusé, comme pour bash x.sh : fichier écrit par la même commande, absent,
+    // ou script shell trop gros pour être lu (revue de la PR 61).
+    const abs = resolve(st.base ?? env.cwd, head);
+    const text = readSmallFile(abs);
+    let unread = null;
+    if (st.written.has(abs)) unread = 'écrit par la même commande';
+    else if (!existsSync(abs)) unread = 'absent';
+    else if (text === null && statSync(abs).isFile() && isShellScript(fileStart(abs)))
+      unread = 'script shell de plus de 512 Ko';
+    if (unread !== null) {
+      deny(
+        `${head} exécuté directement : ${unread}, son contenu n'est pas lisible avant exécution ; ` +
+          `illisible, donc refusé aux agents (rôle ${env.role ?? 'inconnu'})`,
+      );
+    }
+    const hit =
+      unread === null && text !== null && isShellScript(text)
+        ? scriptSession(text, dirname(abs), st.base ?? env.cwd)
+        : undefined;
+    if (hit !== undefined) {
+      deny(
+        `script ${head} exécuté directement : il nomme ${sessionProgram(hit)}, interdit aux agents ` +
+          `(rôle ${env.role ?? 'inconnu'}) ; il ouvrirait une session sans rôle ou piloterait un terminal`,
+      );
+    }
+  }
+
   switch (cmd) {
     case 'cd':
     case 'pushd': {
@@ -1603,6 +1648,7 @@ function runSegment(seg, env) {
       break;
     }
     case 'find': {
+      findSessions(args, env);
       const acting = args.some((a) =>
         [
           '-delete',
@@ -1652,7 +1698,8 @@ function runSegment(seg, env) {
       }
       break;
     default:
-      if (INTERPRETERS.has(cmd)) interpreter(env, cmd, args, seg);
+      if (LAUNCHERS.has(cmd)) launcherArgs(cmd, args, env, seg);
+      else if (INTERPRETERS.has(cmd)) interpreter(env, cmd, args, seg);
   }
 }
 
@@ -2068,6 +2115,20 @@ function runScript(env, cmd, path, seg) {
     return;
   }
   result.scripts.push({ path, base: st.base ?? env.cwd });
+  // Script d'un shell (bash, sh, source, .) qui lance claude ou hc, lui-même ou par un script qu'il
+  // appelle : même refus que bash -c (revue de la PR 61).
+  const shell = SHELLS.has(cmd) || cmd === 'source' || cmd === '.';
+  const hit =
+    shell && env.role !== 'main'
+      ? files.map((f, i) => scriptSession(texts[i], dirname(f), st.base ?? env.cwd)).find(Boolean)
+      : undefined;
+  if (hit !== undefined) {
+    deny(
+      `script ${path} lancé par ${cmd} : il nomme ${sessionProgram(hit)}, interdit aux agents ` +
+        `(rôle ${env.role ?? 'inconnu'}) ; il ouvrirait une session sans rôle ou piloterait un terminal`,
+    );
+    return;
+  }
   opaque(cmd, `${texts.join('\n')}\n${seg.heredoc}`, st.base, path);
 }
 
@@ -4075,6 +4136,266 @@ function ghRunRerunRefusal(args, env, assignments, viaXargs) {
   if (jobs.some((j) => !/^[0-9]+$/.test(j)))
     return `${label} --job ${jobs[0]} : identifiant de job numérique attendu (${RUN_RERUN_FORM})`;
   return null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// claude et hc (herdr-core), lot 53. Le rôle vient du champ agent_type : une session lancée sans
+// --agent a le rôle main. Un agent qui lance `claude` (ou `hc run … claude`, ou pilote le terminal
+// de la session principale par `hc send|keys|exec…`) obtiendrait donc les droits de main (push,
+// écritures gh, autorisations). Refusés aux rôles autres que main : toute commande claude, et toute
+// commande hc qui lance, pilote, lit ou modifie un terminal ou une machine. Restent permises aux
+// agents les lectures sans effet de hc : ls, get, templates, schema, --help, --version.
+// Les formes indirectes (env, nohup, setsid, xargs, chemin absolu, pnpm exec…) sont dépliées par
+// unwrap ou basename avant d'arriver ici ; LAUNCHERS couvre les lanceurs qui prennent une commande
+// en argument sans que unwrap les connaisse (systemd-run, ssh, tmux…).
+
+const HC_READS = new Set(['ls', 'get', 'templates', 'schema']);
+const LAUNCHERS = new Set([
+  'systemd-run',
+  'ssh',
+  'tmux',
+  'screen',
+  'dtach',
+  'abduco',
+  'parallel',
+  'setpriv',
+  'chroot',
+  'unshare',
+  'nsenter',
+  'taskset',
+  'chrt',
+  'at',
+  'batch',
+  'cpulimit',
+  'flatpak-spawn',
+  'distrobox-enter',
+  'toolbox',
+  'busybox',
+  'strace',
+  'ltrace',
+  'script',
+  'su',
+  'runuser',
+  // Revue de la PR 61, troisième passage.
+  'xvfb-run',
+  'dbus-run-session',
+  'bwrap',
+  'firejail',
+  'fakeroot',
+  'prlimit',
+  'numactl',
+  'sg',
+  'pkexec',
+]);
+const SESSION_PROGRAMS = new Set(['claude', 'hc', 'herdr-core', 'herdr-app']);
+const HC_FLAGS = new Set(['--json', '-h', '--help', '-V', '--version', '--licenses']);
+// Revue de la PR 61 : herdr-app (fenêtre de herdr Desktop) lance aussi des agents
+// (`herdr-app do tab.new '{"argv":["claude"]}'`) et pilote les onglets de la session principale.
+// Permis aux agents : lectures sans effet (ls, commands, status) et options d'aide.
+const HERDR_APP_READS = new Set(['ls', 'commands', 'status']);
+const HERDR_APP_FLAGS = new Set(['-h', '--help', '--version', '--skill']);
+
+/** herdr-app pour un agent : seules les lectures sans effet passent. */
+function analyzeHerdrApp(args, env, who) {
+  const sub = operands(args)[0];
+  const before = sub === undefined ? args : args.slice(0, args.indexOf(sub));
+  const unread = before.find((a) => !HERDR_APP_FLAGS.has(a));
+  if (unread !== undefined) {
+    env.deny(
+      `herdr-app ${shown(unread)} : option inconnue, illisible, donc refusée et interdit aux agents ` +
+        `(${who}) ; seuls herdr-app ls, commands, status et --help leur restent permis`,
+    );
+    return;
+  }
+  if (sub === undefined) {
+    if (args.length > 0) return;
+    env.deny(
+      `herdr-app sans commande ouvre la fenêtre : interdit aux agents (${who}) ; ` +
+        'seuls herdr-app ls, commands, status et --help leur restent permis',
+    );
+    return;
+  }
+  if (sub.includes(UNKNOWN) || !HERDR_APP_READS.has(sub)) {
+    env.deny(
+      `herdr-app ${shown(sub)} lance ou pilote des onglets et des agents : interdit aux agents ` +
+        `(${who}), car il peut ouvrir une session sans rôle ou piloter celle de la session ` +
+        'principale ; seuls herdr-app ls, commands, status et --help leur restent permis',
+    );
+  }
+}
+
+/** Programme de session désigné par ce mot (nom, chemin, paquet npm, binaire versionné), ou null. */
+function sessionProgram(word) {
+  const name = basename(word);
+  if (SESSION_PROGRAMS.has(name)) return name;
+  if (/^(claude-code(@.*)?|claude@.*)$/.test(name)) return 'claude';
+  if (/\/claude\/versions\/[^/]+$/.test(word)) return 'claude';
+  return null;
+}
+
+/**
+ * find -exec : les mots qui suivent sont analysés comme une commande imbriquée, enveloppes, shells
+ * et lanceurs compris (find -exec bash -c 'claude', find -exec ssh hôte claude). Revue de la PR 61.
+ */
+function findSessions(args, env) {
+  for (let k = 0; k < args.length; k += 1) {
+    if (!['-exec', '-execdir', '-ok', '-okdir'].includes(args[k])) continue;
+    const rest = args.slice(k + 1);
+    const end = rest.findIndex((a) => a === ';' || a === '+');
+    const words = end === -1 ? rest : rest.slice(0, end);
+    if (words.length > 0) env.nested('find -exec', words.map(quote).join(' '));
+  }
+}
+
+function analyzeSessionLauncher(cmd, args, env) {
+  const { deny, role } = env;
+  if (role === 'main') return;
+  const who = `rôle ${role ?? 'inconnu'}`;
+  if (cmd === 'claude') {
+    deny(
+      `claude est interdit aux agents (${who}) : une session lancée sans --agent a le rôle main ` +
+        '(push, écritures gh, autorisations) ; seule la session principale lance claude',
+    );
+    return;
+  }
+  if (cmd === 'herdr-app') {
+    analyzeHerdrApp(args, env, who);
+    return;
+  }
+  const sub = operands(args)[0];
+  // Une option avant la commande peut prendre une valeur (--on m) : la commande serait mal lue.
+  const before = sub === undefined ? [] : args.slice(0, args.indexOf(sub));
+  const unread = before.find((a) => !HC_FLAGS.has(a));
+  if (unread !== undefined) {
+    deny(
+      `${cmd} ${shown(unread)} avant la commande : illisible, donc refusé et interdit aux agents ` +
+        `(${who}) ; écris la commande en premier (hc ls, hc get)`,
+    );
+    return;
+  }
+  if (sub === undefined) {
+    if (args.some((a) => ['-h', '--help', '-V', '--version', '--licenses'].includes(a))) return;
+    deny(
+      `${cmd} sans commande ouvre ou attache un terminal : interdit aux agents (${who}) ; ` +
+        'seuls hc ls, hc get, hc templates, hc schema et --help leur restent permis',
+    );
+    return;
+  }
+  if (sub.includes(UNKNOWN) || !HC_READS.has(sub)) {
+    deny(
+      `${cmd} ${shown(sub)} lance, pilote, lit ou modifie un terminal : interdit aux agents ` +
+        `(${who}), car il peut ouvrir une session sans rôle ou piloter celle de la session ` +
+        'principale ; seuls hc ls, hc get, hc templates et hc schema leur restent permis',
+    );
+  }
+}
+
+/**
+ * Mot de code shell qui désigne claude ou hc, ou undefined. Les guillemets et barres obliques
+ * inverses sont retirés d'abord, comme le ferait le shell (cl""aude, c\laude) ; les lignes de
+ * commentaire sont ignorées. Revue de la PR 61.
+ */
+function sessionWord(text) {
+  return text
+    .split('\n')
+    .filter((line) => !/^\s*#/.test(line))
+    .join('\n')
+    .replace(/["'\\]/g, '')
+    .split(/[\s;&|()`]+/)
+    .find((x) => sessionProgram(x) !== null);
+}
+
+/** Premiers octets d'un fichier (shebang d'un fichier trop gros pour readSmallFile). */
+function fileStart(path) {
+  let fd = null;
+  try {
+    fd = openSync(path, 'r');
+    const buf = Buffer.alloc(256);
+    const n = readSync(fd, buf, 0, 256, 0);
+    return buf.subarray(0, n).toString('latin1');
+  } catch {
+    return '\u0000';
+  } finally {
+    if (fd !== null) closeSync(fd);
+  }
+}
+
+/** Texte de script shell : shebang d'un shell connu, ou aucun shebang (le shell l'exécute). */
+function isShellScript(text) {
+  const m = /^#!\s*(\S+)(?:\s+(\S+))?/.exec(text);
+  if (m === null) return !text.includes('\u0000');
+  const prog = basename(m[1]) === 'env' ? (m[2] ?? '') : basename(m[1]);
+  return SHELLS.has(basename(prog));
+}
+
+/**
+ * Mot qui désigne claude ou hc dans un script shell, ou dans un script shell qu'il appelle par un
+ * chemin (./b.sh, scripts/c.sh), relatif à son dossier ou au dossier courant ; profondeur bornée.
+ */
+function scriptSession(text, dir, cwd, depth = 0, seen = new Set()) {
+  const hit = sessionWord(text);
+  if (hit !== undefined || depth >= 4) return hit;
+  const words = text
+    .split('\n')
+    .filter((line) => !/^\s*#/.test(line))
+    .join('\n')
+    .replace(/["'\\]/g, '')
+    .split(/[\s;&|()`<>]+/)
+    .filter((x) => (x.includes('/') || x.endsWith('.sh')) && !x.includes('$'));
+  for (const word of words) {
+    for (const abs of new Set([resolve(dir, word), resolve(cwd, word)])) {
+      if (seen.has(abs)) continue;
+      seen.add(abs);
+      const sub = readSmallFile(abs);
+      if (sub === null || !isShellScript(sub)) continue;
+      const found = scriptSession(sub, dirname(abs), cwd, depth + 1, seen);
+      if (found !== undefined) return found;
+    }
+  }
+  return undefined;
+}
+
+/** Lanceurs qui exécutent du code lu sur leur entrée standard (revue de la PR 61). */
+const STDIN_LAUNCHERS = new Set(['at', 'batch', 'ssh']);
+
+/**
+ * Lanceur dont un argument, ou le code lu sur l'entrée standard (at, batch, ssh), nomme claude ou
+ * hc : même refus que la commande seule. Un tube vers ces lanceurs est illisible, donc refusé.
+ */
+function launcherArgs(cmd, args, env, seg) {
+  if (env.role === 'main') return;
+  const refuse = (hit) =>
+    env.deny(
+      `${cmd} … ${sessionProgram(hit)} : lancer claude ou hc par un autre programme est interdit aux ` +
+        `agents (rôle ${env.role ?? 'inconnu'}) ; il ouvrirait une session sans rôle`,
+    );
+  // Le mot lui-même, ou une commande écrite dans un seul argument (ssh hôte 'claude -p x').
+  const find = sessionWord;
+  for (const a of args) {
+    const hit = find(a);
+    if (hit !== undefined) {
+      refuse(hit);
+      return;
+    }
+  }
+  if (!STDIN_LAUNCHERS.has(cmd)) return;
+  let text = seg.heredoc;
+  const base = env.st.base ?? env.cwd;
+  for (const input of seg.inputs) {
+    text += readSmallFile(resolve(base, resolveWord(input, env.st))) ?? UNKNOWN;
+  }
+  if (cmd !== 'ssh') {
+    for (const f of valueOf(args, ['-f'])) text += readSmallFile(resolve(base, f)) ?? UNKNOWN;
+  }
+  if (seg.dynamicInput || text.includes(UNKNOWN) || (text === '' && seg.pipedIn)) {
+    env.deny(
+      `${cmd} lit son code sur l'entrée standard (tube, fichier illisible ou expansion) : ` +
+        `illisible, donc refusé aux agents (rôle ${env.role ?? 'inconnu'})`,
+    );
+    return;
+  }
+  const hit = find(text);
+  if (hit !== undefined) refuse(hit);
 }
 
 function analyzeGh(args, env, { assignments = [], viaXargs = false } = {}) {

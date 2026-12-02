@@ -286,6 +286,39 @@ Refusé à tous les rôles, session principale comprise (lot 13 bis) :
   lectures restent permises ; les seules écritures sont celles du flux par pull request de la
   session principale (ci-dessous).
 
+- `claude` et `hc` / `herdr-core` (lot 53) : le rôle vient d'`agent_type`, une session lancée sans
+  `--agent` a le rôle `main` ; un agent qui en ouvre une, ou qui pilote un terminal de la session
+  principale, en prendrait les droits. Refusés aux rôles autres que `main` : toute commande
+  `claude`, et toute commande `hc` qui lance, pilote, lit ou modifie un terminal (`run`, `send`,
+  `keys`, `exec`, `attach`, `read`, `interrupt`, `kill`, `put`, `file`, `wait`, `rm`, `label`,
+  `keep`, `events`, `server`, `update`, `machine`, `connect`, `hc` seul). Permis aux agents (lectures
+  sans effet, décision du lot 53) : `hc ls`, `hc get`, `hc templates`, `hc schema`, `--help`,
+  `--version`, `--licenses`. `herdr-app` (fenêtre de herdr Desktop, qui lance des agents par
+  `herdr-app do tab.new` et pilote les onglets) suit la même règle : refusé aux agents (`do`, `shot`,
+  `feedback`, `check`, `herdr-app` seul, toute autre commande ou option inconnue), sauf les lectures
+  `herdr-app ls`, `commands`, `status` et `--help`, `--version`, `--skill`. Formes indirectes
+  refusées aussi : `env`, `nohup`, `setsid`, `xargs`, `exec`, `pnpm exec`, `pnpm claude` et
+  `yarn claude` (binaire nommé directement), chemin absolu ou `~/.local/bin/…`, `bash -c`, et les
+  lanceurs `systemd-run`, `ssh`, `tmux`, `screen`, `parallel`, `strace`, `script`… dont un argument
+  nomme `claude`, `hc` ou `herdr-app`. Pour `at`, `batch` et `ssh`, le code lu sur l'entrée
+  standard (here-document, here-string, fichier, `at -f`) est examiné de même ; un tube, un fichier
+  illisible ou une expansion vers ces lanceurs est refusé aux agents. Guillemets et barres obliques
+  inverses sont retirés avant la recherche (`ssh hôte 'cl""aude'`). Un script shell qui nomme
+  `claude`, `hc` ou `herdr-app` hors commentaire est refusé, qu'il soit lancé par `bash x.sh`, `sh`,
+  `zsh`, `source`, `.` ou exécuté directement (`./x.sh`, shebang d'un shell ou aucun) ; les scripts
+  shell qu'il appelle par un chemin (`./b.sh`) sont examinés de même, sur quatre niveaux.
+  Les mots de `find -exec` sont analysés comme une commande imbriquée : `find -exec bash -c claude`
+  est refusé, `find -exec grep -l claude {} +` permis. Aussi : le paquet npm
+  `@anthropic-ai/claude-code` et le binaire versionné (`…/claude/versions/<n>`). Une option de `hc`
+  placée avant la commande (hors `--json`, `--help`, `--version`, `--licenses`) est refusée :
+  `hc --on ls run …` se lirait comme `ls`. Limites : l'analyseur lit des commandes, pas leurs
+  effets ; un binaire copié ou lié sous un autre nom, un programme qui parle directement à
+  herdr-core, un lancement depuis le code d'un interpréteur (`node -e "…spawn('claude')"`, script
+  node ou python exécuté directement), un script appelé par un chemin calculé (`"$DIR/b.sh"`), un
+  sous-script illisible ou écrit à l'exécution par le script qui l'appelle, ou un lanceur absent de
+  `LAUNCHERS` ne sont pas reconnus. Un script exécuté directement (`./x.sh`) qui est absent, écrit
+  par la même commande ou script shell de plus de 512 Ko est refusé aux agents (illisible). Tests : `tests/agent-forbidden-commands.test.mjs`.
+
 Créer ou pousser une étiquette, pousser `main`, supprimer une branche distante et déployer sont
 réservés à Julien. La fusion dans `main` passe par une pull request `release/<version>` de la
 session principale, après l'accord explicite de Julien (L22-02, ci-dessous). Les refus de
