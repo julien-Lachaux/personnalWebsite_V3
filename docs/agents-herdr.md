@@ -50,7 +50,7 @@ herdr-app do tab.new '{
   "name": "<lot>-<rôle>-<sujet>",
   "space": "<id de l espace>",
   "folder": "<chemin absolu du worktree : voir le skill worktree, .claude/skills/worktree/SKILL.md>",
-  "argv": ["env", "PATH=<dossier de pnpm>:<dossier de node>:/usr/local/bin:/usr/bin:/bin",
+  "argv": ["env", "PATH=<worktree>/node_modules/.bin:<pnpm>:<node>:/usr/local/bin:/usr/bin:/bin",
            "claude", "--agent", "<rôle>", "--permission-mode", "auto"],
   "task": "Lis et applique le brief <chemin absolu du brief>",
   "focus": false
@@ -63,7 +63,11 @@ et le panneau reconnaît l'agent (`agent: claude-code` dans `hc ls`).
 - **`env PATH=…` est indispensable** : les terminaux de herdr héritent du PATH du serveur herdr, souvent sans
   node ni pnpm (installés par nvm, pnpm ou mise). Sans node, les hooks des garde-fous ne peuvent pas tourner
   et refusent toute action (« node introuvable, action refusée par prudence »). Relever les deux dossiers
-  avec `command -v node` et `command -v pnpm` dans la session principale, et les écrire en clair.
+  (`<node>`, `<pnpm>`) avec `command -v node` et `command -v pnpm` dans la session principale, et
+  les écrire en clair. `<worktree>/node_modules/.bin` (chemin absolu du worktree, en tête) donne au plugin
+  `typescript-lsp@claude-plugins-official` le serveur de langage `typescript-language-server`,
+  devDependency racine : aucune installation globale (vérifier par
+  `pnpm exec typescript-language-server --version` dans le worktree).
 - **`--agent <rôle>`** : le rôle est le `name` du frontmatter de `.claude/agents/<rôle>.md`. Claude Code le
   transmet aux hooks (`agent_type`) : les garde-fous appliquent les droits de ce rôle, pas ceux de la session
   principale. Vérifié par une sonde : un `correcteur` sans autorisation reçoit « Aucune autorisation « tests »
