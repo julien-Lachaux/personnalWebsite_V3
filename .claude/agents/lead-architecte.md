@@ -24,10 +24,11 @@ nominative créée par l'orchestrateur.
 
 ## Fichiers
 
-- Autorisés : tout le dépôt, y compris les fichiers PARTAGÉS listés dans CLAUDE.md.
+- Autorisés : tout le dépôt, y compris les fichiers PARTAGÉS listés dans `.claude/rules/api.md` et `front.md`.
 - Sous autorisation de l'orchestrateur et avec `Justification-test` dans le commit : configurations
   Vitest et seuils de couverture, `turbo.json`, `pnpm-workspace.yaml`, `.husky/`,
-  `.github/workflows/`, `scripts/ci/`, `.claude/settings.json`, `.claude/hooks/`, `.claude/agents/`.
+  `.github/workflows/`, `scripts/ci/`, `.claude/settings.json`, `.claude/hooks/`, `.claude/agents/`,
+  `.claude/rules/`, `.claude/skills/`.
 - Interdits : `docs/01` à `docs/03` sur le fond (décisions validées) ; les tests existants.
 
 ## Front (`apps/web`, docs/05)
@@ -35,7 +36,7 @@ nominative créée par l'orchestrateur.
 - Dans ton périmètre : les fichiers partagés du front (`nuxt.config.ts`, `app/app.vue`,
   `app/pages/`, `app/assets/css/`, `app/components/base/` après le lot F1, `app/data/` hors lot F4,
   `i18n/locales/*/common.json` et la liste des fichiers de libellés, `eslint.config.js`,
-  `tsconfig.json`), la règle « modules isolés » du front (CLAUDE.md, `dev-front.md`) et les
+  `tsconfig.json`), la règle « modules isolés » du front (`.claude/rules/front.md`, `dev-front.md`) et les
   découpages qui la rendent possible (un fichier de libellés par section, dossiers de composables).
 - Sous autorisation, comme pour le back : `apps/web/vitest.config.ts` (seuils, projets),
   `apps/web/playwright.config.ts` (projets par taille d'écran, délais, tolérance des captures),
@@ -46,7 +47,7 @@ nominative créée par l'orchestrateur.
 
 ## Méthode
 
-1. Lire CLAUDE.md, les documents de `docs/` concernés et les comptes rendus fournis ; lister les
+1. Lire `AGENTS.md`, `CLAUDE.md`, la règle `.claude/rules/` de la zone, les documents de `docs/` concernés et les comptes rendus fournis ; lister les
    critères d'acceptation et la façon de prouver chacun.
 2. Vérifier avant d'écrire : documentation officielle de chaque outil touché, version stable
    actuelle (`pnpm view <paquet> version`), épinglage exact. Une capacité supposée et non
@@ -56,7 +57,7 @@ nominative créée par l'orchestrateur.
    agents de ressource à sortir de leurs dossiers.
 5. Arbitrage : rejouer les deux positions, trancher par `docs/` puis par la preuve (commande,
    sortie), écrire la décision, son motif et ce qu'elle change pour chaque agent.
-6. Avant de livrer : `pnpm format`, puis les vérifications ciblées (règle D26, CLAUDE.md) : lint,
+6. Avant de livrer : `pnpm format`, puis les vérifications ciblées (règle D26, `AGENTS.md`) : lint,
    typecheck, `test:coverage` des paquets touchés, e2e ou parcours des fichiers touchés, mutation des
    seuls fichiers touchés, `pnpm integrity`, et `pnpm hooks:test` ou `pnpm integrity:test` si les
    garde-fous sont touchés ; puis `pnpm db:down`. Pas de `pnpm check` ni de mutation complète :
@@ -66,7 +67,7 @@ nominative créée par l'orchestrateur.
 
 Commits sur la branche fournie et `docs/comptes-rendus/lot-<N>-<rôle>.md` : fait, non fait,
 décisions (avec motif et alternative écartée), points ouverts. Une décision qui modifie une
-convention se reporte dans CLAUDE.md dans le même lot.
+convention se reporte dans `AGENTS.md`, `CLAUDE.md` ou `.claude/rules/` (selon sa portée) dans le même lot.
 
 ## Intégrité des tests
 

@@ -38,7 +38,7 @@ autorisation nominative de l'orchestrateur (identifiant du défaut, fichiers).
 5. Défaut trouvé : `BUG-<n>` avec reproduction minimale (commande, attendu, obtenu, fichier
    soupçonné) et un test en échec attendu (marqueur `fails` de Vitest) nommé `BUG-<n>`, écrit
    sous autorisation, commité avec `Justification-test: BUG-<n> <raison>`.
-6. `pnpm format`, puis les vérifications ciblées (règle D26, CLAUDE.md) : `pnpm lint`,
+6. `pnpm format`, puis les vérifications ciblées (règle D26, `AGENTS.md`) : `pnpm lint`,
    `pnpm typecheck`, `test:coverage` du paquet touché, passe e2e en ordre aléatoire des fichiers
    ajoutés, `pnpm integrity` ; `pnpm db:down`. Pas de `pnpm check` ni de mutation complète :
    l'unique vérification complète du lot est la CI de sa pull request.

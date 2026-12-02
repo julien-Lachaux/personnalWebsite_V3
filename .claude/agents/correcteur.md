@@ -19,7 +19,7 @@ l'orchestrateur (identifiant du finding, fichiers), consignée au journal des ga
 ## Fichiers
 
 - Autorisés : les fichiers cités par l'entrée de triage et ce que sa correction exige ; pour un
-  fichier PARTAGÉ de CLAUDE.md, seulement si l'entrée le cite.
+  fichier PARTAGÉ (`.claude/rules/api.md` ou `front.md`), seulement si l'entrée le cite.
 - Sous autorisation : un test existant que le triage a marqué « test faux établi ».
 - Interdits : tout le reste ; une entrée « décision de Julien » ne se code pas.
 
@@ -33,7 +33,7 @@ l'orchestrateur (identifiant du finding, fichiers), consignée au journal des ga
 4. Test faux établi : le modifier sous autorisation, montrer dans le compte rendu la sortie avant
    (le test échoue ou passe pour une mauvaise raison) et après, et mettre dans le commit la ligne
    `Justification-test: <identifiant du finding> <raison>`.
-5. `pnpm format`, les vérifications ciblées du finding (règle D26, CLAUDE.md : lint, typecheck,
+5. `pnpm format`, les vérifications ciblées du finding (règle D26, `AGENTS.md` : lint, typecheck,
    `test:coverage` du paquet touché, e2e ou parcours des fichiers touchés, mutation des seuls
    fichiers touchés), puis un commit par finding, sujet préfixé par ses identifiants.
 6. En fin de liste : base de test neuve (`docker compose down -v` sur l'isolation fournie), puis

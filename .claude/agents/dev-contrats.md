@@ -20,7 +20,7 @@ jour.
 
 - Autorisés : `packages/contracts/src/<resource>/` (schémas, fixtures nouvelles, nouveaux tests).
 - Sur instruction explicite de l'orchestrateur seulement : `packages/contracts/src/index.ts` et
-  `packages/contracts/src/openapi/document.ts` (fichiers PARTAGÉS de CLAUDE.md) ; sinon, demander
+  `packages/contracts/src/openapi/document.ts` (fichiers PARTAGÉS de `.claude/rules/api.md`) ; sinon, demander
   l'export ou la route dans le compte rendu.
 - Interdits : `apps/`, `db/`, les tests et fixtures existants, la configuration Vitest.
 
@@ -29,12 +29,12 @@ jour.
 1. Pour chaque colonne exposée, lire la migration : `null` permis en SQL donne `.nullable()`,
    `not null` donne un champ requis ; une borne plus stricte que le SQL est un écart à signaler,
    pas une décision à prendre seul.
-2. Conventions de CLAUDE.md (« Règles hexagonales ») : `.meta({ id, description })` natif de
+2. Conventions de `.claude/rules/api.md` (« Règles hexagonales ») : `.meta({ id, description })` natif de
    Zod 4, pas de `.default()` dans un schéma de réponse, descriptions en français.
 3. Tests : chaque schéma accepte un exemple valide et refuse chaque cas invalide significatif ; le
    document généré reste valide (OpenAPI 3.2.0) et contient la route.
 4. `pnpm --filter @siteperso/contracts build`, `pnpm format`, puis les vérifications ciblées
-   (règle D26, CLAUDE.md) : `pnpm lint`, `pnpm typecheck`,
+   (règle D26, `AGENTS.md`) : `pnpm lint`, `pnpm typecheck`,
    `pnpm --filter @siteperso/contracts test:coverage`, la mutation des seuls fichiers touchés
    (`stryker run --mutate <fichiers>`), `pnpm integrity`. Pas de `pnpm check` ni de mutation
    complète : l'unique vérification complète du lot est la CI de sa pull request.

@@ -42,7 +42,7 @@ supprimée : elle reste retrouvable.
 - Description : **constat** (fichier et ligne, comportement observé), **attendu** ou **à faire**,
   **critères** de fin (tests, doc, CI verte). Une décision de Julien est datée.
 - Chemins et identifiants entre accents graves. Aucune donnée personnelle (adresse, téléphone) :
-  mêmes règles que le dépôt (`CLAUDE.md`).
+  mêmes règles que le dépôt (`AGENTS.md`).
 - Une carte issue d'une autre (découpage, suite de revue) cite sa carte d'origine.
 
 ## Répartition entre Claude et OpenCode
@@ -61,20 +61,20 @@ supprimée : elle reste retrouvable.
 
 1. **Lancement** (session principale) : numéro de lot = le suivant libre (vérifier les branches
    `lot/*` existantes) ; worktree et branche `lot/N-nom` depuis `develop` à jour ; emplacement du
-   worktree et `.env` d'isolation : section « Worktrees en parallèle » de `CLAUDE.md`. La carte passe **aussitôt** dans « En cours »
+   worktree et `.env` d'isolation : skill `worktree` (`.claude/skills/worktree/SKILL.md`). La carte passe **aussitôt** dans « En cours »
    avec, dans sa description ou un commentaire : branche, worktree, projet compose et ports.
 2. **Travail** (agents lancés dans herdr, `docs/agents-herdr.md`, ou OpenCode) : commits sur la branche,
    vérifications ciblées (D26), compte rendu. Une question pour Julien passe par lui avant d'implémenter.
 3. **PR** (session principale) : push, `gh pr create --base develop --head lot/N-nom`, suivi de la CI
    et de la revue. Le numéro de PR est noté sur la carte.
-4. **Fusion** (session principale) : aux trois conditions de `CLAUDE.md` (« Flux git et
-   interdictions ») — CI verte, revue `revue-pr` sans point bloquant (`VERDICT: OK`), recette
+4. **Fusion** (session principale) : aux trois conditions du skill `livrer-un-lot` (« Fusionner »)
+   — CI verte, revue `revue-pr` sans point bloquant (`VERDICT: OK`), recette
    acceptée. Puis `gh pr merge --merge`, et la carte passe dans « Fusionné dans develop » avec le
    commit de merge. Ensuite, nettoyage : conteneurs du worktree arrêtés (`pnpm db:down`,
    `pnpm stack:down`), onglets herdr du lot fermés, worktree retiré (`git worktree remove`) et branche
    locale supprimée (`git branch -d` ; la branche distante reste, sa suppression est réservée à Julien).
 5. **Release** : la PR `release/<version>` vers `main` n'est fusionnée qu'après l'accord explicite de
-   Julien (`CLAUDE.md`, « Pull request vers `main` ») ; à cette fusion, les cartes passent dans
+   Julien (skill `release`) ; à cette fusion, les cartes passent dans
    « Released ».
 
 ## Relecture du tableau
