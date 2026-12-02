@@ -17,7 +17,8 @@ Oracles : fichiers de test existants (`*.spec.*`, `*.e2e-spec.*`, `*.test.*`, fi
 test par mutation (`stryker.config.mjs` et toute variante `stryker.<x>.<ext>` que Stryker lit,
 `tsconfig.stryker.json` de son vérificateur, `stryker.equivalents.json` des mutants équivalents
 déclarés), `turbo.json` (racine et de paquet), `pnpm-workspace.yaml`, `.husky/`, `.github/workflows/`, `scripts/ci/`, et `.claude/` (réglages,
-hooks, agents). Créer un nouveau fichier de test est permis. Les marqueurs de saut ou de focus de
+hooks, agents, et depuis L66-02 règles par chemin `rules/` et skills `skills/`, en portée `config`).
+Créer un nouveau fichier de test est permis. Les marqueurs de saut ou de focus de
 Vitest et les commentaires d'ignore de couverture sont refusés partout (`lib/policy.mjs`). Le
 marqueur d'échec attendu `fails` n'est repéré que sur un appel direct ou enchaîné par des méthodes
 de l'API de test de Vitest (`each`, `for`, `concurrent`, `extend`…), pas sur un appel ordinaire

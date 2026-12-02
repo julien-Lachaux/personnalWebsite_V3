@@ -1,0 +1,26 @@
+---
+name: release
+description: Release de develop vers main par la session principale, après l'accord explicite de Julien - branche release/X.Y.Z, version et changelog, pull request vers main, fusion par commit de merge.
+---
+
+# Release vers `main` (session principale)
+
+La fusion dans `main` passe par une pull request, **après l'accord explicite de Julien, demandé pour
+chaque release**. Les hooks ne peuvent pas vérifier cet accord : c'est une règle de l'orchestrateur ;
+ils permettent ces commandes à la session principale seule, jamais aux agents.
+
+1. Créer `release/<X.Y.Z>` depuis `develop` : `pnpm release:next` donne la version (semver d'après
+   les Conventional Commits depuis la dernière étiquette `v*`).
+2. `pnpm release:prepare --commit` : `CHANGELOG.md` et version du `package.json` racine, commit
+   `chore(release)`.
+3. `git push -u origin release/<version>`, puis
+   `gh pr create --base main --head release/<version>` ; le contrôle « Contrôle de la release »
+   vérifie la concordance sur la PR.
+4. Fusion : `gh pr merge --merge release/<version>` (mêmes refus que pour `develop` : `--squash`,
+   `--rebase`, `--admin`, `--delete-branch`, `--auto`).
+5. À la fusion dans `main`, `release.yml` pose l'étiquette `vX.Y.Z` et la release GitHub : aucune
+   session ne crée d'étiquette. Les cartes Trello passent dans « Released ».
+
+Procédure complète et déploiement : `docs/deploiement.md`, section « Version et changelog ». Restent
+réservés à Julien : le push direct de `main` (correctif urgent), les étiquettes de version et le
+lancement du déploiement (`scripts/deploy/` refuse un dépôt qui n'est pas sur `main`).
