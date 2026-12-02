@@ -43,6 +43,8 @@ before(() => {
   writeFileSync(join(repo, 'a.sh'), '#!/usr/bin/env bash\n./b.sh\n');
   writeFileSync(join(repo, 'b.sh'), 'claude -p x\n');
   writeFileSync(join(repo, 'tool.mjs'), "#!/usr/bin/env node\nconsole.info('claude');\n");
+  // Cinquième passage : script shell trop gros pour être lu.
+  writeFileSync(join(repo, 'big.sh'), `#!/bin/bash\n${'# remplissage\n'.repeat(50_000)}claude\n`);
 });
 
 after(() => {
@@ -232,6 +234,10 @@ const FORBIDDEN = [
   'bash a.sh',
   './a.sh',
   'source hc.sh',
+  // Revue de la PR 61, cinquième passage : script exécuté directement mais illisible.
+  "printf 'claude -p x\\n' > new.sh && chmod +x new.sh && ./new.sh",
+  './absent.sh',
+  './big.sh',
 ];
 
 // Lectures sans effet de hc, permises aux agents.
@@ -275,6 +281,7 @@ const READS = [
   './ok.sh',
   'source ok.sh',
   './tool.mjs',
+  '/bin/ls -la',
 ];
 
 describe('lot 53 : session principale', () => {

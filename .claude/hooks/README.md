@@ -314,8 +314,10 @@ Refusé à tous les rôles, session principale comprise (lot 13 bis) :
   `hc --on ls run …` se lirait comme `ls`. Limites : l'analyseur lit des commandes, pas leurs
   effets ; un binaire copié ou lié sous un autre nom, un programme qui parle directement à
   herdr-core, un lancement depuis le code d'un interpréteur (`node -e "…spawn('claude')"`, script
-  node ou python exécuté directement), un script appelé par un chemin calculé (`"$DIR/b.sh"`) ou un
-  lanceur absent de `LAUNCHERS` ne sont pas reconnus. Tests : `tests/agent-forbidden-commands.test.mjs`.
+  node ou python exécuté directement), un script appelé par un chemin calculé (`"$DIR/b.sh"`), un
+  sous-script illisible ou écrit à l'exécution par le script qui l'appelle, ou un lanceur absent de
+  `LAUNCHERS` ne sont pas reconnus. Un script exécuté directement (`./x.sh`) qui est absent, écrit
+  par la même commande ou script shell de plus de 512 Ko est refusé aux agents (illisible). Tests : `tests/agent-forbidden-commands.test.mjs`.
 
 Créer ou pousser une étiquette, pousser `main`, supprimer une branche distante et déployer sont
 réservés à Julien. La fusion dans `main` passe par une pull request `release/<version>` de la

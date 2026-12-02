@@ -104,3 +104,8 @@ Reprise d'un travail commencé sur un autre serveur (fichiers indexés, non comm
     appelés par un chemin littéral sont examinés sur quatre niveaux.
   - Limites citées au README : script node ou python exécuté directement, chemin calculé
     (`"$DIR/b.sh"`), lanceur absent de `LAUNCHERS`.
+- Revue de la PR 61, cinquième passage (`52539ef`) :
+  - [bloquant] `./x.sh` passait sans examen quand le script était absent, écrit par la même commande
+    (`printf … > x.sh && chmod +x x.sh && ./x.sh`) ou de plus de 512 Ko. Ces trois cas sont
+    désormais refusés aux agents, comme pour `bash x.sh` ; un binaire (`/bin/ls`) reste permis.
+  - Limite ajoutée au README : sous-script illisible ou écrit à l'exécution par le script appelant.

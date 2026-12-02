@@ -19,7 +19,16 @@
 // le hook de fin (comparaison des empreintes) et le script d'intégrité de la CI sont les filets.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  readSync,
+  realpathSync,
+  statSync,
+} from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
 /** Erreur de lecture d'une commande (guillemet non refermé…) : le hook refuse (fail-closed). */
@@ -1402,10 +1411,23 @@ function runSegment(seg, env) {
   if (session !== null) analyzeSessionLauncher(session, args, env);
   else if (env.role !== 'main' && head.includes('/') && !head.includes(UNKNOWN)) {
     // ./x.sh, /chemin/x : un script shell exécuté directement suit la règle de bash x.sh.
+    // Illisible donc refusé, comme pour bash x.sh : fichier écrit par la même commande, absent,
+    // ou script shell trop gros pour être lu (revue de la PR 61).
     const abs = resolve(st.base ?? env.cwd, head);
     const text = readSmallFile(abs);
+    let unread = null;
+    if (st.written.has(abs)) unread = 'écrit par la même commande';
+    else if (!existsSync(abs)) unread = 'absent';
+    else if (text === null && statSync(abs).isFile() && isShellScript(fileStart(abs)))
+      unread = 'script shell de plus de 512 Ko';
+    if (unread !== null) {
+      deny(
+        `${head} exécuté directement : ${unread}, son contenu n'est pas lisible avant exécution ; ` +
+          `illisible, donc refusé aux agents (rôle ${env.role ?? 'inconnu'})`,
+      );
+    }
     const hit =
-      text !== null && isShellScript(text)
+      unread === null && text !== null && isShellScript(text)
         ? scriptSession(text, dirname(abs), st.base ?? env.cwd)
         : undefined;
     if (hit !== undefined) {
@@ -4281,6 +4303,21 @@ function sessionWord(text) {
     .replace(/["'\\]/g, '')
     .split(/[\s;&|()`]+/)
     .find((x) => sessionProgram(x) !== null);
+}
+
+/** Premiers octets d'un fichier (shebang d'un fichier trop gros pour readSmallFile). */
+function fileStart(path) {
+  let fd = null;
+  try {
+    fd = openSync(path, 'r');
+    const buf = Buffer.alloc(256);
+    const n = readSync(fd, buf, 0, 256, 0);
+    return buf.subarray(0, n).toString('latin1');
+  } catch {
+    return '\u0000';
+  } finally {
+    if (fd !== null) closeSync(fd);
+  }
 }
 
 /** Texte de script shell : shebang d'un shell connu, ou aucun shebang (le shell l'exécute). */
