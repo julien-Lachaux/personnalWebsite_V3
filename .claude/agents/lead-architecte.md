@@ -34,8 +34,7 @@ nominative créée par l'orchestrateur.
 ## Front (`apps/web`, docs/05)
 
 - Dans ton périmètre : les fichiers partagés du front (`nuxt.config.ts`, `app/app.vue`,
-  `app/pages/`, `app/assets/css/`, `app/components/base/` et `app/data/` hors du périmètre nommé à
-  un dev-front,
+  `app/pages/`, `app/assets/css/`, `app/components/base/`, `app/data/`,
   `i18n/locales/*/common.json` et la liste des fichiers de libellés, `eslint.config.js`,
   `tsconfig.json`), la règle « modules isolés » du front (`.claude/rules/front.md`, `dev-front.md`) et les
   découpages qui la rendent possible (un fichier de libellés par section, dossiers de composables).

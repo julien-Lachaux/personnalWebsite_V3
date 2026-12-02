@@ -29,7 +29,7 @@ apps/web/
                           composants, composables ou données ; testée sans Nuxt (projet unit)
     data/                 port CvSource, ApiCvSource, FixtureCvSource, mapping contrat → vue
                           (docs/04) ; n'importe aucun composant ni aucune page
-    components/base/      éléments de base (partagés, voir modules isolés)
+    components/base/      éléments de base (partagés, lead-architecte)
     components/<section>/ un dossier par section : profile, experience, recommendations, ai, shell
     components/shell/AppShell.vue   coquille de la page : en-têtes selon le mode, <main id="contenu">,
                           onglets et glissement, un slot par section (partagé, lead)
@@ -74,9 +74,8 @@ apps/web/
   `components/<section>/`, `composables/<section>/`, ses tests et ses fichiers de libellés
   `i18n/locales/{fr,en}/<section>.json` ; les fichiers partagés (configuration Nuxt, `app.vue`,
   `error.vue`, `layouts/`, `plugins/`, `components/annex/`, `composables/seo/`, `pages/`,
-  `assets/css/`, `common.json`, configurations de test et de lint, et `components/base/` et `data/`
-  hors du périmètre nommé à un dev-front) sont réservés au lead-architecte (détail dans
-  `.claude/agents/dev-front.md`).
+  `assets/css/`, `components/base/`, `data/`, `common.json`, configurations de test et de lint)
+  sont réservés au lead-architecte (détail dans `.claude/agents/dev-front.md`).
 - **i18n** : `@nuxtjs/i18n`, FR par défaut sans préfixe, EN sous `/en/...`
   (`prefix_except_default`), pas de redirection selon le navigateur ; `useLocaleHead` pose `lang`,
   `hreflang` (fr, en, x-default) et `canonical` en URL absolue (`NUXT_PUBLIC_I18N_BASE_URL`).
