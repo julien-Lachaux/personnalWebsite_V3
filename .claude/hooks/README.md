@@ -127,6 +127,25 @@ création et le rename. L'ancien journal `state/authorized-writes.jsonl` (lot 25
 sa conversion en fichiers par le premier élagage (copie, mise de côté par rename, relecture,
 suppression). Tests : `tests/state-prune.test.mjs`.
 
+Instantanés orphelins (L54) : un agent tué avant sa fin de tâche laisse `state/snapshots/<clé>/`.
+L'instantané est retiré après 7 jours sans signe de vie (`SNAPSHOT_MAX_AGE_MS`) : date du fichier,
+rafraîchie par chaque appel d'outil qui le consulte, ou date de création si elle est plus récente.
+Un agent actif n'est donc pas touché, même ancien. L'instantané d'une clé qui a une violation
+consignée (`state/violations/<clé>.json`) n'est jamais élagué : une fin de tâche refusée le garde
+exprès (L25-03), et une reprise tardive ne doit pas en prendre un nouveau qui contient déjà
+l'oracle modifié. Chaque retrait est journalisé (`pruned-snapshot`).
+
+### Verrou de `authorizations.json` (L54)
+
+Toute lecture suivie d'une écriture du fichier des autorisations (`authorize.mjs grant` et
+`revoke`, liaison `bound_to` d'une autorisation libre) passe par `updateAuthorizations`, sous le
+verrou `authorizations.json.lock` créé de façon exclusive : deux processus simultanés ne s'écrasent
+plus. L'attente est bornée à 10 s (`LOCK_WAIT_MS`), puis échoue. Un verrou de plus de 30 s
+(`LOCK_STALE_MS`, titulaire tué) est repris sous un second verrou `.lock.reclaim`, revérifié avant
+suppression, qui est lui-même repris s'il est abandonné. Les lectures seules ne prennent pas le
+verrou : l'écriture atomique leur donne toujours une liste entière. Limite : un titulaire figé plus
+de 30 s peut perdre son verrou. Tests : `tests/authorizations-race.test.mjs`.
+
 ## Exception contrôlée (correcteur, qa, qa-front, lead-architecte, dev-devops)
 
 Seule la session principale crée une autorisation (le hook refuse aux sous-agents l'exécution des
