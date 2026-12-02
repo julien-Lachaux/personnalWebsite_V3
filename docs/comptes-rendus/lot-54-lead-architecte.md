@@ -74,3 +74,15 @@ par relecture. Scénarios à couvrir quand l'écriture sera possible :
    `@siteperso/web#test` (`TEST_MAX_WORKERS=2` déjà posé, charge jusqu'à 21 pour 10 cœurs) ; le
    second essai, identique, est passé (1252 sur 1252).
 5. L'autorisation `94158e7c` expire à 19:09 UTC ; à révoquer si le lot est clos avant.
+
+## Suite par la session principale (2 déc. 2026)
+
+- Le test refusé à lead-architecte est écrit par la session principale, seule autorisée à écrire un
+  fichier de code qui vise l'état des garde-fous (autorisation `b0380444`, config, L54-T) :
+  `.claude/hooks/tests/authorizations-race.test.mjs`, 12 tests, les six scénarios ci-dessus plus la
+  révocation concurrente par `authorize.mjs` et une mise à jour sans écriture.
+- Branche mise à jour depuis `origin/develop` (lot 58 compris) : `pnpm hooks:test` 1349 sur 1349,
+  `pnpm integrity origin/develop` OK.
+- Non fait : faire tourner ce test sur une copie de `state.mjs` privée de son verrou, pour vérifier
+  qu'il détecte bien la perte d'écritures. Le garde-fou refuse de lancer hors du dépôt un script qui
+  mentionne un chemin d'oracle.
