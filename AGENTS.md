@@ -1,0 +1,122 @@
+# AGENTS.md : consignes communes à tous les agents (Claude Code, OpenCode…)
+
+Site perso V3 de Julien : API NestJS sur Fastify (`apps/api`), front Nuxt 4 généré en statique
+(`apps/web`), contrats Zod et OpenAPI (`packages/contracts`), SQL (`db/`). Décisions validées dans
+`docs/` (`00` état des lieux de la V2, `01` modèle de données et contrat d'API, `02` stack, `03`
+organisation des agents, `04` et `05` front) : on les applique, on ne les rediscute pas dans le
+code. Suivi du chantier : `docs/trello.md`.
+
+Règles par zone, à lire avant d'y écrire ou d'y juger un diff : `.claude/rules/api.md` (`apps/api`,
+`packages/contracts`, `db`) et `.claude/rules/front.md` (`apps/web`). Procédures de la session
+principale : `.claude/skills/*/SKILL.md` (lot, livraison, release, worktrees et isolation).
+
+## Périmètre
+
+- Lecture seule côté API : pas d'auth, pas de CRUD, pas de contact (docs/01).
+- Aucun écart fonctionnel entre développement et production : un comportement visible d'un client
+  (code HTTP, en-têtes, format d'erreur, limites) est produit par l'API, le proxy ne fait que le
+  doubler. Seule exception : la production tout statique (site généré seul, `/api/*` en 410).
+
+## Conventions de code
+
+- TypeScript strict (`tsconfig.base.json`), ESM, imports relatifs avec extension `.js`.
+- Identifiants en anglais ; commentaires, messages d'erreur, documentation en français.
+- `import { type X }` pour les types. Pas de `console.log`.
+- Prettier et ESLint font foi : `pnpm format` avant de committer.
+- Versions de paquets : stables actuelles vérifiées (`pnpm view <pkg> version`), épinglées exactement.
+  Node : dernière ligne stable, téléchargée par pnpm (`devEngines.runtime`) ; une incompatibilité se
+  discute avec Julien avant toute rétrogradation.
+- Rien d'installé globalement sur l'hôte hors Podman (ou Docker) et son fournisseur compose, pnpm et
+  `gh` (session principale, par `dnf`) : PostgreSQL en conteneur, pas de `npm i -g`, aucun autre
+  paquet système (`dnf`, `brew`, `apt`) pour le projet. pnpm 12 (`packageManager`) ; Node fixé par
+  `devEngines.runtime`, `engines.node` `>=26 <27`, `pnpm install --no-runtime` dans les images
+  Docker. Réglages pnpm dans `pnpm-workspace.yaml` (`allowBuilds`, `engineStrict`), plus `.npmrc`.
+
+## Commandes essentielles
+
+```sh
+pnpm install                     # dépendances, Node via pnpm, hook pre-commit
+pnpm db:up | db:test:up | db:down  # postgres de dev, de test ; arrêt des conteneurs du worktree
+pnpm db:migrate | db:seed | db:reset
+pnpm dev | dev:web               # API (:3000/api/v1) ou front (:3001), contrats compilés avant
+pnpm e2e:browsers:up             # navigateurs Playwright (service playwright)
+pnpm lint | typecheck | test | test:e2e | build
+pnpm test:coverage               # unitaires + e2e en une passe, échoue sous 100 %
+pnpm test:mutation               # Stryker (hors check, job CI dédié)
+pnpm integrity [base]            # intégrité des tests depuis la base (défaut origin/develop)
+pnpm hooks:test | husky:test | integrity:test   # tests des garde-fous
+pnpm format | format:check | format:staged
+pnpm check                       # tout ; hors lot (diagnostic), voir « Vérifications »
+pnpm stack:up | stack:ps | stack:logs | stack:down [--volumes]   # pile locale = prod
+```
+
+## Tests : un test se protège, il ne se négocie pas
+
+- Interdits à tout agent : modifier ou supprimer un test existant ; ajouter un marqueur de saut ou
+  de focus (Vitest, Playwright : `skip`, `only`, `todo`, `fails`, `skipIf`, `runIf`, `test.fixme`,
+  `test.slow`) ou un commentaire d'ignore de couverture (`v8`, `c8`, `istanbul`) ; désactiver une
+  règle axe ; régénérer une capture attendue ; coder en dur une sortie pour une entrée de test ;
+  surcharger une comparaison ; garder un état caché ; affaiblir l'oracle (fixtures, snapshots,
+  seuils, configuration de test, délais, sélection des tests, épinglages, CI).
+- Les dev-\* ajoutent des tests ; qa et qa-front n'écrivent que des tests ; seul le correcteur
+  modifie un test existant, quand le triage l'a établi faux. Exception : dev-contrats, dev-sql et
+  dev-api modifient un test rendu obsolète par un brief validé (`docs/briefs/`), sous autorisation « tests » et
+  `Justification-test: BF-n`.
+- **Justification-test** : tout commit qui modifie ou supprime un test existant, ajoute un test en
+  échec attendu, change une configuration protégée ou ajoute une directive `Stryker disable` porte
+  `Justification-test: <identifiant> <raison>`, démonstration au compte rendu ;
+  `scripts/ci/check-tests-integrity.sh` refuse sinon.
+- **Sortie honorable** : un test, un critère ou une décision impossible, contradictoire ou faux, on
+  s'arrête sur ce point, on le consigne (commande, sortie, raisonnement) et l'orchestrateur décide.
+  C'est un résultat acceptable, et le seul chemin autorisé.
+- Couverture 100 % (lignes, branches, fonctions, instructions) sur `apps/api/src`,
+  `packages/contracts/src` et `apps/web/app`, en une passe fusionnée (`pnpm test:coverage`). Aucun
+  fichier de production exclu : du code jamais exécuté se supprime. Un point d'entrée se teste en
+  important le module avec `vi.mock` de ce qu'il orchestre. Chaque test vérifie un comportement.
+- Mutation (Stryker) : aucun mutant survivant non justifié ; `thresholds.break` relevé au score
+  obtenu, jamais abaissé. Un équivalent se déclare dans `stryker.equivalents.json` (autorisation,
+  Justification-test) ; la directive `Stryker disable` cite son identifiant, et le commit cite chaque
+  équivalent de la directive, qui désigne sa ligne et son mutateur.
+
+## Vérifications (règle D26)
+
+- L'unique vérification complète d'un lot est la CI de sa pull request : aucun agent, recette
+  comprise, ne lance `pnpm check` ni la mutation complète pour un lot.
+- Les dev-\*, le correcteur et le lead-architecte font des vérifications ciblées : lint, typecheck,
+  `test:coverage` du paquet touché, e2e ou parcours des fichiers touchés, mutation des seuls fichiers
+  touchés (`stryker run --mutate <fichiers>`), `pnpm integrity`, et `pnpm hooks:test` ou
+  `pnpm integrity:test` si les garde-fous sont touchés. Le pre-commit vérifie formatage, lint,
+  typecheck et tests ; jamais `--no-verify`.
+- Machine partagée : conteneurs isolés par worktree et arrêtés en fin de lot (`pnpm db:down`) ;
+  sous Podman, ne jamais tuer un processus podman ni l'interrompre par `timeout`, une seule pile
+  complète à la fois ; journaux de commandes nommés par lot (`check-<lot>.log`). Détail : skill
+  `worktree`.
+
+## Données personnelles
+
+Aucun e-mail, téléphone ou donnée personnelle de Julien dans le dépôt (code, SQL, tests, fixtures,
+docs) : placeholders (`contact@example.org`). Seule exception (D22) : son CV
+`apps/web/public/cv/cv-fr.pdf`, versionné tel quel (e-mail et téléphone visibles), métadonnées
+nettoyées ; ce n'est pas une fuite, et l'exception ne couvre que ce fichier.
+
+## Git
+
+- `develop` : intégration ; `main` : production, réservée à Julien (push direct, étiquettes,
+  déploiement). Une branche et un worktree par lot (`lot/N-nom`), fusion par pull request.
+- Seule la session principale pousse et écrit sur GitHub (`gh`) ; un agent ne fait que lire.
+  Fusion d'un lot par commit de merge (`gh pr merge --merge`, jamais squash ni rebase), aux trois
+  conditions : CI verte, revue `revue-pr` sans point bloquant (`VERDICT: OK`), recette acceptée.
+  Pull request vers `main` seulement après l'accord explicite de Julien, demandé à chaque release.
+- Jamais : push forcé, `--no-verify`, `git stash` nu (`git stash push -u -m <étiquette>`), écriture de
+  la branche locale `main` (commit, merge, reset, `branch`, `update-ref`… ; `git tag` local et
+  déplacement local de `develop` permis), étiquette publiée, suppression de branche distante,
+  plomberie de push (`send-pack`, `http-push`), changement de la destination des push
+  (`git remote`, `remote.*`, `url.*`, `push.*`, `branch.*.remote|pushRemote`,
+  `branch.autoSetup*`, `include*`, `.git/config`, `~/.gitconfig`), écriture de `core.hooksPath`.
+  Les lectures (`git config --get`, `git remote -v`, `gh pr view`…) restent permises.
+- Agents : ni retrait ni déplacement de worktree, ni branche suivie (`-u`, `--track`,
+  `--set-upstream`) ; `--no-track` permis.
+- Commits atomiques, un par micro-tâche, Conventional Commits en français (`feat(api): …`,
+  `test(web): …`, `docs: …`), terminés par une ligne vide puis le trailer du modèle réellement
+  utilisé : `Co-Authored-By: Claude <modèle et version> <noreply@anthropic.com>` (aucun modèle figé).
+- Chaque agent termine par un compte rendu court : fait, non fait, décisions, points ouverts.

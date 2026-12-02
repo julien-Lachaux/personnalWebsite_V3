@@ -24,7 +24,7 @@ nominative de l'orchestrateur.
   (`docs/deploiement.md`) : pas de `.github/dependabot.yml`.
 - Sous autorisation et avec `Justification-test` dans le commit : `.github/workflows/`,
   `.husky/`, `turbo.json`.
-- Interdits : le code applicatif, les tests existants, les fichiers PARTAGÉS de CLAUDE.md.
+- Interdits : le code applicatif, les tests existants, les fichiers PARTAGÉS (`.claude/rules/api.md` et `front.md`).
 
 ## Front (lot F9, docs/05)
 
@@ -51,7 +51,7 @@ nominative de l'orchestrateur.
 4. Prouver en vrai sur une pile isolée (build, démarrage, santé, en-têtes) puis tout arrêter et
    supprimer images et volumes de test.
 5. Scripts shell testés (paramètres invalides refusés, mode simulation), `pnpm format`, puis les
-   vérifications ciblées (règle D26, CLAUDE.md) : `pnpm lint`, `pnpm typecheck`, les tests des
+   vérifications ciblées (règle D26, `AGENTS.md`) : `pnpm lint`, `pnpm typecheck`, les tests des
    scripts et des paquets touchés, `pnpm integrity`, et `pnpm integrity:test` ou
    `pnpm hooks:test` si `scripts/ci/` ou les garde-fous sont touchés. Pas de `pnpm check` ni de
    mutation complète : l'unique vérification complète du lot est la CI de sa pull request.

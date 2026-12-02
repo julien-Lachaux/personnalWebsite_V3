@@ -3,7 +3,8 @@
 Monorepo pnpm + Turborepo : API NestJS/Fastify en architecture hexagonale (`apps/api`),
 front Nuxt 4 en génération statique FR/EN (`apps/web`), contrats Zod + OpenAPI 3.2.0
 (`packages/contracts`), schéma et contenu en SQL (`db/`).
-Décisions et modèle de données : `docs/`. Conventions pour les agents : `CLAUDE.md`.
+Décisions et modèle de données : `docs/`. Conventions pour les agents : `AGENTS.md` (communes à tous les outils), `CLAUDE.md`
+(Claude Code), `.claude/rules/` (API, front) et `.claude/skills/` (procédures).
 Agents spécialisés et garde-fous contre le contournement des tests : `.claude/agents/`,
 `.claude/hooks/` et `scripts/ci/check-tests-integrity.sh` (lancés par `pnpm check` et la CI).
 
@@ -39,7 +40,7 @@ dans `apps/web/.output/public` ; `pnpm start` lance la version compilée de l'AP
 
 Front : `pnpm dev:web` sert le site en watch sur http://localhost:3001 (`/` en français, `/en` en
 anglais) ; `pnpm e2e:browsers:up` démarre les navigateurs Playwright (Docker) pour
-`pnpm --filter @siteperso/web test:e2e`. Conventions et commandes : `CLAUDE.md`, « Front ».
+`pnpm --filter @siteperso/web test:e2e`. Conventions et commandes : `.claude/rules/front.md`.
 
 Pile locale complète identique à la production (Caddy, API, PostgreSQL, même compose et même image) pour
 reproduire un problème de prod : `pnpm stack:up` puis `curl -k https://localhost:8443/api/v1/health` (voir
