@@ -29,11 +29,10 @@ principale : `.claude/skills/*/SKILL.md` (lot, livraison, release, worktrees et 
 - Rien d'installé globalement sur l'hôte hors Podman (ou Docker) et son fournisseur compose, pnpm,
   `gh` (session principale, par `dnf`), et `bubblewrap` et `socat` (par `dnf`, bac à sable du shell
   de Claude Code, décision de Julien du 2 déc. 2026) : PostgreSQL en conteneur, pas de `npm i -g`,
-  aucun autre paquet système (`dnf`, `brew`, `apt`) pour le projet ; un outil de développement est
-  une devDependency (ex. `typescript-language-server`, trouvé par le `PATH` des agents dans
-  `<worktree>/node_modules/.bin`, `docs/agents-herdr.md`). pnpm 12 (`packageManager`) ; Node fixé
-  par `devEngines.runtime`, `engines.node` `>=26 <27`, `pnpm install --no-runtime` dans les images
-  Docker. Réglages pnpm dans `pnpm-workspace.yaml` (`allowBuilds`, `engineStrict`), plus `.npmrc`.
+  aucun autre paquet système (`dnf`, `brew`, `apt`) pour le projet. pnpm 12 (`packageManager`) ;
+  Node fixé par `devEngines.runtime`, `engines.node` `>=26 <27`, `pnpm install --no-runtime` dans
+  les images Docker. Réglages pnpm dans `pnpm-workspace.yaml` (`allowBuilds`, `engineStrict`), plus
+  `.npmrc`.
 
 ## Commandes essentielles
 
