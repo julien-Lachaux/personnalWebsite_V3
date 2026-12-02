@@ -33,6 +33,12 @@ présente ne bloque pas les autres modifications du fichier (L14-01,
 `tests/stryker-directive-write.test.mjs`). Le dossier temporaire de session (`scratchpad_dir`) est
 libre.
 
+Chemins d'écriture par rôle (`ROLE_WRITE_SCOPES` de `lib/policy.mjs`, outils d'édition et cibles
+explicites du shell) : `qa` et `qa-front`, les tests ; `revue-code`, `revue-securite`, `revue-a11y`
+et `triage`, `docs/revues/` ; `chef-de-projet`, `docs/compte-rendu-<date>.md` ; `revue-pr`, aucun.
+Ces rôles, `revue-pr` excepté, écrivent aussi les fichiers `.env`. Les autres rôles n'ont pas de
+limite de chemin ici ; les refus d'oracles s'appliquent en plus.
+
 Front (`apps/web`, lot F0) : parcours Playwright `*.e2e.ts`, tests de composants `*.spec.ts`,
 fixtures et `test/` comme ci-dessus, captures attendues de Playwright (`<fichier de test>-snapshots/`)
 et captures de référence du handoff (`apps/web/design/handoff-v6/design/reference/`, oracles de
@@ -40,7 +46,7 @@ classe « test » hors des chemins d'écriture de la qa) ; configurations `vites
 `playwright.config.ts` (et ses variantes `playwright.<x>.config.<ext>`), `stryker.config.mjs`.
 Marqueurs de Playwright, repérés après `test` ou `test.describe` : `fixme` et `slow` refusés comme
 `skip`, `fail` traité comme l'échec attendu `fails` de Vitest (portée `fails`). Rôles limités :
-`qa-front` (tests et comptes rendus, comme `qa`), `revue-a11y` (`docs/revues/`, comme les autres
+`qa-front` (tests seulement, comme `qa`), `chef-de-projet` (`docs/compte-rendu-<date>.md` seulement : ni `docs/backlog.md` ni `docs/comptes-rendus/`, L70-01, `tests/role-write-scopes.test.mjs`), `revue-a11y` (`docs/revues/`, comme les autres
 revues). Tests : `tests/front-oracles.test.mjs` et `scripts/ci/tests/front-integrity.test.sh`.
 
 ## Vérification de fin de tâche (instantanés)
