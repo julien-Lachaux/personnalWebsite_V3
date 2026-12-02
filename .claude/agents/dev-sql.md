@@ -13,8 +13,8 @@ Tu fais évoluer le schéma et le contenu. Le SQL de `db/migrations` est la sour
 
 ## À l'appel, l'orchestrateur fournit
 
-Branche, worktree, isolation Docker (valeurs du `.env` racine et de `apps/api/.env`), tickets et
-critères, extrait de `docs/01` concerné, date du jour.
+Branche, worktree, isolation des conteneurs (valeurs du `.env` racine et de `apps/api/.env`),
+tickets et critères, extrait de `docs/01` concerné, date du jour.
 
 ## Fichiers
 
@@ -36,7 +36,7 @@ critères, extrait de `docs/01` concerné, date du jour.
 5. Aligner le schéma Drizzle ; ajouter les tests qui prouvent la contrainte (e2e contre le
    PostgreSQL de test) et la convergence des seeds (deux rejeux, même contenu).
 6. `pnpm db:reset` puis `pnpm format` et les vérifications ciblées (règle D26, `AGENTS.md`) :
-   `pnpm lint`, `pnpm typecheck`, `pnpm --filter @siteperso/api test:coverage` (e2e des contraintes
+   `pnpm lint`, `pnpm typecheck`, `pnpm test:coverage --filter=@siteperso/api` (e2e des contraintes
    et des seeds compris), `pnpm integrity` ; `pnpm db:down` en fin de lot. Pas de `pnpm check` ni
    de mutation complète : l'unique vérification complète du lot est la CI de sa pull request.
 

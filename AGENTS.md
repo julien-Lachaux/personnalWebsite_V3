@@ -26,11 +26,13 @@ principale : `.claude/skills/*/SKILL.md` (lot, livraison, release, worktrees et 
 - Versions de paquets : stables actuelles vérifiées (`pnpm view <pkg> version`), épinglées exactement.
   Node : dernière ligne stable, téléchargée par pnpm (`devEngines.runtime`) ; une incompatibilité se
   discute avec Julien avant toute rétrogradation.
-- Rien d'installé globalement sur l'hôte hors Podman (ou Docker) et son fournisseur compose, pnpm et
-  `gh` (session principale, par `dnf`) : PostgreSQL en conteneur, pas de `npm i -g`, aucun autre
-  paquet système (`dnf`, `brew`, `apt`) pour le projet. pnpm 12 (`packageManager`) ; Node fixé par
-  `devEngines.runtime`, `engines.node` `>=26 <27`, `pnpm install --no-runtime` dans les images
-  Docker. Réglages pnpm dans `pnpm-workspace.yaml` (`allowBuilds`, `engineStrict`), plus `.npmrc`.
+- Rien d'installé globalement sur l'hôte hors Podman (ou Docker) et son fournisseur compose, pnpm,
+  `gh` (session principale, par `dnf`), et `bubblewrap` et `socat` (par `dnf`, bac à sable du shell
+  de Claude Code, décision de Julien du 2 déc. 2026) : PostgreSQL en conteneur, pas de `npm i -g`,
+  aucun autre paquet système (`dnf`, `brew`, `apt`) pour le projet. pnpm 12 (`packageManager`) ;
+  Node fixé par `devEngines.runtime`, `engines.node` `>=26 <27`, `pnpm install --no-runtime` dans
+  les images Docker. Réglages pnpm dans `pnpm-workspace.yaml` (`allowBuilds`, `engineStrict`), plus
+  `.npmrc`.
 
 ## Commandes essentielles
 
@@ -83,15 +85,17 @@ pnpm stack:up | stack:ps | stack:logs | stack:down [--volumes]   # pile locale =
 - L'unique vérification complète d'un lot est la CI de sa pull request : aucun agent, recette
   comprise, ne lance `pnpm check` ni la mutation complète pour un lot.
 - Les dev-\*, le correcteur et le lead-architecte font des vérifications ciblées : lint, typecheck,
-  `test:coverage` du paquet touché, e2e ou parcours des fichiers touchés, mutation des seuls fichiers
-  touchés (`stryker run --mutate <fichiers>`), `pnpm integrity`, et `pnpm hooks:test` ou
-  `pnpm integrity:test` si les garde-fous sont touchés. Le pre-commit vérifie formatage, lint,
-  typecheck et tests ; jamais `--no-verify`.
+  `test:coverage` du paquet touché (`pnpm test:coverage --filter=<paquet>`), e2e ou parcours des
+  fichiers touchés, mutation des seuls fichiers touchés
+  (`bash scripts/test-lock.sh pnpm --filter <paquet> exec stryker run --mutate <fichiers>`, chemins
+  relatifs au paquet), `pnpm integrity`, et `pnpm hooks:test` ou `pnpm integrity:test` si les
+  garde-fous sont touchés. Le pre-commit vérifie formatage, lint, typecheck et tests ; jamais
+  `--no-verify`.
 - Machine partagée : conteneurs isolés par worktree et arrêtés en fin de lot (`pnpm db:down`) ;
   sous Podman, ne jamais tuer un processus podman ni l'interrompre par `timeout`, une seule pile
   complète à la fois ; journaux de commandes nommés par lot (`check-<lot>.log`). Détail : skill
   `worktree`.
-- Un seul jeu de tests à la fois par machine (lot 58) : les tests passent par les scripts racine
+- Un seul jeu de tests à la fois par machine : les tests passent par les scripts racine
   (`pnpm test`, `test:e2e`, `test:coverage`, `test:mutation`, `hooks:test`, `husky:test`, `check`,
   et le pre-commit), qui prennent le verrou `scripts/test-lock.sh` commun à tous les worktrees ;
   jamais `vitest` ni `pnpm --filter … test` en direct. Un seul paquet :

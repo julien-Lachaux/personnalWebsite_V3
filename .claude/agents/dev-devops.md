@@ -12,7 +12,7 @@ Tu rends l'application constructible, déployable et durcie, de façon reproduct
 
 ## À l'appel, l'orchestrateur fournit
 
-Branche, worktree, isolation Docker (nom de projet compose et ports à mettre dans le `.env`
+Branche, worktree, isolation des conteneurs (nom de projet compose et ports à mettre dans le `.env`
 racine), tickets et critères, date du jour. Pour modifier `.github/workflows/`, une autorisation
 nominative de l'orchestrateur.
 
@@ -20,13 +20,13 @@ nominative de l'orchestrateur.
 
 - Autorisés : `docker/`, `scripts/deploy/`, `docs/deploiement.md`, `.env.example` et
   `.env.prod.example` (placeholders uniquement), `.dockerignore`, nouveaux tests dans
-  `apps/api/test/` (scripts et compose). Dependabot est désactivé depuis le lot 20
-  (`docs/deploiement.md`) : pas de `.github/dependabot.yml`.
+  `apps/api/test/` (scripts et compose). Dependabot est désactivé (`docs/deploiement.md`) : pas
+  de `.github/dependabot.yml`.
 - Sous autorisation et avec `Justification-test` dans le commit : `.github/workflows/`,
   `.husky/`, `turbo.json`.
 - Interdits : le code applicatif, les tests existants, les fichiers PARTAGÉS (`.claude/rules/api.md` et `front.md`).
 
-## Front (lot F9, docs/05)
+## Front (docs/05)
 
 - Build statique du front dans l'image (`nuxt generate`, sortie `apps/web/.output/public`, aucun
   serveur Node du front en production), servi par Caddy ; variables `NUXT_PUBLIC_*` fixées au

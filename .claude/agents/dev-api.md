@@ -13,8 +13,8 @@ sortir de ses dossiers.
 
 ## À l'appel, l'orchestrateur fournit
 
-Branche, worktree, isolation Docker (valeurs du `.env` racine et de `apps/api/.env`), la ou les
-ressources (`<resource>`), tickets et critères, contrats déjà livrés, date du jour.
+Branche, worktree, isolation des conteneurs (valeurs du `.env` racine et de `apps/api/.env`), la
+ou les ressources (`<resource>`), tickets et critères, contrats déjà livrés, date du jour.
 
 ## Fichiers (règle « modules isolés » de `.claude/rules/api.md`)
 
@@ -37,8 +37,10 @@ ressources (`<resource>`), tickets et critères, contrats déjà livrés, date d
    repli, non publié, ordre, 400 et 404 en problem+json, conformité au contrat. Couverture 100 %
    par du code réellement exécuté et des assertions qui portent sur le résultat.
 4. `pnpm format`, puis les vérifications ciblées (règle D26, `AGENTS.md`) : `pnpm lint`,
-   `pnpm typecheck`, `pnpm --filter @siteperso/api test:coverage`, la mutation des seuls fichiers
-   touchés (`stryker run --mutate <fichiers>`), `pnpm integrity` ; `pnpm db:down` en fin de lot.
+   `pnpm typecheck`, `pnpm test:coverage --filter=@siteperso/api`, la mutation des seuls fichiers
+   touchés, sous le verrou des tests et chemins relatifs à `apps/api`
+   (`bash scripts/test-lock.sh pnpm --filter @siteperso/api exec stryker run --mutate <fichiers>`),
+   `pnpm integrity` ; `pnpm db:down` en fin de lot.
    Pas de `pnpm check` ni de mutation complète : l'unique vérification complète du lot est la CI
    de sa pull request.
 

@@ -29,7 +29,7 @@ apps/web/
                           composants, composables ou données ; testée sans Nuxt (projet unit)
     data/                 port CvSource, ApiCvSource, FixtureCvSource, mapping contrat → vue
                           (docs/04) ; n'importe aucun composant ni aucune page
-    components/base/      éléments de base (lot F1, puis partagés)
+    components/base/      éléments de base (partagés, lead-architecte)
     components/<section>/ un dossier par section : profile, experience, recommendations, ai, shell
     components/shell/AppShell.vue   coquille de la page : en-têtes selon le mode, <main id="contenu">,
                           onglets et glissement, un slot par section (partagé, lead)
@@ -43,7 +43,7 @@ apps/web/
                           useUnindexedPage (page hors index, lue par app.vue : useIndexedPage)
     pages/                index, accessibilite (`/accessibilite`, `/en/accessibility` par
                           `i18n.pages` de nuxt.config.ts), travaux (`/travaux`,
-                          `/en/work-in-progress`, lot 31, hors index) ; fichiers partagés
+                          `/en/work-in-progress`, hors index) ; fichiers partagés
     assets/css/           fonts.css (@font-face), tokens.css (tokens du handoff, thèmes, interface
                           des préférences), control-tokens.css (tokens ajoutés par décision :
                           bordure des contrôles D12, cible minimale D17), base.css (reset, focus,
@@ -59,7 +59,7 @@ apps/web/
   test/                   parcours Playwright (*.e2e.ts), support et fixtures de test ;
                           support/e2e.ts : assistants communs des parcours (axe WCAG 2.2 AA,
                           préférences, palettes, tabsMode, gotoMounted, waitForHydration,
-                          waitForSettledAnimations), exercés par e2e-support.e2e.ts (lot F11) ;
+                          waitForSettledAnimations), exercés par e2e-support.e2e.ts ;
                           un nouveau parcours les importe au lieu d'en recopier une version
 ```
 
@@ -73,8 +73,9 @@ apps/web/
 - **Règle « modules isolés » du front** : un agent de section n'écrit que dans
   `components/<section>/`, `composables/<section>/`, ses tests et ses fichiers de libellés
   `i18n/locales/{fr,en}/<section>.json` ; les fichiers partagés (configuration Nuxt, `app.vue`,
-  `error.vue`, `layouts/`, `plugins/`, `components/annex/`, `composables/seo/`, `pages/`, `assets/css/`, `components/base/` après F1, `data/` hors F4, `common.json`, configurations de test et de lint) sont réservés
-  au lead-architecte (détail dans `.claude/agents/dev-front.md`).
+  `error.vue`, `layouts/`, `plugins/`, `components/annex/`, `composables/seo/`, `pages/`,
+  `assets/css/`, `components/base/`, `data/`, `common.json`, configurations de test et de lint)
+  sont réservés au lead-architecte (détail dans `.claude/agents/dev-front.md`).
 - **i18n** : `@nuxtjs/i18n`, FR par défaut sans préfixe, EN sous `/en/...`
   (`prefix_except_default`), pas de redirection selon le navigateur ; `useLocaleHead` pose `lang`,
   `hreflang` (fr, en, x-default) et `canonical` en URL absolue (`NUXT_PUBLIC_I18N_BASE_URL`).
@@ -85,21 +86,22 @@ apps/web/
   de nuxt.config.ts (`customRoutes: 'config'`, clé = nom de la route), liens par
   `localePath('/chemin-fr')`. Pas de `definePageMeta` dans une page : il laisse une branche que les
   tests de composants n'exécutent pas (gabarit par `routeRules` `appLayout`).
-- **Référencement et pages annexes (lot F7)** : chaque page pose son titre et sa description par
-  `usePageSeo` (pas de description par défaut : `useSiteSeo` n'en pose plus, lot F11) ; l'accueil tire les
-  siens de la vue du CV (`CvView.name`, `profile.title`, `seo.description` paramétrée, lot F11) :
+- **Référencement et pages annexes** : chaque page pose son titre et sa description par
+  `usePageSeo` (pas de description par défaut : `useSiteSeo` n'en pose pas) ; l'accueil tire les
+  siens de la vue du CV (`CvView.name`, `profile.title`, `seo.description` paramétrée) :
   aucun nom du titulaire écrit dans un libellé qu'une page peut lire au CV ; `og:title` suit le
   titre (`%s`), `og:url` et `og:locale` viennent de `useLocaleHead` ; pas d'`og:image`. `sitemap.xml`
   et `robots.txt` sont écrits à la fin du prérendu (`nuxt.config.ts`) depuis les canoniques et
   hreflang des pages générées (`domain/sitemap.ts`) : une page sans canonique (redirection, erreur)
-  n'y entre pas, aucune liste de routes à tenir. Une page hors index (page « travaux en cours »,
-  lot 31) appelle `useUnindexedPage` : `noindex`, et app.vue n'y pose ni canonique, ni hreflang, ni
-  `og:url`, ni `og:locale` ; une page qu'aucun lien n'atteint s'ajoute à `nitro.prerender.routes`. Pages 404 : `/404.html` (Nuxt,
-  `experimental.prerenderErrorPages`) et `/en/404.html` (`domain/error-pages.ts`), servies par le
-  proxy avec le statut 404 (le `sirv` des parcours répond 404 sans corps ; `page.route` reproduit le
-  proxy). Pages d'erreur serveur (lot 30) : `/50x.html` et `/en/50x.html` (`domain/server-error-page.ts`),
-  rendues par `error.vue` puis privées de l'application au prérendu (seul le script de thème reste) :
-  aucune hydratation, servies par le proxy pour 500, 502, 503 et 504 avec ce statut, à l'adresse demandée.
+  n'y entre pas, aucune liste de routes à tenir. Une page hors index (page « travaux en cours »)
+  appelle `useUnindexedPage` : `noindex`, et app.vue n'y pose ni canonique, ni hreflang, ni
+  `og:url`, ni `og:locale` ; une page qu'aucun lien n'atteint s'ajoute à `nitro.prerender.routes`.
+  Pages 404 : `/404.html` (Nuxt, `experimental.prerenderErrorPages`) et `/en/404.html`
+  (`domain/error-pages.ts`), servies par le proxy avec le statut 404 (le `sirv` des parcours répond
+  404 sans corps ; `page.route` reproduit le proxy). Pages d'erreur serveur : `/50x.html` et
+  `/en/50x.html` (`domain/server-error-page.ts`), rendues par `error.vue` puis privées de
+  l'application au prérendu (seul le script de thème reste) : aucune hydratation, servies par le
+  proxy pour 500, 502, 503 et 504 avec ce statut, à l'adresse demandée.
 - **Accessibilité** : WCAG 2.2 AA (D4, SPEC § 10) ; vrais `button`, `a`, `input` + `label`, jamais
   de clic sur un `div` ; focus visible ; cibles de 44 px sur mobile et tablette, sauf les puces de
   techno (D17 : hauteur de la maquette, au moins 24 × 24 px par `--target-min`, WCAG 2.5.8) ;
@@ -108,7 +110,7 @@ apps/web/
   `--line-control` ou `--border-control` (≥ 3:1, D12, `control-tokens.spec.ts`), le `--line` du
   handoff restant décoratif ; `prefers-reduced-motion` ; tailles en `rem`. ESLint (`eslint-plugin-vue`, `eslint-plugin-vuejs-accessibility`, zéro avertissement)
   interdit `v-html` ; axe tourne dans chaque parcours Playwright (étiquettes WCAG 2.2 AA).
-- **Préférences → CSS (lot F1a)** : la seule interface est un jeu d'attributs posés sur `<html>`
+- **Préférences → CSS** : la seule interface est un jeu d'attributs posés sur `<html>`
   (détail en tête de `app/assets/css/tokens.css`) ; aucun composant ne calcule une couleur ou une
   taille en JS. `data-theme="sombre|clair"` (absent : suit `prefers-color-scheme`, repli sans JS ;
   le script de thème D5 le pose toujours), `data-contrast="renforce"` (avec `data-theme`),
@@ -121,7 +123,7 @@ apps/web/
   px (vérifié par `app/assets/css/tokens.spec.ts`, avec la fidélité au handoff et les contrastes des
   quatre palettes). Classes globales : `.skip-link` (lien d'évitement, visible au focus) et
   `.visually-hidden`. Polices dans `public/fonts/` (Fontsource 5.3.0, OFL), aucune requête tierce.
-  Polices de repli ajustées (D51 (4), lot F11) : faces `local()` de `fonts.css` (« Space Grotesk
+  Polices de repli ajustées (D51 (4)) : faces `local()` de `fonts.css` (« Space Grotesk
   Fallback », « … Fallback Roboto », « JetBrains Mono Fallback »), descripteurs calculés par capsize
   et recalculés par `fonts-fallback.spec.ts` (jamais réglés à l'œil) ; citées par les piles
   `--font-sans` et `--font-mono` au bureau seulement, dans l'unique règle
@@ -147,9 +149,9 @@ apps/web/
 - **Thème sans flash (D5)** : script en ligne en tête (`app/domain/theme-script.ts`, posé par
   `nuxt.config.ts`) qui pose les attributs de `<html>` avant le premier affichage avec la table
   unique de `app/domain/root-attributes.ts` (partagée avec `usePreferencesSync`). Toute modification
-  du script change son empreinte `THEME_SCRIPT_SHA256` (vérifiée par un test) : à reporter dans la
-  CSP (F9).
-- **Mosaïque avant le montage (D49, lot F11)** : tant que la coquille n'a pas de mode (page générée,
+  du script change son empreinte `THEME_SCRIPT_SHA256` (vérifiée par un test) ; la CSP la reçoit
+  par `scripts/deploy/csp-hashes.mjs`, qui relève les empreintes sur les pages générées.
+- **Mosaïque avant le montage (D49)** : tant que la coquille n'a pas de mode (page générée,
   sans JavaScript), `AppShell` rend `TileGrid`, que sa CSS place en grille aux rectangles de la vue
   d'ensemble de `computeLayout` (px, `round()`, requêtes média aux seuils de `BREAKPOINTS`) ; sous
   1024 px elle n'en montre que le contenu du Profil, comme l'onglet Profil. Le montage ne déplace
@@ -160,11 +162,11 @@ apps/web/
   attribut `style` (CSP). Un style de section qui surcharge celui d'un élément de base le fait par
   un sélecteur plus fort, jamais à spécificité égale : l'ordre des styles diffère entre la page
   générée (styles en ligne) et l'application chargée.
-- **CSP stricte (lot F9a)** : le site tourne sous `script-src 'self'` et `style-src 'self'` plus les
+- **CSP stricte** : le site tourne sous `script-src 'self'` et `style-src 'self'` plus les
   empreintes des seuls éléments en ligne du HTML généré, sans `'unsafe-inline'` ni `'unsafe-eval'`.
   Donc rien dans le navigateur n'appelle `eval` ou `new Function` (Zod 4 le sonde à la construction de
   ses schémas : `@siteperso/contracts` n'est évalué qu'au build, source du CV importée à la demande
-  dans `data/fetch-cv.ts` ; lot F11 : le build client de `nuxt generate` remplace
+  dans `data/fetch-cv.ts` ; le build client de `nuxt generate` remplace
   `data/select-cv-source.ts` par `data/browser-cv-source.ts`, greffon de `nuxt.config.ts`, donc ni
   Zod, ni lecture de l'API, ni fixtures dans `_nuxt/`, vérifié par `test/client-bundle.e2e.ts` ; hors
   de `select-cv-source.ts`, le code du navigateur n'importe de `@siteperso/contracts` que des types, et
@@ -198,8 +200,23 @@ apps/web/
 
 ```sh
 pnpm --filter @siteperso/web generate        # pages statiques fr et en dans apps/web/.output/public
-pnpm --filter @siteperso/web test            # unitaires + composants (projets unit et nuxt)
-pnpm --filter @siteperso/web test:coverage   # idem avec couverture, échoue sous 100 %
-pnpm --filter @siteperso/web test:e2e        # nuxt generate puis Playwright + axe (navigateurs démarrés)
-pnpm --filter @siteperso/web test:mutation   # Stryker sur app/domain et app/data
+# Tests : toujours par les scripts racine, sous le verrou scripts/test-lock.sh (AGENTS.md)
+pnpm test --filter=@siteperso/web            # unitaires + composants (projets unit et nuxt)
+pnpm test:coverage --filter=@siteperso/web   # idem avec couverture, échoue sous 100 %
+pnpm test:e2e --filter=@siteperso/web        # lint, typecheck, test:coverage, puis site généré
+                                             # sur fixtures, Playwright + axe (navigateurs démarrés)
+pnpm test:mutation --filter=@siteperso/web   # Stryker sur app/domain et app/data (CI, hors lot)
+# Mutation des seuls fichiers touchés (chemins relatifs à apps/web) :
+bash scripts/test-lock.sh pnpm --filter @siteperso/web exec stryker run --mutate <fichiers>
+```
+
+Parcours Playwright de quelques fichiers : pas d'arguments après `--`
+(`pnpm --filter … test:e2e -- <args>` les ignore, `docs/agents-herdr.md` ; sous
+`pnpm test:e2e --filter=…`, `turbo --dry=json` les montre remis aussi aux tâches dont dépend
+`test:e2e` : build, lint, typecheck, test:coverage) ; générer le site
+(`pnpm --filter @siteperso/web generate:fixtures`, et `generate:without-ai` pour
+`test/ai-placeholder.e2e.ts`), puis (chemins relatifs à `apps/web`) :
+
+```sh
+bash scripts/test-lock.sh pnpm --filter @siteperso/web exec playwright test --workers=2 <fichiers>
 ```

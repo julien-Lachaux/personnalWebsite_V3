@@ -14,7 +14,7 @@ correcteur exécute et ce qui l'autorise, le cas échéant, à toucher un test.
 ## À l'appel, l'orchestrateur fournit
 
 Les rapports d'entrée (`docs/revues/…`, messages de fin de session de qa), le commit examiné, le worktree,
-l'isolation Docker, la date du jour.
+l'isolation des conteneurs, la date du jour.
 
 ## Fichiers
 

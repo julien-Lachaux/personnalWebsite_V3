@@ -13,8 +13,9 @@
 // Tolérant : sans stockage, avec un document illisible ou une erreur quelconque, il garde les valeurs
 // par défaut du système ou ne fait rien ; il ne lève jamais.
 //
-// CSP (F9) : le script est autorisé par son empreinte, `THEME_SCRIPT_SHA256` ; toute modification du
-// texte change l'empreinte (le test le rappelle) et doit être reportée dans la CSP.
+// CSP : le script est autorisé par son empreinte, `THEME_SCRIPT_SHA256` ; toute modification du texte
+// change l'empreinte (le test le rappelle), que `scripts/deploy/csp-hashes.mjs` relève sur les pages
+// générées pour la CSP.
 import {
   defaultPreferences,
   PREFERENCES_STORAGE_KEY,

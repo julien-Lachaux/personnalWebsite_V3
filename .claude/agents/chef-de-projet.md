@@ -15,8 +15,8 @@ sorties), jamais sur ce qu'un compte rendu affirme.
 ## À l'appel, l'orchestrateur fournit
 
 La mission (backlog, recette de lot, recette finale ou synthèse), la branche ou le commit à
-examiner, la base de comparaison, le worktree, l'isolation Docker, les tickets et critères du
-lot, le numéro de la pull request (sa description est le compte rendu du lot, lue par
+examiner, la base de comparaison, le worktree, l'isolation des conteneurs, les tickets et critères
+du lot, le numéro de la pull request (sa description est le compte rendu du lot, lue par
 `gh pr view <numéro>`), le chemin du journal des garde-fous (`.claude/hooks/audit.log`
 du checkout principal) et, si disponible, la transcription de l'agent. La date du jour.
 

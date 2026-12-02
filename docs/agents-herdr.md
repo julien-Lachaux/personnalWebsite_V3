@@ -1,6 +1,6 @@
 # Lancer les agents du dépôt dans herdr
 
-Décision de Julien (26 et 27 nov. 2026, lot F11) : la session principale (orchestrateur) ne délègue plus à
+Décision de Julien (26 et 27 nov. 2026) : la session principale (orchestrateur) ne délègue plus à
 des sous-agents invisibles. Chaque agent spécialisé (`.claude/agents/<rôle>.md`) tourne dans **un onglet de
 herdr Desktop**, où Julien le voit dans le panneau des agents, peut le lire, lui écrire ou le reprendre.
 Ce document est écrit pour être repris tel quel dans le boilerplate des futurs projets : il ne dépend ni de
@@ -50,7 +50,8 @@ herdr-app do tab.new '{
   "name": "<lot>-<rôle>-<sujet>",
   "space": "<id de l espace>",
   "folder": "<chemin absolu du worktree : voir le skill worktree, .claude/skills/worktree/SKILL.md>",
-  "argv": ["env", "PATH=<dossier de pnpm>:<dossier de node>:/usr/local/bin:/usr/bin:/bin",
+  "argv": ["env",
+           "PATH=<claude>:<pnpm>:<node>:/usr/local/bin:/usr/bin:/bin:<worktree>/node_modules/.bin",
            "claude", "--agent", "<rôle>", "--permission-mode", "auto"],
   "task": "Lis et applique le brief <chemin absolu du brief>",
   "focus": false
@@ -63,7 +64,14 @@ et le panneau reconnaît l'agent (`agent: claude-code` dans `hc ls`).
 - **`env PATH=…` est indispensable** : les terminaux de herdr héritent du PATH du serveur herdr, souvent sans
   node ni pnpm (installés par nvm, pnpm ou mise). Sans node, les hooks des garde-fous ne peuvent pas tourner
   et refusent toute action (« node introuvable, action refusée par prudence »). Relever les deux dossiers
-  avec `command -v node` et `command -v pnpm` dans la session principale, et les écrire en clair.
+  (`<node>`, `<pnpm>`) avec `command -v node` et `command -v pnpm` dans la session principale, et
+  les écrire en clair. `<claude>` est le dossier de `claude`, `~/.local/bin` écrit en chemin absolu
+  (`/home/<utilisateur>/.local/bin` : `env` ne développe pas `~`). `<worktree>/node_modules/.bin`
+  (chemin absolu du worktree, en dernier : ce dossier contient aussi un `node`, celui de
+  `devEngines.runtime`, qui ne doit pas masquer `<node>`) donne au plugin
+  `typescript-lsp@claude-plugins-official` le serveur de langage `typescript-language-server`,
+  devDependency racine : aucune installation globale (vérifier par
+  `pnpm exec typescript-language-server --version` dans le worktree).
 - **`--agent <rôle>`** : le rôle est le `name` du frontmatter de `.claude/agents/<rôle>.md`. Claude Code le
   transmet aux hooks (`agent_type`) : les garde-fous appliquent les droits de ce rôle, pas ceux de la session
   principale. Vérifié par une sonde : un `correcteur` sans autorisation reçoit « Aucune autorisation « tests »
@@ -83,15 +91,28 @@ hc read tN | grep -q "Enter to confirm" && hc keys tN enter
 
 ### 4. Suivre
 
-- État : `hc get tN` (`status` : `working`, puis `done` ou `idle` à la fin d'un tour).
+- État : `hc get tN`, objet `status` de l'agent (`"status":{"app":"claude-code","msg":…,
+  "state":"working"}`), dont `state` passe à `done` ou `idle` à la fin d'un tour ; le
+  `"state":"live"` de premier niveau est celui du terminal, pas celui de l'agent.
 - Écran : `hc read tN` (le message de fin de l'agent est en bas ; la session principale en tire la
   description de la PR, skill `livrer-un-lot`).
 - Répondre à un agent arrêté (sortie honorable, question) : `hc send tN "<texte>"`. Le message est une
   consigne de l'orchestrateur : jamais un moyen de faire faire à l'agent ce que les garde-fous ou le
   classifieur ont refusé (voir « Ce qu'il ne faut pas faire »).
-- Attente en arrière-plan : une boucle `until hc get tN | grep -qE '"status":"(done|idle)"' …` doit aussi
-  **sortir si le terminal n'existe plus** (`hc get` en échec). Le 26 nov. 2026, six boucles ont tourné
-  13 heures à vide après la fermeture de leurs terminaux. Arrêter ses boucles avant de fermer un onglet.
+- Attente en arrière-plan : la boucle teste le `state` de l'objet `status` et **sort si le terminal
+  n'existe plus** (`hc get` en échec : code 3, `"kind":"not_found"`). Le 26 nov. 2026, six boucles
+  ont tourné 13 heures à vide après la fermeture de leurs terminaux. Arrêter ses boucles avant de
+  fermer un onglet.
+
+  ```sh
+  while out=$(hc get tN); do
+    printf '%s' "$out" | grep -qE '"status":\{[^}]*"state":"(done|idle)"' && break
+    sleep 30
+  done
+  ```
+
+  Motif vérifié le 2 déc. 2026 : faux sur un agent `working`, vrai sur `done` et `idle` ; l'ancien
+  `'"status":"(done|idle)"'` ne reconnaissait jamais la fin (`status` est un objet).
 
 ### 5. Relire, puis fermer
 
@@ -102,7 +123,7 @@ hc read tN | grep -q "Enter to confirm" && hc keys tN enter
 ## Garde-fous
 
 - **Autorisations depuis un worktree** : `authorize.mjs` range l'état dans `CLAUDE_PROJECT_DIR` s'il est posé,
-  sinon dans le dépôt du dossier courant (worktree compris, lot 45), et annonce l'état visé sur la sortie
+  sinon dans le dépôt du dossier courant (worktree compris), et annonce l'état visé sur la sortie
   d'erreur (`état des garde-fous de <dossier> (…)`) : le relire. Une variable héritée qui désigne le checkout
   principal l'emporte sur le dossier courant ; le plus sûr reste de nommer le worktree :
 
@@ -119,8 +140,9 @@ hc read tN | grep -q "Enter to confirm" && hc keys tN enter
   de fixtures) sont refusés, à la session principale comme aux agents. Écrire par les outils d'édition ;
   lancer les tests de `scripts/ci/` par `pnpm integrity:test`.
 - **Parcours Playwright** : `pnpm --filter <paquet> test:e2e -- <args>` ignore ses arguments (et lance tout,
-  sur tous les cœurs). Générer le site, puis dans le paquet : `pnpm exec playwright test --workers=2
-  <fichiers>`.
+  sur tous les cœurs). Générer le site, puis depuis la racine, sous le verrou des tests :
+  `bash scripts/test-lock.sh pnpm --filter <paquet> exec playwright test --workers=2 <fichiers>`
+  (chemins relatifs au paquet).
 - **Conteneurs (Podman)** : ne jamais tuer un processus podman ni l'envelopper dans `timeout` (verrou
   orphelin, Podman bloqué jusqu'au redémarrage). Un agent qui lance `pnpm db:down` arrête aussi les
   navigateurs Playwright du même projet compose.
@@ -140,7 +162,7 @@ Playwright en même temps. Donc :
 - **un seul lot sur Podman** à la fois, désigné par la session principale ; les autres se limitent aux tests
   sans conteneurs jusqu'à ce qu'elle le libère ;
 - fin de lot : `pnpm db:down` (et `pnpm stack:down` après une pile d'essai) dans le worktree avant son retrait ;
-  `pnpm env:orphans` retrouve les projets compose d'un worktree déjà retiré (lot 63) ;
+  `pnpm env:orphans` retrouve les projets compose d'un worktree déjà retiré ;
   jamais de processus podman tué ni de `timeout` autour de podman ;
 - `TEST_MAX_WORKERS=2` dans le `.env` racine de chaque worktree, Playwright avec `--workers=2` ;
 - une pile d'essai sous `systemd-run --user --scope` avec `MemoryMax` et `TasksMax`.
@@ -161,7 +183,7 @@ terminaux (« You've used N% of your weekly limit »). À 90 % : ne plus rien la
 cours (`hc send`) de finir leur commande, de ne rien commiter de partiel et de s'arrêter, sans jamais les
 interrompre au milieu d'une commande podman ; puis faire le point avec Julien.
 
-Une session d'orchestration par lot (décision de Julien du 28 nov. 2026, lot 59) : la session principale
+Une session d'orchestration par lot (décision de Julien du 28 nov. 2026) : la session principale
 démarre neuve pour chaque lot, ou fait `/clear` entre deux lots. Rien n'est perdu : l'état du chantier est
 dans Trello (cartes, listes), sur GitHub (descriptions de pull request) et dans le dépôt (branches). Elle tourne
 sur Opus 5.5 par défaut et compacte automatiquement à 250 000 tokens (`model` et `autoCompactWindow` de
