@@ -39,6 +39,10 @@ before(() => {
   writeFileSync(join(repo, 'hc.sh'), 'cd /tmp && hc run bash\n');
   writeFileSync(join(repo, 'quoted.sh'), 'cl""aude -p x\n');
   writeFileSync(join(repo, 'ok.sh'), '# lancé sans claude\necho ok\n');
+  // Quatrième passage : enchaînement de scripts, script node exécuté directement.
+  writeFileSync(join(repo, 'a.sh'), '#!/usr/bin/env bash\n./b.sh\n');
+  writeFileSync(join(repo, 'b.sh'), 'claude -p x\n');
+  writeFileSync(join(repo, 'tool.mjs'), "#!/usr/bin/env node\nconsole.info('claude');\n");
 });
 
 after(() => {
@@ -220,6 +224,14 @@ const FORBIDDEN = [
   'numactl -N 0 claude',
   'sg wheel -c claude',
   'pkexec claude',
+  // Revue de la PR 61, quatrième passage : source, exécution directe, enchaînement de scripts.
+  'source x.sh',
+  '. x.sh',
+  './x.sh',
+  'chmod +x x.sh && ./x.sh',
+  'bash a.sh',
+  './a.sh',
+  'source hc.sh',
 ];
 
 // Lectures sans effet de hc, permises aux agents.
@@ -260,6 +272,9 @@ const READS = [
   'ssh localhost uptime',
   'pnpm lint',
   'bash ok.sh',
+  './ok.sh',
+  'source ok.sh',
+  './tool.mjs',
 ];
 
 describe('lot 53 : session principale', () => {

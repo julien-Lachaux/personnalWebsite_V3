@@ -1400,6 +1400,21 @@ function runSegment(seg, env) {
 
   const session = sessionProgram(head);
   if (session !== null) analyzeSessionLauncher(session, args, env);
+  else if (env.role !== 'main' && head.includes('/') && !head.includes(UNKNOWN)) {
+    // ./x.sh, /chemin/x : un script shell exécuté directement suit la règle de bash x.sh.
+    const abs = resolve(st.base ?? env.cwd, head);
+    const text = readSmallFile(abs);
+    const hit =
+      text !== null && isShellScript(text)
+        ? scriptSession(text, dirname(abs), st.base ?? env.cwd)
+        : undefined;
+    if (hit !== undefined) {
+      deny(
+        `script ${head} exécuté directement : il nomme ${sessionProgram(hit)}, interdit aux agents ` +
+          `(rôle ${env.role ?? 'inconnu'}) ; il ouvrirait une session sans rôle ou piloterait un terminal`,
+      );
+    }
+  }
 
   switch (cmd) {
     case 'cd':
@@ -2078,8 +2093,13 @@ function runScript(env, cmd, path, seg) {
     return;
   }
   result.scripts.push({ path, base: st.base ?? env.cwd });
-  // Script d'un shell qui lance claude ou hc : même refus que bash -c (revue de la PR 61).
-  const hit = SHELLS.has(cmd) && env.role !== 'main' ? sessionWord(texts.join('\n')) : undefined;
+  // Script d'un shell (bash, sh, source, .) qui lance claude ou hc, lui-même ou par un script qu'il
+  // appelle : même refus que bash -c (revue de la PR 61).
+  const shell = SHELLS.has(cmd) || cmd === 'source' || cmd === '.';
+  const hit =
+    shell && env.role !== 'main'
+      ? files.map((f, i) => scriptSession(texts[i], dirname(f), st.base ?? env.cwd)).find(Boolean)
+      : undefined;
   if (hit !== undefined) {
     deny(
       `script ${path} lancé par ${cmd} : il nomme ${sessionProgram(hit)}, interdit aux agents ` +
@@ -4261,6 +4281,41 @@ function sessionWord(text) {
     .replace(/["'\\]/g, '')
     .split(/[\s;&|()`]+/)
     .find((x) => sessionProgram(x) !== null);
+}
+
+/** Texte de script shell : shebang d'un shell connu, ou aucun shebang (le shell l'exécute). */
+function isShellScript(text) {
+  const m = /^#!\s*(\S+)(?:\s+(\S+))?/.exec(text);
+  if (m === null) return !text.includes('\u0000');
+  const prog = basename(m[1]) === 'env' ? (m[2] ?? '') : basename(m[1]);
+  return SHELLS.has(basename(prog));
+}
+
+/**
+ * Mot qui désigne claude ou hc dans un script shell, ou dans un script shell qu'il appelle par un
+ * chemin (./b.sh, scripts/c.sh), relatif à son dossier ou au dossier courant ; profondeur bornée.
+ */
+function scriptSession(text, dir, cwd, depth = 0, seen = new Set()) {
+  const hit = sessionWord(text);
+  if (hit !== undefined || depth >= 4) return hit;
+  const words = text
+    .split('\n')
+    .filter((line) => !/^\s*#/.test(line))
+    .join('\n')
+    .replace(/["'\\]/g, '')
+    .split(/[\s;&|()`<>]+/)
+    .filter((x) => (x.includes('/') || x.endsWith('.sh')) && !x.includes('$'));
+  for (const word of words) {
+    for (const abs of new Set([resolve(dir, word), resolve(cwd, word)])) {
+      if (seen.has(abs)) continue;
+      seen.add(abs);
+      const sub = readSmallFile(abs);
+      if (sub === null || !isShellScript(sub)) continue;
+      const found = scriptSession(sub, dirname(abs), cwd, depth + 1, seen);
+      if (found !== undefined) return found;
+    }
+  }
+  return undefined;
 }
 
 /** Lanceurs qui exécutent du code lu sur leur entrée standard (revue de la PR 61). */

@@ -97,3 +97,10 @@ Reprise d'un travail commencé sur un autre serveur (fichiers indexés, non comm
     `'c\laude'`) ; lanceurs ajoutés à `LAUNCHERS` : `xvfb-run`, `dbus-run-session`, `bwrap`,
     `firejail`, `fakeroot`, `prlimit`, `numactl`, `sg`, `pkexec`. `LAUNCHERS` reste une liste
     fermée : un lanceur absent n'est pas reconnu (limite de l'analyse, déjà citée).
+- Revue de la PR 61, quatrième passage (`4b27a9b`) :
+  - [bloquant] `source x.sh`, `. x.sh`, `./x.sh` et l'enchaînement `bash a.sh` (qui lance `./b.sh`)
+    échappaient au contrôle du script. Désormais `source` et `.` suivent la règle de `bash`, un
+    script shell exécuté directement (shebang d'un shell ou aucun) aussi, et les scripts shell
+    appelés par un chemin littéral sont examinés sur quatre niveaux.
+  - Limites citées au README : script node ou python exécuté directement, chemin calculé
+    (`"$DIR/b.sh"`), lanceur absent de `LAUNCHERS`.
