@@ -1,0 +1,69 @@
+# Lot 53, lead-architecte : `hc` et `claude` interdits aux agents
+
+Reprise d'un travail commencé sur un autre serveur (fichiers indexés, non commités).
+
+## Fait
+
+- `.claude/hooks/lib/shell.mjs` : pour tout rôle autre que `main`, refus de toute commande `claude`
+  et de toute commande `hc` / `herdr-core` hors lectures sans effet ; formes indirectes comprises
+  (enveloppes, chemins, `bash -c`, `eval`, `find -exec`, lanceurs comme `systemd-run`, `ssh`,
+  `tmux`, `strace`, `script`, paquet `@anthropic-ai/claude-code`, binaire versionné).
+- `.claude/hooks/tests/agent-forbidden-commands.test.mjs` (nouveau) : permis à `main`, refusé aux
+  quinze rôles, forme par forme ; lectures permises ; passage par `guard.mjs`.
+- `.claude/hooks/README.md` : règle, lectures permises, limites.
+- À la reprise, une sonde de `analyzeCommand` sur le travail indexé a montré des formes encore
+  permises, corrigées et ajoutées aux tests : `hc --on ls run bash`, `hc --on get send t1 x`,
+  `npx @anthropic-ai/claude-code`, `pnpm dlx …@latest`, `~/.local/share/claude/versions/<n>`,
+  `find -exec claude|hc`, `strace claude`, `script -qfc "claude"`.
+- `policy.mjs` et `guard.mjs` : aucun changement nécessaire. Aucun test existant modifié.
+
+## Vérifications
+
+- `pnpm hooks:test` : 1540 tests, 1540 réussis, 0 échec, 0 saut.
+- `pnpm exec prettier --check .claude/hooks` : conforme.
+- `pnpm exec eslint` sur `shell.mjs` et le nouveau test : 6 erreurs (`no-undef` sur `process`,
+  `no-useless-assignment` sur `written`). Les erreurs de `shell.mjs` portent sur des lignes que ce
+  lot ne modifie pas ; celles du test sont l'usage normal de `process` sous Node, la configuration
+  ESLint racine ne déclarant pas les globales Node pour ces fichiers. Non corrigé.
+- `pnpm integrity` après le commit `9da8dd2` : OK.
+- Pre-commit : au premier essai, échec sur des délais dépassés dans `apps/web` (non touché par ce
+  lot : `Hook timed out in 10000ms`, `Test timed out in 5000ms` ; `playwright-workers.spec.ts`,
+  `tokens.spec.ts`, `TechFilter.spec.ts`), machine chargée (`TEST_MAX_WORKERS=2` déjà posé).
+  Second essai, charge retombée, sans aucun changement : vert (contrats 228, API 447, front 1252).
+- La première exécution de `pnpm hooks:test` a été interrompue par la fin de session ; relancée.
+
+## Non fait
+
+- Ni `pnpm check`, ni conteneur, ni push (consignes du lot).
+
+## Décisions
+
+- Lectures permises aux agents : `hc ls`, `hc get`, `hc templates`, `hc schema`, `--help`,
+  `--version`, `--licenses` : elles ne lancent et ne pilotent rien. Écarté : tout refuser (prive un
+  agent d'un état sans effet). `hc read`, `wait`, `events`, `file read` restent refusés : ils lisent
+  l'écran d'un autre terminal ou les fichiers d'une machine.
+- `claude --version` et `claude --help` refusés aussi : « toute commande claude » (carte).
+- Option de `hc` placée avant la commande refusée (hors `--json`, `--help`, `--version`,
+  `--licenses`) : sa valeur éventuelle ferait lire une autre commande. Écarté : tenir la liste des
+  options à valeur de `hc`, qui vieillirait sans signal.
+
+## Refus des garde-fous rencontrés pendant le lot
+
+- Sonde écrite puis exécutée dans la même commande (`cat > …/probe.mjs <<'EOF' … ; node …/probe.mjs`) :
+  « script écrit par la même commande […] illisible, donc refusé ». Refaite en here-document protégé
+  (`node --input-type=module <<'EOF'`), forme admise par CLAUDE.md, « Illisible donc refusé » ; elle
+  ne fait qu'appeler `analyzeCommand`.
+- `node --test .claude/hooks/tests/agent-forbidden-commands.test.mjs` : « les scripts des
+  garde-fous ne se lancent que depuis la session principale ». Non relancé sous cette forme ; les
+  tests ont été lancés par `pnpm hooks:test`, la vérification prévue par le brief.
+
+## Points ouverts
+
+- Limite de l'analyse : un binaire copié ou lié sous un autre nom, un interpréteur qui lance
+  `claude` par une forme que l'analyseur ne lit pas, ou un programme qui parle directement au socket
+  de herdr-core, ne sont pas garantis refusés. Une barrière complète relèverait du système (compte
+  ou droits distincts), pas des hooks. Le critère de la carte est tenu pour les formes listées.
+- La section « Git et garde-fous » des fichiers `.claude/agents/` et CLAUDE.md ne mentionnent pas
+  encore ce refus : hors des chemins autorisés. À décider par l'orchestrateur.
+- La branche est en retard sur `origin/develop` (20 commits au début de la reprise) : à mettre à
+  jour avant la fusion.
