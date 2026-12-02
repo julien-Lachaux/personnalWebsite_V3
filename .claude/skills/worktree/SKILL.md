@@ -62,6 +62,18 @@ commande (`TEST_MAX_WORKERS=4 pnpm test:e2e`), qui l'emporte ; Turborepo la tran
 Playwright, en CI compris. Ignorée sous Stryker ; `--maxWorkers=<n>` ou `--workers` l'emporte ; une
 valeur invalide arrête l'outil avec un message.
 
+## Verrou des tests (lot 58)
+
+Plusieurs agents travaillent en parallèle, mais leurs tests ne tournent jamais ensemble (mémoire et
+disque de la machine). Les scripts racine de tests (`test`, `test:e2e`, `test:coverage`,
+`test:mutation`, `hooks:test`, `husky:test`, `check`) et le pre-commit passent par
+`scripts/test-lock.sh <commande…>` : verrou `flock` exclusif sur
+`${TEST_LOCK_FILE:-${XDG_RUNTIME_DIR:-/tmp}/siteperso-tests.lock}`, commun à tous les worktrees de la
+machine. Un appel qui trouve le verrou pris attend et affiche une fois qui le tient (worktree, pid,
+début, lus dans `<fichier>.info`) ; un appel imbriqué (`check` → `hooks:test`) passe directement
+(`TEST_LOCK_HELD=1`, posée par le verrou) ; `TEST_LOCK=0` le désactive (CI si besoin). Testé par
+`.husky/tests/test-lock.test.mjs`.
+
 ## Cache Turborepo
 
 Chaque worktree a le sien, `.turbo/cache` à sa racine (`cacheDir` de `turbo.json`) : sans lui,
