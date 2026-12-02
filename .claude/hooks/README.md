@@ -274,14 +274,19 @@ Refusé à tous les rôles, session principale comprise (lot 13 bis) :
   `keys`, `exec`, `attach`, `read`, `interrupt`, `kill`, `put`, `file`, `wait`, `rm`, `label`,
   `keep`, `events`, `server`, `update`, `machine`, `connect`, `hc` seul). Permis aux agents (lectures
   sans effet, décision du lot 53) : `hc ls`, `hc get`, `hc templates`, `hc schema`, `--help`,
-  `--version`. Formes indirectes refusées aussi : `env`, `nohup`, `setsid`, `xargs`, `exec`,
-  `pnpm exec`, chemin absolu ou `~/.local/bin/…`, `bash -c`, et les lanceurs `systemd-run`, `ssh`,
-  `tmux`, `screen`, `parallel`, `strace`, `script`… dont un argument nomme `claude` ou `hc`,
-  `find -exec`, le paquet npm `@anthropic-ai/claude-code` et le binaire versionné
-  (`…/claude/versions/<n>`). Une option de `hc` placée avant la commande (hors `--json`, `--help`,
-  `--version`) est refusée : `hc --on ls run …` se lirait comme `ls`. Limite : l'analyseur lit des
-  commandes, pas leurs effets ; un binaire copié ou lié sous un autre nom, ou un programme qui parle
-  directement à herdr-core, n'est pas reconnu. Tests : `tests/agent-forbidden-commands.test.mjs`.
+  `--version`, `--licenses`. `herdr-app` (fenêtre de herdr Desktop, qui lance des agents par
+  `herdr-app do tab.new` et pilote les onglets) suit la même règle : refusé aux agents (`do`, `shot`,
+  `feedback`, `check`, `herdr-app` seul, toute autre commande ou option inconnue), sauf les lectures
+  `herdr-app ls`, `commands`, `status` et `--help`, `--version`, `--skill`. Formes indirectes
+  refusées aussi : `env`, `nohup`, `setsid`, `xargs`, `exec`, `pnpm exec`, chemin absolu ou
+  `~/.local/bin/…`, `bash -c`, et les lanceurs `systemd-run`, `ssh`, `tmux`, `screen`, `parallel`,
+  `strace`, `script`… dont un argument nomme `claude`, `hc` ou `herdr-app`, `find -exec`, le paquet
+  npm `@anthropic-ai/claude-code` et le binaire versionné (`…/claude/versions/<n>`). Une option de
+  `hc` placée avant la commande (hors `--json`, `--help`, `--version`, `--licenses`) est refusée :
+  `hc --on ls run …` se lirait comme `ls`. Limites : l'analyseur lit des commandes, pas leurs
+  effets ; un binaire copié ou lié sous un autre nom, un programme qui parle directement à
+  herdr-core, ou un lancement depuis le code d'un interpréteur (`node -e "…spawn('claude')"`) ne
+  sont pas reconnus. Tests : `tests/agent-forbidden-commands.test.mjs`.
 
 Créer ou pousser une étiquette, pousser `main`, supprimer une branche distante et déployer sont
 réservés à Julien. La fusion dans `main` passe par une pull request `release/<version>` de la

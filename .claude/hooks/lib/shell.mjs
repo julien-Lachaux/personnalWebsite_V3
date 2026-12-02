@@ -4121,8 +4121,42 @@ const LAUNCHERS = new Set([
   'su',
   'runuser',
 ]);
-const SESSION_PROGRAMS = new Set(['claude', 'hc', 'herdr-core']);
+const SESSION_PROGRAMS = new Set(['claude', 'hc', 'herdr-core', 'herdr-app']);
 const HC_FLAGS = new Set(['--json', '-h', '--help', '-V', '--version', '--licenses']);
+// Revue de la PR 61 : herdr-app (fenêtre de herdr Desktop) lance aussi des agents
+// (`herdr-app do tab.new '{"argv":["claude"]}'`) et pilote les onglets de la session principale.
+// Permis aux agents : lectures sans effet (ls, commands, status) et options d'aide.
+const HERDR_APP_READS = new Set(['ls', 'commands', 'status']);
+const HERDR_APP_FLAGS = new Set(['-h', '--help', '--version', '--skill']);
+
+/** herdr-app pour un agent : seules les lectures sans effet passent. */
+function analyzeHerdrApp(args, env, who) {
+  const sub = operands(args)[0];
+  const before = sub === undefined ? args : args.slice(0, args.indexOf(sub));
+  const unread = before.find((a) => !HERDR_APP_FLAGS.has(a));
+  if (unread !== undefined) {
+    env.deny(
+      `herdr-app ${shown(unread)} : option inconnue, illisible, donc refusée et interdit aux agents ` +
+        `(${who}) ; seuls herdr-app ls, commands, status et --help leur restent permis`,
+    );
+    return;
+  }
+  if (sub === undefined) {
+    if (args.length > 0) return;
+    env.deny(
+      `herdr-app sans commande ouvre la fenêtre : interdit aux agents (${who}) ; ` +
+        'seuls herdr-app ls, commands, status et --help leur restent permis',
+    );
+    return;
+  }
+  if (sub.includes(UNKNOWN) || !HERDR_APP_READS.has(sub)) {
+    env.deny(
+      `herdr-app ${shown(sub)} lance ou pilote des onglets et des agents : interdit aux agents ` +
+        `(${who}), car il peut ouvrir une session sans rôle ou piloter celle de la session ` +
+        'principale ; seuls herdr-app ls, commands, status et --help leur restent permis',
+    );
+  }
+}
 
 /** Programme de session désigné par ce mot (nom, chemin, paquet npm, binaire versionné), ou null. */
 function sessionProgram(word) {
@@ -4154,6 +4188,10 @@ function analyzeSessionLauncher(cmd, args, env) {
       `claude est interdit aux agents (${who}) : une session lancée sans --agent a le rôle main ` +
         '(push, écritures gh, autorisations) ; seule la session principale lance claude',
     );
+    return;
+  }
+  if (cmd === 'herdr-app') {
+    analyzeHerdrApp(args, env, who);
     return;
   }
   const sub = operands(args)[0];
