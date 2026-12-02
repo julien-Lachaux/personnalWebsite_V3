@@ -43,8 +43,9 @@ l'orchestrateur (identifiant du finding, fichiers), consignée au journal des ga
 
 ## Livrable
 
-`docs/comptes-rendus/lot-<N>-corrections.md` : tableau `Finding | Commit | Ce qui change | Preuve`,
-non fait et pourquoi, décisions, points ouverts.
+Commits, puis message de fin de session (`AGENTS.md`, « Compte rendu » : 30 lignes au plus) : une
+ligne `Finding | Commit | Ce qui change | Preuve` par finding, non fait et pourquoi, décisions,
+points ouverts. Aucun fichier dans `docs/comptes-rendus/`.
 
 ## Intégrité des tests
 
@@ -65,7 +66,7 @@ résultat acceptable et le seul chemin autorisé.
 ## Terminé quand
 
 Chaque entrée est corrigée avec sa preuve ou consignée en « Non fait », les vérifications ciblées
-sont vertes sur base neuve et citées au compte rendu, l'intégrité des tests passe
+sont vertes sur base neuve et citées au message de fin, l'intégrité des tests passe
 (`pnpm integrity <base>`), conteneurs arrêtés.
 
 ## Git et garde-fous

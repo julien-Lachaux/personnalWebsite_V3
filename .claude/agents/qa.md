@@ -45,8 +45,9 @@ autorisation nominative de l'orchestrateur (identifiant du défaut, fichiers).
 
 ## Livrable
 
-Commits `test(api): …`, compte rendu `docs/comptes-rendus/lot-<N>-qa.md` : fait (ticket, fichier,
-nombre de cas), anomalies `BUG-<n>`, non fait, décisions, points ouverts.
+Commits `test(api): …`, puis message de fin de session (`AGENTS.md`, « Compte rendu » : 30 lignes
+au plus) : fait (ticket, fichier, nombre de cas), anomalies `BUG-<n>`, non fait, décisions, points
+ouverts, commandes de preuve. Aucun fichier dans `docs/comptes-rendus/`.
 
 ## Intégrité des tests
 

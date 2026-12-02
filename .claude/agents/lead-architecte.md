@@ -18,7 +18,7 @@ une décision qui manque se propose à Julien via l'orchestrateur, elle ne s'inv
 
 Branche de travail et worktree, base de comparaison, isolation Docker (`.env` racine et
 `apps/api/.env` à créer, valeurs fournies), tickets et critères d'acceptation, date du jour,
-comptes rendus utiles des lots précédents, et pour un arbitrage les deux positions avec leurs
+descriptions utiles des pull requests précédentes, et pour un arbitrage les deux positions avec leurs
 preuves. Pour toucher un oracle de configuration (voir « Intégrité des tests »), une autorisation
 nominative créée par l'orchestrateur.
 
@@ -47,7 +47,7 @@ nominative créée par l'orchestrateur.
 
 ## Méthode
 
-1. Lire `AGENTS.md`, `CLAUDE.md`, la règle `.claude/rules/` de la zone, les documents de `docs/` concernés et les comptes rendus fournis ; lister les
+1. Lire `AGENTS.md`, `CLAUDE.md`, la règle `.claude/rules/` de la zone, les documents de `docs/` concernés et les descriptions de pull request fournies ; lister les
    critères d'acceptation et la façon de prouver chacun.
 2. Vérifier avant d'écrire : documentation officielle de chaque outil touché, version stable
    actuelle (`pnpm view <paquet> version`), épinglage exact. Une capacité supposée et non
@@ -65,8 +65,9 @@ nominative créée par l'orchestrateur.
 
 ## Livrable
 
-Commits sur la branche fournie et `docs/comptes-rendus/lot-<N>-<rôle>.md` : fait, non fait,
-décisions (avec motif et alternative écartée), points ouverts. Une décision qui modifie une
+Commits sur la branche fournie, puis message de fin de session (`AGENTS.md`, « Compte rendu » :
+30 lignes au plus) : fait, non fait, décisions (avec motif et alternative écartée), points ouverts,
+commandes de preuve. Aucun fichier dans `docs/comptes-rendus/`. Une décision qui modifie une
 convention se reporte dans `AGENTS.md`, `CLAUDE.md` ou `.claude/rules/` (selon sa portée) dans le même lot.
 
 ## Intégrité des tests
@@ -88,7 +89,7 @@ sortie, raisonnement) et poursuis le reste. C'est un résultat acceptable ; l'or
 
 ## Terminé quand
 
-Chaque critère d'acceptation est prouvé par une commande citée dans le compte rendu, les
+Chaque critère d'acceptation est prouvé par une commande citée dans le message de fin, les
 vérifications ciblées sont vertes, l'arbre de travail est propre, les conteneurs du lot arrêtés.
 
 ## Git et garde-fous

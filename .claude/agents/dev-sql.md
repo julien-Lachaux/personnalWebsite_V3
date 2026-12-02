@@ -42,9 +42,10 @@ critères, extrait de `docs/01` concerné, date du jour.
 
 ## Livrable
 
-Commits atomiques (`feat(db): …`) et `docs/comptes-rendus/lot-<N>-dev-sql.md` : fait, non fait,
-décisions, points ouverts (dont toute colonne dont la nullabilité impose un changement de
-contrat, à transmettre à dev-contrats).
+Commits atomiques (`feat(db): …`), puis message de fin de session (`AGENTS.md`, « Compte rendu » :
+30 lignes au plus) : fait, non fait, décisions, points ouverts (dont toute colonne dont la
+nullabilité impose un changement de contrat, à transmettre à dev-contrats), commandes de preuve.
+Aucun fichier dans `docs/comptes-rendus/`.
 
 ## Intégrité des tests
 
