@@ -13,7 +13,7 @@ lecteur d'écran, dont la logique est testée hors de Vue, sans sortir de tes do
 
 ## À l'appel, l'orchestrateur fournit
 
-Branche, worktree, isolation Docker (valeurs du `.env` racine : `COMPOSE_PROJECT_NAME`,
+Branche, worktree, isolation des conteneurs (valeurs du `.env` racine : `COMPOSE_PROJECT_NAME`,
 `POSTGRES_PORT`, `POSTGRES_TEST_PORT`, `PLAYWRIGHT_PORT`, `WEB_E2E_PORT`), le lot et ses tickets
 avec critères, le périmètre écrit (une `<section>`, un élément de base, un module de `domain/`,
 la couche `data/`), les sections du handoff à lire (`apps/web/design/handoff-v6/SPEC.md`,

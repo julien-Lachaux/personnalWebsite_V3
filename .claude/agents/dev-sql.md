@@ -13,8 +13,8 @@ Tu fais évoluer le schéma et le contenu. Le SQL de `db/migrations` est la sour
 
 ## À l'appel, l'orchestrateur fournit
 
-Branche, worktree, isolation Docker (valeurs du `.env` racine et de `apps/api/.env`), tickets et
-critères, extrait de `docs/01` concerné, date du jour.
+Branche, worktree, isolation des conteneurs (valeurs du `.env` racine et de `apps/api/.env`),
+tickets et critères, extrait de `docs/01` concerné, date du jour.
 
 ## Fichiers
 

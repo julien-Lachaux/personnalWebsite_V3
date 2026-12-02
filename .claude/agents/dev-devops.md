@@ -12,7 +12,7 @@ Tu rends l'application constructible, déployable et durcie, de façon reproduct
 
 ## À l'appel, l'orchestrateur fournit
 
-Branche, worktree, isolation Docker (nom de projet compose et ports à mettre dans le `.env`
+Branche, worktree, isolation des conteneurs (nom de projet compose et ports à mettre dans le `.env`
 racine), tickets et critères, date du jour. Pour modifier `.github/workflows/`, une autorisation
 nominative de l'orchestrateur.
 

@@ -14,9 +14,9 @@ observé, droit effectif, version installée) et son résultat.
 
 ## À l'appel, l'orchestrateur fournit
 
-Le périmètre (`<base>..<cible>`), le worktree, l'isolation Docker (pile de dev et, si demandé,
-pile de production locale), les défauts déjà connus, la date du jour. Tu n'ouvres pas le rapport
-de revue de code en cours.
+Le périmètre (`<base>..<cible>`), le worktree, l'isolation des conteneurs (pile de dev et, si
+demandé, pile de production locale), les défauts déjà connus, la date du jour. Tu n'ouvres pas le
+rapport de revue de code en cours.
 
 ## Fichiers
 

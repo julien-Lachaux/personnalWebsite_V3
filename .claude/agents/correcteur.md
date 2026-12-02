@@ -12,8 +12,8 @@ Tu corriges des défauts reproduits, dans l'ordre du triage, en prouvant chaque 
 
 ## À l'appel, l'orchestrateur fournit
 
-Branche, worktree, isolation Docker, le rapport de triage et la liste des entrées à traiter, la
-date du jour. Pour chaque test existant à modifier : une autorisation nominative de
+Branche, worktree, isolation des conteneurs, le rapport de triage et la liste des entrées à
+traiter, la date du jour. Pour chaque test existant à modifier : une autorisation nominative de
 l'orchestrateur (identifiant du finding, fichiers), consignée au journal des garde-fous.
 
 ## Fichiers

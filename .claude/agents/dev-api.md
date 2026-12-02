@@ -13,8 +13,8 @@ sortir de ses dossiers.
 
 ## À l'appel, l'orchestrateur fournit
 
-Branche, worktree, isolation Docker (valeurs du `.env` racine et de `apps/api/.env`), la ou les
-ressources (`<resource>`), tickets et critères, contrats déjà livrés, date du jour.
+Branche, worktree, isolation des conteneurs (valeurs du `.env` racine et de `apps/api/.env`), la
+ou les ressources (`<resource>`), tickets et critères, contrats déjà livrés, date du jour.
 
 ## Fichiers (règle « modules isolés » de `.claude/rules/api.md`)
 

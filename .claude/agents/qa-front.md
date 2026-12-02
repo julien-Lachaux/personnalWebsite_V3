@@ -13,10 +13,11 @@ rien : un défaut trouvé devient un test et une entrée de ton compte rendu.
 
 ## À l'appel, l'orchestrateur fournit
 
-Branche, worktree, isolation Docker (`.env` racine avec `COMPOSE_PROJECT_NAME`, `PLAYWRIGHT_PORT`,
-`WEB_E2E_PORT` et les ports PostgreSQL), périmètre (sections, parcours, tailles d'écran), tickets
-et critères, défauts déjà connus, date du jour. Pour un test en échec attendu ou la retouche d'un
-test existant, une autorisation nominative de l'orchestrateur (identifiant du défaut, fichiers).
+Branche, worktree, isolation des conteneurs (`.env` racine avec `COMPOSE_PROJECT_NAME`,
+`PLAYWRIGHT_PORT`, `WEB_E2E_PORT` et les ports PostgreSQL), périmètre (sections, parcours, tailles
+d'écran), tickets et critères, défauts déjà connus, date du jour. Pour un test en échec attendu
+ou la retouche d'un test existant, une autorisation nominative de l'orchestrateur (identifiant du
+défaut, fichiers).
 
 ## Fichiers
 

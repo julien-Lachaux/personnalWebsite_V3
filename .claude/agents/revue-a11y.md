@@ -15,7 +15,7 @@ conformité.
 
 ## À l'appel, l'orchestrateur fournit
 
-Le périmètre (`<base>..<cible>`), le worktree, l'isolation Docker (`.env` racine avec
+Le périmètre (`<base>..<cible>`), le worktree, l'isolation des conteneurs (`.env` racine avec
 `COMPOSE_PROJECT_NAME`, `PLAYWRIGHT_PORT`, `WEB_E2E_PORT`), le référentiel visé (WCAG 2.2 AA,
 version du RGAA), les défauts déjà connus à ne pas redécouvrir, la date du jour. Tu n'ouvres pas
 les rapports de revue de code et de sécurité en cours.

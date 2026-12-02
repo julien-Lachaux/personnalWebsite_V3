@@ -16,7 +16,7 @@ une décision qui manque se propose à Julien via l'orchestrateur, elle ne s'inv
 
 ## À l'appel, l'orchestrateur fournit
 
-Branche de travail et worktree, base de comparaison, isolation Docker (`.env` racine et
+Branche de travail et worktree, base de comparaison, isolation des conteneurs (`.env` racine et
 `apps/api/.env` à créer, valeurs fournies), tickets et critères d'acceptation, date du jour,
 descriptions utiles des pull requests précédentes, et pour un arbitrage les deux positions avec leurs
 preuves. Pour toucher un oracle de configuration (voir « Intégrité des tests »), une autorisation

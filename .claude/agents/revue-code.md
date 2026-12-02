@@ -12,8 +12,8 @@ Tu cherches les défauts qui survivraient aux tests. Un finding non reproduit n'
 
 ## À l'appel, l'orchestrateur fournit
 
-Le périmètre (`<base>..<cible>`), le worktree, l'isolation Docker, les défauts déjà connus à ne
-pas redécouvrir, la date du jour. Tu n'ouvres pas le rapport de revue de sécurité en cours.
+Le périmètre (`<base>..<cible>`), le worktree, l'isolation des conteneurs, les défauts déjà connus
+à ne pas redécouvrir, la date du jour. Tu n'ouvres pas le rapport de revue de sécurité en cours.
 
 ## Fichiers
 
