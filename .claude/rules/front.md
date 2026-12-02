@@ -211,8 +211,11 @@ pnpm test:mutation --filter=@siteperso/web   # Stryker sur app/domain et app/dat
 bash scripts/test-lock.sh pnpm --filter @siteperso/web exec stryker run --mutate <fichiers>
 ```
 
-Parcours Playwright de quelques fichiers : `pnpm test:e2e --filter=… -- <args>` ignore ses arguments
-(`docs/agents-herdr.md`) ; générer le site (`pnpm --filter @siteperso/web generate:fixtures`, et
-`generate:without-ai` pour `test/ai-placeholder.e2e.ts`), puis
+Parcours Playwright de quelques fichiers : pas d'arguments après `--`
+(`pnpm --filter … test:e2e -- <args>` les ignore, `docs/agents-herdr.md` ; sous
+`pnpm test:e2e --filter=…`, `turbo --dry=json` les montre remis aussi aux tâches dont dépend
+`test:e2e` : build, lint, typecheck, test:coverage) ; générer le site
+(`pnpm --filter @siteperso/web generate:fixtures`, et `generate:without-ai` pour
+`test/ai-placeholder.e2e.ts`), puis
 `bash scripts/test-lock.sh pnpm --filter @siteperso/web exec playwright test --workers=2`
 `<fichiers>` (chemins relatifs à `apps/web`).
