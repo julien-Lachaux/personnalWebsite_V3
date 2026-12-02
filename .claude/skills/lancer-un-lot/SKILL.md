@@ -16,8 +16,10 @@ description: Lancement d'un lot par la session principale - numéro, branche et 
 4. **Trello** (`docs/trello.md`) : la carte passe **aussitôt** dans « En cours », avec branche,
    worktree, projet compose et ports dans sa description ou un commentaire.
 5. **Brief** hors du dépôt, dans le dossier temporaire de la session : cadre (worktree, branche,
-   ports, isolation), tickets et critères d'acceptation, date, comptes rendus utiles, vérifications
-   attendues, fin attendue (message court : commits, vérifications, points ouverts, puis arrêt).
+   ports, isolation), tickets et critères d'acceptation, date, descriptions de PR utiles (archive :
+   `docs/comptes-rendus/`), vérifications attendues, fin attendue (message de 30 lignes au plus,
+   `AGENTS.md` « Compte rendu » : fait avec les commits, non fait, décisions, points ouverts,
+   commandes de preuve, puis arrêt ; aucun fichier de compte rendu).
 6. **Autorisations** si l'agent touche un oracle (test existant, configuration protégée) :
    `CLAUDE_PROJECT_DIR=<worktree> node .claude/hooks/authorize.mjs grant --agent <rôle> --scope <portée> …`
    (`.claude/hooks/README.md`) ; l'identifiant donné va au brief, pour la ligne
