@@ -34,7 +34,9 @@ Points de contrôle où l'orchestrateur s'arrête et attend Julien :
 
 ## Règles communes (reprises dans le CLAUDE.md généré au lot 0)
 
-- Tout tourne en Docker, rien n'est installé sur l'hôte. Postgres de test dédié.
+- Tout tourne en conteneurs ; sur l'hôte, seulement Podman (ou Docker) et son fournisseur compose,
+  pnpm, `gh`, et `bubblewrap` et `socat` (bac à sable du shell de Claude Code, décision de Julien
+  du 2 déc. 2026), comme le détaille `AGENTS.md`. Postgres de test dédié.
 - Jamais de commit ni de push par un agent sans autorisation explicite. Julien autorise un commit
   par lot sur la branche d'intégration ; depuis le 19 novembre 2026 (git flow, ci-dessous), la
   session principale pousse `develop` et rien d'autre, les agents ne poussent jamais. Depuis le
