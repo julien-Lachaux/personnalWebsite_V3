@@ -20,6 +20,7 @@ import {
   rmdirSync,
   rmSync,
   statSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -249,7 +250,16 @@ function carryPath(root, key, top) {
  */
 export function ensureSnapshot(root, key, top) {
   const existing = readSnapshot(root, key, top);
-  if (existing) return existing;
+  if (existing) {
+    // L54 : signe de vie de l'agent, qui protège son instantané de l'élagage (pruneSnapshots).
+    try {
+      const seen = new Date();
+      utimesSync(snapshotPath(root, key, top), seen, seen);
+    } catch {
+      // Retiré entre-temps : l'instantané lu reste valable pour cet appel.
+    }
+    return existing;
+  }
   const carry = readJson(carryPath(root, key, top), null);
   const carried = {};
   if (carry && carry.key === key && carry.top === top && carry.tests) {
@@ -376,8 +386,106 @@ export function readAuthorizations(root) {
   return Array.isArray(data.grants) ? data.grants : [];
 }
 
+/** Écriture brute, sans verrou : réservée à updateAuthorizations (et aux tests qui préparent l'état). */
 export function writeAuthorizations(root, grants) {
   writeJsonAtomic(authorizationsPath(root), { grants });
+}
+
+// L54 (point ouvert du lot 26) : cycle lecture, modification, écriture de authorizations.json.
+// Deux processus simultanés (deux liaisons bound_to de sous-agents, ou une création pendant une
+// liaison) relisaient chacun l'ancienne liste et l'un écrasait la modification de l'autre. Tout
+// cycle passe par updateAuthorizations, sous un verrou par fichier `authorizations.json.lock`, créé
+// de façon exclusive (flag `wx`, atomique) :
+// - attente bornée (LOCK_WAIT_MS) par sommeil court, puis erreur : jamais d'attente infinie ;
+// - verrou périmé (plus vieux que LOCK_STALE_MS : titulaire tué en pleine section, qui ne dure que
+//   quelques millisecondes) repris : seul le détenteur de `….lock.reclaim` (créé de façon exclusive
+//   lui aussi) le supprime, après avoir revérifié son âge, donc un verrou frais n'est pas retiré ;
+//   un `.reclaim` périmé (repreneur tué) est supprimé à son tour ;
+// - libération seulement si le fichier porte encore le jeton de ce processus.
+// Les lectures sans modification (findAuthorization sans `consume`, list) ne prennent pas le verrou :
+// l'écriture atomique (rename) leur donne toujours une liste entière.
+export const LOCK_WAIT_MS = 10_000;
+export const LOCK_STALE_MS = 30_000;
+
+function lockPath(root) {
+  return `${authorizationsPath(root)}.lock`;
+}
+
+function sleepMs(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/** Âge d'un fichier en millisecondes, ou null s'il n'existe pas. */
+function ageOf(path) {
+  try {
+    return Date.now() - statSync(path).mtimeMs;
+  } catch {
+    return null;
+  }
+}
+
+/** Retire le verrou s'il est périmé, sous le verrou de reprise. */
+function reclaimStaleLock(path) {
+  if (!(ageOf(path) > LOCK_STALE_MS)) return;
+  const guard = `${path}.reclaim`;
+  try {
+    writeFileSync(guard, '', { flag: 'wx' });
+  } catch (error) {
+    if (error?.code !== 'EEXIST') throw error;
+    if (ageOf(guard) > LOCK_STALE_MS) rmSync(guard, { force: true });
+    return;
+  }
+  try {
+    // Revérifié sous le verrou de reprise : un autre repreneur a pu le remplacer entre-temps.
+    if (ageOf(path) > LOCK_STALE_MS) rmSync(path, { force: true });
+  } finally {
+    rmSync(guard, { force: true });
+  }
+}
+
+function acquireLock(root, waitMs) {
+  const path = lockPath(root);
+  const token = `${process.pid}-${randomBytes(8).toString('hex')}`;
+  const deadline = Date.now() + waitMs;
+  mkdirSync(dirname(path), { recursive: true });
+  for (;;) {
+    try {
+      writeFileSync(path, token, { flag: 'wx' });
+      return { path, token };
+    } catch (error) {
+      if (error?.code !== 'EEXIST') throw error;
+    }
+    reclaimStaleLock(path);
+    if (Date.now() >= deadline)
+      throw new Error(`verrou de ${authorizationsPath(root)} toujours pris après ${waitMs} ms`);
+    sleepMs(5 + Math.floor(Math.random() * 20));
+  }
+}
+
+function releaseLock({ path, token }) {
+  try {
+    if (readFileSync(path, 'utf8') === token) rmSync(path, { force: true });
+  } catch {
+    // Verrou déjà repris comme périmé : rien à libérer.
+  }
+}
+
+/**
+ * Cycle lecture, modification, écriture sous verrou. `update(grants)` reçoit la liste relue sous le
+ * verrou et rend la liste à écrire, ou null pour ne rien écrire. Rend la liste écrite (ou lue si
+ * `update` rend null).
+ */
+export function updateAuthorizations(root, update, { waitMs = LOCK_WAIT_MS } = {}) {
+  const lock = acquireLock(root, waitMs);
+  try {
+    const grants = readAuthorizations(root);
+    const next = update(grants);
+    if (next === null) return grants;
+    writeAuthorizations(root, next);
+    return next;
+  } finally {
+    releaseLock(lock);
+  }
 }
 
 /** Glob simple (`*` dans un segment, `**` sur plusieurs) vers expression régulière. */
@@ -410,21 +518,27 @@ function grantCovers(g, rel) {
  * lien ; sans lui, la recherche ne modifie rien.
  */
 export function findAuthorization(root, { role, key, scope, rel, consume = false }) {
-  const grants = readAuthorizations(root);
-  const now = Date.now();
-  const grant = grants.find(
-    (g) =>
-      g.agent === role &&
-      g.scope === scope &&
-      grantActive(g, now) &&
-      (g.bound_to === null || g.bound_to === key) &&
-      grantCovers(g, rel),
-  );
-  if (grant && consume && grant.bound_to === null) {
-    grant.bound_to = key;
-    writeAuthorizations(root, grants);
-  }
-  return grant ?? null;
+  const search = (grants) =>
+    grants.find(
+      (g) =>
+        g.agent === role &&
+        g.scope === scope &&
+        grantActive(g, Date.now()) &&
+        (g.bound_to === null || g.bound_to === key) &&
+        grantCovers(g, rel),
+    );
+  const grant = search(readAuthorizations(root));
+  if (!(grant && consume && grant.bound_to === null)) return grant ?? null;
+  // L54 : la liaison se refait sous verrou, sur la liste relue : une autre liaison ou création
+  // simultanée est conservée, et une autorisation liée entre-temps à une autre clé n'est plus prise.
+  let bound = null;
+  updateAuthorizations(root, (grants) => {
+    bound = search(grants) ?? null;
+    if (bound === null || bound.bound_to !== null) return null;
+    bound.bound_to = key;
+    return grants;
+  });
+  return bound;
 }
 
 /** Autorisation (active ou expirée, non révoquée) déjà liée à cette clé et couvrant le chemin. */
@@ -792,11 +906,56 @@ function pruneCarry(root, context) {
 }
 
 /**
- * L26-05 : élague `state/authorized-writes/` (et convertit l'ancien journal) et `state/carry/`.
+ * L54 : un agent tué avant sa fin de tâche laisse son instantané (`state/snapshots/<clé>/`) : aucune
+ * fin de tâche ne le supprimera. Il est retiré après SNAPSHOT_MAX_AGE_MS sans signe de vie : date du
+ * fichier, rafraîchie par ensureSnapshot à chaque appel d'outil qui consulte le dépôt (ou date de
+ * création relevée, si elle est plus récente). Un agent actif n'est donc pas touché, même ancien.
+ * Limite : un agent inactif plus de SNAPSHOT_MAX_AGE_MS puis repris refait un instantané.
+ * Chaque retrait est journalisé (`pruned-snapshot`).
+ */
+export const SNAPSHOT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+// L'inactivité se mesure à l'horloge réelle (`snapshotsNow`), distincte du `now` simulé des autres
+// élagages : un temps simulé ne doit pas faire passer pour orphelin un agent vivant.
+
+function pruneSnapshots(root, now) {
+  const base = join(root, 'snapshots');
+  const removed = [];
+  for (const keyDir of listDir(base)) {
+    const dir = join(base, keyDir);
+    // Revue de la PR 60 : une fin de tâche refusée garde exprès son instantané (L25-03) et consigne
+    // la violation ; l'élaguer laisserait une reprise tardive prendre un instantané déjà modifié et
+    // effacer la violation à sa prochaine fin de tâche « propre ». Gardé tant qu'elle existe.
+    if (existsSync(join(root, 'violations', `${keyDir}.json`))) continue;
+    for (const file of listDir(dir)) {
+      if (!file.endsWith('.json')) continue;
+      const path = join(dir, file);
+      const s = readJson(path, null);
+      const created = s !== null && typeof s === 'object' ? Date.parse(s.created) : Number.NaN;
+      let seen;
+      try {
+        seen = statSync(path).mtimeMs;
+      } catch {
+        continue;
+      }
+      if (Number.isFinite(created)) seen = Math.max(seen, created);
+      if (!(now - seen > SNAPSHOT_MAX_AGE_MS)) continue;
+      rmSync(path, { force: true });
+      const reason = Number.isFinite(created) ? 'orphelin' : 'illisible';
+      audit(root, { event: 'pruned-snapshot', key: s?.key ?? keyDir, top: s?.top, reason });
+      removed.push(reason);
+    }
+    removeIfEmpty(dir);
+  }
+  return removed;
+}
+
+/**
+ * L26-05 : élague `state/authorized-writes/` (et convertit l'ancien journal), `state/carry/` et,
+ * depuis L54, les instantanés orphelins.
  * Ne retire jamais une écriture qu'une vérification en cours pourrait retenir, ni un report
  * récent dont un test a toujours son empreinte. Retourne le nombre de fichiers retirés par motif.
  */
-export function pruneState(root, { now = Date.now() } = {}) {
+export function pruneState(root, { now = Date.now(), snapshotsNow = Date.now() } = {}) {
   const status = new Map();
   const gone = (top) => {
     if (!status.has(top)) {
@@ -815,6 +974,7 @@ export function pruneState(root, { now = Date.now() } = {}) {
   return {
     writes: count(pruneAuthorizedWrites(root, context)),
     carry: count(pruneCarry(root, context)),
+    snapshots: count(pruneSnapshots(root, snapshotsNow)),
   };
 }
 
