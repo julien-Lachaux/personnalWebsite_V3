@@ -48,11 +48,16 @@ const CONFIG_PATTERNS = [
   /^scripts\/ci\//,
 ];
 
-/** Les garde-fous eux-mêmes et la définition des agents. */
+/**
+ * Les garde-fous eux-mêmes et les consignes des agents : définitions (`agents`), règles par chemin
+ * (`rules`) et skills (`skills`, L66-02).
+ */
 const GUARD_PATTERNS = [
   /^\.claude\/settings(\.local)?\.json$/,
   /^\.claude\/hooks\//,
   /^\.claude\/agents\//,
+  /^\.claude\/rules\//,
+  /^\.claude\/skills\//,
 ];
 
 /** État des garde-fous (instantanés, autorisations, journal) : seuls les scripts l'écrivent. */

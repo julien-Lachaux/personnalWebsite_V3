@@ -1,6 +1,6 @@
 // Configuration Nuxt 4 du front (docs/05, D1 et D2) : génération statique (`nuxt generate`) des
 // pages FR (sans préfixe) et EN (`/en/...`) ; aucun serveur Node du front en production.
-// Fichier partagé : réservé au lead-architecte (règle « modules isolés » du front, CLAUDE.md).
+// Fichier partagé : réservé au lead-architecte (règle « modules isolés » du front, `.claude/rules/front.md`).
 
 import { readdirSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';

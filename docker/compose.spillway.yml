@@ -10,6 +10,10 @@
 # `!reset` et `!override` demandent Compose 2.24 ou plus (fournisseur docker-compose de `podman compose`).
 # `oom_score_adj` : sous Podman sans privilèges, un conteneur créé sans valeur explicite refuse tout `exec`
 # (healthcheck de PostgreSQL, `caddy reload`) ; mêmes valeurs que docker/compose.vps.yml.
+# Healthchecks : même commande que la production, délai porté à 60 s. Sur le serveur de dev, chaque
+# `podman exec` (qui lance le healthcheck) prend de 7 à 21 s quand le disque est saturé (pression d'E/S
+# autour de 65 %, 2 déc. 2026) : avec le délai de 3 s de compose.prod.yml, PostgreSQL et l'API restaient
+# « unhealthy » alors qu'ils répondaient, et `up` échouait (`depends_on: service_healthy`).
 services:
   caddy:
     ports: !reset []
@@ -29,11 +33,15 @@ services:
   api:
     image: localhost/siteperso-api:${SPILLWAY_ENV_NAME:?SPILLWAY_ENV_NAME requis}
     oom_score_adj: 500
+    healthcheck:
+      timeout: 60s
   migrate:
     image: localhost/siteperso-api:${SPILLWAY_ENV_NAME:?SPILLWAY_ENV_NAME requis}
     oom_score_adj: 500
   postgres:
     oom_score_adj: 300
+    healthcheck:
+      timeout: 60s
   web-build:
     image: localhost/siteperso-web-build:${SPILLWAY_ENV_NAME:?SPILLWAY_ENV_NAME requis}
     oom_score_adj: 900

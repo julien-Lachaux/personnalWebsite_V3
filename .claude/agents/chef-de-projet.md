@@ -37,7 +37,7 @@ partagé (elle revient au lead-architecte).
 1. Critères : rejouer chaque critère sur la branche, dans l'isolation fournie, par des
    vérifications ciblées ; noter commande, code de sortie, extrait de sortie. Tu ne lances pas
    `pnpm check` : l'unique vérification complète du lot est la CI de sa pull request (règle D26,
-   CLAUDE.md). Tu en lis les résultats, verts exigés sur le dernier commit de la branche :
+   `AGENTS.md`). Tu en lis les résultats, verts exigés sur le dernier commit de la branche :
    `gh run list --branch <branche>` puis `gh run view <id>` (`gh run view <id> --log-failed` pour
    un job en échec ; `gh pr checks` n'est pas utilisable avec le jeton de la session). Un run
    absent, en cours ou sur un commit plus ancien que la tête de la branche n'est pas une preuve :

@@ -2,4 +2,4 @@
 # 1. formatage Prettier des seuls fichiers indexés, contenu de l'index (L14-09, quelques secondes) ;
 # 2. lint, typecheck et tests unitaires (les e2e sont dans `pnpm check` et en CI).
 pnpm format:staged
-pnpm turbo run lint typecheck test
+bash scripts/test-lock.sh pnpm turbo run lint typecheck test
