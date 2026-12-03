@@ -93,14 +93,15 @@ et le panneau reconnaît l'agent (`agent: claude-code` dans `hc ls`).
     ailleurs. Chaque fichier cite tous les plugins visés en `true` ou `false` : un plugin qu'il ne
     cite pas garde la valeur des autres sources.
   - Pas de `--setting-sources` : retirer `project` couperait les hooks des garde-fous, retirer
-    `user` les skills utilisateur, dont `doc-a-jour`.
+    `user` les réglages utilisateur ; son effet sur les skills utilisateur (dont `doc-a-jour`) n'est
+    pas essayé, d'où le choix de ne rien retirer.
   - Prérequis, une fois par poste, par la session principale : les plugins installés en portée
     utilisateur (`claude plugin install <plugin>@claude-plugins-official --scope user`). Un plugin
     installé en portée projet n'est lié qu'au chemin du clone où il a été installé, pas aux worktrees.
   - Vérification : `/plugin` dans la session de l'agent, ou `claude plugin list` lancé par la
     session principale.
 - **Vérification de documentation** (versions, options, signatures) : skill utilisateur `doc-a-jour`
-  (`~/.claude/skills/doc-a-jour/SKILL.md`, hors dépôt, chargé par toutes les sessions), puis
+  (`~/.claude/skills/doc-a-jour/SKILL.md`, hors dépôt, commun aux projets du poste), puis
   recherche web.
 - **`--model`** : ne pas le passer, le modèle vient du frontmatter du rôle.
 - **Mode interactif obligatoire** : `claude -p` n'affiche rien dans un terminal herdr.
