@@ -25,7 +25,8 @@ description: Lancement d'un lot par la session principale - numéro, branche et 
    (`.claude/hooks/README.md`) ; l'identifiant donné va au brief, pour la ligne
    `Justification-test` des commits.
 7. **Lancement** dans un onglet de herdr Desktop (`herdr-app do tab.new`,
-   `claude --agent <rôle>`, PATH avec node et pnpm), recette complète et pièges dans
+   `claude --agent <rôle> --settings <worktree>/.claude/role-settings/<fichier>.json`, PATH avec
+   node et pnpm), recette complète, fichier de plugins de chaque rôle et pièges dans
    `docs/agents-herdr.md`. Une tâche atomique peut aller à OpenCode (répartition :
    `docs/trello.md`).
 8. Une question pour Julien passe par lui avant d'implémenter ; une carte qui attend Julien porte
