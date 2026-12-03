@@ -175,8 +175,9 @@ hc read tN | grep -q "Enter to confirm" && hc keys tN enter
 
 - **Un agent ne lance ni `claude` ni `hc`** : une session lancée sans `--agent` a le rôle de la session
   principale (`main`) et ses droits (push, écritures `gh`, autorisations). Seule la session principale lance
-  et pilote des terminaux. Les hooks ne le vérifient pas encore (carte Trello « Garde-fous : `hc` et
-  `claude` interdits aux agents ») : d'ici là, c'est une règle de l'orchestrateur.
+  et pilote des terminaux. Les hooks des garde-fous le refusent : `claude` sous toute forme, `hc` hors
+  lectures (`ls`, `get`, `templates`, `schema`, `--help`), `herdr-app` hors lectures (`ls`, `commands`,
+  `status`, `--help`).
 
 ## Charge de la machine
 
