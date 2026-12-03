@@ -22,7 +22,8 @@ par leur chemin : `.claude/skills/lancer-un-lot/SKILL.md`,
   un refus, jamais le fonctionnement des détections) ;
   `.claude/hooks/tests/agents-git-section.test.mjs` vérifie qu'elle est identique partout.
 - Lancement : chaque agent tourne dans un onglet de herdr Desktop (`herdr-app do tab.new`,
-  `claude --agent <rôle>`, PATH avec node, pnpm et `node_modules/.bin` du worktree), visible et
+  `claude --agent <rôle> --settings .claude/role-settings/<fichier>.json`, PATH avec node, pnpm et
+  `node_modules/.bin` du worktree), visible et
   reprenable par Julien, jamais en sous-agent invisible ; autorisations créées avec
   `CLAUDE_PROJECT_DIR=<worktree>` ; pause de tout le travail à 90 % de la limite hebdomadaire
   d'usage. Recette et pièges : `docs/agents-herdr.md`.

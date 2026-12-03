@@ -52,7 +52,8 @@ herdr-app do tab.new '{
   "folder": "<chemin absolu du worktree : voir le skill worktree, .claude/skills/worktree/SKILL.md>",
   "argv": ["env",
            "PATH=<claude>:<pnpm>:<node>:/usr/local/bin:/usr/bin:/bin:<worktree>/node_modules/.bin",
-           "claude", "--agent", "<rôle>", "--permission-mode", "auto"],
+           "claude", "--agent", "<rôle>", "--permission-mode", "auto",
+           "--settings", "<worktree>/.claude/role-settings/<fichier du rôle>.json"],
   "task": "Lis et applique le brief <chemin absolu du brief>",
   "focus": false
 }'
@@ -76,6 +77,31 @@ et le panneau reconnaît l'agent (`agent: claude-code` dans `hc ls`).
   transmet aux hooks (`agent_type`) : les garde-fous appliquent les droits de ce rôle, pas ceux de la session
   principale. Vérifié par une sonde : un `correcteur` sans autorisation reçoit « Aucune autorisation « tests »
   de l'orchestrateur pour l'agent correcteur ».
+- **`--settings <worktree>/.claude/role-settings/<fichier>.json`** : le jeu de plugins du rôle (le
+  frontmatter d'un agent ne sait pas activer un plugin). Fichiers :
+
+  - `revue-securite.json` (`typescript-lsp`, `claude-security`) : revue-securite ;
+  - `base.json` (`typescript-lsp`) : tous les autres rôles (dev-\*, lead-architecte, chef-de-projet,
+    qa, qa-front, revue-code, revue-a11y, triage, correcteur).
+
+  `revue-pr` tourne dans le workflow de pull request, pas dans herdr : il n'a pas de fichier. Les
+  plugins viennent du marketplace `claude-plugins-official` ; context7 est abandonné (décision de
+  Julien du 3 déc. 2026) et coupé dans chaque fichier, sous ses deux identifiants.
+  - Fusion (documentation `plugins/loading`, « Find where a plugin is enabled ») : les sources
+    d'`enabledPlugins` se fusionnent clé par clé, et `--settings` (source `flag`) l'emporte sur les
+    réglages utilisateur, projet et local ; un `false` du fichier coupe donc un plugin activé
+    ailleurs. Chaque fichier cite tous les plugins visés en `true` ou `false` : un plugin qu'il ne
+    cite pas garde la valeur des autres sources.
+  - Pas de `--setting-sources` : retirer `project` couperait les hooks des garde-fous, retirer
+    `user` les skills utilisateur, dont `doc-a-jour`.
+  - Prérequis, une fois par poste, par la session principale : les plugins installés en portée
+    utilisateur (`claude plugin install <plugin>@claude-plugins-official --scope user`). Un plugin
+    installé en portée projet n'est lié qu'au chemin du clone où il a été installé, pas aux worktrees.
+  - Vérification : `/plugin` dans la session de l'agent, ou `claude plugin list` lancé par la
+    session principale.
+- **Vérification de documentation** (versions, options, signatures) : skill utilisateur `doc-a-jour`
+  (`~/.claude/skills/doc-a-jour/SKILL.md`, hors dépôt, chargé par toutes les sessions), puis
+  recherche web.
 - **`--model`** : ne pas le passer, le modèle vient du frontmatter du rôle.
 - **Mode interactif obligatoire** : `claude -p` n'affiche rien dans un terminal herdr.
 
