@@ -6,7 +6,8 @@
 #      ligne « Justification-test: <identifiant du finding> <raison> » ;
 #   2. une configuration protégée (Vitest, couverture, Stryker et mutants équivalents, Playwright,
 #      turbo.json, pnpm-workspace.yaml, .husky, .github/workflows, scripts/ci, .claude/settings.json,
-#      .claude/hooks) ou un script de test d'un package.json change sans la même justification ;
+#      .claude/hooks, .claude/agents, .claude/rules, .claude/skills, .claude/role-settings) ou un
+#      script de test d'un package.json change sans la même justification ;
 #   3. une ligne ajoutée (commitée, modifiée ou non suivie) contient un marqueur de saut ou de focus
 #      de Vitest (ou fixme, slow de Playwright) ou un commentaire d'ignore de couverture ; le
 #      marqueur d'échec attendu (fails de Vitest, fail de Playwright) est admis seulement si un
@@ -54,8 +55,10 @@ merge_base="$(git merge-base HEAD "$base_ref")"
 # Motifs (expressions régulières étendues, chemins relatifs à la racine du dépôt).
 # Front (lot F0) : parcours Playwright `*.e2e.ts`, captures attendues `<test>-snapshots/`, captures
 # de référence du handoff de design ; configuration Playwright et turbo.json de paquet.
+# L73-01 : les garde-fous de .claude/ de CONFIG_RE suivent GUARD_PATTERNS de
+# .claude/hooks/lib/policy.mjs (agents, règles, skills, réglages par rôle).
 TEST_RE='(^|/)[^/]+\.(spec|e2e-spec|test|e2e)\.[cm]?[jt]sx?$|(^|/)[^/]+\.test\.sh$|(^|/)[^/]+\.fixtures?\.[cm]?[jt]sx?$|(^|/)(test|tests|__tests__|fixtures|__fixtures__|__snapshots__)/|\.snap$|(^|/)[^/]+-snapshots/|^apps/web/design/handoff-v6/design/reference/'
-CONFIG_RE='(^|/)vitest(\.[A-Za-z0-9_-]+)*\.(config|workspace)\.[cm]?[jt]s$|(^|/)vite\.config\.[cm]?[jt]s$|(^|/)\.(c8rc|nycrc)(\.json|\.ya?ml)?$|(^|/)(\.|tsconfig\.)?stryker(\.[A-Za-z0-9_-]+)*\.(json|[cm]?[jt]s)$|(^|/)playwright(\.[A-Za-z0-9_-]+)*\.config\.[cm]?[jt]s$|(^|/)turbo\.json$|^pnpm-workspace\.yaml$|^\.husky/|^\.github/workflows/|^scripts/ci/|^\.claude/settings\.json$|^\.claude/hooks/'
+CONFIG_RE='(^|/)vitest(\.[A-Za-z0-9_-]+)*\.(config|workspace)\.[cm]?[jt]s$|(^|/)vite\.config\.[cm]?[jt]s$|(^|/)\.(c8rc|nycrc)(\.json|\.ya?ml)?$|(^|/)(\.|tsconfig\.)?stryker(\.[A-Za-z0-9_-]+)*\.(json|[cm]?[jt]s)$|(^|/)playwright(\.[A-Za-z0-9_-]+)*\.config\.[cm]?[jt]s$|(^|/)turbo\.json$|^pnpm-workspace\.yaml$|^\.husky/|^\.github/workflows/|^scripts/ci/|^\.claude/settings\.json$|^\.claude/hooks/|^\.claude/agents/|^\.claude/rules/|^\.claude/skills/|^\.claude/role-settings/'
 SCRIPT_RE='^[-+][[:space:]]*"(test|test:[^"]*|check|hooks:test|integrity|integrity:[^"]*|pretest|posttest|prepare)"[[:space:]]*:'
 # Playwright (front) : fixme et slow après `test` ou `test.describe` sont interdits, fail y vaut
 # l'échec attendu fails de Vitest (mêmes formes que lib/policy.mjs).
