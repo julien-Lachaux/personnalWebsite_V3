@@ -489,8 +489,8 @@ Valeurs publiques figées dans les pages au build, jamais dans le dépôt. Régl
 Absentes ou vides, le job « site » échoue avant toute génération (message `::error::`) ; la release et l'étiquette
 existent alors sans archive. Poser les variables puis relancer : `gh run rerun <identifiant> --failed` (le
 job ne rejoue que `site`, l'envoi se fait avec `--clobber`). Le job « site » est en lecture seule ; depuis la PR #26,
-seul le job « publier » a `contents: write` (envoi à la release). Le dépôt est public, l'archive se télécharge sans
-jeton.
+parmi les jobs du site (« site » et « publier »), seul « publier » a `contents: write` (envoi à la release ; le job
+« etiquette » l'a aussi, pour l'étiquette et la release). Le dépôt est public, l'archive se télécharge sans jeton.
 
 ### Variables du serveur (compte de l'appli)
 

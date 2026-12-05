@@ -22,6 +22,10 @@ ils permettent ces commandes à la session principale seule, jamais aux agents.
 5. À la fusion dans `main`, `release.yml` pose l'étiquette `vX.Y.Z` et la release GitHub : aucune
    session ne crée d'étiquette. Les cartes Trello passent dans « Released ».
 
-Procédure complète et déploiement : `docs/deploiement.md`, section « Version et changelog ». Restent
-réservés à Julien : le push direct de `main` (correctif urgent), les étiquettes de version et le
-lancement du déploiement (`scripts/deploy/` refuse un dépôt qui n'est pas sur `main`).
+La fusion de la release dans `main` déclenche aussi le déploiement automatique (job « Déploiement »
+de `release.yml`) : l'accord de Julien pour fusionner vaut mise en ligne. Réglages à poser avant la
+première release : `docs/deploiement.md`, « Gestes de Julien et première release, dans l'ordre ».
+
+Procédure complète : `docs/deploiement.md`, sections « Version et changelog » et « Déploiement
+automatique ». Restent réservés à Julien : le push direct de `main` (correctif urgent), les étiquettes
+de version et les gestes sur le serveur (mise à jour du clone, retour arrière).
