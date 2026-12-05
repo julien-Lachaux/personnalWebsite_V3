@@ -12,7 +12,8 @@
 # dossier de travail puis déplacement vers DEPLOY_DIR/site/releases/<version>/ ; bascule atomique du lien
 # `current` (lien temporaire puis `mv -T`) ; `compose up -d` puis rechargement de Caddy (CSP) ; trois
 # versions gardées (élagage après un rechargement réussi) ; copie des pages de secours pour le Caddy de
-# l'hôte (STATIC_ERRORS_DIR).
+# l'hôte (STATIC_ERRORS_DIR). Le moteur compose est interrogé (`version`, `ps`) AVANT la bascule : s'il ne
+# répond pas, la version active reste en place. Rejouer la version active ne change ni `current` ni les versions.
 #
 # Variables d'environnement :
 #   DEPLOY_DIR                dossier de l'appli (défaut /opt/siteperso-v3 ; VPS : /srv/apps/site-perso) ; le
@@ -23,10 +24,12 @@
 #   STATIC_ERRORS_DIR         pages de secours de l'hôte (défaut /srv/site-perso-errors) ; absent : copie ignorée
 #   DEPLOY_COMPOSE            commande compose (défaut « docker compose » ; VPS : « docker-compose »)
 #   DRY_RUN=1                 valide et affiche le plan, ne modifie rien
+#   DOCKER_HOST               sous sshd (SSH_CONNECTION), posé s'il manque sur le socket Podman de l'utilisateur
+#                             ($XDG_RUNTIME_DIR, défaut /run/user/<uid>) ; un socket unix:// absent arrête tout
 # Codes de sortie : 0 terminé ; 1 erreur ; 2 usage. Avant la bascule, une erreur laisse la version active en
 # place. Si le rechargement de Caddy échoue (sortie 1), la nouvelle version est déjà active mais Caddy garde
 # la CSP de l'ancienne, et aucune version n'a été élaguée : relancer le même déploiement (version déjà active :
-# bascule et rechargement rejoués, puis élagage et pages de secours).
+# rechargement rejoué, puis élagage et pages de secours).
 set -euo pipefail
 
 # shellcheck source=scripts/deploy/common.sh
@@ -172,8 +175,34 @@ download_and_extract() {
   trap - EXIT
 }
 
-# Bascule atomique de `current` (un seul renommage).
+# Sous sshd, ni session de connexion ni ~/.profile : DOCKER_HOST est posé ici, puis vérifié.
+setup_docker_host() {
+  [ -n "${SSH_CONNECTION:-}" ] || return 0
+  local socket
+  if [ -z "${DOCKER_HOST:-}" ]; then
+    DOCKER_HOST="unix://${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock"
+  fi
+  export DOCKER_HOST
+  case "${DOCKER_HOST}" in
+  unix://*)
+    socket="${DOCKER_HOST#unix://}"
+    [ -S "${socket}" ] || die "DOCKER_HOST : aucun socket à ${socket} (systemctl --user enable --now podman.socket)"
+    ;;
+  esac
+}
+
+# Le moteur doit répondre avant toute bascule : `version` (fournisseur compose) puis `ps` (le moteur lui-même).
+check_engine() {
+  static_compose version >/dev/null || die "« ${DEPLOY_COMPOSE} » ne répond pas à « version » : version active inchangée"
+  static_compose ps >/dev/null || die "le moteur compose ne répond pas à « ps » : version active inchangée"
+}
+
+# Bascule atomique de `current` (un seul renommage) ; rien à faire s'il pointe déjà sur la version.
 switch_current() {
+  if [ "$(active_version)" = "${version}" ]; then
+    log "actif : releases/${version} (inchangé)"
+    return 0
+  fi
   rm -f "${SITE_DIR}/.current-next"
   ln -s "releases/${version}" "${SITE_DIR}/.current-next"
   mv -T "${SITE_DIR}/.current-next" "${SITE_DIR}/current"
@@ -228,6 +257,7 @@ if [ "${DRY_RUN}" = "1" ]; then
   exit 0
 fi
 
+setup_docker_host
 mkdir -p "${SITE_DIR}/releases"
 if [ "${mode}" = "deploy" ]; then
   if [ -d "${SITE_DIR}/releases/${version}" ] && [ "$(active_version)" = "${version}" ]; then
@@ -246,6 +276,7 @@ else
   log "Retour arrière vers ${version}"
 fi
 
+check_engine
 switch_current
 reload_caddy
 prune_releases
