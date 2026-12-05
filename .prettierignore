@@ -14,3 +14,5 @@ test-results
 playwright-report
 # Handoff de design v6 versionné tel quel (référence du front, D7 de docs/05) : jamais reformaté.
 apps/web/design/
+# Généré par release.mjs, dont `check` compare la section octet pour octet : Prettier récrirait l'emphase.
+CHANGELOG.md
