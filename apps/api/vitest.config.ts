@@ -18,13 +18,30 @@ if (existsSync(rootEnv)) {
 }
 const testPort = process.env['POSTGRES_TEST_PORT'] ?? '5433';
 
-// Test par mutation (Stryker, `pnpm test:mutation`, phase 1 : unitaires seulement). Le lanceur
-// Vitest de Stryker ne transmet pas `--project`, et son option `testFiles` fait activer les
-// mutants statiques après le chargement des modules (ils survivraient tous à tort) : le projet e2e
-// est donc écarté ici quand Stryker exécute les tests (STRYKER_MUTATOR_WORKER, posé par Stryker
-// dans ses processus). Sans effet hors Stryker : `pnpm test:coverage` garde les deux projets.
-// Phase 3 (e2e) : retirer cette condition.
-const mutationRun = process.env['STRYKER_MUTATOR_WORKER'] !== undefined;
+// Test par mutation (Stryker, `pnpm test:mutation`), phase 3 depuis le lot 75 : unitaires ET e2e.
+// Stryker lance plusieurs processus en parallèle et pose dans chacun STRYKER_MUTATOR_WORKER, un
+// numéro unique jamais réutilisé ; chaque processus crée sa propre instance de Vitest, à un seul
+// fil (VITEST_POOL_ID vaut 1 partout). Pour que deux processus ne se partagent pas la base
+// `<base>_w1`, chacun reçoit son propre nom de base, `siteperso_test_s<n>` : son globalSetup y
+// construit le modèle `siteperso_test_s<n>_model` et la base `siteperso_test_s<n>_w1`
+// (test/support/database.ts), sur la même instance PostgreSQL. Sans effet hors Stryker.
+const strykerWorker = process.env['STRYKER_MUTATOR_WORKER'];
+const mutationRun = strykerWorker !== undefined;
+
+/**
+ * URL de la base de test du projet e2e : DATABASE_URL s'il est posé (CI), sinon le PostgreSQL de
+ * test de docker-compose ; sous Stryker, nom de base propre au processus (plus haut).
+ */
+function e2eDatabaseUrl(): string {
+  const url = new URL(
+    process.env['DATABASE_URL'] ??
+      `postgres://siteperso:siteperso@localhost:${testPort}/siteperso_test`,
+  );
+  if (mutationRun) {
+    url.pathname = `/siteperso_test_s${strykerWorker}`;
+  }
+  return url.toString();
+}
 
 // Borne du nombre de processus (L19-03) : TEST_MAX_WORKERS, entier positif ou pourcentage des
 // cœurs (`4`, `50%`), lue dans l'environnement puis dans le `.env` racine du worktree (chargé
@@ -86,13 +103,11 @@ export default defineConfig({
             NODE_ENV: 'test',
             PORT: process.env['PORT'] ?? '3000',
             CORS_ORIGIN: process.env['CORS_ORIGIN'] ?? 'http://localhost:3001',
-            DATABASE_URL:
-              process.env['DATABASE_URL'] ??
-              `postgres://siteperso:siteperso@localhost:${testPort}/siteperso_test`,
+            DATABASE_URL: e2eDatabaseUrl(),
           },
         },
       },
-    ].filter((project) => !mutationRun || project.test.name === 'unit'),
+    ],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],

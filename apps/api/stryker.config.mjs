@@ -167,16 +167,21 @@ const config = {
   testRunner: 'vitest',
   vitest: { configFile: 'vitest.config.ts' },
 
-  // Phases 1 et 2 : tests unitaires seulement (projet Vitest « unit »). Le lanceur ne transmet pas
-  // `--project` : c'est vitest.config.ts qui écarte le projet « e2e » (et son globalSetup qui exige
-  // PostgreSQL) dans les processus de Stryker (variable STRYKER_MUTATOR_WORKER).
+  // Phase 3 (lot 75) : les deux projets Vitest, « unit » et « e2e », tournent sous Stryker. La base
+  // de test PostgreSQL doit donc être démarrée (`pnpm db:test:up` en local, service `postgres` du
+  // job CI `mutation`). Chaque processus de Stryker a sa propre base, `siteperso_test_s<n>`, et son
+  // propre modèle (vitest.config.ts, STRYKER_MUTATOR_WORKER) : les processus tournent en parallèle
+  // sans se partager de données. Le passage initial lance toute la suite, e2e de scripts et de
+  // conteneurs compris (un moteur de conteneurs joignable est donc requis, comme pour
+  // `pnpm test:e2e`) ; ensuite, un mutant ne rejoue que les tests qui l'ont exécuté
+  // (`coverageAnalysis: 'perTest'`), et ces e2e-là, qui n'importent rien de `src`, n'en font
+  // jamais partie.
   // L'option `testFiles` de Stryker n'est PAS utilisée : en 10.1.1, elle fait activer les mutants
   // statiques (code exécuté au chargement des modules) après ce chargement, si bien qu'ils
   // survivent tous à tort (vérifié sur src/cli/paths.ts, lot 11).
-  // Phase 3, pour inclure les e2e : retirer la condition de vitest.config.ts, démarrer la base de
-  // test (`pnpm db:test:up`), déclarer DATABASE_URL et POSTGRES_TEST_PORT dans `env` de la tâche
-  // turbo `test:mutation`, et fixer `concurrency: 1` : les e2e partagent une seule base et ne
-  // tournent pas en parallèle (`fileParallelism: false`).
+  // Passage initial (dry run) : toute la suite, unitaires et e2e, dans un seul fil, plus la
+  // construction de la base modèle ; il dépasse les 5 minutes par défaut sur une machine chargée.
+  dryRunTimeoutMinutes: 30,
 
   // Ne tester un mutant qu'avec les tests qui l'exécutent (le lanceur Vitest l'impose de toute façon).
   coverageAnalysis: 'perTest',
