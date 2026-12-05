@@ -267,14 +267,20 @@ describe('deploy-static.sh : DOCKER_HOST sous sshd', () => {
   });
 
   it('sans XDG_RUNTIME_DIR, vise /run/user/<uid>', () => {
-    const result = deploy(['1.0.0'], { ...ssh, DOCKER_HOST: '' });
-    const expected = `/run/user/${String(process.getuid?.())}/podman/podman.sock`;
+    // Faux `id` : un uid sans socket sur aucune machine, que celui de l'hôte ait le sien ou non.
+    const bin = mkdtempSync(join(work, 'bin-'));
+    writeFileSync(join(bin, 'id'), '#!/bin/sh\necho 999999999\n');
+    chmodSync(join(bin, 'id'), 0o755);
 
-    // Selon la machine, ce socket existe (le déploiement s'arrête plus loin) ou non.
+    const result = deploy(['1.0.0'], {
+      ...ssh,
+      DOCKER_HOST: '',
+      PATH: `${bin}:${process.env['PATH'] ?? ''}`,
+    });
+
     expect(result.status).toBe(1);
-    expect(result.stderr).toMatch(
-      new RegExp(`aucun socket à ${expected}|archive introuvable`, 'u'),
-    );
+    expect(result.stderr).toContain('aucun socket à /run/user/999999999/podman/podman.sock');
+    expect(existsSync(site())).toBe(false);
   });
 
   it('garde un DOCKER_HOST déjà posé, et vérifie son socket', () => {
