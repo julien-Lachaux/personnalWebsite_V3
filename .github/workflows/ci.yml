@@ -381,6 +381,24 @@ jobs:
     # run complet de l'API (cache vide) l'amorce ; les suivants ne rejouent que les mutants touchés.
     # Relance manuelle possible (workflow_dispatch) pour amorcer sans pousser de commit.
     timeout-minutes: ${{ matrix.timeout }}
+    # Phase 3 (lot 75) : les e2e de l'API tournent sous Stryker, contre ce PostgreSQL de test
+    # (une base par processus de Stryker, apps/api/vitest.config.ts). Port 5433 : l'URL par défaut
+    # du projet e2e, que Turborepo n'a pas à transmettre. Démarré aussi pour les contrats et le
+    # front (une matrice ne conditionne pas un service), sans effet sur eux.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: siteperso_test
+          POSTGRES_USER: siteperso
+          POSTGRES_PASSWORD: siteperso
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U siteperso -d siteperso_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
     env:
       # Run complet : pull request vers main uniquement.
       MUTATION_FULL: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
