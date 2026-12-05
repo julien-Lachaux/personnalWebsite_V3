@@ -29,7 +29,7 @@
 # Codes de sortie : 0 terminé ; 1 erreur ; 2 usage. Avant la bascule, une erreur laisse la version active en
 # place. Si le rechargement de Caddy échoue (sortie 1), la nouvelle version est déjà active mais Caddy garde
 # la CSP de l'ancienne, et aucune version n'a été élaguée : relancer le même déploiement (version déjà active :
-# bascule et rechargement rejoués, puis élagage et pages de secours).
+# rechargement rejoué, puis élagage et pages de secours).
 set -euo pipefail
 
 # shellcheck source=scripts/deploy/common.sh
