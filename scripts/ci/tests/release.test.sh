@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 script="$PWD/scripts/ci/release.mjs"
+prettierignore="$PWD/.prettierignore"
 fail=0
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -106,5 +107,16 @@ git tag v3.10.0
 c 'fix: x'
 is 'tri semver des étiquettes : 3.10.1' "$(rel next)" 3.10.1
 is 'should-tag : version du package.json en retard sur la dernière étiquette, rien' "$(rel should-tag)" ''
+
+# L77-01 : check compare la section octet pour octet ; le CHANGELOG garde l'emphase des sujets telle quelle.
+new_repo emphase
+git tag v3.0.0
+c 'fix: corriger __init__ et *mot*'
+git switch -q -c release/3.0.1
+rel prepare >/dev/null
+is 'sujet avec emphase repris tel quel' "$(grep -c -F -e '- corriger __init__ et *mot* (' CHANGELOG.md)" 1
+is 'check concordant avec un sujet à emphase' "$(code rel check release/3.0.1)" 0
+# Prettier récrirait cette emphase au prochain `pnpm format` : le CHANGELOG doit lui échapper.
+is 'CHANGELOG.md écarté de Prettier' "$(grep -c -x 'CHANGELOG.md' "$prettierignore" || true)" 1
 
 exit "$fail"
