@@ -566,8 +566,9 @@ Côté serveur, la clé n'ouvre qu'une commande forcée, `scripts/deploy/ssh-dep
 `--rollback` (sinon code 2, rien n'est lancé), lit les variables du serveur, puis lance `deploy-static.sh`. Sous
 sshd, `deploy-static.sh` pose `DOCKER_HOST` sur le socket Podman de l'utilisateur s'il manque et vérifie le socket.
 
-Le job ne met pas à jour le clone du serveur : un lot qui change `scripts/deploy/` ou `docker/` demande, avant la
-release, `git -C <dépôt> pull --ff-only origin main` sur le serveur (après la fusion, relancer le déploiement).
+Le job ne met pas à jour le clone du serveur. Quand une release change `scripts/deploy/` ou `docker/`, le job
+s'exécute avec les anciens fichiers : après la fusion, lancer `git -C <dépôt> pull --ff-only origin main` sur le
+serveur, puis relancer le job « Déploiement ».
 
 #### Réglages GitHub (à poser par Julien, avant la première release automatique)
 
@@ -587,11 +588,14 @@ L'empreinte se relève sur le serveur lui-même (console ou session déjà de co
 `ssh-keygen -l -f /etc/ssh/ssh_host_ed25519_key.pub`. Sans ces réglages, le job échoue (la release et son archive
 existent, le site garde la version précédente).
 
-#### Côté serveur (à poser par Julien)
+#### Gestes de Julien et première release, dans l'ordre
 
-1. Sur un poste de confiance : `ssh-keygen -t ed25519 -N '' -C deploiement -f deploiement`. La clé privée va dans
-   le secret `DEPLOY_SSH_KEY`, puis les deux fichiers sont supprimés du poste après l'étape 2.
-2. Installer la clé publique. `add-app.sh` (hors dépôt) doit recevoir une option `DEPLOY_PUBKEY_FILE=<fichier.pub>`
+Les étapes 1 à 5 précèdent la fusion de la release ; les étapes 6 à 9 la suivent.
+
+1. Créer l'environnement GitHub `vps-prod-1` et ses variables (« Réglages GitHub » ci-dessus).
+2. Sur un poste de confiance : `ssh-keygen -t ed25519 -N '' -C deploiement -f deploiement`. La clé privée va dans
+   le secret `DEPLOY_SSH_KEY` de cet environnement. Garder les deux fichiers jusqu'au contrôle de l'étape 8.
+3. Installer la clé publique. `add-app.sh` (hors dépôt) doit recevoir une option `DEPLOY_PUBKEY_FILE=<fichier.pub>`
    qui écrit dans le fichier du compte sous `authorized_keys.d` une ligne unique :
 
    ```
@@ -601,17 +605,27 @@ existent, le site garde la version précédente).
    Fichier détenu par root, non inscriptible par le compte de l'appli, et `AuthorizedKeysFile` de sshd qui le lit.
    `verify-app.sh` (hors dépôt) doit contrôler : ces droits, `restrict` et ce `command=` exact sur chaque ligne de
    la clé de déploiement, `sshd -T` qui cite le fichier, aucune autre ligne portant cette clé sans commande forcée.
-3. Sous le compte de l'appli, créer `~/.config/siteperso-deploy.env` (sshd ne lit pas `~/.profile` ; chemin fixe,
+4. Sous le compte de l'appli, créer `~/.config/siteperso-deploy.env` (sshd ne lit pas `~/.profile` ; chemin fixe,
    fichier obligatoire) avec les variables de « Variables du serveur ».
-4. Socket Podman disponible sans session ouverte : `systemctl --user enable --now podman.socket` et, par un
+5. Socket Podman disponible sans session ouverte : `systemctl --user enable --now podman.socket` et, par un
    administrateur, `loginctl enable-linger app-site-perso`.
-5. Contrôler depuis le poste : `ssh -i deploiement <compte>@<serveur> id` doit répondre « commande refusée ».
+6. Fusionner la release dans `main`. À la première release qui apporte `scripts/deploy/ssh-deploy.sh`, le clone du
+   serveur ne l'a pas encore : le job « Déploiement » échoue, c'est attendu, le site garde la version précédente.
+7. Mettre à jour le clone du serveur, resté sur `main` : `git -C <dépôt> pull --ff-only origin main`.
+8. Contrôler depuis le poste : `ssh -i deploiement <compte>@<serveur> id` doit répondre « commande refusée ».
+   Supprimer ensuite les deux fichiers de clé du poste (ou ranger la clé privée dans un coffre, voir « Retour
+   arrière manuel »).
+9. Relancer le job en échec : `gh run rerun <identifiant> --failed`.
 
 #### Retour arrière manuel
 
-La clé de déploiement admet `ssh -i <clé> <compte>@<serveur> -- --rollback` (version précédente). Sinon, depuis
-une session sur le serveur : `bash scripts/deploy/deploy-static.sh --rollback [X.Y.Z]`. Relancer le job d'une
-ancienne release redéploie cette ancienne version.
+Depuis une session sur le serveur : `bash scripts/deploy/deploy-static.sh --rollback [X.Y.Z]`.
+
+À distance, la clé de déploiement admet `ssh -i <clé> <compte>@<serveur> -- --rollback` (version précédente).
+`<clé>` est une copie de la clé privée que Julien a choisi de conserver dans un coffre à l'étape 8 : le secret GitHub
+ne se relit pas. Sans copie, passer par la session sur le serveur.
+
+Relancer le job d'une ancienne release redéploie cette ancienne version.
 
 #### Rotation de la clé
 
