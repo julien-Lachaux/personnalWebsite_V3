@@ -75,7 +75,10 @@ is 'prepare rejoué : pas de section en double' "$(grep -c '^## \[4.0.0\]' CHANG
 git commit -q -am 'chore(release): 4.0.0'
 is 'check concordant après le commit de release' "$(code rel check release/4.0.0)" 0
 c 'fix: encore un'
-is 'check : commit ajouté sans changer la majeure, concordant' "$(code rel check release/4.0.0)" 0
+is 'check : commit ajouté sans changer la majeure, section périmée refusée' "$(code rel check release/4.0.0)" 1
+rel prepare >/dev/null
+is 'check concordant après un nouveau prepare' "$(code rel check release/4.0.0)" 0
+is 'check un autre jour : la date vient de la section' "$(RELEASE_DATE=2026-03-04 code rel check release/4.0.0)" 0
 
 # BREAKING CHANGE en pied de message, hotfix sans changelog, commits de fusion ignorés.
 new_repo pied
