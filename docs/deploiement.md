@@ -1015,7 +1015,7 @@ sans liste de commits (l'historique est dans git). Elle s'amorce par le même ch
    (un `feat` après un correctif, par exemple), il échoue : relancer l'étape 2 et pousser.
 5. Julien relit le changelog dans la pull request et la fusionne (commit de merge). Le job `Étiquette et release`
    pose alors `v$v` sur le commit de merge et crée la release GitHub avec la section du changelog.
-6. Julien déploie ensuite comme décrit plus haut.
+6. Le job `Déploiement` met ensuite la version en ligne, sans geste manuel (« Déploiement automatique »).
 7. Après chaque fusion release → `main`, reporter le commit `chore(release)` dans `develop` : depuis une branche
    `lot/report-release-X.Y.Z` partie de `develop`, `git cherry-pick -x <commit chore(release)>`, puis pull request
    vers `develop`.
@@ -1042,9 +1042,8 @@ Un déploiement automatique « sur étiquette » (L14-05) ne partirait donc pas.
   `workflow_call`) : sans jeton supplémentaire, le plus simple ;
 - remplacer le `GITHUB_TOKEN` par un jeton d'une GitHub App (installation limitée au dépôt, `contents: write`) :
   l'étiquette lance alors les workflows sur `push: tags`, mais il faut créer l'App et stocker sa clé en secret ;
-- garder l'étiquette passive et lancer le déploiement à la main (`workflow_dispatch` ou script du VPS), comme
-  aujourd'hui.
+- garder l'étiquette passive et lancer le déploiement à la main (`workflow_dispatch` ou script du VPS).
 
-Lot 33 : la première option est retenue pour la génération du site : le job `site` de `release.yml` (`needs:
-etiquette`) joint l'archive à la release. Le déploiement sur le VPS reste lancé à la main par Julien
-(`scripts/deploy/deploy-static.sh <version>`).
+La première option est retenue. Lot 33 : le job `site` de `release.yml` (`needs: etiquette`) joint l'archive à la
+release. Lot 76 : le job `Déploiement` (`needs: [etiquette, publier]`) la déploie sur le VPS (« Déploiement
+automatique »).
