@@ -941,7 +941,9 @@ sans liste de commits (l'historique est dans git). Elle s'amorce par le même ch
 3. Pousser `release/$v` et ouvrir la pull request vers `main` (règle déjà en place, lot 22).
 4. Le job `Contrôle de la release` vérifie que la branche, la version calculée, le `package.json` et le
    changelog concordent et que l'étiquette n'existe pas. Si des commits ont été ajoutés qui changent la version
-   (un `feat` après un correctif, par exemple), il échoue : relancer l'étape 2 et pousser.
+   (un `feat` après un correctif, par exemple), il échoue : relancer l'étape 2 et pousser. Il régénère aussi
+   la section du changelog et la compare : un commit tardif qui doit y figurer la périme, même sans changer la
+   version, et demande de relancer `prepare` (étape 2).
 5. Julien relit le changelog dans la pull request et la fusionne (commit de merge). Le job `Étiquette et release`
    pose alors `v$v` sur le commit de merge et crée la release GitHub avec la section du changelog.
 6. Julien déploie ensuite comme décrit plus haut.
