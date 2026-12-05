@@ -15,7 +15,8 @@ ils permettent ces commandes à la session principale seule, jamais aux agents.
    `chore(release)`.
 3. `git push -u origin release/<version>`, puis
    `gh pr create --base main --head release/<version>` ; le contrôle « Contrôle de la release »
-   vérifie la concordance sur la PR.
+   vérifie la concordance sur la PR, dont la section du CHANGELOG, qu'il régénère et compare : après
+   un commit tardif, relancer `pnpm release:prepare --commit` et pousser.
 4. Fusion : `gh pr merge --merge release/<version>` (mêmes refus que pour `develop` : `--squash`,
    `--rebase`, `--admin`, `--delete-branch`, `--auto`).
 5. À la fusion dans `main`, `release.yml` pose l'étiquette `vX.Y.Z` et la release GitHub : aucune
