@@ -82,6 +82,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<NestFas
   // `global: false` + un hook `onRequest` racine plutôt que l'accroche par route du plugin : le
   // hook s'applique aussi aux routes inconnues (404) et, enregistré avant CORS, aux préflights.
   await app.register(rateLimit, {
+    // Stryker disable next-line BooleanLiteral: API-EQ-19 (stryker.equivalents.json), le hook racine compte déjà chaque requête
     global: false,
     max: env.RATE_LIMIT_MAX,
     timeWindow: env.RATE_LIMIT_WINDOW_MS,

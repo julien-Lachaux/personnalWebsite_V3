@@ -40,6 +40,7 @@ export class DrizzleProjectsRepository implements ProjectsRepository {
       .where(and(eq(projects.published, true), isNull(projects.deletedAt)))
       .orderBy(asc(projects.sortOrder), asc(projects.id));
 
+    // Stryker disable next-line BlockStatement: API-EQ-20 (stryker.equivalents.json), inArray vide donne false et la suite rend []
     if (rows.length === 0) {
       return [];
     }

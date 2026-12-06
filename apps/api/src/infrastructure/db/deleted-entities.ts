@@ -67,6 +67,7 @@ export async function listDeletedEntities(options: ListDeletedOptions): Promise<
     }
     return entities;
   } finally {
+    // Stryker disable next-line ObjectLiteral: API-EQ-10 (stryker.equivalents.json), aucune requête en cours à fermer
     await sql.end({ timeout: 5 });
   }
 }
@@ -168,6 +169,7 @@ export async function purgeDeletedEntities(options: PurgeDeletedOptions): Promis
     }
     return purged.total;
   } finally {
+    // Stryker disable next-line ObjectLiteral: API-EQ-11 (stryker.equivalents.json), aucune requête en cours à fermer
     await sql.end({ timeout: 5 });
   }
 }

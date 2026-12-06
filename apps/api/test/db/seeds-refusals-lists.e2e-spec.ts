@@ -1,0 +1,109 @@
+import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { type Sql } from 'postgres';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { runSeeds } from '../../src/infrastructure/db/seeds-runner.js';
+import {
+  migrationsDirectory,
+  openTestSql,
+  resetTestDatabase,
+  seedsDirectory,
+  testDatabaseUrl,
+} from '../support/database.js';
+
+/**
+ * Refus de fin de seed (docs/01) quand plusieurs lignes sont fautives : le message les nomme toutes,
+ * dans l'ordre de leur libellé, séparées par une virgule et une espace.
+ */
+describe('db:seed : refus qui nomment plusieurs lignes', () => {
+  let sql: Sql;
+  let workDirectory: string;
+
+  const failureOf = (directory: string) =>
+    runSeeds({
+      databaseUrl: testDatabaseUrl(),
+      directory,
+      migrationsDirectory,
+      log: () => undefined,
+    }).then(
+      () => undefined,
+      (caught: unknown) => caught as Error,
+    );
+
+  /** Seeds du dépôt + un fichier `0099_<nom>.sql`. */
+  async function seedsPlus(name: string, content: string): Promise<string> {
+    const directory = join(workDirectory, 'seeds');
+    await cp(seedsDirectory, directory, { recursive: true });
+    await writeFile(join(directory, `0099_${name}.sql`), content);
+    return directory;
+  }
+
+  beforeEach(async () => {
+    await resetTestDatabase();
+    sql = openTestSql();
+    workDirectory = await mkdtemp(join(tmpdir(), 'siteperso-seeds-lists-'));
+  });
+
+  afterEach(async () => {
+    await sql.end({ timeout: 5 });
+    await rm(workDirectory, { recursive: true, force: true });
+  });
+
+  it('traductions fr manquantes', async () => {
+    const directory = await seedsPlus(
+      'sans_fr',
+      `insert into experiences (slug, kind, company, date_start)
+       values ('qa-b-sans-fr', 'freelance', 'Société', '2020-01-01'),
+              ('qa-a-sans-fr', 'freelance', 'Société', '2020-01-01')
+       on conflict (slug) do update set company = excluded.company;`,
+    );
+
+    const error = await failureOf(directory);
+
+    expect(error?.message).toBe(
+      "Traduction fr manquante (la ligne disparaîtrait de l'API) : " +
+        'experiences/qa-a-sans-fr, experiences/qa-b-sans-fr.',
+    );
+  });
+
+  it('traductions en incomplètes', async () => {
+    const directory = await seedsPlus(
+      'en_lacunaires',
+      `update experiences_translations set location = null
+       where locale = 'en'
+         and experience_id in (select id from experiences where slug in ('nopillo', 'contentsquare'));`,
+    );
+
+    const error = await failureOf(directory);
+
+    expect(error?.message).toBe(
+      'Traduction en incomplète (elle serait servie telle quelle, avec des champs vides) : ' +
+        'experiences/contentsquare (location), experiences/nopillo (location). ' +
+        "Compléter la ligne en ou la retirer (l'API sert alors le fr entier).",
+    );
+  });
+
+  it('références vers des compétences marquées supprimées', async () => {
+    // Compétences ajoutées à la main (absentes des seeds, donc marquées), liées à un projet hors seeds.
+    await sql`
+      insert into skills (slug, group_id, level, icon)
+      select slug, (select id from skill_groups where slug = 'devops'), 3, 'devicon'
+      from (values ('qa-orpheline-b'), ('qa-orpheline-a')) as v(slug)`;
+    await sql`insert into projects (slug) values ('qa-projet')`;
+    await sql`
+      insert into project_skills (project_id, skill_id)
+      select p.id, s.id from projects p, skills s
+      where p.slug = 'qa-projet' and s.slug like 'qa-orpheline-%'`;
+
+    const error = await failureOf(seedsDirectory);
+
+    expect(error?.message).toBe(
+      "Référence vers une ligne marquée supprimée (la ligne disparaîtrait de l'API) : " +
+        'project_skills/qa-projet → qa-orpheline-a, project_skills/qa-projet → qa-orpheline-b. ' +
+        'Retirer aussi ces compétences ou ces liaisons des seeds, ou remettre le parent.',
+    );
+  });
+});

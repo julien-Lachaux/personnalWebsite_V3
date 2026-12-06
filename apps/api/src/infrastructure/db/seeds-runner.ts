@@ -76,6 +76,7 @@ export async function runSeeds(options: SeedsOptions): Promise<string[]> {
       options.log(message);
     }
   } finally {
+    // Stryker disable next-line ObjectLiteral: API-EQ-18 (stryker.equivalents.json), aucune requête en cours à fermer
     await sql.end({ timeout: 5 });
   }
   return executed;

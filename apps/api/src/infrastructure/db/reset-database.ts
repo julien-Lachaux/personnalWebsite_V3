@@ -23,6 +23,7 @@ export async function resetDatabase(options: ResetOptions): Promise<void> {
     await sql.unsafe('drop schema public cascade; create schema public');
     options.log('schéma public recréé');
   } finally {
+    // Stryker disable next-line ObjectLiteral: API-EQ-17 (stryker.equivalents.json), aucune requête en cours à fermer
     await sql.end({ timeout: 5 });
   }
   await runMigrations({

@@ -55,6 +55,7 @@ export async function provisionApiRole(options: ProvisionApiRoleOptions): Promis
       `rôle ${roleName} : ${present ? 'mis à jour' : 'créé'}, select seul sur le schéma public`,
     );
   } finally {
+    // Stryker disable next-line ObjectLiteral: API-EQ-16 (stryker.equivalents.json), aucune requête en cours à fermer
     await sql.end({ timeout: 5 });
   }
 }
