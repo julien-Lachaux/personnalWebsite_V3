@@ -105,32 +105,23 @@
       "file": "src/infrastructure/db/migrations-runner.ts",
       "line": 58,
       "mutator": "StringLiteral",
-      "mutant": "const [, version = ''] = match -> version = \"Stryker was here!\" (deux mutants, dont un sans couverture)",
+      "mutant": "const [, version = ''] = match -> version = \"Stryker was here!\" (sans couverture : la valeur par défaut n'est jamais évaluée)",
       "treatment": "ignoré par commentaire",
       "justification": "SQL_FILE_PATTERN a un groupe capturant obligatoire (^(\\d{4})_…) : quand exec trouve une correspondance, match[1] est toujours une chaîne de quatre chiffres et la valeur par défaut n'est jamais prise. Elle n'existe que pour le typage (noUncheckedIndexedAccess)."
     },
     {
-      "id": "API-EQ-13",
-      "file": "src/infrastructure/db/migrations-runner.ts",
-      "line": 173,
-      "mutator": "BlockStatement",
-      "mutant": "finally { pg_advisory_unlock } -> finally {}",
-      "treatment": "ignoré par commentaire",
-      "justification": "pg_advisory_lock est un verrou de session : la connexion unique de runMigrations est fermée juste après (finally extérieur, testé par test/db/connections-closed.e2e-spec.ts), ce qui libère le verrou au même moment, en succès comme en échec."
-    },
-    {
       "id": "API-EQ-14",
       "file": "src/infrastructure/db/migrations-runner.ts",
-      "line": 175,
+      "line": 174,
       "mutator": "StringLiteral",
       "mutant": "sql`select pg_advisory_unlock(…)` -> sql``",
       "treatment": "ignoré par commentaire",
-      "justification": "Même raison qu'API-EQ-13 : la fermeture de la session libère le verrou consultatif."
+      "justification": "pg_advisory_lock est un verrou de session : la connexion unique de runMigrations est fermée juste après (finally extérieur, testé par test/db/connections-closed.e2e-spec.ts), ce qui libère le verrou au même moment, en succès comme en échec. Une requête vide à la place du déverrouillage ne change donc rien."
     },
     {
       "id": "API-EQ-15",
       "file": "src/infrastructure/db/migrations-runner.ts",
-      "line": 179,
+      "line": 178,
       "mutator": "ObjectLiteral",
       "mutant": "sql.end({ timeout: 5 }) -> sql.end({})",
       "treatment": "ignoré par commentaire",

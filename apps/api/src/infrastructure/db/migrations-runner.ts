@@ -169,7 +169,6 @@ export async function runMigrations(options: MigrationsOptions): Promise<Migrati
         options.log(`${file.name} : appliquée`);
         result.applied.push(file.name);
       }
-      // Stryker disable next-line BlockStatement: API-EQ-13 (stryker.equivalents.json), la fermeture de la session libère le verrou
     } finally {
       // Stryker disable next-line StringLiteral: API-EQ-14 (stryker.equivalents.json), la fermeture de la session libère le verrou
       await sql`select pg_advisory_unlock(${MIGRATIONS_LOCK_KEY})`;
