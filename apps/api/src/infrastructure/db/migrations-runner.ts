@@ -54,6 +54,7 @@ export async function listSqlFiles(directory: string): Promise<SqlFile[]> {
     if (!match) {
       throw new Error(`Nom de fichier SQL invalide : ${entry} (attendu NNNN_description.sql).`);
     }
+    // Stryker disable next-line StringLiteral: API-EQ-12 (stryker.equivalents.json), le groupe capturant est obligatoire
     const [, version = ''] = match;
     const previous = byVersion.get(version);
     if (previous !== undefined) {
@@ -168,10 +169,13 @@ export async function runMigrations(options: MigrationsOptions): Promise<Migrati
         options.log(`${file.name} : appliquée`);
         result.applied.push(file.name);
       }
+      // Stryker disable next-line BlockStatement: API-EQ-13 (stryker.equivalents.json), la fermeture de la session libère le verrou
     } finally {
+      // Stryker disable next-line StringLiteral: API-EQ-14 (stryker.equivalents.json), la fermeture de la session libère le verrou
       await sql`select pg_advisory_unlock(${MIGRATIONS_LOCK_KEY})`;
     }
   } finally {
+    // Stryker disable next-line ObjectLiteral: API-EQ-15 (stryker.equivalents.json), aucune requête en cours à fermer
     await sql.end({ timeout: 5 });
   }
   return result;

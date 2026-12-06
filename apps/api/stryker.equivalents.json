@@ -67,20 +67,128 @@
     {
       "id": "API-EQ-08",
       "file": "src/infrastructure/http/problem/problem-details.ts",
-      "line": 31,
+      "line": 57,
       "mutator": "ConditionalExpression",
       "mutant": "code <= 599 -> true",
       "treatment": "survivant déclaré (le commentaire ignorerait aussi le mutant tué code >= 400 -> true)",
-      "justification": "statusCodeOf n'est lu qu'à la ligne 82, derrière fastifyStatus < 500 : un code de 600 ou plus rendu au lieu d'undefined mène au même 500 générique."
+      "justification": "statusCodeOf n'est lu qu'à la ligne 112, derrière fastifyStatus < 500 : un code de 600 ou plus rendu au lieu d'undefined mène au même 500 générique."
     },
     {
       "id": "API-EQ-09",
       "file": "src/infrastructure/http/problem/problem-details.ts",
-      "line": 31,
+      "line": 57,
       "mutator": "EqualityOperator",
       "mutant": "code <= 599 -> code < 599",
       "treatment": "survivant déclaré (le commentaire ignorerait aussi les mutants tués code > 400, code < 400 et code > 599)",
       "justification": "Seul le code 599 change de branche (undefined au lieu de 599), et les deux mènent au même 500 générique derrière fastifyStatus < 500."
+    },
+    {
+      "id": "API-EQ-10",
+      "file": "src/infrastructure/db/deleted-entities.ts",
+      "line": 71,
+      "mutator": "ObjectLiteral",
+      "mutant": "sql.end({ timeout: 5 }) -> sql.end({})",
+      "treatment": "ignoré par commentaire",
+      "justification": "Dans le finally de listDeletedEntities, chaque requête a déjà été attendue : sans timeout, end() ferme aussitôt la connexion, comme avec un délai de grâce de 5 s qui n'a rien à attendre. La fermeture elle-même est testée (test/db/connections-closed.e2e-spec.ts)."
+    },
+    {
+      "id": "API-EQ-11",
+      "file": "src/infrastructure/db/deleted-entities.ts",
+      "line": 173,
+      "mutator": "ObjectLiteral",
+      "mutant": "sql.end({ timeout: 5 }) -> sql.end({})",
+      "treatment": "ignoré par commentaire",
+      "justification": "Même raison qu'API-EQ-10, dans le finally de purgeDeletedEntities : la transaction est attendue (succès ou échec) avant la fermeture."
+    },
+    {
+      "id": "API-EQ-12",
+      "file": "src/infrastructure/db/migrations-runner.ts",
+      "line": 58,
+      "mutator": "StringLiteral",
+      "mutant": "const [, version = ''] = match -> version = \"Stryker was here!\" (deux mutants, dont un sans couverture)",
+      "treatment": "ignoré par commentaire",
+      "justification": "SQL_FILE_PATTERN a un groupe capturant obligatoire (^(\\d{4})_…) : quand exec trouve une correspondance, match[1] est toujours une chaîne de quatre chiffres et la valeur par défaut n'est jamais prise. Elle n'existe que pour le typage (noUncheckedIndexedAccess)."
+    },
+    {
+      "id": "API-EQ-13",
+      "file": "src/infrastructure/db/migrations-runner.ts",
+      "line": 173,
+      "mutator": "BlockStatement",
+      "mutant": "finally { pg_advisory_unlock } -> finally {}",
+      "treatment": "ignoré par commentaire",
+      "justification": "pg_advisory_lock est un verrou de session : la connexion unique de runMigrations est fermée juste après (finally extérieur, testé par test/db/connections-closed.e2e-spec.ts), ce qui libère le verrou au même moment, en succès comme en échec."
+    },
+    {
+      "id": "API-EQ-14",
+      "file": "src/infrastructure/db/migrations-runner.ts",
+      "line": 175,
+      "mutator": "StringLiteral",
+      "mutant": "sql`select pg_advisory_unlock(…)` -> sql``",
+      "treatment": "ignoré par commentaire",
+      "justification": "Même raison qu'API-EQ-13 : la fermeture de la session libère le verrou consultatif."
+    },
+    {
+      "id": "API-EQ-15",
+      "file": "src/infrastructure/db/migrations-runner.ts",
+      "line": 179,
+      "mutator": "ObjectLiteral",
+      "mutant": "sql.end({ timeout: 5 }) -> sql.end({})",
+      "treatment": "ignoré par commentaire",
+      "justification": "Même raison qu'API-EQ-10, dans le finally de runMigrations."
+    },
+    {
+      "id": "API-EQ-16",
+      "file": "src/infrastructure/db/provision-api-role.ts",
+      "line": 59,
+      "mutator": "ObjectLiteral",
+      "mutant": "sql.end({ timeout: 5 }) -> sql.end({})",
+      "treatment": "ignoré par commentaire",
+      "justification": "Même raison qu'API-EQ-10, dans le finally de provisionApiRole."
+    },
+    {
+      "id": "API-EQ-17",
+      "file": "src/infrastructure/db/reset-database.ts",
+      "line": 27,
+      "mutator": "ObjectLiteral",
+      "mutant": "sql.end({ timeout: 5 }) -> sql.end({})",
+      "treatment": "ignoré par commentaire",
+      "justification": "Même raison qu'API-EQ-10, dans le finally de resetDatabase."
+    },
+    {
+      "id": "API-EQ-18",
+      "file": "src/infrastructure/db/seeds-runner.ts",
+      "line": 80,
+      "mutator": "ObjectLiteral",
+      "mutant": "sql.end({ timeout: 5 }) -> sql.end({})",
+      "treatment": "ignoré par commentaire",
+      "justification": "Même raison qu'API-EQ-10, dans le finally de runSeeds."
+    },
+    {
+      "id": "API-EQ-19",
+      "file": "src/infrastructure/http/create-app.ts",
+      "line": 86,
+      "mutator": "BooleanLiteral",
+      "mutant": "global: false -> global: true",
+      "treatment": "ignoré par commentaire",
+      "justification": "Avec global: true, @fastify/rate-limit 11 ajoute aussi son hook par route, mais celui-ci saute toute requête déjà comptée (marqueur rateLimitRan posé par le limiteur du hook onRequest racine, qui passe avant) : même quota, mêmes en-têtes, même 429. Vérifié dans node_modules/@fastify/rate-limit/index.js et par test/rate-limit.e2e-spec.ts, qui passe avec le mutant."
+    },
+    {
+      "id": "API-EQ-20",
+      "file": "src/infrastructure/db/projects/drizzle-projects.repository.ts",
+      "line": 44,
+      "mutator": "BlockStatement",
+      "mutant": "if (rows.length === 0) { return []; } -> if (rows.length === 0) {}",
+      "treatment": "ignoré par commentaire",
+      "justification": "Sans retour anticipé, la requête des compétences reçoit inArray(project_id, []), que drizzle-orm 0.45 traduit en false : elle ne rend aucune ligne, et rows.map sur un tableau vide rend [] comme le retour anticipé. Seule une requête inutile est envoyée."
+    },
+    {
+      "id": "API-EQ-21",
+      "file": "src/infrastructure/db/projects/drizzle-projects.repository.ts",
+      "line": 44,
+      "mutator": "ConditionalExpression",
+      "mutant": "rows.length === 0 -> false",
+      "treatment": "survivant déclaré (le commentaire ignorerait aussi le mutant tué rows.length === 0 -> true)",
+      "justification": "Même raison qu'API-EQ-20 : la condition fausse mène au même [] par la requête des compétences."
     }
   ]
 }
