@@ -15,12 +15,17 @@ ils permettent ces commandes à la session principale seule, jamais aux agents.
    `chore(release)`.
 3. `git push -u origin release/<version>`, puis
    `gh pr create --base main --head release/<version>` ; le contrôle « Contrôle de la release »
-   vérifie la concordance sur la PR.
+   vérifie la concordance sur la PR, dont la section du CHANGELOG, qu'il régénère et compare : après
+   un commit tardif, relancer `pnpm release:prepare --commit` et pousser.
 4. Fusion : `gh pr merge --merge release/<version>` (mêmes refus que pour `develop` : `--squash`,
    `--rebase`, `--admin`, `--delete-branch`, `--auto`).
 5. À la fusion dans `main`, `release.yml` pose l'étiquette `vX.Y.Z` et la release GitHub : aucune
    session ne crée d'étiquette. Les cartes Trello passent dans « Released ».
 
-Procédure complète et déploiement : `docs/deploiement.md`, section « Version et changelog ». Restent
-réservés à Julien : le push direct de `main` (correctif urgent), les étiquettes de version et le
-lancement du déploiement (`scripts/deploy/` refuse un dépôt qui n'est pas sur `main`).
+La fusion de la release dans `main` déclenche aussi le déploiement automatique (job « Déploiement »
+de `release.yml`) : l'accord de Julien pour fusionner vaut mise en ligne. Réglages à poser avant la
+première release : `docs/deploiement.md`, « Gestes de Julien et première release, dans l'ordre ».
+
+Procédure complète : `docs/deploiement.md`, sections « Version et changelog » et « Déploiement
+automatique ». Restent réservés à Julien : le push direct de `main` (correctif urgent), les étiquettes
+de version et les gestes sur le serveur (mise à jour du clone, retour arrière).

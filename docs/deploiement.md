@@ -488,8 +488,9 @@ Valeurs publiques figées dans les pages au build, jamais dans le dépôt. Régl
 
 Absentes ou vides, le job « site » échoue avant toute génération (message `::error::`) ; la release et l'étiquette
 existent alors sans archive. Poser les variables puis relancer : `gh run rerun <identifiant> --failed` (le
-job ne rejoue que `site`, l'envoi se fait avec `--clobber`). Le job n'a d'autre droit que `contents: write` (envoi à
-la release) ; le dépôt est public, l'archive se télécharge sans jeton.
+job ne rejoue que `site`, l'envoi se fait avec `--clobber`). Le job « site » est en lecture seule ; depuis la PR #26,
+parmi les jobs du site (« site » et « publier »), seul « publier » a `contents: write` (envoi à la release ; le job
+« etiquette » l'a aussi, pour l'étiquette et la release). Le dépôt est public, l'archive se télécharge sans jeton.
 
 ### Variables du serveur (compte de l'appli)
 
@@ -531,9 +532,11 @@ Pré-requis déjà en place (lot 29) : Caddy de l'hôte qui relaie vers `/run/pr
 
 ### Mise à jour, retour arrière, mode travaux
 
-- **Mise à jour** : à chaque release dont l'archive est prête, `bash scripts/deploy/deploy-static.sh X.Y.Z`. Rien
-  d'autre : pas de sauvegarde, pas de migration, pas d'attente d'API. Si l'étape échoue avant la bascule, la version
-  active reste servie. Rejouer la version déjà active ne retélécharge rien (réapplique rechargement et copie).
+- **Mise à jour** : automatique à chaque release (« Déploiement automatique » ci-dessous) ; à la main,
+  `bash scripts/deploy/deploy-static.sh X.Y.Z`. Rien d'autre : pas de sauvegarde, pas de migration, pas d'attente
+  d'API. Le moteur compose est interrogé (`version`, `ps`) avant la bascule ; si une étape échoue avant elle, la
+  version active reste servie. Rejouer la version déjà active ne retélécharge rien et ne change ni `current` ni les
+  versions (rechargement et copie des pages de secours réappliqués).
 - **Retour arrière** : `bash scripts/deploy/deploy-static.sh --rollback` réactive la plus récente des versions
   strictement plus anciennes que l'active (répété, remonte d'une version à chaque fois) ; `--rollback X.Y.Z`
   réactive une version précise encore présente (trois gardées). Même rechargement et mêmes pages de secours.
@@ -548,6 +551,88 @@ Pré-requis déjà en place (lot 29) : Caddy de l'hôte qui relaie vers `/run/pr
   dans le conteneur et n'a rien à recréer.
 - Premier essai d'une nouvelle pile : `STATIC_RESTART=no` (pas de relance en boucle tant qu'elle n'a pas démarré),
   puis le retirer.
+
+### Déploiement automatique (lot 76)
+
+Décision de Julien (25 nov. 2026) : une étiquette de version posée vaut déploiement, sans geste manuel. La porte
+humaine reste la fusion de la pull request de release vers `main` ; aucune approbation n'est demandée ensuite.
+
+Le job « Déploiement » de `release.yml` suit « Publication du site dans la release » : sans checkout, sans
+installation, sans action, `permissions: {}`, 5 minutes au plus. Il compare l'empreinte de la clé d'hôte présentée
+par le serveur à celle attendue (différente : échec, aucune connexion), écrit `known_hosts`, puis se connecte en
+`StrictHostKeyChecking=yes` et envoie la seule version `X.Y.Z`.
+
+Côté serveur, la clé n'ouvre qu'une commande forcée, `scripts/deploy/ssh-deploy.sh` : elle n'accepte que `X.Y.Z` ou
+`--rollback` (sinon code 2, rien n'est lancé), lit les variables du serveur, puis lance `deploy-static.sh`. Sous
+sshd, `deploy-static.sh` pose `DOCKER_HOST` sur le socket Podman de l'utilisateur s'il manque et vérifie le socket.
+
+Le job ne met pas à jour le clone du serveur. Quand une release change `scripts/deploy/` ou `docker/`, le job
+s'exécute avec les anciens fichiers : après la fusion, lancer `git -C <dépôt> pull --ff-only origin main` sur le
+serveur, puis relancer le job « Déploiement ».
+
+#### Réglages GitHub (à poser par Julien, avant la première release automatique)
+
+_Settings > Environments > New environment_ : `vps-prod-1`. « Deployment branches and tags » : « Selected branches
+and tags », la seule branche `main`. Ni « Required reviewers » ni délai d'attente. Tout se pose **dans cet
+environnement**, jamais en secret ou variable du dépôt :
+
+| Nom                           | Type     | Valeur                                                          |
+| ----------------------------- | -------- | --------------------------------------------------------------- |
+| `DEPLOY_SSH_KEY`              | secret   | clé privée ed25519 dédiée au déploiement, sans phrase de passe |
+| `DEPLOY_SSH_HOST`             | variable | `<nom ou adresse du serveur>`                                   |
+| `DEPLOY_SSH_PORT`             | variable | facultative, 22 par défaut                                      |
+| `DEPLOY_SSH_USER`             | variable | compte de l'appli (`app-site-perso`)                            |
+| `DEPLOY_SSH_HOST_FINGERPRINT` | variable | `SHA256:<empreinte de la clé d'hôte ed25519>`                   |
+
+L'empreinte se relève sur le serveur lui-même (console ou session déjà de confiance), jamais par le réseau :
+`ssh-keygen -l -f /etc/ssh/ssh_host_ed25519_key.pub`. Sans ces réglages, le job échoue (la release et son archive
+existent, le site garde la version précédente).
+
+#### Gestes de Julien et première release, dans l'ordre
+
+Les étapes 1 à 5 précèdent la fusion de la release ; les étapes 6 à 9 la suivent.
+
+1. Créer l'environnement GitHub `vps-prod-1` et ses variables (« Réglages GitHub » ci-dessus).
+2. Sur un poste de confiance : `ssh-keygen -t ed25519 -N '' -C deploiement -f deploiement`. La clé privée va dans
+   le secret `DEPLOY_SSH_KEY` de cet environnement. Garder les deux fichiers jusqu'au contrôle de l'étape 8.
+3. Installer la clé publique. `add-app.sh` (hors dépôt) doit recevoir une option `DEPLOY_PUBKEY_FILE=<fichier.pub>`
+   qui écrit dans le fichier du compte sous `authorized_keys.d` une ligne unique :
+
+   ```
+   restrict,command="/srv/apps/site-perso/scripts/deploy/ssh-deploy.sh" ssh-ed25519 <clé publique> deploiement
+   ```
+
+   Fichier détenu par root, non inscriptible par le compte de l'appli, et `AuthorizedKeysFile` de sshd qui le lit.
+   `verify-app.sh` (hors dépôt) doit contrôler : ces droits, `restrict` et ce `command=` exact sur chaque ligne de
+   la clé de déploiement, `sshd -T` qui cite le fichier, aucune autre ligne portant cette clé sans commande forcée.
+4. Sous le compte de l'appli, créer `~/.config/siteperso-deploy.env` (sshd ne lit pas `~/.profile` ; chemin fixe,
+   fichier obligatoire) avec les variables de « Variables du serveur ».
+5. Socket Podman disponible sans session ouverte : `systemctl --user enable --now podman.socket` et, par un
+   administrateur, `loginctl enable-linger app-site-perso`.
+6. Fusionner la release dans `main`. À la première release qui apporte `scripts/deploy/ssh-deploy.sh`, le clone du
+   serveur ne l'a pas encore : le job « Déploiement » échoue, c'est attendu, le site garde la version précédente.
+7. Mettre à jour le clone du serveur, resté sur `main` : `git -C <dépôt> pull --ff-only origin main`.
+8. Contrôler depuis le poste : `ssh -i deploiement <compte>@<serveur> id` doit répondre « commande refusée ».
+   Supprimer ensuite les deux fichiers de clé du poste (ou ranger la clé privée dans un coffre, voir « Retour
+   arrière manuel »).
+9. Relancer le job en échec : `gh run rerun <identifiant> --failed`.
+
+#### Retour arrière manuel
+
+Depuis une session sur le serveur : `bash scripts/deploy/deploy-static.sh --rollback [X.Y.Z]`.
+
+À distance, la clé de déploiement admet `ssh -i <clé> <compte>@<serveur> -- --rollback` (version précédente).
+`<clé>` est une copie de la clé privée que Julien a choisi de conserver dans un coffre à l'étape 8 : le secret GitHub
+ne se relit pas. Sans copie, passer par la session sur le serveur.
+
+Relancer le job d'une ancienne release redéploie cette ancienne version.
+
+#### Rotation de la clé
+
+Générer une nouvelle paire, ajouter sa ligne (même `restrict,command=…`) à côté de l'ancienne, remplacer le secret
+`DEPLOY_SSH_KEY`, vérifier par un déploiement (rejouer la version active ne change rien), puis retirer l'ancienne
+ligne. Clé compromise : retirer sa ligne d'abord. Si la clé d'hôte du serveur change, mettre à jour
+`DEPLOY_SSH_HOST_FINGERPRINT`.
 
 ### Ce qui reste à relever sur le serveur réel
 
@@ -935,16 +1020,21 @@ sans liste de commits (l'historique est dans git). Elle s'amorce par le même ch
 ### Procédure (session principale, puis Julien)
 
 1. Depuis `develop` à jour : `v=$(pnpm -s release:next)`, puis `git switch -c release/$v develop`.
-2. `pnpm release:prepare --commit --trailer 'Co-Authored-By: …'` : écrit `CHANGELOG.md`, passe la `version`
+2. `pnpm release:prepare --commit --trailer "Co-Authored-By: …"` : écrit `CHANGELOG.md`, passe la `version`
    du `package.json` racine à `$v` (les paquets du monorepo restent privés à `0.0.0`) et commite
    `chore(release): $v`. Rejouable : la section de la version est remplacée, pas dupliquée.
 3. Pousser `release/$v` et ouvrir la pull request vers `main` (règle déjà en place, lot 22).
 4. Le job `Contrôle de la release` vérifie que la branche, la version calculée, le `package.json` et le
    changelog concordent et que l'étiquette n'existe pas. Si des commits ont été ajoutés qui changent la version
-   (un `feat` après un correctif, par exemple), il échoue : relancer l'étape 2 et pousser.
+   (un `feat` après un correctif, par exemple), il échoue : relancer l'étape 2 et pousser. Il régénère aussi
+   la section du changelog et la compare : un commit tardif qui doit y figurer la périme, même sans changer la
+   version, et demande de relancer `prepare` (étape 2).
 5. Julien relit le changelog dans la pull request et la fusionne (commit de merge). Le job `Étiquette et release`
    pose alors `v$v` sur le commit de merge et crée la release GitHub avec la section du changelog.
-6. Julien déploie ensuite comme décrit plus haut.
+6. Le job `Déploiement` met ensuite la version en ligne, sans geste manuel (« Déploiement automatique »).
+7. Après chaque fusion release → `main`, reporter le commit `chore(release)` dans `develop` : depuis une branche
+   `lot/report-release-X.Y.Z` partie de `develop`, `git cherry-pick -x <commit chore(release)>`, puis pull request
+   vers `develop`.
 
 Le job de contrôle est ignoré (donc vert) hors branche `release/*` : Julien peut l'ajouter aux contrôles requis
 de `main` sans bloquer les autres pull requests.
@@ -968,9 +1058,8 @@ Un déploiement automatique « sur étiquette » (L14-05) ne partirait donc pas.
   `workflow_call`) : sans jeton supplémentaire, le plus simple ;
 - remplacer le `GITHUB_TOKEN` par un jeton d'une GitHub App (installation limitée au dépôt, `contents: write`) :
   l'étiquette lance alors les workflows sur `push: tags`, mais il faut créer l'App et stocker sa clé en secret ;
-- garder l'étiquette passive et lancer le déploiement à la main (`workflow_dispatch` ou script du VPS), comme
-  aujourd'hui.
+- garder l'étiquette passive et lancer le déploiement à la main (`workflow_dispatch` ou script du VPS).
 
-Lot 33 : la première option est retenue pour la génération du site : le job `site` de `release.yml` (`needs:
-etiquette`) joint l'archive à la release. Le déploiement sur le VPS reste lancé à la main par Julien
-(`scripts/deploy/deploy-static.sh <version>`).
+La première option est retenue. Lot 33 : le job `site` de `release.yml` (`needs: etiquette`) joint l'archive à la
+release. Lot 76 : le job `Déploiement` (`needs: [etiquette, publier]`) la déploie sur le VPS (« Déploiement
+automatique »).

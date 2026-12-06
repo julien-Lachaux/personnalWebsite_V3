@@ -65,6 +65,8 @@ statique ».
 VPS, Docker Compose, Caddy en frontal (TLS automatique), aucun port base de données exposé. Depuis le 25 nov.
 2026 la production est entièrement statique : un seul conteneur Caddy sert l'archive du site de la release, sans
 API ni base sur le serveur (voir « Plus d'API en production »).
+Décision de Julien (25 nov. 2026) : une étiquette de version posée = déploiement automatique, sans geste manuel ;
+la porte humaine reste la fusion de la pull request de release vers `main` (`docs/deploiement.md`, « Déploiement automatique »).
 
 ## Monorepo
 ```

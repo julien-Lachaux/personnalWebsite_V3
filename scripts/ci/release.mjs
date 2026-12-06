@@ -207,7 +207,7 @@ const commands = {
     const m = /^release\/(\d+\.\d+\.\d+)$/.exec(branch ?? '');
     if (!m) fail(`Branche « ${branch} » : une pull request vers main part de release/<X.Y.Z>.`);
     const [, wanted] = m;
-    const { version } = compute();
+    const { version, commits, intro } = compute();
     if (version === null) fail('Rien à publier depuis la dernière étiquette.');
     const errors = [];
     if (version !== wanted)
@@ -218,6 +218,12 @@ const commands = {
       errors.push(`package.json porte ${packageVersion()}, attendu ${wanted}`);
     const section = extractSection(readChangelog(), wanted);
     if (section === null) errors.push(`CHANGELOG.md n'a pas de section [${wanted}]`);
+    else {
+      // La section attendue est régénérée à la date de son en-tête : un commit tardif la périme.
+      const date = section.split('\n', 1)[0].slice(`## [${wanted}] - `.length);
+      if (renderSection(wanted, date, commits, intro).trim() !== section)
+        errors.push('section du CHANGELOG périmée : relancer pnpm release:prepare');
+    }
     if (tags().includes(wanted)) errors.push(`l'étiquette v${wanted} existe déjà`);
     if (errors.length > 0)
       fail(
