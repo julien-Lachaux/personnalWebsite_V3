@@ -27,7 +27,8 @@ y sont fusionnés, la session principale la pousse) ; elle ne se déploie **jama
 depuis `main`, qui n'avance qu'avec l'accord explicite de Julien : une branche `release/*` y est fusionnée par
 pull request, `release.yml` pose alors l'étiquette de version et son job « Déploiement » met la version en ligne,
 sans geste manuel (« Déploiement automatique », plus bas). Restent réservés à Julien : le push direct de `main`
-(`hotfix/*`, correctif urgent), les étiquettes de version posées à la main et les gestes sur le serveur (mise à
+(correctif urgent, voir « Hotfix poussé directement sur `main` »), les
+étiquettes de version posées à la main et les gestes sur le serveur (mise à
 jour du clone, retour arrière). `first-install.sh` et `update.sh` refusent (code 1)
 un dépôt qui n'est pas sur `main` (branche fixée dans `scripts/deploy/common.sh`, non surchargeable) ;
 avec `DRY_RUN=1`, ils l'avertissent seulement, pour répéter la procédure depuis une autre branche.
@@ -514,7 +515,8 @@ Pré-requis déjà en place (lot 29) : Caddy de l'hôte qui relaie vers `/run/pr
 2750, dossier `/srv/site-perso-errors` créé une fois en 0755 et appartenant à l'appli.
 
 1. Julien pose `SITE_CONTACT_EMAIL` et `SITE_BASE_URL` (ci-dessus).
-2. Julien prépare la release (`release/<X.Y.Z>`, pull request vers `main`, fusion) : le workflow étiquette puis
+2. la session principale prépare la release (`release/<X.Y.Z>`, pull request vers
+   `main`, fusion) et elle la fusionne après l'accord explicite de Julien : le workflow étiquette puis
    génère l'archive. Vérifier que le job « Site statique de la release » est vert et que la release porte
    `site-<X.Y.Z>.tar.gz` et `site-<X.Y.Z>.tar.gz.sha256`.
 3. Sur le VPS, si l'ancienne pile complète tourne : l'arrêter (`docker-compose -f docker/compose.prod.yml -f
@@ -1032,7 +1034,8 @@ sans liste de commits (l'historique est dans git). Elle s'amorce par le même ch
    (un `feat` après un correctif, par exemple), il échoue : relancer l'étape 2 et pousser. Il régénère aussi
    la section du changelog et la compare : un commit tardif qui doit y figurer la périme, même sans changer la
    version, et demande de relancer `prepare` (étape 2).
-5. Julien relit le changelog dans la pull request et la fusionne (commit de merge). Le job `Étiquette et release`
+5. Julien relit le changelog dans la pull request et donne son accord ;
+   la session principale la fusionne (commit de merge). Le job `Étiquette et release`
    pose alors `v$v` sur le commit de merge et crée la release GitHub avec la section du changelog.
 6. Le job `Déploiement` met ensuite la version en ligne, sans geste manuel (« Déploiement automatique »).
 7. Après chaque fusion release → `main`, reporter le commit `chore(release)` dans `develop` : depuis une branche
