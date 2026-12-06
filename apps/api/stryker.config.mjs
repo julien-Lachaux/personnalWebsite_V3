@@ -201,9 +201,16 @@ const config = {
   // comptés détectés, varie avec la charge (57 contre 20). Décision de Julien du 20 nov. 2026 après
   // recette : 41 et non 42 (marge de 0,03 point trop mince pour un exécuteur CI moins chargé), à
   // relever après le premier run complet sur une étiquette `v*`.
+  // Phase 3 (lot 75) : e2e sous Stryker. Run complet local : 84,92 % (156 survivants, dont 128
+  // statiques), puis tests ajoutés et équivalents déclarés (API-EQ-10 à API-EQ-21, sauf 13) ; score
+  // attendu 99,71 % (1028 détectés sur 1031), les 3 survivants restants étant les « survivant
+  // déclaré » API-EQ-08, API-EQ-09 et API-EQ-21. Mesure : run complet local (302 min) combiné aux
+  // mutations ciblées des 22 fichiers repris ; à confirmer par le premier run complet en CI. Marge
+  // de 0,71 point, soit 7 mutants : de quoi absorber la variation des timeouts avec la charge.
   // `break` = score obtenu arrondi à l'entier inférieur, relevé à chaque progrès, JAMAIS abaissé ;
-  // `low` = `break` (rouge = échec) ; `high` = 80 (défaut de Stryker), visé après la phase 3.
-  thresholds: { high: 80, low: 41, break: 41 },
+  // `low` = `break` (rouge = échec) ; `high` = 100 (Stryker exige high >= low) : vert seulement
+  // sans aucun survivant, les survivants déclarés restent visibles en orange.
+  thresholds: { high: 100, low: 99, break: 99 },
 
   // Vérificateur TypeScript : un mutant qui ne compile pas (tsconfig.json : src et tests) est
   // classé « CompileError » sans lancer de test, au lieu d'être compté tué ou survivant.
