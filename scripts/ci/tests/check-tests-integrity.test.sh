@@ -151,6 +151,38 @@ sed -i 's/"tsc"/"tsc -p tsconfig.build.json"/' package.json
 commit 'chore: build'
 expect 0 'script de build du package.json modifié (non protégé)'
 
+# L78-01 : créer une configuration protégée ou un garde-fou exige Justification-test, comme le
+# modifier (cas d'eb770c3, accepté avant que CONFIG_RE couvre .claude/role-settings et .claude/rules).
+expect_output() {
+  if grep -qF -- "$1" "$WORK/out.txt"; then
+    passed=$((passed + 1))
+    printf 'ok      %s\n' "message : $1"
+  else
+    failed=$((failed + 1))
+    printf 'ÉCHEC   message absent : %s\n' "$1"
+    sed 's/^/        /' "$WORK/out.txt"
+  fi
+}
+
+new_repo reglages-par-role-crees
+mkdir -p .claude/role-settings
+printf '{ "enabledPlugins": {} }\n' >.claude/role-settings/base.json
+commit 'chore(agents): réglages par rôle'
+expect 1 'réglages par rôle (.claude/role-settings) créés sans justification'
+expect_output 'configuration protégée modifiée sans Justification-test (A) : .claude/role-settings/base.json'
+
+new_repo regles-creees
+mkdir -p .claude/rules
+printf '# API\n' >.claude/rules/api.md
+commit 'docs(agents): règles par chemin'
+expect 1 'règle par chemin (.claude/rules) créée sans justification'
+
+new_repo reglages-par-role-crees-justifies
+mkdir -p .claude/role-settings
+printf '{ "enabledPlugins": {} }\n' >.claude/role-settings/base.json
+commit "$(printf 'chore(agents): réglages par rôle\n\nJustification-test: L72-04 réglages de plugins par rôle')"
+expect 0 'réglages par rôle (.claude/role-settings) créés avec justification'
+
 new_repo base-absente
 expect_missing_base() {
   local code=0

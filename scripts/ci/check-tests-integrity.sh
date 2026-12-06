@@ -7,7 +7,8 @@
 #   2. une configuration protégée (Vitest, couverture, Stryker et mutants équivalents, Playwright,
 #      turbo.json, pnpm-workspace.yaml, .husky, .github/workflows, scripts/ci, .claude/settings.json,
 #      .claude/hooks, .claude/agents, .claude/rules, .claude/skills, .claude/role-settings) ou un
-#      script de test d'un package.json change sans la même justification ;
+#      script de test d'un package.json est créé, modifié ou supprimé sans la même justification
+#      (L78-01 : la création compte comme une modification, comme pour les hooks) ;
 #   3. une ligne ajoutée (commitée, modifiée ou non suivie) contient un marqueur de saut ou de focus
 #      de Vitest (ou fixme, slow de Playwright) ou un commentaire d'ignore de couverture ; le
 #      marqueur d'échec attendu (fails de Vitest, fail de Playwright) est admis seulement si un
@@ -118,6 +119,7 @@ while IFS= read -r -d '' status && IFS= read -r -d '' path; do
     esac
   fi
   if [[ "$path" =~ $CONFIG_RE && ! "$path" =~ $TEST_RE ]] && ! justified "$path"; then
+    # Statut A : création, refusée comme une modification (message figé par front-oracles.test.mjs).
     fail "configuration protégée modifiée sans Justification-test ($status) : $path"
   fi
 done < <(git diff --name-status -z --no-renames "$merge_base" HEAD)

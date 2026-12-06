@@ -1080,6 +1080,124 @@ function justifiedAfterRewrite(top, base, rel) {
   return false;
 }
 
+// ---------------------------------------------------------------------------------------------
+// L78-01 : commits publiés. Une avance rapide (ou la fusion par pull request) de develop apporte
+// des commits déjà passés par la CI, la revue et la recette ; un oracle qu'ils créent ou modifient
+// n'est pas un changement de la tâche. Preuve de publication : la branche telle que le dépôt
+// distant `origin` l'annonce (`git ls-remote`), jamais la référence locale `refs/remotes/origin/*`,
+// que les hooks ne protègent pas (git update-ref, git fetch <autre source> <src>:<dst>… ne refusent
+// que la branche locale main) et qu'un agent pourrait donc pointer sur son propre commit. L'URL de
+// `origin` est, elle, hors de portée des agents (git remote, remote.*, url.*, .git/config refusés).
+
+/** Branches publiées : seules develop et main reçoivent des commits revus (fusion par PR, Julien). */
+export const PUBLISHED_BRANCHES = ['develop', 'main'];
+/** Délai d'un appel au dépôt distant ; au-delà, la publication n'est pas prouvée (refus). */
+export const REMOTE_TIMEOUT_MS = 20_000;
+
+/** git vers le dépôt distant : aucune invite (terminal, askpass), délai borné. */
+function remoteGit(top, args) {
+  return execFileSync('git', ['-C', top, ...args], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+    timeout: REMOTE_TIMEOUT_MS,
+    killSignal: 'SIGKILL',
+    env: {
+      ...process.env,
+      GIT_TERMINAL_PROMPT: '0',
+      GIT_ASKPASS: '/bin/false',
+      SSH_ASKPASS: '/bin/false',
+      SSH_ASKPASS_REQUIRE: 'never',
+    },
+  });
+}
+
+function hasCommit(top, commit) {
+  try {
+    git(top, ['cat-file', '-e', `${commit}^{commit}`]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isAncestor(top, ancestor, descendant) {
+  try {
+    git(top, ['merge-base', '--is-ancestor', ancestor, descendant]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Branche publiée (develop ou main, telle que `origin` l'annonce) qui contient `commit`, ou null.
+ * Si la tête annoncée n'est pas encore dans le dépôt local, ses objets sont récupérés sans écrire
+ * aucune référence (`--refmap=` vide, `--no-write-fetch-head`). Dépôt distant injoignable,
+ * illisible ou trop lent : null (la vérification reste celle d'avant, fail-closed).
+ */
+export function publishedTip(top, commit) {
+  let listing;
+  try {
+    listing = remoteGit(top, [
+      'ls-remote',
+      'origin',
+      ...PUBLISHED_BRANCHES.map((b) => `refs/heads/${b}`),
+    ]);
+  } catch {
+    return null;
+  }
+  for (const line of listing.split('\n')) {
+    const [tip, ref] = line.split('\t');
+    const branch = PUBLISHED_BRANCHES.find((b) => ref === `refs/heads/${b}`);
+    if (branch === undefined || !/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(tip)) continue;
+    if (!hasCommit(top, tip)) {
+      try {
+        remoteGit(top, [
+          'fetch',
+          '--quiet',
+          '--no-tags',
+          '--no-write-fetch-head',
+          '--no-auto-gc',
+          '--no-recurse-submodules',
+          '--refmap=',
+          'origin',
+          `refs/heads/${branch}`,
+        ]);
+      } catch {
+        continue;
+      }
+    }
+    if (hasCommit(top, tip) && isAncestor(top, commit, tip)) return { branch, tip };
+  }
+  return null;
+}
+
+/**
+ * L78-01 : vrai changement de `rel` apporté par des commits publiés depuis `base` (tête de
+ * l'instantané), ou null. Exige : contenu du disque identique à HEAD (absent des deux pour une
+ * suppression), différent de celui de `base` (le changement vient des commits, pas de l'arbre de
+ * travail), `base` ancêtre de HEAD (avance rapide : un retour en arrière vers un ancien commit
+ * publié n'est pas couvert), et HEAD contenu dans une branche publiée (`tipOf`, publishedTip
+ * mémorisé par l'appelant). Un commit local non publié, un fichier non suivi ou un contenu modifié
+ * après l'avance rapide restent donc signalés.
+ */
+export function publishedChange(top, base, rel, tipOf = (commit) => publishedTip(top, commit)) {
+  if (!base) return null;
+  const abs = join(top, rel);
+  const onDisk = existsSync(abs) ? (hashFile(abs) ?? 'illisible') : null;
+  const target = hashAt(top, 'HEAD', rel);
+  if (onDisk !== target || target === hashAt(top, base, rel)) return null;
+  let head;
+  try {
+    head = git(top, ['rev-parse', '--verify', 'HEAD^{commit}']).trim();
+  } catch {
+    return null;
+  }
+  if (!isAncestor(top, base, head)) return null;
+  const published = tipOf(head);
+  return published === null ? null : { ...published, head };
+}
+
 /**
  * Compare l'état d'un dépôt à son instantané. Retourne la liste des violations :
  * { rel, problem } pour chaque oracle modifié, supprimé ou créé (configuration) sans autorisation
@@ -1123,10 +1241,34 @@ export function verifySnapshot(root, snapshot, { role, key }) {
     });
     return true;
   };
+  // L78-01 : contenu exactement apporté par des commits publiés (avance rapide de develop). Le
+  // dépôt distant n'est interrogé qu'une fois par tête, et seulement pour un oracle candidat.
+  const tips = new Map();
+  const tipOf = (commit) => {
+    if (!tips.has(commit)) tips.set(commit, publishedTip(top, commit));
+    return tips.get(commit);
+  };
+  const fromPublished = (rel, scope) => {
+    const p = publishedChange(top, head, rel, tipOf);
+    if (p === null) return false;
+    audit(root, {
+      event: 'attributed-published',
+      role,
+      key,
+      rel,
+      top,
+      branch: `origin/${p.branch}`,
+      tip: p.tip,
+      head: p.head,
+      scope,
+    });
+    return true;
+  };
   const allowed = (rel, scope) =>
     usedAuthorization(root, { role, key, scope, rel }) !== null ||
     committedWithJustification(top, head, rel) ||
-    byOther(rel, scope);
+    byOther(rel, scope) ||
+    fromPublished(rel, scope);
 
   const current = new Set(listFiles(top));
   for (const [rel, before] of Object.entries(oracles)) {
