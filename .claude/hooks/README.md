@@ -92,6 +92,22 @@ chaque oracle et celle de chaque fichier non suivi. En fin de tâche (`verify`, 
   Tout autre contenu reste signalé : modification ultérieure, écriture shell (contenu inconnu),
   suppression, autorisation révoquée, autre dépôt, édition au résultat inexact (L25-04,
   `tests/other-agent-authorized.test.mjs`) ;
+- un oracle créé, modifié ou supprimé par des commits publiés (avance rapide de develop, comme le
+  fait la livraison d'un lot par `git merge --ff-only origin/develop`) n'est pas signalé : son
+  contenu sur le disque est exactement celui de HEAD (absent des deux pour une suppression) et
+  diffère de celui de `head`, `head` est ancêtre de HEAD, et HEAD est contenu dans `develop` ou
+  `main` telles que le dépôt distant `origin` les annonce (`git ls-remote`). Si la tête annoncée
+  manque localement, ses objets sont récupérés sans écrire aucune référence
+  (`git fetch --refmap= --no-write-fetch-head`). La preuve ne repose pas sur `refs/remotes/origin/*` : les hooks ne
+  refusent que l'écriture de la branche locale `main`, et un agent pourrait déplacer une référence
+  distante locale (`git update-ref`, `git fetch <source> <src>:<dst>`) vers son propre commit ;
+  l'URL de `origin`, elle, lui est fermée (`git remote`, `remote.*`, `url.*`, `.git/config`).
+  Restent signalés : commit local non publié (fusion locale comprise), contenu modifié après
+  l'avance rapide, fichier non suivi, référence distante déplacée à la main, retour en arrière vers
+  un ancien commit publié, dépôt distant injoignable ou plus lent que 20 s (fail-closed). Le dépôt
+  distant n'est interrogé que pour un oracle candidat, une fois par tête ; l'attribution est
+  journalisée (`attributed-published`, avec la branche, sa tête annoncée et HEAD) (L78-01,
+  `tests/published-commits.test.mjs`) ;
 - l'instantané d'une racine disparue, ou d'un dossier qui n'est plus ce dépôt (plus de `.git`, ou
   `git rev-parse --show-toplevel` différent) et que git ne liste plus parmi les worktrees du
   projet, est ignoré et supprimé : worktree retiré dont un outil a recréé des fichiers (serveur
