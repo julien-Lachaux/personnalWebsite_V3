@@ -34,7 +34,7 @@
     "test:mutation": {
       "dependsOn": ["^build"],
       "cache": false,
-      "passThroughEnv": ["CONTAINER_ENGINE"]
+      "passThroughEnv": ["CONTAINER_ENGINE", "MUTATION_GROUP"]
     },
     "@siteperso/web#build": {
       "dependsOn": ["^build"],
