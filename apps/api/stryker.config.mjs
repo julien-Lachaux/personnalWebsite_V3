@@ -7,6 +7,8 @@
 //                 https://stryker-mutator.io/docs/stryker-js/vitest-runner/
 //                 https://stryker-mutator.io/docs/stryker-js/disable-mutants/
 
+import process from 'node:process';
+
 // ---------------------------------------------------------------------------------------------
 // Exclusions par motif (phase 2, lot 12, cadrage du 2026-11-19) : DEUX motifs seulement, chacun
 // un greffon « ignorer » de Stryker (option `ignorers`). Les greffons sont déclarés ici même :
@@ -210,7 +212,15 @@ const config = {
   // `break` = score obtenu arrondi à l'entier inférieur, relevé à chaque progrès, JAMAIS abaissé ;
   // `low` = `break` (rouge = échec) ; `high` = 100 (Stryker exige high >= low) : vert seulement
   // sans aucun survivant, les survivants déclarés restent visibles en orange.
-  thresholds: { high: 100, low: 99, break: 99 },
+  // CI : l'API tourne en trois groupes (matrice du job `mutation`, `--mutate` par groupe). Un groupe
+  // n'est qu'une partie du score : MUTATION_GROUP défini (« 1/3 »…), pas de seuil de rupture ; le
+  // job « Test par mutation (API, score) » fusionne les rapports et compare le TOTAL à `break`
+  // (scripts/ci/merge-mutation-reports.mjs, qui lit ce fichier sans MUTATION_GROUP).
+  thresholds: {
+    high: 100,
+    low: 99,
+    break: process.env['MUTATION_GROUP'] === undefined ? 99 : null,
+  },
 
   // Vérificateur TypeScript : un mutant qui ne compile pas (tsconfig.json : src et tests) est
   // classé « CompileError » sans lancer de test, au lieu d'être compté tué ou survivant.
