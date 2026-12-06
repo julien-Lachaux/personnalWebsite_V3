@@ -28,7 +28,8 @@ depuis `main`, qui n'avance qu'avec l'accord explicite de Julien : une branche `
 pull request, `release.yml` pose alors l'étiquette de version et son job « Déploiement » met la version en ligne,
 sans geste manuel (« Déploiement automatique », plus bas). Restent réservés à Julien : le push direct de `main`
 (`hotfix/*`, correctif urgent), les étiquettes de version posées à la main et les gestes sur le serveur (mise à
-jour du clone, retour arrière). `first-install.sh` et `update.sh` refusent (code 1) un dépôt qui n'est pas sur `main` (branche fixée dans `scripts/deploy/common.sh`, non surchargeable) ;
+jour du clone, retour arrière). `first-install.sh` et `update.sh` refusent (code 1)
+un dépôt qui n'est pas sur `main` (branche fixée dans `scripts/deploy/common.sh`, non surchargeable) ;
 avec `DRY_RUN=1`, ils l'avertissent seulement, pour répéter la procédure depuis une autre branche.
 
 ## Premier déploiement
