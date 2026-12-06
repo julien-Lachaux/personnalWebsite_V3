@@ -23,9 +23,7 @@ proxifie `/api/*` vers l'API (voir « Front statique »).
 ## Branche déployée (git flow)
 
 Décision de Julien du 19 nov. 2026 : le dépôt suit git flow. `develop` est la branche d'intégration (les lots
-y sont fusionnés, la session principale la pousse) ; elle ne se déploie **jamais**. La production se déploie
-depuis `main`, que seul Julien fait avancer : fusion d'une branche `release/*` ou `hotfix/*`, étiquette de
-version, push de `main`, puis lancement du déploiement sur le VPS. `first-install.sh` et `update.sh` refusent
+y sont fusionnés, la session principale la pousse) ; elle ne se déploie **jamais**. La production se déploie depuis `main`, que seul Julien fait avancer : la fusion d'une branche `release/*` vers `main` par une pull request après l'accord explicite de Julien déclenche le déploiement automatique (voir « Déploiement automatique » ci-dessous), qui pose l'étiquette de version et met la version en ligne sans geste manuel ; le push direct de `main` (correctif urgent) et les gestes sur le serveur (mise à jour du clone, retour arrière) restent réservés à Julien. `first-install.sh` et `update.sh` refusent
 (code 1) un dépôt qui n'est pas sur `main` (branche fixée dans `scripts/deploy/common.sh`, non surchargeable) ;
 avec `DRY_RUN=1`, ils l'avertissent seulement, pour répéter la procédure depuis une autre branche.
 
