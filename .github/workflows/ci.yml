@@ -89,6 +89,9 @@ jobs:
       # L26-03 : la matrice front-parcours reprend exactement les viewports de playwright.config.ts.
       - name: Cohérence de la matrice front-parcours
         run: node scripts/ci/check-front-matrix.mjs
+      # L75-03 : les groupes de mutation de l'API couvrent exactement le `mutate` de Stryker.
+      - name: Cohérence des groupes de mutation de l'API
+        run: node scripts/ci/check-mutation-groups.mjs
       # Test existant modifié ou supprimé, configuration de test changée sans Justification-test,
       # marqueur de saut ou commentaire d'ignore : échec. Base = cible de la PR, sinon develop.
       - name: Intégrité des tests depuis la branche d'intégration
@@ -315,7 +318,7 @@ jobs:
     # L47-01 : la boucle sort d'elle-même dès que tous les jobs surveillés sont conclus (ou au premier
     # échec) : la borne n'est qu'un filet, elle ne retient pas d'exécuteur sur un run normal. Elle doit
     # dépasser le plus long job surveillé, `pile-locale` (35 min), sinon ce job s'arrête avant lui et un
-    # dépassement de `pile-locale` (conclu `timed_out`) n'annulerait plus la mutation de l'API (150 min).
+    # dépassement de `pile-locale` (conclu `timed_out`) n'annulerait plus la mutation de l'API (3 groupes de 100 min).
     # Tous les jobs surveillés partent au début du run (aucun `needs`) ; 10 min de marge couvrent l'attente
     # d'un exécuteur par le dernier d'entre eux et la latence de la boucle (15 s, plus 3 lectures de l'API
     # espacées de 5 s). Borne = 35 + 10 = 45 min : à relever avec le délai de `pile-locale` (ou d'un job
@@ -380,6 +383,16 @@ jobs:
     # délai propre à chaque paquet, large pour l'API, et un cache d'incrément par paquet. Le premier
     # run complet de l'API (cache vide) l'amorce ; les suivants ne rejouent que les mutants touchés.
     # Relance manuelle possible (workflow_dispatch) pour amorcer sans pousser de commit.
+    # L75-03 : depuis la phase 3 (e2e sous Stryker, 302 min en local pour un run complet), l'API tourne
+    # en trois groupes, « API 1/3 » à « API 3/3 », chacun avec ses motifs `--mutate` (champ `mutate`,
+    # résolu dans l'ordre comme Stryker : un motif « ! » retire des fichiers déjà retenus), son cache
+    # d'incrément et ses rapports. Le troisième prend tout le reste : un nouveau fichier y entre de
+    # lui-même. scripts/ci/check-mutation-groups.mjs (job garde-fous) vérifie que les groupes couvrent
+    # exactement le `mutate` d'apps/api/stryker.config.mjs, sans doublon. Répartition équilibrée sur un
+    # modèle (tests rejoués par mutant, timeouts, mutants statiques), à recaler sur les durées du
+    # premier run : 1/3 sql-statements.ts (55 timeouts) et deux commandes db:*, 2/3 schéma Drizzle et
+    # migrations, 3/3 le reste. Un groupe n'a pas de seuil de rupture (MUTATION_GROUP) : le job
+    # « Test par mutation (API, score) » compare le score total fusionné à `thresholds.break`.
     timeout-minutes: ${{ matrix.timeout }}
     # Phase 3 (lot 75) : les e2e de l'API tournent sous Stryker, contre ce PostgreSQL de test
     # (une base par processus de Stryker, apps/api/vitest.config.ts). Port 5433 : l'URL par défaut
@@ -411,11 +424,27 @@ jobs:
             cache: contracts
             report: packages/contracts
             timeout: 30
-          - name: API
+          - name: API 1/3
             filter: '@siteperso/api'
-            cache: api
+            cache: api-1
             report: apps/api
-            timeout: 150
+            timeout: 100
+            group: 1/3
+            mutate: 'src/infrastructure/db/sql-statements.ts,src/infrastructure/db/deleted-entities.ts,src/infrastructure/db/reset-database.ts'
+          - name: API 2/3
+            filter: '@siteperso/api'
+            cache: api-2
+            report: apps/api
+            timeout: 100
+            group: 2/3
+            mutate: 'src/infrastructure/db/schema/**/*.ts,src/infrastructure/db/migrations-runner.ts,!src/**/*.spec.ts'
+          - name: API 3/3
+            filter: '@siteperso/api'
+            cache: api-3
+            report: apps/api
+            timeout: 100
+            group: 3/3
+            mutate: 'src/**/*.ts,!src/infrastructure/db/sql-statements.ts,!src/infrastructure/db/deleted-entities.ts,!src/infrastructure/db/reset-database.ts,!src/infrastructure/db/schema/**/*.ts,!src/infrastructure/db/migrations-runner.ts,!src/**/*.spec.ts'
           - name: front
             filter: '@siteperso/web'
             cache: web
@@ -446,20 +475,31 @@ jobs:
           key: stryker-incremental-${{ matrix.cache }}-${{ github.run_id }}
           restore-keys: stryker-incremental-${{ matrix.cache }}-
       # Le paquet échoue sous le `thresholds.break` de son stryker.config.mjs (score total, survivants
-      # déclarés et sans couverture compris). Concurrence de Stryker : un processus par cœur de
-      # l'exécuteur moins un, pour laisser de l'air au processus principal (sinon des timeouts de
-      # mutants, comptés détectés, font varier le score).
+      # déclarés et sans couverture compris) ; un groupe de l'API n'a pas de seuil (MUTATION_GROUP),
+      # le job de score s'en charge. Concurrence de Stryker : un processus par cœur de l'exécuteur
+      # moins un, pour laisser de l'air au processus principal (sinon des timeouts de mutants, comptés
+      # détectés, font varier le score). `--mutate` seulement pour une entrée qui a des motifs.
       - name: Mutation incrémentale (hors PR vers main)
         if: ${{ env.MUTATION_FULL != 'true' }}
+        env:
+          MUTATION_GROUP: ${{ matrix.group }}
+          MUTATE: ${{ matrix.mutate }}
         run: |
           workers=$(( $(nproc) > 1 ? $(nproc) - 1 : 1 ))
-          pnpm exec turbo run test:mutation --filter='${{ matrix.filter }}' -- --incremental --concurrency "$workers"
+          set -- --incremental --concurrency "$workers"
+          if [ -n "$MUTATE" ]; then set -- "$@" --mutate "$MUTATE"; fi
+          pnpm exec turbo run test:mutation --filter='${{ matrix.filter }}' -- "$@"
       # Pull request vers main : run complet, sans incrément, seuils de rupture compris.
       - name: Mutation complète (PR vers main)
         if: ${{ env.MUTATION_FULL == 'true' }}
+        env:
+          MUTATION_GROUP: ${{ matrix.group }}
+          MUTATE: ${{ matrix.mutate }}
         run: |
           workers=$(( $(nproc) > 1 ? $(nproc) - 1 : 1 ))
-          pnpm exec turbo run test:mutation --filter='${{ matrix.filter }}' -- --concurrency "$workers"
+          set -- --concurrency "$workers"
+          if [ -n "$MUTATE" ]; then set -- "$@" --mutate "$MUTATE"; fi
+          pnpm exec turbo run test:mutation --filter='${{ matrix.filter }}' -- "$@"
       - name: Enregistrer l'incrément de Stryker
         if: ${{ always() && env.MUTATION_FULL != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -472,6 +512,55 @@ jobs:
         with:
           name: mutation-html-${{ matrix.cache }}
           path: ${{ matrix.report }}/reports/mutation/mutation.html
+          if-no-files-found: warn
+          retention-days: 14
+      # Rapport JSON, fusionné par le job de score pour les groupes de l'API.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutation-json-${{ matrix.cache }}
+          path: ${{ matrix.report }}/reports/mutation/mutation.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  # L75-03 : score de mutation de l'API, sur la fusion des rapports JSON de ses trois groupes,
+  # comparé au `thresholds.break` d'apps/api/stryker.config.mjs (scripts/ci/merge-mutation-reports.mjs).
+  # Il attend toute la matrice (un `needs` ne vise pas une entrée) mais ne dépend que des rapports de
+  # l'API : `!cancelled()` le lance même si une entrée a échoué ; un rapport manquant (groupe arrêté
+  # par son délai) le fait échouer, faute de score total. Nom préfixé « Test par mutation » : exclu
+  # de la surveillance d'arret-premier-echec et des contrôles requis, comme la matrice.
+  mutation-api-score:
+    name: Test par mutation (API, score)
+    needs: mutation
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      # La configuration de Stryker résout ses greffons (import.meta.resolve) : dépendances requises.
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mutation-json-api-*
+          path: mutation-reports
+      - name: Score total de l'API
+        run: |
+          node scripts/ci/merge-mutation-reports.mjs apps/api/stryker.config.mjs mutation-api.json \
+            mutation-reports/mutation-json-api-1/mutation.json \
+            mutation-reports/mutation-json-api-2/mutation.json \
+            mutation-reports/mutation-json-api-3/mutation.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutation-json-api
+          path: mutation-api.json
           if-no-files-found: warn
           retention-days: 14
 
