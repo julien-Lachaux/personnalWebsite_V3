@@ -84,12 +84,15 @@ services:
     ports:
       - '127.0.0.1:${PLAYWRIGHT_PORT:-3100}:3000'
     healthcheck:
+      # Aucun espace dans les arguments : sous Podman, le test reçu de docker-compose est redécoupé sur
+      # les espaces (« SyntaxError: Unexpected end of input » de node -e) ; Docker le garde tel quel.
+      # Vérifié par apps/api/test/compose-healthchecks.e2e-spec.ts.
       test:
         [
           'CMD',
           'node',
           '-e',
-          "require('net').connect(3000, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))",
+          "require('net').connect(3000,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))",
         ]
       interval: 2s
       timeout: 3s
