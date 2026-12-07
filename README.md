@@ -12,6 +12,10 @@ Agents spécialisés et garde-fous contre le contournement des tests : `.claude/
 
 Prérequis sur l'hôte : Podman (avec un fournisseur compose) ou Docker (avec `docker compose`), et pnpm 12 (>= 12.23.0). Node 26 (dernière ligne
 stable) est téléchargé par pnpm (`devEngines.runtime` du `package.json`), rien d'autre à installer.
+Moteur des scripts de conteneurs (`db:*`, `e2e:browsers:up`, `stack:*`) : `CONTAINER_ENGINE` de
+l'environnement, sinon du `.env` racine (copie de `.env.example`), sinon docker s'il est installé,
+sinon podman. Une machine qui a le client `docker` sans démon pose `CONTAINER_ENGINE=podman` dans ce
+`.env`.
 
 ```sh
 pnpm install                       # 1. dépendances + hook pre-commit

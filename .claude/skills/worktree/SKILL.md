@@ -47,8 +47,9 @@ Poste : Fedora (KDE), plus WSL2 ; Podman avec un fournisseur compose (`docker-co
 `podman-compose`, que `podman compose` appelle) ou Docker avec `docker compose` ; pnpm >= 12.23.0.
 Moteur de conteneurs : les scripts locaux (`db:up`, `db:test:up`, `e2e:browsers:up`, `db:down`,
 `stack:*`, `clean-cv-pdf.sh`, `lint:workflows` et `lint:shell` par `scripts/ci/static-analysis.sh`) passent par
-`scripts/container-engine.sh` : `CONTAINER_ENGINE=podman|docker` s'il est posé, sinon docker s'il
-est installé (CI), sinon podman (poste de Julien) ; un `docker` qui est en fait podman
+`scripts/container-engine.sh` : `CONTAINER_ENGINE=podman|docker` de l'environnement, sinon du `.env`
+racine du worktree (client docker sans démon, comme vps-dev-1 : `podman`, aucune variable en préfixe),
+sinon docker s'il est installé (CI), sinon podman (poste de Julien) ; un `docker` qui est en fait podman
 (`podman-docker`) compte pour podman. Sous podman, la pile locale ajoute `docker/compose.podman.yml`.
 Seul le déploiement de production (`scripts/deploy/common.sh`) reste sur docker.
 

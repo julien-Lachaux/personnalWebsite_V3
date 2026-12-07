@@ -5,10 +5,12 @@
 # bandeau « Executing external compose provider » est coupé.
 set -euo pipefail
 
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=scripts/container-engine.sh
-source "$(dirname "${BASH_SOURCE[0]}")/container-engine.sh"
+source "${root}/scripts/container-engine.sh"
 
-engine="$(container_engine)"
+# CONTAINER_ENGINE : environnement, sinon `.env` racine du worktree (celui que lit compose).
+engine="$(container_engine "${root}/.env")"
 if [ "${engine}" = podman ]; then
   export PODMAN_COMPOSE_WARNING_LOGS=false
 fi

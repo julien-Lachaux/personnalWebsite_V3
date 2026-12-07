@@ -169,10 +169,14 @@ hc read tN | grep -q "Enter to confirm" && hc keys tN enter
 - **Parcours Playwright** : `pnpm --filter <paquet> test:e2e -- <args>` ignore ses arguments (et lance tout,
   sur tous les cœurs). Générer le site, puis depuis la racine, sous le verrou des tests :
   `bash scripts/test-lock.sh pnpm --filter <paquet> exec playwright test --workers=2 <fichiers>`
-  (chemins relatifs au paquet).
+  (chemins relatifs au paquet). `PLAYWRIGHT_PORT` et `WEB_E2E_PORT` viennent du `.env` racine, lu par
+  `apps/web/playwright.config.ts` : aucune variable de port en préfixe ; d'abord
+  `pnpm e2e:browsers:up`, qui doit rendre la main « Healthy ».
 - **Conteneurs (Podman)** : ne jamais tuer un processus podman ni l'envelopper dans `timeout` (verrou
   orphelin, Podman bloqué jusqu'au redémarrage). Un agent qui lance `pnpm db:down` arrête aussi les
-  navigateurs Playwright du même projet compose.
+  navigateurs Playwright du même projet compose. Sur une machine qui a le client `docker` sans démon
+  (vps-dev-1), `CONTAINER_ENGINE=podman` va dans le `.env` racine du worktree, lu par
+  `scripts/container-engine.sh` (l'environnement l'emporte) : aucune variable en préfixe des commandes.
 
 - **Un agent ne lance ni `claude` ni `hc`** : une session lancée sans `--agent` a le rôle de la session
   principale (`main`) et ses droits (push, écritures `gh`, autorisations). Seule la session principale lance
