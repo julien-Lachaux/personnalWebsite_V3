@@ -30,7 +30,7 @@ case "${1:-}" in
 *) usage ;;
 esac
 
-engine="$(container_engine)"
+engine="$(container_engine "${root}/.env")"
 
 # Noms de projet portés par un worktree (un par ligne).
 known_projects() {
