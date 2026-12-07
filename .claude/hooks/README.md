@@ -265,6 +265,12 @@ Refusé à tous les rôles, session principale comprise (lot 13 bis) :
   `--comment`, `--default` ou `--file` n'est pas une action) et un préfixe d'action d'écriture
   (`--unset-a`) compte comme écriture ; écrire, retirer ou renommer `core.hooksPath` (ou la
   section `core`) reste refusé. Tests : `tests/config-read.test.mjs` ;
+- les fichiers de configuration git inclus (L82-01) : tout `~/.config/git/**` et
+  `$XDG_CONFIG_HOME/git/**`, et toute cible d'`include.path` ou d'`includeIf.*.path` (quelle que
+  soit la condition, en cascade) de la configuration ci-dessus ou du dépôt du chemin écrit ou du
+  dossier courant (`~/` développé, chemin relatif au fichier qui inclut), car un `url.*.insteadOf`
+  inclus redirige `origin`. Mêmes refus, lectures permises. Tests :
+  `tests/git-included-config.test.mjs` ;
 - `core.hooksPath` hors de `git config` (L19-02, décision de Julien du 21 nov. 2026), comme
   `git -c core.hooksPath=` : `GIT_CONFIG_PARAMETERS` qui le nomme, `GIT_CONFIG_KEY_<n>` qui le vaut
   (avec `GIT_CONFIG_COUNT`, git >= 2.31), en tête de commande, par `env`, `export`, `declare -x` ou
