@@ -15,8 +15,9 @@
 // Le rôle vient du champ agent_type de l'entrée (nom du frontmatter, fourni par Claude Code) ;
 // la session principale, sans agent_type, a le rôle « main ».
 
-import { existsSync, readFileSync } from 'node:fs';
-import { isAbsolute, join, resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 import {
   classify,
   countMarkers,
@@ -185,22 +186,127 @@ const CODE_FILE = /\.(c|m)?[jt]sx?$|\.(sh|bash|zsh|py|rb|pl)$/;
 const STATE_HINT = /\.claude\/hooks\/state|authorizations\.json|\.claude\/hooks\/audit\.log/;
 /** Mention de la configuration git dans un code opaque. */
 const GIT_CONFIG_HINT =
-  /(^|[^\w.])\.git\/(\S+\/)?config\b|\.gitconfig\b|\.config\/git\/config\b|\/etc\/gitconfig\b/;
+  /(^|[^\w.])\.git\/(\S+\/)?config\b|\.gitconfig\b|\.config\/git(\/|\b(?!-))|\/etc\/gitconfig\b/;
 const GIT_CONFIG = 'la configuration git';
 const GIT_CONFIG_MOTIF =
   'elle peut redéfinir la destination des push (remote, url, branche suivie) : réservé à Julien';
 
+/** Profondeur des inclusions suivies, comme git (MAX_INCLUDE_DEPTH). */
+const INCLUDE_DEPTH = 10;
+const GIT_READ = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000 };
+const repoConfigCache = new Map();
+const includeCache = new Map();
+
+/** Fichiers de configuration du dépôt qui contient `path` (config commune, config.worktree). */
+function repoConfigFiles(path) {
+  let dir = resolve(path);
+  while (!existsSync(dir) || !statSync(dir).isDirectory()) {
+    const parent = dirname(dir);
+    if (parent === dir) return [];
+    dir = parent;
+  }
+  if (repoConfigCache.has(dir)) return repoConfigCache.get(dir);
+  let files = [];
+  try {
+    const [gitDir, commonDir] = execFileSync(
+      'git',
+      ['-C', dir, 'rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir'],
+      GIT_READ,
+    )
+      .trim()
+      .split('\n');
+    files = [join(commonDir, 'config'), join(gitDir, 'config.worktree')];
+  } catch {
+    files = [];
+  }
+  repoConfigCache.set(dir, files);
+  return files;
+}
+
+/**
+ * Cibles des include.path et includeIf.*.path d'un fichier de configuration, quelle que soit la
+ * condition, lues par git lui-même : `~/` développé, chemin relatif au fichier qui inclut.
+ */
+function includeTargets(file) {
+  if (includeCache.has(file)) return includeCache.get(file);
+  let targets = [];
+  try {
+    const out = execFileSync(
+      'git',
+      [
+        'config',
+        '--file',
+        file,
+        '--no-includes',
+        '--null',
+        '--get-regexp',
+        '^include(if\\..*)?\\.path$',
+      ],
+      GIT_READ,
+    );
+    const home = process.env.HOME;
+    for (const entry of out.split('\0')) {
+      const nl = entry.indexOf('\n');
+      if (nl < 0) continue;
+      const value = entry.slice(nl + 1);
+      if (value === '') continue;
+      if (value.startsWith('~/')) {
+        if (home) targets.push(join(home, value.slice(2)));
+      } else targets.push(isAbsolute(value) ? value : resolve(dirname(file), value));
+    }
+  } catch {
+    // Fichier absent, sans inclusion (code 1) ou illisible par git : il n'inclut rien.
+    targets = [];
+  }
+  includeCache.set(file, targets);
+  return targets;
+}
+
+/** Fichiers inclus, en cascade, depuis les fichiers de configuration `roots`. */
+function includedFiles(roots) {
+  const seen = new Set();
+  let level = roots.map((f) => normalize(f));
+  for (let depth = 0; depth < INCLUDE_DEPTH && level.length > 0; depth++) {
+    const next = [];
+    for (const file of level) {
+      for (const target of includeTargets(file)) {
+        const abs = normalize(target);
+        if (seen.has(abs)) continue;
+        seen.add(abs);
+        next.push(abs);
+      }
+    }
+    level = next;
+  }
+  return seen;
+}
+
 /**
  * Fichier de configuration git (T3 du lot 13 bis) : .git/config, config.worktree (dépôt, worktree,
  * sous-module), ~/.gitconfig, $XDG_CONFIG_HOME/git/config, /etc/gitconfig. Personne ne l'édite.
+ * L82-01 : ni tout fichier de ~/.config/git/ et de $XDG_CONFIG_HOME/git/ (le dossier compris), ni
+ * une cible d'include.path ou d'includeIf.*.path résolue depuis ces fichiers (en cascade) et depuis
+ * la configuration du dépôt du chemin écrit ou du dossier courant : un url.*.insteadOf écrit dans
+ * un fichier inclus redirigerait origin.
  */
-function isGitConfigFile(abs) {
+function isGitConfigFile(abs, cwd) {
   if (/(^|\/)\.git\/(.+\/)?config(\.worktree)?$/.test(abs)) return true;
   const home = process.env.HOME;
   const xdg = process.env.XDG_CONFIG_HOME || (home ? join(home, '.config') : null);
-  return [home && join(home, '.gitconfig'), xdg && join(xdg, 'git', 'config'), '/etc/gitconfig']
-    .filter(Boolean)
-    .some((file) => abs === file || abs === normalize(file));
+  const dirs = [home && join(home, '.config', 'git'), xdg && join(xdg, 'git')].filter(Boolean);
+  for (const dir of dirs) {
+    for (const d of new Set([dir, normalize(dir)])) {
+      if (abs === d || abs.startsWith(`${d}/`)) return true;
+    }
+  }
+  const roots = [
+    home && join(home, '.gitconfig'),
+    xdg && join(xdg, 'git', 'config'),
+    '/etc/gitconfig',
+  ].filter(Boolean);
+  if (roots.some((file) => abs === file || abs === normalize(file))) return true;
+  const repoRoots = [...repoConfigFiles(abs), ...(cwd ? repoConfigFiles(cwd) : [])];
+  return includedFiles([...roots, ...repoRoots]).has(abs);
 }
 
 /** Identifiants des mutants équivalents déclarés dans les stryker.equivalents.json d'un dépôt. */
@@ -227,7 +333,7 @@ function checkFileTool(ctx, tool, ti) {
   if (typeof filePath !== 'string' || filePath === '')
     throw new InputError(`${tool} sans file_path`);
   const abs = normalize(isAbsolute(filePath) ? filePath : resolve(ctx.cwd, filePath));
-  if (isGitConfigFile(abs))
+  if (isGitConfigFile(abs, ctx.cwd))
     deny(ctx, `la configuration git (${abs}) ne s'édite pas : ${GIT_CONFIG_MOTIF}`, { path: abs });
   if (inScratch(ctx, abs)) return;
 
@@ -330,7 +436,7 @@ function exactContent(tool, ti, before) {
 
 /** Classe une cible d'écriture shell et applique la règle correspondante. */
 function checkShellTarget(ctx, abs, raw) {
-  if (isGitConfigFile(abs))
+  if (isGitConfigFile(abs, ctx.cwd))
     deny(ctx, `écriture shell de la configuration git (${raw}) : ${GIT_CONFIG_MOTIF}`, {
       path: abs,
     });
@@ -389,6 +495,7 @@ function opaqueHit(ctx, text, base) {
   if (ctx.role !== 'main' && STATE_HINT.test(text)) return "l'état des garde-fous";
   const tops = [toplevelOf(base), toplevelOf(ctx.cwd)].filter(Boolean);
   for (const cand of pathCandidates(text)) {
+    if (isGitConfigFile(normalize(resolve(base, cand)), ctx.cwd)) return GIT_CONFIG;
     for (const top of new Set(tops)) {
       const snapshot = ensureSnapshot(ctx.root, ctx.key, top);
       const oracles = Object.keys(snapshot.oracles);
