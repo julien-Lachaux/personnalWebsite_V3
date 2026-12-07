@@ -83,6 +83,12 @@ export default defineNuxtConfig({
   // Aucune collecte (D8) et aucun appel réseau implicite au build.
   telemetry: false,
   devtools: { enabled: false },
+  // Aucune API Options dans l'application ni dans les modules (tout en `<script setup>` ou `setup()`) :
+  // Vue est compilé sans elle (`__VUE_OPTIONS_API__`), défaut de Nuxt en compatibilité 5. Lot 84 (D50).
+  vue: { optionsApi: false },
+  // Pas de polyfill de `<link rel="modulepreload">` : un navigateur qui ne le connaît pas charge les mêmes
+  // modules à l'import, sans préchargement ; aucun effet sur le rendu. Lot 84 (D50).
+  vite: { build: { modulePreload: { polyfill: false } } },
   // Page 404 de la langue par défaut rendue côté serveur au prérendu (`/404.html`), au lieu d'une coquille
   // SPA vide ; celle des autres langues est prérendue en plus (`nitro`, plus bas). Lot F7, F7-01.
   experimental: { prerenderErrorPages: [404] },
@@ -148,6 +154,9 @@ export default defineNuxtConfig({
     ],
     // Pas de redirection selon la langue du navigateur : un site statique sert l'URL demandée.
     detectBrowserLanguage: false,
+    // Pas de composants ni de directive globaux de vue-i18n (`<i18n-t>`, `<i18n-n>`, `<i18n-d>`, `v-t`) :
+    // `<i18n-t>` est importé (`Translation`) par les fichiers qui s'en servent. Lot 84 (D50).
+    bundle: { fullInstall: false },
     // URL absolue des liens hreflang et canonical : NUXT_PUBLIC_I18N_BASE_URL au build.
     baseUrl: 'http://localhost:3001',
     // Chemins anglais propres à une page (lot F7) : clé = nom de la route de la page française.

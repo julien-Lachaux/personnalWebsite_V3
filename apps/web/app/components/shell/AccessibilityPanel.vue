@@ -11,6 +11,8 @@
 // fichier `accessibilite.cfg` restant le titre visible.
 import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from '#imports';
+// `<i18n-t>` importé ici : vue-i18n ne déclare plus ses composants globaux (`bundle.fullInstall`).
+import { Translation as I18nT } from 'vue-i18n';
 
 import { usePreferences } from '../../composables/shell/usePreferences.js';
 import type { Preferences, TextSize } from '../../domain/preferences.js';
