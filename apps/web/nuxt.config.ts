@@ -154,6 +154,9 @@ export default defineNuxtConfig({
     ],
     // Pas de redirection selon la langue du navigateur : un site statique sert l'URL demandée.
     detectBrowserLanguage: false,
+    // Pas de composants ni de directive globaux de vue-i18n (`<i18n-t>`, `<i18n-n>`, `<i18n-d>`, `v-t`) :
+    // `<i18n-t>` est importé (`Translation`) par les fichiers qui s'en servent. Lot 84 (D50).
+    bundle: { fullInstall: false },
     // URL absolue des liens hreflang et canonical : NUXT_PUBLIC_I18N_BASE_URL au build.
     baseUrl: 'http://localhost:3001',
     // Chemins anglais propres à une page (lot F7) : clé = nom de la route de la page française.
