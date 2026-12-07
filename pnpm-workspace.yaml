@@ -17,5 +17,17 @@ engineStrict: true
 # tar : @mapbox/node-pre-gyp 2.0.3 (nuxt > nitropack > @vercel/nft) demande ^7, vulnérable (17 failles
 # « high », dont GHSA-25mm-r35j-6hgm et GHSA-mhqm-9wj8-w7r4) ; corrigé à partir de 8.0.0. À retirer
 # quand node-pre-gyp passera à tar 8.
+# qs : typed-rest-client 2.3.1 (@stryker-mutator/core 10.1.1, qui demande ~2.3.0) fige qs 6.15.1
+# (GHSA-q8mj-m7cp-5q26, GHSA-x5fp-wj9c-mxmx, GHSA-4mjr-xmp4-gh2g, GHSA-6pq8-jhm2-2vcw) ; corrigé à
+# partir de 6.16.1. À retirer quand Stryker passera à typed-rest-client 3 (qs ^6.16.1).
+# minimatch : Stryker (~10.2.4), editorconfig 3 et glob 13 (js-beautify) et readdir-glob 3 (nuxt >
+# nitropack > archiver) demandent minimatch 10, vulnérable (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4),
+# et @vercel/nft > glob 14 résout 11.0.9 (GHSA-3924-r96c-gp9w) ; corrigé en 11.0.10. Saut de majeure
+# vérifié par les tests et Stryker. À retirer quand ces parents accepteront minimatch >= 11.0.10.
+# glob : js-beautify 2.0.3 (@vue/test-utils) demande ^13.0.6, vulnérable (GHSA-qxr8-q827-836c,
+# GHSA-c6wh-w8c3-cv3g) ; corrigé en 14.0.6. À retirer quand js-beautify passera à glob >= 14.0.6.
 overrides:
   tar: 8.0.4
+  'qs@<6.17.1': 6.17.1
+  'minimatch@<11.0.10': 11.0.10
+  'glob@<14.0.6': 14.0.6
