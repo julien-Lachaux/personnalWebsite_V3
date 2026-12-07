@@ -23,11 +23,11 @@
     "test:mutation": "stryker run"
   },
   "dependencies": {
-    "@nuxtjs/i18n": "10.6.0",
+    "@nuxtjs/i18n": "10.8.0",
     "@siteperso/contracts": "workspace:*",
-    "nuxt": "4.6.4",
-    "vue": "3.5.45",
-    "vue-router": "5.5.1"
+    "nuxt": "4.7.1",
+    "vue": "3.5.47",
+    "vue-router": "5.6.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
@@ -50,6 +50,6 @@
     "typescript": "6.0.3",
     "vitest": "5.1.1",
     "vue-eslint-parser": "10.4.2",
-    "vue-tsc": "3.3.14"
+    "vue-tsc": "3.4.0"
   }
 }
