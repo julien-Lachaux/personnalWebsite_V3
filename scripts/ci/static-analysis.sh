@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Analyse statique en conteneur, par podman ou docker (scripts/container-engine.sh, CONTAINER_ENGINE pour
-# imposer l'un des deux), images épinglées par digest (L14-08, L14-10) : rien d'installé sur l'hôte.
+# Analyse statique en conteneur, par podman ou docker (scripts/container-engine.sh, CONTAINER_ENGINE de
+# l'environnement ou du `.env` racine pour imposer l'un des deux), images épinglées par digest (L14-08, L14-10) : rien d'installé sur l'hôte.
 #   static-analysis.sh workflows   actionlint sur .github/workflows (syntaxe, expressions, déclencheurs,
 #                                  scripts `run:` passés à shellcheck)
 #   static-analysis.sh shell       shellcheck sur scripts/**/*.sh, .claude/hooks/run.sh, .husky/pre-commit
@@ -25,7 +25,8 @@ engine=''
 engine_options=()
 resolve_engine() {
   [ -n "$engine" ] && return
-  engine="$(container_engine)"
+  # CONTAINER_ENGINE : environnement, sinon `.env` racine du worktree (absent en CI : choix automatique).
+  engine="$(container_engine "$root/.env")"
   if [ "$engine" = podman ]; then
     engine_options=(--security-opt label=disable)
   fi
