@@ -86,6 +86,9 @@ export default defineNuxtConfig({
   // Aucune API Options dans l'application ni dans les modules (tout en `<script setup>` ou `setup()`) :
   // Vue est compilé sans elle (`__VUE_OPTIONS_API__`), défaut de Nuxt en compatibilité 5. Lot 84 (D50).
   vue: { optionsApi: false },
+  // Pas de polyfill de `<link rel="modulepreload">` : un navigateur qui ne le connaît pas charge les mêmes
+  // modules à l'import, sans préchargement ; aucun effet sur le rendu. Lot 84 (D50).
+  vite: { build: { modulePreload: { polyfill: false } } },
   // Page 404 de la langue par défaut rendue côté serveur au prérendu (`/404.html`), au lieu d'une coquille
   // SPA vide ; celle des autres langues est prérendue en plus (`nitro`, plus bas). Lot F7, F7-01.
   experimental: { prerenderErrorPages: [404] },
