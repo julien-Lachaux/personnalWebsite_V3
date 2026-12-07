@@ -21,6 +21,9 @@ ils permettent ces commandes à la session principale seule, jamais aux agents.
    `--rebase`, `--admin`, `--delete-branch`, `--auto`).
 5. À la fusion dans `main`, `release.yml` pose l'étiquette `vX.Y.Z` et la release GitHub : aucune
    session ne crée d'étiquette. Les cartes Trello passent dans « Released ».
+6. Reporter `main` dans `develop` par fusion, jamais par cherry-pick : branche
+   `lot/report-release-<version>` partie de `develop`, `git merge origin/main`, pull request vers
+   `develop` (`docs/deploiement.md`, « Procédure », étape 7).
 
 La fusion de la release dans `main` déclenche aussi le déploiement automatique (job « Déploiement »
 de `release.yml`) : l'accord de Julien pour fusionner vaut mise en ligne. Réglages à poser avant la
