@@ -28,7 +28,7 @@ permissions:
   contents: read
 
 env:
-  NODE_VERSION: '26.13.1'
+  NODE_VERSION: '26.14.0'
 
 # L22-03 puis L26-02 : arrêt au premier échec, par le job `arret-premier-echec` (il annule le run sans que
 # le job fautif passe en « annulé »). La mutation et la revue Claude sont annulées avec le reste.

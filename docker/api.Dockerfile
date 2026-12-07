@@ -5,13 +5,13 @@
 
 # Image de base épinglée par digest (reproductible, insensible à un tag déplacé). La version doit rester
 # celle de `devEngines.runtime` (package.json racine) ; la mise à jour du tag et du digest se fait par un lot (Dependabot est désactivé).
-ARG NODE_IMAGE=docker.io/library/node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+ARG NODE_IMAGE=docker.io/library/node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
 
 # --- deps : dépendances du monorepo (lockfile figé) ---------------------------------------
 FROM ${NODE_IMAGE} AS deps
 ENV CI=true
 WORKDIR /repo
-RUN npm install --global pnpm@12.23.0 --no-fund --no-audit
+RUN npm install --global pnpm@12.26.0 --no-fund --no-audit
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
