@@ -187,6 +187,12 @@ apps/web/
   le lanceur et le serveur statique (`sirv`) sur l'hôte ; `test:e2e` génère le site sur les
   fixtures (`pnpm --filter @siteperso/web generate:fixtures` : `NUXT_CV_SOURCE=fixtures`, adresse
   placeholder).
+- Préchauffage (lot 83) : le `globalSetup` du projet `nuxt`, `test/support/warm-nuxt-app.ts`,
+  transforme une fois, avant les workers, le graphe de l'application de test Nuxt (fichiers de
+  préparation, dépendances ; dans `node_modules`, seuls les paquets de `server.deps.inline`), sinon
+  payé à froid dans le `beforeAll` (10 s) des premiers fichiers (`HookTimeoutError`). Ne pas le
+  retirer ; un paquet à transformer par Vitest s'ajoute à `server.deps.inline` du projet, que le
+  préchauffage lit, jamais par une autre voie qu'il ne suit pas.
 - Après un changement de `nuxt.config.ts` (module, i18n), relancer
   `pnpm --filter @siteperso/web exec nuxt prepare` (fait aussi par `pnpm install`, `dev` et
   `generate`) pour régénérer `.nuxt/` (types et tsconfig lus par le lint et le typecheck).
