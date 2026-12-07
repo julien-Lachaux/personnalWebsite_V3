@@ -83,6 +83,9 @@ export default defineNuxtConfig({
   // Aucune collecte (D8) et aucun appel réseau implicite au build.
   telemetry: false,
   devtools: { enabled: false },
+  // Aucune API Options dans l'application ni dans les modules (tout en `<script setup>` ou `setup()`) :
+  // Vue est compilé sans elle (`__VUE_OPTIONS_API__`), défaut de Nuxt en compatibilité 5. Lot 84 (D50).
+  vue: { optionsApi: false },
   // Page 404 de la langue par défaut rendue côté serveur au prérendu (`/404.html`), au lieu d'une coquille
   // SPA vide ; celle des autres langues est prérendue en plus (`nitro`, plus bas). Lot F7, F7-01.
   experimental: { prerenderErrorPages: [404] },
