@@ -4,13 +4,13 @@
 # Caddy sert ce volume en lecture seule : aucun serveur Node du front en production (docs/05, D2).
 # Même image de base que l'API (épinglée par digest ; elle doit rester celle de `devEngines.runtime`,
 # d'où `--no-runtime` : pnpm ne télécharge pas Node, déjà fourni par l'image).
-ARG NODE_IMAGE=docker.io/library/node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+ARG NODE_IMAGE=docker.io/library/node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
 
 # --- deps : dépendances du front et des contrats (lockfile figé) --------------------------
 FROM ${NODE_IMAGE} AS deps
 ENV CI=true
 WORKDIR /repo
-RUN npm install --global pnpm@12.23.0 --no-fund --no-audit
+RUN npm install --global pnpm@12.26.0 --no-fund --no-audit
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/package.json
 COPY packages/contracts/package.json packages/contracts/package.json

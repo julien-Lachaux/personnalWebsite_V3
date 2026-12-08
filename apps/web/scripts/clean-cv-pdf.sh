@@ -6,7 +6,7 @@
 # app/cv-pdf.spec.ts relit). Le contenu visible des pages n'est pas modifié.
 #
 # Outils en conteneur (rien d'installé sur l'hôte), par podman ou docker (scripts/container-engine.sh,
-# CONTAINER_ENGINE pour imposer l'un des deux) : Alpine épinglée par digest, qpdf, jq et exiftool en
+# CONTAINER_ENGINE de l'environnement ou du `.env` racine pour imposer l'un des deux) : Alpine épinglée par digest, qpdf, jq et exiftool en
 # version exacte ; exiftool affiche les métadonnées avant et après.
 #
 # Usage : bash apps/web/scripts/clean-cv-pdf.sh <source.pdf> <destination.pdf>
@@ -28,7 +28,7 @@ fi
 
 # shellcheck source=scripts/container-engine.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../../scripts/container-engine.sh"
-engine=$(container_engine)
+engine=$(container_engine "$(dirname "${BASH_SOURCE[0]}")/../../../.env")
 
 # Propriétaire du PDF écrit : l'utilisateur courant. Podman sans privilèges associe le root du
 # conteneur à cet utilisateur (0:0 dedans) ; il faut aussi lever l'étiquetage SELinux des montages,

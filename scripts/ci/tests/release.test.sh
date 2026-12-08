@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 script="$PWD/scripts/ci/release.mjs"
+prettierignore="$PWD/.prettierignore"
 fail=0
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -75,7 +76,10 @@ is 'prepare rejoué : pas de section en double' "$(grep -c '^## \[4.0.0\]' CHANG
 git commit -q -am 'chore(release): 4.0.0'
 is 'check concordant après le commit de release' "$(code rel check release/4.0.0)" 0
 c 'fix: encore un'
-is 'check : commit ajouté sans changer la majeure, concordant' "$(code rel check release/4.0.0)" 0
+is 'check : commit ajouté sans changer la majeure, section périmée refusée' "$(code rel check release/4.0.0)" 1
+rel prepare >/dev/null
+is 'check concordant après un nouveau prepare' "$(code rel check release/4.0.0)" 0
+is 'check un autre jour : la date vient de la section' "$(RELEASE_DATE=2026-03-04 code rel check release/4.0.0)" 0
 
 # BREAKING CHANGE en pied de message, hotfix sans changelog, commits de fusion ignorés.
 new_repo pied
@@ -103,5 +107,16 @@ git tag v3.10.0
 c 'fix: x'
 is 'tri semver des étiquettes : 3.10.1' "$(rel next)" 3.10.1
 is 'should-tag : version du package.json en retard sur la dernière étiquette, rien' "$(rel should-tag)" ''
+
+# L77-01 : check compare la section octet pour octet ; le CHANGELOG garde l'emphase des sujets telle quelle.
+new_repo emphase
+git tag v3.0.0
+c 'fix: corriger __init__ et *mot*'
+git switch -q -c release/3.0.1
+rel prepare >/dev/null
+is 'sujet avec emphase repris tel quel' "$(grep -c -F -e '- corriger __init__ et *mot* (' CHANGELOG.md)" 1
+is 'check concordant avec un sujet à emphase' "$(code rel check release/3.0.1)" 0
+# Prettier récrirait cette emphase au prochain `pnpm format` : le CHANGELOG doit lui échapper.
+is 'CHANGELOG.md écarté de Prettier' "$(grep -c -x 'CHANGELOG.md' "$prettierignore" || true)" 1
 
 exit "$fail"

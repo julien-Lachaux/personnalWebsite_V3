@@ -75,21 +75,24 @@ services:
   # sur `@playwright/test` (apps/web/package.json) : les deux se mettent à jour ensemble.
   # `pnpm e2e:browsers:up` (appelé par `pnpm check`) ; `pnpm db:down` l'arrête avec le reste.
   playwright:
-    image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+    image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
     oom_score_adj: 500
     init: true
     user: pwuser
     working_dir: /home/pwuser
-    command: ['/bin/sh', '-c', 'npx -y playwright@1.65.1 run-server --port 3000 --host 0.0.0.0']
+    command: ['/bin/sh', '-c', 'npx -y playwright@1.65.2 run-server --port 3000 --host 0.0.0.0']
     ports:
       - '127.0.0.1:${PLAYWRIGHT_PORT:-3100}:3000'
     healthcheck:
+      # Aucun espace dans les arguments : sous Podman, le test reçu de docker-compose est redécoupé sur
+      # les espaces (« SyntaxError: Unexpected end of input » de node -e) ; Docker le garde tel quel.
+      # Vérifié par apps/api/test/compose-healthchecks.e2e-spec.ts.
       test:
         [
           'CMD',
           'node',
           '-e',
-          "require('net').connect(3000, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))",
+          "require('net').connect(3000,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))",
         ]
       interval: 2s
       timeout: 3s

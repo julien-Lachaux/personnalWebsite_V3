@@ -486,7 +486,7 @@
           },
           "cvPath": {
             "type": "string",
-            "pattern": "^\\/[^/\\s]\\S*$",
+            "pattern": "^\\/[^/\\s\\\\]\\S*$",
             "description": "Chemin du CV en PDF, propre à la langue, servi par le front : relatif à la racine du site (un seul `/` en tête), sans espace.",
             "examples": ["/cv/cv-fr.pdf"]
           }
@@ -589,7 +589,12 @@
             "minItems": 1,
             "description": "Citation, un paragraphe par entrée (texte brut, au moins un)."
           },
-          "locale": { "$ref": "#/components/schemas/Locale" }
+          "locale": {
+            "type": "string",
+            "enum": ["fr", "en"],
+            "examples": ["fr"],
+            "description": "Langue de la ligne de traduction servie : `fr` quand la citation n'est pas traduite, même pour `?lang=en`. Le front s'en sert pour l'attribut `lang` de la citation."
+          }
         },
         "required": [
           "slug",

@@ -17,6 +17,8 @@
 //   composants n'exécutent pas (couverture des branches).
 // Fichier partagé, réservé au lead-architecte.
 import { computed } from 'vue';
+// `<i18n-t>` importé ici : vue-i18n ne déclare plus ses composants globaux (`bundle.fullInstall`).
+import { Translation as I18nT } from 'vue-i18n';
 
 import AnnexPage from '../components/annex/AnnexPage.vue';
 import { usePageSeo } from '../composables/seo/useSeo.js';

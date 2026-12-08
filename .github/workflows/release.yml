@@ -14,12 +14,15 @@ name: Release
 #     dépôt GitHub exigées (Settings > Secrets and variables > Actions > Variables) : SITE_CONTACT_EMAIL (adresse
 #     du bouton de contact) et SITE_BASE_URL (origine https publique du site, sans barre finale) ; absentes, le
 #     job échoue avant toute génération. Il est rejouable (`gh run rerun --failed`) : `--clobber` à l'envoi.
+#   - lot 76 (décision de Julien du 25 nov. 2026) : après la publication, le job « deploiement » déploie la version
+#     sur le VPS par SSH, sans geste manuel ni approbation (la porte humaine est la fusion de la PR de release).
+#     Environnement GitHub `vps-prod-1`, réservé à `main` (docs/deploiement.md, « Déploiement automatique »).
 # Aucun robot n'écrit sur main ni sur la branche de release : la version et le changelog sont commités
 # par la session principale (pnpm release:prepare) et relus par Julien dans la pull request.
 #
 # Limite connue : une étiquette créée avec le GITHUB_TOKEN ne déclenche aucun autre workflow (règle de
-# GitHub contre les boucles). Un futur déploiement « sur étiquette » (L14-05) ne partirait donc pas de
-# celle-ci : voir docs/deploiement.md, « Version et changelog ».
+# GitHub contre les boucles). Le déploiement est donc un job de ce workflow, pas un workflow « sur étiquette »
+# (docs/deploiement.md, « Version et changelog »).
 on:
   pull_request:
     branches: [main]
@@ -33,7 +36,7 @@ permissions:
   contents: read
 
 env:
-  NODE_VERSION: '26.13.1'
+  NODE_VERSION: '26.14.0'
 
 jobs:
   controle:
@@ -185,3 +188,53 @@ jobs:
         run: |
           sha256sum --check "site-$VERSION.tar.gz.sha256"
           gh release upload "v$VERSION" "site-$VERSION.tar.gz" "site-$VERSION.tar.gz.sha256" --clobber
+
+  deploiement:
+    name: Déploiement
+    needs: [etiquette, publier]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Ni jeton GitHub, ni checkout, ni installation, ni action : le `ssh` de l'image, la clé de l'environnement.
+    permissions: {}
+    # Secret et variables de cet environnement seulement, réservé à `main` (« Deployment branches »).
+    environment: vps-prod-1
+    # Jamais deux déploiements en même temps, jamais annulés en cours.
+    concurrency:
+      group: deploy-vps-prod-1
+      cancel-in-progress: false
+    steps:
+      - name: Déploiement de la version sur le VPS
+        env:
+          VERSION: ${{ needs.etiquette.outputs.version }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_HOST: ${{ vars.DEPLOY_SSH_HOST }}
+          SSH_PORT: ${{ vars.DEPLOY_SSH_PORT }}
+          SSH_USER: ${{ vars.DEPLOY_SSH_USER }}
+          SSH_FINGERPRINT: ${{ vars.DEPLOY_SSH_HOST_FINGERPRINT }}
+        run: |
+          set -euo pipefail
+          fail() {
+            echo "::error::$1 (docs/deploiement.md, « Déploiement automatique »)"
+            exit 1
+          }
+          if [ -z "$SSH_KEY" ] || [ -z "$SSH_HOST" ] || [ -z "$SSH_USER" ] || [ -z "$SSH_FINGERPRINT" ]; then
+            fail "secret DEPLOY_SSH_KEY et variables DEPLOY_SSH_HOST, DEPLOY_SSH_USER, DEPLOY_SSH_HOST_FINGERPRINT requis"
+          fi
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "version invalide"
+          port="${SSH_PORT:-22}"
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          umask 077
+          # Clé d'hôte épinglée : la clé présentée n'entre dans known_hosts que si son empreinte est l'attendue.
+          ssh-keyscan -T 15 -t ed25519 -p "$port" -- "$SSH_HOST" >"$dir/scan"
+          [ "$(grep -c . "$dir/scan")" = 1 ] || fail "une clé d'hôte ed25519 attendue"
+          found="$(ssh-keygen -l -E sha256 -f "$dir/scan" | awk '{ print $2 }')"
+          [ "$found" = "$SSH_FINGERPRINT" ] || fail "empreinte de la clé d'hôte différente de DEPLOY_SSH_HOST_FINGERPRINT"
+          mv "$dir/scan" "$dir/known_hosts"
+          printf '%s\n' "$SSH_KEY" >"$dir/key"
+          # La commande forcée du serveur n'admet que la version (scripts/deploy/ssh-deploy.sh).
+          ssh -F /dev/null -i "$dir/key" -p "$port" \
+            -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 \
+            -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 \
+            -o UserKnownHostsFile="$dir/known_hosts" -o GlobalKnownHostsFile=/dev/null \
+            -- "$SSH_USER@$SSH_HOST" "$VERSION"

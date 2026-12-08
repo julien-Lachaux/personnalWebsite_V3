@@ -85,7 +85,8 @@ if (!available) {
     it('ne publie aucun port de l’hôte', () => {
       const ps = stack(['ps']).stdout;
 
-      expect(ps).not.toMatch(/0\.0\.0\.0:\d+->/);
+      // Toute publication : 0.0.0.0:p->, 127.0.0.1:p->, [::]:p->, :::p->.
+      expect(ps).not.toMatch(/:\d+->/);
     });
   });
 }

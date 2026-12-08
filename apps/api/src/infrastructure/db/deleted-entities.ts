@@ -67,6 +67,7 @@ export async function listDeletedEntities(options: ListDeletedOptions): Promise<
     }
     return entities;
   } finally {
+    // Stryker disable next-line ObjectLiteral: API-EQ-10 (stryker.equivalents.json), aucune requête en cours à fermer
     await sql.end({ timeout: 5 });
   }
 }
@@ -100,6 +101,30 @@ export async function purgeDeletedEntities(options: PurgeDeletedOptions): Promis
       .begin(async (tx) => {
         const lines: string[] = [];
         let total = 0;
+        // Contrôle avant toute écriture, simulation comprise : une clé étrangère `restrict` ferait sinon
+        // échouer la transaction avec un message de base de données, sans dire qui retient le groupe.
+        const retained = await tx<{ group_slug: string; skill_slugs: string[] }[]>`
+          select g.slug as group_slug, array_agg(s.slug order by s.slug) as skill_slugs
+          from skill_groups g
+          join skills s on s.group_id = g.id
+          where g.deleted_at is not null
+            and g.deleted_at < now() - make_interval(days => ${days})
+            and not (s.deleted_at is not null
+                     and s.deleted_at < now() - make_interval(days => ${days}))
+          group by g.slug
+          order by g.slug`;
+        if (retained.length > 0) {
+          throw new Error(
+            retained
+              .map(
+                (row) =>
+                  `le groupe de compétences « ${row.group_slug} » (skill_groups) est encore référencé par ` +
+                  `${row.skill_slugs.join(', ')} (compétences non purgées)`,
+              )
+              .join(' ; ') +
+              ' : supprimer ou purger d’abord ces compétences, ou remettre le groupe en service.',
+          );
+        }
         for (const entity of PURGE_ORDER) {
           const where = tx`deleted_at is not null and deleted_at < now() - make_interval(days => ${days})`;
           const rows = options.confirm
@@ -144,6 +169,7 @@ export async function purgeDeletedEntities(options: PurgeDeletedOptions): Promis
     }
     return purged.total;
   } finally {
+    // Stryker disable next-line ObjectLiteral: API-EQ-11 (stryker.equivalents.json), aucune requête en cours à fermer
     await sql.end({ timeout: 5 });
   }
 }

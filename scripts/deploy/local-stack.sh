@@ -7,7 +7,8 @@
 # Variables d'environnement reconnues :
 #   STACK_ENV_FILE      fichier d'environnement (défaut docker/.env.local, créé depuis le modèle s'il manque)
 #   DRY_RUN=1           affiche les commandes compose qui modifient l'état au lieu de les exécuter
-#   CONTAINER_ENGINE    podman ou docker (défaut : docker s'il est installé, sinon podman ; scripts/container-engine.sh)
+#   CONTAINER_ENGINE    podman ou docker, sinon celui du `.env` racine (défaut : docker s'il est installé,
+#                       sinon podman ; scripts/container-engine.sh)
 #   STACK_WAIT_SECONDS  délai d'attente de /api/v1/health puis de la page d'accueil via Caddy (défaut 180)
 set -euo pipefail
 
@@ -36,7 +37,7 @@ COMPOSE=()
 init_compose() {
   local name=""
   if [ -f "${ENV_FILE}" ]; then
-    name="$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' "${ENV_FILE}" | tail -n 1)"
+    name="$(read_compose_project_name "${ENV_FILE}")"
   fi
   COMPOSE=("${ENGINE}" compose)
   if [ -n "${name}" ]; then
@@ -159,7 +160,7 @@ if [ "${command}" = "down" ] && [ "$#" -gt 0 ] && [ "$*" != "--volumes" ]; then
   die "option inconnue pour down : $* (seule --volumes est acceptée)"
 fi
 
-ENGINE="$(container_engine)" || die "aucun moteur de conteneurs utilisable"
+ENGINE="$(container_engine "${REPO_DIR}/.env")" || die "aucun moteur de conteneurs utilisable"
 if [ "${ENGINE}" = podman ]; then
   # Bandeau « Executing external compose provider » de `podman compose` coupé.
   export PODMAN_COMPOSE_WARNING_LOGS=false

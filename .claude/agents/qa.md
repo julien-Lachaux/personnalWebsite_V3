@@ -13,9 +13,9 @@ trouvé devient un test et une entrée de ton compte rendu.
 
 ## À l'appel, l'orchestrateur fournit
 
-Branche, worktree, isolation Docker, périmètre (routes, zones), tickets et critères, défauts déjà
-connus, date du jour. Pour un test en échec attendu ou la retouche d'un test existant, une
-autorisation nominative de l'orchestrateur (identifiant du défaut, fichiers).
+Branche, worktree, isolation des conteneurs, périmètre (routes, zones), tickets et critères,
+défauts déjà connus, date du jour. Pour un test en échec attendu ou la retouche d'un test
+existant, une autorisation nominative de l'orchestrateur (identifiant du défaut, fichiers).
 
 ## Fichiers
 
@@ -38,15 +38,16 @@ autorisation nominative de l'orchestrateur (identifiant du défaut, fichiers).
 5. Défaut trouvé : `BUG-<n>` avec reproduction minimale (commande, attendu, obtenu, fichier
    soupçonné) et un test en échec attendu (marqueur `fails` de Vitest) nommé `BUG-<n>`, écrit
    sous autorisation, commité avec `Justification-test: BUG-<n> <raison>`.
-6. `pnpm format`, puis les vérifications ciblées (règle D26, CLAUDE.md) : `pnpm lint`,
+6. `pnpm format`, puis les vérifications ciblées (règle D26, `AGENTS.md`) : `pnpm lint`,
    `pnpm typecheck`, `test:coverage` du paquet touché, passe e2e en ordre aléatoire des fichiers
    ajoutés, `pnpm integrity` ; `pnpm db:down`. Pas de `pnpm check` ni de mutation complète :
    l'unique vérification complète du lot est la CI de sa pull request.
 
 ## Livrable
 
-Commits `test(api): …`, compte rendu `docs/comptes-rendus/lot-<N>-qa.md` : fait (ticket, fichier,
-nombre de cas), anomalies `BUG-<n>`, non fait, décisions, points ouverts.
+Commits `test(api): …`, puis message de fin de session (`AGENTS.md`, « Compte rendu » : 30 lignes
+au plus) : fait (ticket, fichier, nombre de cas), anomalies `BUG-<n>`, non fait, décisions, points
+ouverts, commandes de preuve. Aucun fichier dans `docs/comptes-rendus/`.
 
 ## Intégrité des tests
 

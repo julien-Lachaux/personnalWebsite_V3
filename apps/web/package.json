@@ -23,30 +23,33 @@
     "test:mutation": "stryker run"
   },
   "dependencies": {
-    "@nuxtjs/i18n": "10.6.0",
+    "@nuxtjs/i18n": "10.8.0",
     "@siteperso/contracts": "workspace:*",
-    "nuxt": "4.6.4",
-    "vue": "3.5.45",
-    "vue-router": "5.5.1"
+    "nuxt": "4.7.1",
+    "vue": "3.5.47",
+    "vue-router": "5.6.1"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
+    "@axe-core/playwright": "4.14.1",
+    "@capsizecss/core": "4.1.3",
+    "@capsizecss/metrics": "4.5.0",
+    "@capsizecss/unpack": "4.0.1",
     "@nuxt/test-utils": "4.4.0",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
-    "@types/node": "26.6.6",
-    "@vitest/coverage-v8": "5.1.1",
+    "@types/node": "26.6.11",
+    "@vitest/coverage-v8": "5.1.2",
     "@vue/test-utils": "2.6.0",
-    "eslint-plugin-vue": "10.12.1",
+    "eslint-plugin-vue": "10.13.0",
     "eslint-plugin-vuejs-accessibility": "2.6.3",
-    "globals": "17.14.0",
+    "globals": "17.15.0",
     "happy-dom": "21.0.4",
-    "postcss": "8.5.33",
+    "postcss": "8.5.34",
     "sirv-cli": "3.0.1",
     "typescript": "6.0.3",
-    "vitest": "5.1.1",
-    "vue-eslint-parser": "10.4.2",
-    "vue-tsc": "3.3.14"
+    "vitest": "5.1.2",
+    "vue-eslint-parser": "10.5.1",
+    "vue-tsc": "3.4.0"
   }
 }

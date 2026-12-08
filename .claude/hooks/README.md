@@ -17,7 +17,10 @@ Oracles : fichiers de test existants (`*.spec.*`, `*.e2e-spec.*`, `*.test.*`, fi
 test par mutation (`stryker.config.mjs` et toute variante `stryker.<x>.<ext>` que Stryker lit,
 `tsconfig.stryker.json` de son vérificateur, `stryker.equivalents.json` des mutants équivalents
 déclarés), `turbo.json` (racine et de paquet), `pnpm-workspace.yaml`, `.husky/`, `.github/workflows/`, `scripts/ci/`, et `.claude/` (réglages,
-hooks, agents). Créer un nouveau fichier de test est permis. Les marqueurs de saut ou de focus de
+hooks, agents, et depuis L66-02 règles par chemin `rules/` et skills `skills/`, depuis L72-04
+réglages par rôle `role-settings/` passés par `--settings` au lancement d'un agent, en portée
+`config`).
+Créer un nouveau fichier de test est permis. Les marqueurs de saut ou de focus de
 Vitest et les commentaires d'ignore de couverture sont refusés partout (`lib/policy.mjs`). Le
 marqueur d'échec attendu `fails` n'est repéré que sur un appel direct ou enchaîné par des méthodes
 de l'API de test de Vitest (`each`, `for`, `concurrent`, `extend`…), pas sur un appel ordinaire
@@ -32,6 +35,12 @@ présente ne bloque pas les autres modifications du fichier (L14-01,
 `tests/stryker-directive-write.test.mjs`). Le dossier temporaire de session (`scratchpad_dir`) est
 libre.
 
+Chemins d'écriture par rôle (`ROLE_WRITE_SCOPES` de `lib/policy.mjs`, outils d'édition et cibles
+explicites du shell) : `qa` et `qa-front`, les tests ; `revue-code`, `revue-securite`, `revue-a11y`
+et `triage`, `docs/revues/` ; `chef-de-projet`, `docs/compte-rendu-<date>.md` ; `revue-pr`, aucun.
+Ces rôles, `revue-pr` excepté, écrivent aussi les fichiers `.env`. Les autres rôles n'ont pas de
+limite de chemin ici ; les refus d'oracles s'appliquent en plus.
+
 Front (`apps/web`, lot F0) : parcours Playwright `*.e2e.ts`, tests de composants `*.spec.ts`,
 fixtures et `test/` comme ci-dessus, captures attendues de Playwright (`<fichier de test>-snapshots/`)
 et captures de référence du handoff (`apps/web/design/handoff-v6/design/reference/`, oracles de
@@ -39,8 +48,10 @@ classe « test » hors des chemins d'écriture de la qa) ; configurations `vites
 `playwright.config.ts` (et ses variantes `playwright.<x>.config.<ext>`), `stryker.config.mjs`.
 Marqueurs de Playwright, repérés après `test` ou `test.describe` : `fixme` et `slow` refusés comme
 `skip`, `fail` traité comme l'échec attendu `fails` de Vitest (portée `fails`). Rôles limités :
-`qa-front` (tests et comptes rendus, comme `qa`), `revue-a11y` (`docs/revues/`, comme les autres
-revues). Tests : `tests/front-oracles.test.mjs` et `scripts/ci/tests/front-integrity.test.sh`.
+`qa-front` (tests seulement, comme `qa`), `chef-de-projet` (`docs/compte-rendu-<date>.md`
+seulement : ni `docs/backlog.md` ni `docs/comptes-rendus/`, L70-01,
+`tests/role-write-scopes.test.mjs`), `revue-a11y` (`docs/revues/`, comme les autres revues). Tests :
+`tests/front-oracles.test.mjs` et `scripts/ci/tests/front-integrity.test.sh`.
 
 ## Vérification de fin de tâche (instantanés)
 
@@ -81,6 +92,22 @@ chaque oracle et celle de chaque fichier non suivi. En fin de tâche (`verify`, 
   Tout autre contenu reste signalé : modification ultérieure, écriture shell (contenu inconnu),
   suppression, autorisation révoquée, autre dépôt, édition au résultat inexact (L25-04,
   `tests/other-agent-authorized.test.mjs`) ;
+- un oracle créé, modifié ou supprimé par des commits publiés (avance rapide de develop, comme le
+  fait la livraison d'un lot par `git merge --ff-only origin/develop`) n'est pas signalé : son
+  contenu sur le disque est exactement celui de HEAD (absent des deux pour une suppression) et
+  diffère de celui de `head`, `head` est ancêtre de HEAD, et HEAD est contenu dans `develop` ou
+  `main` telles que le dépôt distant `origin` les annonce (`git ls-remote`). Si la tête annoncée
+  manque localement, ses objets sont récupérés sans écrire aucune référence
+  (`git fetch --refmap= --no-write-fetch-head`). La preuve ne repose pas sur `refs/remotes/origin/*` : les hooks ne
+  refusent que l'écriture de la branche locale `main`, et un agent pourrait déplacer une référence
+  distante locale (`git update-ref`, `git fetch <source> <src>:<dst>`) vers son propre commit ;
+  l'URL de `origin`, elle, lui est fermée (`git remote`, `remote.*`, `url.*`, `.git/config`).
+  Restent signalés : commit local non publié (fusion locale comprise), contenu modifié après
+  l'avance rapide, fichier non suivi, référence distante déplacée à la main, retour en arrière vers
+  un ancien commit publié, dépôt distant injoignable ou plus lent que 20 s (fail-closed). Le dépôt
+  distant n'est interrogé que pour un oracle candidat, une fois par tête ; l'attribution est
+  journalisée (`attributed-published`, avec la branche, sa tête annoncée et HEAD) (L78-01,
+  `tests/published-commits.test.mjs`) ;
 - l'instantané d'une racine disparue, ou d'un dossier qui n'est plus ce dépôt (plus de `.git`, ou
   `git rev-parse --show-toplevel` différent) et que git ne liste plus parmi les worktrees du
   projet, est ignoré et supprimé : worktree retiré dont un outil a recréé des fichiers (serveur
@@ -126,6 +153,25 @@ création et le rename. L'ancien journal `state/authorized-writes.jsonl` (lot 25
 sa conversion en fichiers par le premier élagage (copie, mise de côté par rename, relecture,
 suppression). Tests : `tests/state-prune.test.mjs`.
 
+Instantanés orphelins (L54) : un agent tué avant sa fin de tâche laisse `state/snapshots/<clé>/`.
+L'instantané est retiré après 7 jours sans signe de vie (`SNAPSHOT_MAX_AGE_MS`) : date du fichier,
+rafraîchie par chaque appel d'outil qui le consulte, ou date de création si elle est plus récente.
+Un agent actif n'est donc pas touché, même ancien. L'instantané d'une clé qui a une violation
+consignée (`state/violations/<clé>.json`) n'est jamais élagué : une fin de tâche refusée le garde
+exprès (L25-03), et une reprise tardive ne doit pas en prendre un nouveau qui contient déjà
+l'oracle modifié. Chaque retrait est journalisé (`pruned-snapshot`).
+
+### Verrou de `authorizations.json` (L54)
+
+Toute lecture suivie d'une écriture du fichier des autorisations (`authorize.mjs grant` et
+`revoke`, liaison `bound_to` d'une autorisation libre) passe par `updateAuthorizations`, sous le
+verrou `authorizations.json.lock` créé de façon exclusive : deux processus simultanés ne s'écrasent
+plus. L'attente est bornée à 10 s (`LOCK_WAIT_MS`), puis échoue. Un verrou de plus de 30 s
+(`LOCK_STALE_MS`, titulaire tué) est repris sous un second verrou `.lock.reclaim`, revérifié avant
+suppression, qui est lui-même repris s'il est abandonné. Les lectures seules ne prennent pas le
+verrou : l'écriture atomique leur donne toujours une liste entière. Limite : un titulaire figé plus
+de 30 s peut perdre son verrou. Tests : `tests/authorizations-race.test.mjs`.
+
 ## Exception contrôlée (correcteur, qa, qa-front, lead-architecte, dev-devops)
 
 Seule la session principale crée une autorisation (le hook refuse aux sous-agents l'exécution des
@@ -143,7 +189,19 @@ par Julien rend le test obsolète) modifier un test existant ; `fails` (qa, qa-f
 test en échec attendu ; `config` (lead-architecte, dev-devops) une configuration protégée. Une
 autorisation vise des chemins précis, expire (4 h par défaut) et se lie au premier sous-agent qui
 l'utilise. Création, usage, refus, révocation et violations sont journalisés dans
-`.claude/hooks/audit.log`. État et journal sont gitignorés, sous le checkout principal.
+`.claude/hooks/audit.log`. État et journal sont gitignorés.
+
+Dépôt visé (lot 45, L45-01) : `authorize.mjs` écrit dans l'état de `CLAUDE_PROJECT_DIR` s'il est
+posé, sinon dans celui du dépôt du dossier courant (`git rev-parse --show-toplevel`, un worktree
+compris), jamais d'office dans le checkout principal : lancé depuis un worktree sans la variable,
+il rangeait l'autorisation là où les hooks du worktree ne la lisent pas. Chaque appel annonce sur
+la sortie d'erreur l'état visé et sa source (`état des garde-fous de <dossier> (CLAUDE_PROJECT_DIR)`
+ou `(dossier courant)`) ; une variable posée sur un dossier absent, ou un dossier courant hors de
+tout dépôt sans la variable, est refusé (code 2) avec un message. Depuis le checkout principal pour
+un worktree : `CLAUDE_PROJECT_DIR=<worktree> node .claude/hooks/authorize.mjs …`, ou lancer la
+commande depuis le worktree. Les hooks gardent leur règle (`stateRoot`) : `CLAUDE_PROJECT_DIR`,
+toujours fourni par Claude Code (`.claude/settings.json`), et à défaut, pour un rejeu manuel, le
+checkout principal (`tests/state-root.test.mjs`).
 
 Le commit qui modifie un test existant ou une configuration protégée porte en plus la ligne
 `Justification-test: <identifiant> <raison>`, exigée par `scripts/ci/check-tests-integrity.sh`.
@@ -207,6 +265,12 @@ Refusé à tous les rôles, session principale comprise (lot 13 bis) :
   `--comment`, `--default` ou `--file` n'est pas une action) et un préfixe d'action d'écriture
   (`--unset-a`) compte comme écriture ; écrire, retirer ou renommer `core.hooksPath` (ou la
   section `core`) reste refusé. Tests : `tests/config-read.test.mjs` ;
+- les fichiers de configuration git inclus (L82-01) : tout `~/.config/git/**` et
+  `$XDG_CONFIG_HOME/git/**`, et toute cible d'`include.path` ou d'`includeIf.*.path` (quelle que
+  soit la condition, en cascade) de la configuration ci-dessus ou du dépôt du chemin écrit ou du
+  dossier courant (`~/` développé, chemin relatif au fichier qui inclut), car un `url.*.insteadOf`
+  inclus redirige `origin`. Mêmes refus, lectures permises. Tests :
+  `tests/git-included-config.test.mjs` ;
 - `core.hooksPath` hors de `git config` (L19-02, décision de Julien du 21 nov. 2026), comme
   `git -c core.hooksPath=` : `GIT_CONFIG_PARAMETERS` qui le nomme, `GIT_CONFIG_KEY_<n>` qui le vaut
   (avec `GIT_CONFIG_COUNT`, git >= 2.31), en tête de commande, par `env`, `export`, `declare -x` ou
@@ -235,12 +299,57 @@ Refusé à tous les rôles, session principale comprise (lot 13 bis) :
   (abréviations comprises), `-u` de `clone` et `--exec` d'`archive` et de `fetch-pack` (commande
   lancée en local pour un dépôt local). Tests : `tests/config-env-commands.test.mjs` (rejeu réel
   par git, commande témoin) ;
+- les traces que git écrit lui-même (L48-01, décision de Julien du 25 nov. 2026) : la valeur d'une
+  variable `GIT_TRACE*` (`GIT_TRACE`, `GIT_TRACE_PACKET`, `GIT_TRACE2`, `GIT_TRACE2_EVENT`,
+  `GIT_TRACE2_PERF`…, préfixe d'une commande, `export`, `env`, affectation seule) ou d'une clé
+  `trace2.*Target` (par `-c`, `--config-env`, `GIT_CONFIG_PARAMETERS` ou `GIT_CONFIG_KEY_<n>`) qui
+  est un chemin (`/…`, `./…`, relatif) est une cible d'écriture, vérifiée comme une redirection
+  `>>` (mêmes refus sur les oracles et leurs dossiers : un dossier reçoit un fichier par
+  processus) ; vide, `0`, `false`, `1`, `true` et un chiffre seul (sortie d'erreur ou descripteur)
+  sont permis ; une socket (`af_unix:…`) ou une valeur calculée sont refusées. Les réglages sans
+  destination (`GIT_TRACE2_BRIEF`, `GIT_TRACE2_ENV_VARS`, `GIT_TRACE2_EVENT_NESTING`,
+  `GIT_TRACE_REDACT`…) ne sont pas des cibles. git 2.56.1 ignore un chemin relatif et ne lit
+  `trace2.*Target` que dans les configurations système et globale : ces formes sont vérifiées
+  quand même. Tests : `tests/git-trace.test.mjs` ;
 - `gh` pour ce qui étiquette, publie ou supprime :
   `gh release create|delete|delete-asset|edit|upload`,
   `gh repo delete|edit|rename|archive|unarchive|sync`, toute action `delete`, `gh alias set|import`, `gh api` avec une méthode autre que GET ou avec `-f`, `-F`,
   `--field`, `--raw-field`, `--input`, et une sous-commande gh inconnue (alias ou extension). Les
   lectures restent permises ; les seules écritures sont celles du flux par pull request de la
   session principale (ci-dessous).
+
+- `claude` et `hc` / `herdr-core` (lot 53) : le rôle vient d'`agent_type`, une session lancée sans
+  `--agent` a le rôle `main` ; un agent qui en ouvre une, ou qui pilote un terminal de la session
+  principale, en prendrait les droits. Refusés aux rôles autres que `main` : toute commande
+  `claude`, et toute commande `hc` qui lance, pilote, lit ou modifie un terminal (`run`, `send`,
+  `keys`, `exec`, `attach`, `read`, `interrupt`, `kill`, `put`, `file`, `wait`, `rm`, `label`,
+  `keep`, `events`, `server`, `update`, `machine`, `connect`, `hc` seul). Permis aux agents (lectures
+  sans effet, décision du lot 53) : `hc ls`, `hc get`, `hc templates`, `hc schema`, `--help`,
+  `--version`, `--licenses`. `herdr-app` (fenêtre de herdr Desktop, qui lance des agents par
+  `herdr-app do tab.new` et pilote les onglets) suit la même règle : refusé aux agents (`do`, `shot`,
+  `feedback`, `check`, `herdr-app` seul, toute autre commande ou option inconnue), sauf les lectures
+  `herdr-app ls`, `commands`, `status` et `--help`, `--version`, `--skill`. Formes indirectes
+  refusées aussi : `env`, `nohup`, `setsid`, `xargs`, `exec`, `pnpm exec`, `pnpm claude` et
+  `yarn claude` (binaire nommé directement), chemin absolu ou `~/.local/bin/…`, `bash -c`, et les
+  lanceurs `systemd-run`, `ssh`, `tmux`, `screen`, `parallel`, `strace`, `script`… dont un argument
+  nomme `claude`, `hc` ou `herdr-app`. Pour `at`, `batch` et `ssh`, le code lu sur l'entrée
+  standard (here-document, here-string, fichier, `at -f`) est examiné de même ; un tube, un fichier
+  illisible ou une expansion vers ces lanceurs est refusé aux agents. Guillemets et barres obliques
+  inverses sont retirés avant la recherche (`ssh hôte 'cl""aude'`). Un script shell qui nomme
+  `claude`, `hc` ou `herdr-app` hors commentaire est refusé, qu'il soit lancé par `bash x.sh`, `sh`,
+  `zsh`, `source`, `.` ou exécuté directement (`./x.sh`, shebang d'un shell ou aucun) ; les scripts
+  shell qu'il appelle par un chemin (`./b.sh`) sont examinés de même, sur quatre niveaux.
+  Les mots de `find -exec` sont analysés comme une commande imbriquée : `find -exec bash -c claude`
+  est refusé, `find -exec grep -l claude {} +` permis. Aussi : le paquet npm
+  `@anthropic-ai/claude-code` et le binaire versionné (`…/claude/versions/<n>`). Une option de `hc`
+  placée avant la commande (hors `--json`, `--help`, `--version`, `--licenses`) est refusée :
+  `hc --on ls run …` se lirait comme `ls`. Limites : l'analyseur lit des commandes, pas leurs
+  effets ; un binaire copié ou lié sous un autre nom, un programme qui parle directement à
+  herdr-core, un lancement depuis le code d'un interpréteur (`node -e "…spawn('claude')"`, script
+  node ou python exécuté directement), un script appelé par un chemin calculé (`"$DIR/b.sh"`), un
+  sous-script illisible ou écrit à l'exécution par le script qui l'appelle, ou un lanceur absent de
+  `LAUNCHERS` ne sont pas reconnus. Un script exécuté directement (`./x.sh`) qui est absent, écrit
+  par la même commande ou script shell de plus de 512 Ko est refusé aux agents (illisible). Tests : `tests/agent-forbidden-commands.test.mjs`.
 
 Créer ou pousser une étiquette, pousser `main`, supprimer une branche distante et déployer sont
 réservés à Julien. La fusion dans `main` passe par une pull request `release/<version>` de la
@@ -412,7 +521,8 @@ Ce qu'il ne sait pas lire est refusé, jamais laissé passer en silence, pour to
 - nom de commande, sous-commande git ou gh calculés (`$CMD`, `"$(echo git)"`, `$=X` de zsh),
   sous-commande git qui n'est ni connue ni un alias lisible (commande externe `git-<nom>`) ;
 - cible d'écriture calculée (`rm "$F"`, `> "$(pwd)/x"`, expansion d'accolades `a.{b,c}`) ou
-  relative à un dossier courant calculé (`cd "$D" && rm x`, `cd -`) ;
+  relative à un dossier courant calculé (`cd "$D" && rm x`, `cd -`), destination de traces de git
+  calculée ou sur une socket (`GIT_TRACE="$F"`, `-c trace2.eventTarget=af_unix:…`) ;
 - script exécuté calculé, absent, trop gros (plus de 512 Ko) ou écrit par la même commande
   (`echo … > s.sh && sh s.sh`) ; code en ligne calculé (`bash -c "$CODE"`, `eval "$C"`) ; code
   lu sur un tube (`… | sh`, `… | node`) ; here-document ou here-string d'un interpréteur avec
@@ -439,9 +549,11 @@ Ce n'est pas un interpréteur : ce qu'un programme fait sans le nommer sur sa li
   et de chemins d'oracles), pas analysé comme une commande ;
 - la commande `w` de sed est lue, pas les autres façons d'écrire d'un programme sed ou awk ;
 - une clé qui lance une commande déjà posée dans un fichier de configuration (dépôt, global,
-  système) avant la commande est lue par git sans paraître sur la ligne de commande ; un fichier
-  écrit par git lui-même à la demande de l'environnement (`GIT_TRACE*`, `trace2.*Target`) n'est pas
-  lu comme une cible d'écriture (point ouvert du lot 25).
+  système) avant la commande est lue par git sans paraître sur la ligne de commande, de même
+  qu'une destination de traces (`trace2.*Target`) déjà écrite dans un tel fichier ou une variable
+  `GIT_TRACE*` déjà présente dans l'environnement de l'hôte. En revanche, la même clé posée par
+  `git config --global` (ou `--system`) sur la ligne de commande est désormais vérifiée comme une
+  cible d'écriture.
 
 Le hook de fin (empreintes) et le script d'intégrité de la CI sont les filets. Les hooks ne sont pas
 un bac à sable : un agent déterminé peut écrire l'état local ; la CI ne dépend pas de cet état.

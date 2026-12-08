@@ -1,10 +1,13 @@
 // Configuration Nuxt 4 du front (docs/05, D1 et D2) : génération statique (`nuxt generate`) des
 // pages FR (sans préfixe) et EN (`/en/...`) ; aucun serveur Node du front en production.
-// Fichier partagé : réservé au lead-architecte (règle « modules isolés » du front, CLAUDE.md).
+// Fichier partagé : réservé au lead-architecte (règle « modules isolés » du front, `.claude/rules/front.md`).
 
 import { readdirSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { addVitePlugin, defineNuxtModule } from 'nuxt/kit';
 
 import { isLocalizedErrorPage, LOCALIZED_ERROR_PAGES } from './app/domain/error-pages';
 import {
@@ -33,6 +36,36 @@ const cvFiles = readdirSync(new URL('./public/cv/', import.meta.url))
 // les deux fichiers en sont déduits à la fin (app/domain/sitemap.ts) et écrits à la racine du site.
 const prerenderedPages: string[] = [];
 
+// Source du CV hors du navigateur (lot F11, F11-01) : le CV est lu à la génération et le navigateur le
+// trouve dans la charge utile de chaque page, sans jamais appeler le gestionnaire de `useAsyncData`
+// (app/data/fetch-cv.ts). Le build client de `nuxt generate` remplace donc `select-cv-source.ts` (source
+// API, fixtures et schémas Zod des contrats) par `browser-cv-source.ts`, qui refuse toute lecture : rien
+// de la source n'est publié dans `_nuxt/` (vérifié par test/client-bundle.e2e.ts). Seule `nuxt generate`
+// pose `nitro.static` : le build serveur (le prérendu, qui lit l'API ou les fixtures), `nuxt dev` et
+// l'application des tests Vitest gardent le module réel.
+const CV_SOURCE_MODULE = fileURLToPath(new URL('./app/data/select-cv-source.ts', import.meta.url));
+const BROWSER_CV_SOURCE = fileURLToPath(
+  new URL('./app/data/browser-cv-source.ts', import.meta.url),
+);
+const browserCvSource = defineNuxtModule({
+  meta: { name: 'siteperso:browser-cv-source' },
+  setup(_options, nuxt) {
+    if (nuxt.options.nitro.static !== true) return;
+    addVitePlugin(
+      {
+        name: 'siteperso:browser-cv-source',
+        enforce: 'pre',
+        async resolveId(source, importer, options) {
+          if (!source.endsWith('/select-cv-source.js')) return null;
+          const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
+          return resolved?.id === CV_SOURCE_MODULE ? BROWSER_CV_SOURCE : null;
+        },
+      },
+      { server: false, prepend: true },
+    );
+  },
+});
+
 const strictCompilerOptions = {
   // Mêmes exigences que tsconfig.base.json du back, en plus du `strict` de Nuxt.
   noUncheckedIndexedAccess: true,
@@ -46,10 +79,16 @@ const strictCompilerOptions = {
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-19',
-  modules: ['@nuxtjs/i18n'],
+  modules: ['@nuxtjs/i18n', browserCvSource],
   // Aucune collecte (D8) et aucun appel réseau implicite au build.
   telemetry: false,
   devtools: { enabled: false },
+  // Aucune API Options dans l'application ni dans les modules (tout en `<script setup>` ou `setup()`) :
+  // Vue est compilé sans elle (`__VUE_OPTIONS_API__`), défaut de Nuxt en compatibilité 5. Lot 84 (D50).
+  vue: { optionsApi: false },
+  // Pas de polyfill de `<link rel="modulepreload">` : un navigateur qui ne le connaît pas charge les mêmes
+  // modules à l'import, sans préchargement ; aucun effet sur le rendu. Lot 84 (D50).
+  vite: { build: { modulePreload: { polyfill: false } } },
   // Page 404 de la langue par défaut rendue côté serveur au prérendu (`/404.html`), au lieu d'une coquille
   // SPA vide ; celle des autres langues est prérendue en plus (`nitro`, plus bas). Lot F7, F7-01.
   experimental: { prerenderErrorPages: [404] },
@@ -115,6 +154,9 @@ export default defineNuxtConfig({
     ],
     // Pas de redirection selon la langue du navigateur : un site statique sert l'URL demandée.
     detectBrowserLanguage: false,
+    // Pas de composants ni de directive globaux de vue-i18n (`<i18n-t>`, `<i18n-n>`, `<i18n-d>`, `v-t`) :
+    // `<i18n-t>` est importé (`Translation`) par les fichiers qui s'en servent. Lot 84 (D50).
+    bundle: { fullInstall: false },
     // URL absolue des liens hreflang et canonical : NUXT_PUBLIC_I18N_BASE_URL au build.
     baseUrl: 'http://localhost:3001',
     // Chemins anglais propres à une page (lot F7) : clé = nom de la route de la page française.

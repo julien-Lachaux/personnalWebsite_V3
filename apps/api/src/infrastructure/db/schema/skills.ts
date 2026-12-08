@@ -1,4 +1,3 @@
-import { sql } from 'drizzle-orm';
 import {
   boolean,
   index,
@@ -8,7 +7,7 @@ import {
   smallint,
   text,
   timestamp,
-  uniqueIndex,
+  unique,
 } from 'drizzle-orm/pg-core';
 
 import { localeCode } from './enums.js';
@@ -56,9 +55,8 @@ export const skills = pgTable(
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'date' }),
   },
   (table) => [
-    uniqueIndex('skills_main_stack_order_idx')
-      .on(table.mainStackOrder)
-      .where(sql`${table.mainStackOrder} is not null`),
+    // Contrainte unique différée (migration 0018, `deferrable initially deferred`, non exprimable ici).
+    unique('skills_main_stack_order_idx').on(table.mainStackOrder),
     index('skills_group_published_sort_order_idx').on(
       table.groupId,
       table.published,

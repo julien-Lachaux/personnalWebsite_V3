@@ -8,6 +8,9 @@
 // l'utilise (agent_id) et ne sert qu'à lui. Création, révocation et chaque usage sont journalisés
 // dans .claude/hooks/audit.log ; aucune variable d'environnement n'ouvre d'exception.
 //
+// État visé : celui de CLAUDE_PROJECT_DIR s'il est posé, sinon celui du dépôt du dossier courant
+// (`git rev-parse --show-toplevel`, worktree compris) ; hors de tout dépôt sans la variable, refus.
+//
 //   node .claude/hooks/authorize.mjs grant --agent correcteur --scope tests --ticket RC-12 \
 //        --reason "test faux établi par le triage" --path apps/api/test/errors.e2e-spec.ts [--ttl 240]
 //   node .claude/hooks/authorize.mjs list
@@ -17,9 +20,9 @@ import { classify, GRANTABLE } from './lib/policy.mjs';
 import {
   audit,
   newGrantId,
+  cliStateRoot,
   readAuthorizations,
-  stateRoot,
-  writeAuthorizations,
+  updateAuthorizations,
 } from './lib/state.mjs';
 
 const USAGE =
@@ -83,7 +86,8 @@ function grant(root, args) {
     bound_to: null,
     revoked: false,
   };
-  writeAuthorizations(root, [...readAuthorizations(root), entry]);
+  // L54 : relecture et écriture sous verrou (une création simultanée ne s'écrase pas).
+  updateAuthorizations(root, (grants) => [...grants, entry]);
   audit(root, { event: 'grant', ...entry });
   process.stdout.write(
     `autorisation ${entry.id} : ${agent}, ${scope}, ${ticket}, jusqu'à ${entry.expires_at}\n`,
@@ -101,19 +105,33 @@ function list(root) {
 }
 
 function revoke(root, args) {
-  const grants = readAuthorizations(root);
-  const g = grants.find((x) => x.id === args.id);
+  // L54 : relecture et écriture sous verrou ; l'échec (exit) se décide hors du verrou.
+  let g;
+  updateAuthorizations(root, (grants) => {
+    g = grants.find((x) => x.id === args.id);
+    if (!g) return null;
+    // L26-05 : la date de révocation borne la conservation des écritures relevées sous elle.
+    if (!g.revoked) g.revoked_at = new Date().toISOString();
+    g.revoked = true;
+    return grants;
+  });
   if (!g) fail(`autorisation inconnue : ${args.id ?? '(absente)'}`);
-  // L26-05 : la date de révocation borne la conservation des écritures relevées sous elle.
-  if (!g.revoked) g.revoked_at = new Date().toISOString();
-  g.revoked = true;
-  writeAuthorizations(root, grants);
   audit(root, { event: 'revoke', id: g.id, agent: g.agent, ticket: g.ticket });
   process.stdout.write(`autorisation ${g.id} révoquée\n`);
 }
 
 const [command, ...rest] = process.argv.slice(2);
-const root = stateRoot(process.cwd());
+// Lot 45 : l'état visé est celui de CLAUDE_PROJECT_DIR, sinon celui du dépôt du dossier courant
+// (worktree compris) ; il est annoncé sur la sortie d'erreur, pour qu'une autorisation ne parte
+// jamais en silence dans l'état d'un autre worktree.
+let target;
+try {
+  target = cliStateRoot(process.cwd());
+} catch (error) {
+  fail(error.message);
+}
+process.stderr.write(`authorize : état des garde-fous de ${target.project} (${target.source})\n`);
+const root = target.root;
 if (command === 'grant') grant(root, parseArgs(rest));
 else if (command === 'list') list(root);
 else if (command === 'revoke') revoke(root, parseArgs(rest));

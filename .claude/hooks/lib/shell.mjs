@@ -19,7 +19,16 @@
 // le hook de fin (comparaison des empreintes) et le script d'intégrité de la CI sont les filets.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  readSync,
+  realpathSync,
+  statSync,
+} from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
 /** Erreur de lecture d'une commande (guillemet non refermé…) : le hook refuse (fail-closed). */
@@ -849,16 +858,52 @@ function packageCommand(rest) {
 }
 
 /**
+ * Verrou des tests (lot 58) : scripts/test-lock.sh exécute ses arguments, c'est une enveloppe. Le
+ * nom du fichier suffit à la reconnaître (cd scripts && ./test-lock.sh …).
+ */
+const LOCK_SCRIPT = /(^|\/)test-lock\.sh$/;
+const isLockScript = (path) => !path.includes(UNKNOWN) && LOCK_SCRIPT.test(path);
+
+/**
+ * Verrou en tête de `w`, appelé directement ou par un shell : `at`, position du script ; `shell`,
+ * le shell qui le lit (null en appel direct). null si ce n'est pas le verrou.
+ */
+function lockWrapper(w) {
+  if (isLockScript(w[0])) return { at: 0, shell: null };
+  const shell = basename(w[0]);
+  if (!SHELLS.has(shell) && shell !== 'source' && shell !== '.') return null;
+  let k = 1;
+  while (k < w.length && /^[-+]./.test(w[k])) {
+    if (w[k] === '--') {
+      k += 1;
+      break;
+    }
+    // -c et -s : le shell lit son code ailleurs que dans un fichier de script.
+    if (/^-[a-zA-Z]*[cs]/.test(w[k])) return null;
+    if (/^[-+][a-zA-Z]*[oO]$/.test(w[k]) || ['--rcfile', '--init-file'].includes(w[k])) k += 1;
+    k += 1;
+  }
+  return k < w.length && isLockScript(w[k]) ? { at: k, shell } : null;
+}
+
+/**
  * Retire affectations de variables et enveloppes (sudo, env, timeout, xargs, pnpm exec…) en tête de
  * segment. `code` : code shell que l'enveloppe fait exécuter (env -S, watch, flock -c, npx -c…).
+ * `locks` reçoit les appels du verrou des tests retirés.
  */
-function unwrap(words) {
+function unwrap(words, locks) {
   let w = [...words];
   let viaXargs = false;
   const assignments = [];
   for (let guard = 0; guard < 30 && w.length > 0; guard += 1) {
     if (ASSIGNMENT.test(w[0])) {
       assignments.push(w.shift());
+      continue;
+    }
+    const lock = lockWrapper(w);
+    if (lock !== null) {
+      locks.push({ shell: lock.shell, path: w[lock.at] });
+      w = w.slice(lock.at + 1);
       continue;
     }
     const name = basename(w[0]);
@@ -939,6 +984,11 @@ function unwrap(words) {
         const r = packageCommand(w.slice(k + 1));
         if (r.code !== undefined) return { words: [], viaXargs, assignments, code: r.code };
         w = r.words;
+        continue;
+      }
+      // pnpm claude, yarn hc run bash : un binaire nommé directement est exécuté comme par exec.
+      if (['pnpm', 'yarn'].includes(name) && w[k] !== undefined && sessionProgram(w[k]) !== null) {
+        w = w.slice(k);
         continue;
       }
       break;
@@ -1265,6 +1315,12 @@ export function analyzeCommand(
 }
 
 function analyzeSegment(seg, env) {
+  env.restore = null;
+  runSegment(seg, env);
+  env.restore?.();
+}
+
+function runSegment(seg, env) {
   const { st, deny, target, opaque, nested } = env;
   const word = (w) => resolveWord(w, st);
   for (const r of seg.redirects) {
@@ -1273,7 +1329,10 @@ function analyzeSegment(seg, env) {
   }
   const words = seg.words.map(word);
   if (seg.kind === 'data') {
-    if (['for', 'select', 'foreach'].includes(seg.header) && words[1]) st.vars.set(words[1], null);
+    if (['for', 'select', 'foreach'].includes(seg.header) && words[1]) {
+      st.vars.set(words[1], null);
+      traceEnv(env, words[1], UNKNOWN, false);
+    }
     return;
   }
   if (words.length > 0 && words.every((x) => ASSIGNMENT.test(x))) {
@@ -1281,14 +1340,25 @@ function analyzeSegment(seg, env) {
     words.forEach((a) => assignVar(env, a));
     return;
   }
-  const { words: w, viaXargs, assignments, code } = unwrap(words);
+  const locks = [];
+  const { words: w, viaXargs, assignments, code } = unwrap(words, locks);
+  if (locks.length > 0) {
+    // Le script lu par un shell reste analysé comme tout script exécuté.
+    for (const l of locks) if (l.shell !== null) runScript(env, l.shell, l.path, seg);
+    // La commande enveloppée tourne dans un processus fils : son cd et ses variables n'en sortent pas.
+    const saved = { base: st.base, vars: new Map(st.vars) };
+    env.restore = () => Object.assign(st, saved);
+  }
   for (const a of assignments) {
     const name = a.slice(0, a.indexOf('='));
     const value = a.slice(a.indexOf('=') + 1);
+    const lhs = name;
+    const known = !value.includes(UNKNOWN) && !lhs.endsWith('+') && !lhs.includes('[');
     if (name === 'HUSKY' && (value === '0' || value.includes(UNKNOWN)))
       deny(`désactiver husky (${shown(a)}) est interdit`);
     gitConfigEnv(env, name, value, true);
     allowProtocolEnv(env, name, value, true);
+    traceEnv(env, lhs.replace(/\+$/, ''), value, known);
     if (CODE_FILE_ENV.has(name))
       deny(`variable ${name} : elle fait charger un code au démarrage ; illisible, donc refusée`);
     if (
@@ -1337,6 +1407,37 @@ function analyzeSegment(seg, env) {
     deny('mettre à jour les instantanés de test (vitest -u) affaiblit un oracle');
   }
 
+  const session = sessionProgram(head);
+  if (session !== null) analyzeSessionLauncher(session, args, env);
+  else if (env.role !== 'main' && head.includes('/') && !head.includes(UNKNOWN)) {
+    // ./x.sh, /chemin/x : un script shell exécuté directement suit la règle de bash x.sh.
+    // Illisible donc refusé, comme pour bash x.sh : fichier écrit par la même commande, absent,
+    // ou script shell trop gros pour être lu (revue de la PR 61).
+    const abs = resolve(st.base ?? env.cwd, head);
+    const text = readSmallFile(abs);
+    let unread = null;
+    if (st.written.has(abs)) unread = 'écrit par la même commande';
+    else if (!existsSync(abs)) unread = 'absent';
+    else if (text === null && statSync(abs).isFile() && isShellScript(fileStart(abs)))
+      unread = 'script shell de plus de 512 Ko';
+    if (unread !== null) {
+      deny(
+        `${head} exécuté directement : ${unread}, son contenu n'est pas lisible avant exécution ; ` +
+          `illisible, donc refusé aux agents (rôle ${env.role ?? 'inconnu'})`,
+      );
+    }
+    const hit =
+      unread === null && text !== null && isShellScript(text)
+        ? scriptSession(text, dirname(abs), st.base ?? env.cwd)
+        : undefined;
+    if (hit !== undefined) {
+      deny(
+        `script ${head} exécuté directement : il nomme ${sessionProgram(hit)}, interdit aux agents ` +
+          `(rôle ${env.role ?? 'inconnu'}) ; il ouvrirait une session sans rôle ou piloterait un terminal`,
+      );
+    }
+  }
+
   switch (cmd) {
     case 'cd':
     case 'pushd': {
@@ -1361,7 +1462,10 @@ function analyzeSegment(seg, env) {
         if (ASSIGNMENT.test(a)) {
           assignVar(env, a);
           const target = a.slice(a.indexOf('=') + 1);
-          if (nameref) gitConfigEnv(env, target, UNKNOWN, false);
+          if (nameref) {
+            gitConfigEnv(env, target, UNKNOWN, false);
+            traceEnv(env, target, UNKNOWN, false);
+          }
         } else if (/^GIT_/.test(a)) st.gitEnv.push(a);
       }
       break;
@@ -1377,7 +1481,10 @@ function analyzeSegment(seg, env) {
       )) {
         st.vars.set(a, null);
         // Valeur lue à l'exécution : une variable GIT_CONFIG_* ainsi affectée est illisible.
-        if (cmd !== 'unset') gitConfigEnv(env, a, UNKNOWN, false);
+        if (cmd !== 'unset') {
+          gitConfigEnv(env, a, UNKNOWN, false);
+          traceEnv(env, a, UNKNOWN, false);
+        }
       }
       break;
     case 'printf':
@@ -1388,6 +1495,7 @@ function analyzeSegment(seg, env) {
         if (name !== undefined) {
           st.vars.set(name, null);
           gitConfigEnv(env, name, UNKNOWN, false);
+          traceEnv(env, name, UNKNOWN, false);
         }
       }
       break;
@@ -1540,6 +1648,7 @@ function analyzeSegment(seg, env) {
       break;
     }
     case 'find': {
+      findSessions(args, env);
       const acting = args.some((a) =>
         [
           '-delete',
@@ -1589,7 +1698,8 @@ function analyzeSegment(seg, env) {
       }
       break;
     default:
-      if (INTERPRETERS.has(cmd)) interpreter(env, cmd, args, seg);
+      if (LAUNCHERS.has(cmd)) launcherArgs(cmd, args, env, seg);
+      else if (INTERPRETERS.has(cmd)) interpreter(env, cmd, args, seg);
   }
 }
 
@@ -1732,7 +1842,12 @@ const EXT_MOTIF =
 /** Clé dont la valeur doit se lire : commande lancée par git, alias, transport ext::. */
 function valueMatters(key) {
   const k = key.trim();
-  return COMMAND_CONFIG_KEY.test(k) || PROTOCOL_KEY.test(k) || /^alias\./i.test(k);
+  return (
+    COMMAND_CONFIG_KEY.test(k) ||
+    PROTOCOL_KEY.test(k) ||
+    TRACE_TARGET_KEY.test(k) ||
+    /^alias\./i.test(k)
+  );
 }
 
 /**
@@ -1751,6 +1866,10 @@ function configEntry(env, rawKey, value, what, base) {
     return;
   }
   if (value === null) return;
+  if (TRACE_TARGET_KEY.test(key)) {
+    traceTarget(env, value, what, base);
+    return;
+  }
   if (PROTOCOL_KEY.test(key)) {
     if (value.trim().toLowerCase() !== 'never') env.deny(`${what} : ${EXT_MOTIF}`);
     return;
@@ -1848,6 +1967,71 @@ function allowProtocolEnv(env, name, value, known) {
     env.deny(`variable GIT_ALLOW_PROTOCOL=${shown(value)} : ${EXT_MOTIF}`);
 }
 
+// ---------------------------------------------------------------------------------------------
+// Traces de git (L48-01, décision de Julien du 25 nov. 2026, point ouvert 2 du lot 25) : git écrit
+// lui-même ses traces dans le fichier que nomme `GIT_TRACE*` ou `trace2.*Target` (ajout en fin de
+// fichier, comme `>>` ; un dossier reçoit un fichier par processus). Une telle valeur est une cible
+// d'écriture, vérifiée comme une redirection (mêmes refus sur les oracles et leurs dossiers).
+// Valeurs lues par git (trace.c, trace2/tr2_dst.c) : vide, `0`, `false` désactivent ; `1`, `true`,
+// un chiffre seul écrivent sur la sortie d'erreur ou ce descripteur : permis. `af_unix:…` (socket)
+// et une valeur calculée sont refusés (illisibles). Tout autre texte est un chemin : git n'écrit
+// qu'un chemin absolu et ignore un chemin relatif (mesuré sous git 2.56.1), vérifié quand même
+// (surestimation prudente). Toutes les variables `GIT_TRACE*` sont des destinations, sauf les
+// réglages ci-dessous (liste de tr2_sysenv.c et de trace.c) : une variable inconnue de cette liste
+// est lue comme une destination. Les clés `trace2.*Target` ne sont lues par git que dans les
+// fichiers de configuration système et global (read_very_early_config, mesuré sous git 2.56.1 :
+// `-c` et GIT_CONFIG_PARAMETERS sans effet) ; passées par `-c`, `--config-env` ou l'environnement,
+// elles reçoivent le même traitement par prudence.
+
+/** Variables GIT_TRACE* qui règlent les traces sans en nommer la destination. */
+const TRACE_SETTINGS = new Set([
+  'GIT_TRACE_CURL_NO_DATA',
+  'GIT_TRACE_REDACT',
+  'GIT_TRACE2_BRIEF',
+  'GIT_TRACE2_CONFIG_PARAMS',
+  'GIT_TRACE2_DST_DEBUG',
+  'GIT_TRACE2_ENV_VARS',
+  'GIT_TRACE2_EVENT_BRIEF',
+  'GIT_TRACE2_EVENT_NESTING',
+  'GIT_TRACE2_MAX_FILES',
+  'GIT_TRACE2_PARENT_NAME',
+  'GIT_TRACE2_PARENT_SID',
+  'GIT_TRACE2_PERF_BRIEF',
+  'GIT_TRACE2_REDACT',
+]);
+
+/** Clé de configuration qui nomme la destination des traces trace2 (normal, perf, event…). */
+const TRACE_TARGET_KEY = /^trace2\.[^.]*target$/i;
+
+/** Valeur de destination de trace sans fichier : désactivée, sortie d'erreur ou descripteur. */
+const TRACE_NO_FILE = /^(|0|1|[2-9]|false|true)$/i;
+
+/** Destination de trace `value` (UNKNOWN : calculée), donnée par `what`, relative à `base`. */
+function traceTarget(env, value, what, base) {
+  if (value.includes(UNKNOWN)) {
+    env.deny(
+      `${what} illisible (${shown(value)}) : git écrirait ses traces dans le fichier qu'elle ` +
+        'nomme, sans qu’il se vérifie ; illisible, donc refusée — écris le chemin en clair',
+    );
+    return;
+  }
+  if (TRACE_NO_FILE.test(value)) return;
+  if (/^af_unix:/i.test(value)) {
+    env.deny(
+      `${what}=${shown(value)} : git écrirait ses traces sur une socket, dont le destinataire ne ` +
+        'se vérifie pas ; illisible, donc refusée',
+    );
+    return;
+  }
+  env.target(value, base);
+}
+
+/** Affectation d'une variable GIT_TRACE* qui nomme une destination (`known` : valeur lisible). */
+function traceEnv(env, name, value, known) {
+  if (!/^GIT_TRACE/.test(name) || TRACE_SETTINGS.has(name)) return;
+  traceTarget(env, known ? value : UNKNOWN, `variable ${name}`, env.st.base);
+}
+
 function assignVar(env, a) {
   const { st, deny, nested } = env;
   const k = a.indexOf('=');
@@ -1861,6 +2045,7 @@ function assignVar(env, a) {
   if (/^GIT_/.test(name)) st.gitEnv.push(a);
   gitConfigEnv(env, name, value, known);
   allowProtocolEnv(env, name, value, known);
+  traceEnv(env, name, value, known);
   // L25-01 : la valeur d'une clé peut venir plus loin dans la commande (vérifiée à la fin).
   if (GIT_CONFIG_ENV.test(name)) checkEnvConfig(env, st.vars, false);
   if (CODE_FILE_ENV.has(name))
@@ -1930,6 +2115,20 @@ function runScript(env, cmd, path, seg) {
     return;
   }
   result.scripts.push({ path, base: st.base ?? env.cwd });
+  // Script d'un shell (bash, sh, source, .) qui lance claude ou hc, lui-même ou par un script qu'il
+  // appelle : même refus que bash -c (revue de la PR 61).
+  const shell = SHELLS.has(cmd) || cmd === 'source' || cmd === '.';
+  const hit =
+    shell && env.role !== 'main'
+      ? files.map((f, i) => scriptSession(texts[i], dirname(f), st.base ?? env.cwd)).find(Boolean)
+      : undefined;
+  if (hit !== undefined) {
+    deny(
+      `script ${path} lancé par ${cmd} : il nomme ${sessionProgram(hit)}, interdit aux agents ` +
+        `(rôle ${env.role ?? 'inconnu'}) ; il ouvrirait une session sans rôle ou piloterait un terminal`,
+    );
+    return;
+  }
   opaque(cmd, `${texts.join('\n')}\n${seg.heredoc}`, st.base, path);
 }
 
@@ -2974,6 +3173,10 @@ function analyzeGit(
         write.values[0].trim().toLowerCase() !== 'never'
       )
         deny(`git config ${key} ${shown(write.values[0])} : ${EXT_MOTIF}`);
+      // L48-01 : trace2.*Target écrit par git config --global (ou --system) nomme la destination
+      // des traces de git ; une valeur qui est un chemin est une cible d'écriture (comme `>>`).
+      if (key && TRACE_TARGET_KEY.test(key) && write.values[0] !== undefined)
+        traceTarget(env, write.values[0], `git config ${key}`, gitBase);
       break;
     }
     case 'rebase': {
@@ -3933,6 +4136,266 @@ function ghRunRerunRefusal(args, env, assignments, viaXargs) {
   if (jobs.some((j) => !/^[0-9]+$/.test(j)))
     return `${label} --job ${jobs[0]} : identifiant de job numérique attendu (${RUN_RERUN_FORM})`;
   return null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// claude et hc (herdr-core), lot 53. Le rôle vient du champ agent_type : une session lancée sans
+// --agent a le rôle main. Un agent qui lance `claude` (ou `hc run … claude`, ou pilote le terminal
+// de la session principale par `hc send|keys|exec…`) obtiendrait donc les droits de main (push,
+// écritures gh, autorisations). Refusés aux rôles autres que main : toute commande claude, et toute
+// commande hc qui lance, pilote, lit ou modifie un terminal ou une machine. Restent permises aux
+// agents les lectures sans effet de hc : ls, get, templates, schema, --help, --version.
+// Les formes indirectes (env, nohup, setsid, xargs, chemin absolu, pnpm exec…) sont dépliées par
+// unwrap ou basename avant d'arriver ici ; LAUNCHERS couvre les lanceurs qui prennent une commande
+// en argument sans que unwrap les connaisse (systemd-run, ssh, tmux…).
+
+const HC_READS = new Set(['ls', 'get', 'templates', 'schema']);
+const LAUNCHERS = new Set([
+  'systemd-run',
+  'ssh',
+  'tmux',
+  'screen',
+  'dtach',
+  'abduco',
+  'parallel',
+  'setpriv',
+  'chroot',
+  'unshare',
+  'nsenter',
+  'taskset',
+  'chrt',
+  'at',
+  'batch',
+  'cpulimit',
+  'flatpak-spawn',
+  'distrobox-enter',
+  'toolbox',
+  'busybox',
+  'strace',
+  'ltrace',
+  'script',
+  'su',
+  'runuser',
+  // Revue de la PR 61, troisième passage.
+  'xvfb-run',
+  'dbus-run-session',
+  'bwrap',
+  'firejail',
+  'fakeroot',
+  'prlimit',
+  'numactl',
+  'sg',
+  'pkexec',
+]);
+const SESSION_PROGRAMS = new Set(['claude', 'hc', 'herdr-core', 'herdr-app']);
+const HC_FLAGS = new Set(['--json', '-h', '--help', '-V', '--version', '--licenses']);
+// Revue de la PR 61 : herdr-app (fenêtre de herdr Desktop) lance aussi des agents
+// (`herdr-app do tab.new '{"argv":["claude"]}'`) et pilote les onglets de la session principale.
+// Permis aux agents : lectures sans effet (ls, commands, status) et options d'aide.
+const HERDR_APP_READS = new Set(['ls', 'commands', 'status']);
+const HERDR_APP_FLAGS = new Set(['-h', '--help', '--version', '--skill']);
+
+/** herdr-app pour un agent : seules les lectures sans effet passent. */
+function analyzeHerdrApp(args, env, who) {
+  const sub = operands(args)[0];
+  const before = sub === undefined ? args : args.slice(0, args.indexOf(sub));
+  const unread = before.find((a) => !HERDR_APP_FLAGS.has(a));
+  if (unread !== undefined) {
+    env.deny(
+      `herdr-app ${shown(unread)} : option inconnue, illisible, donc refusée et interdit aux agents ` +
+        `(${who}) ; seuls herdr-app ls, commands, status et --help leur restent permis`,
+    );
+    return;
+  }
+  if (sub === undefined) {
+    if (args.length > 0) return;
+    env.deny(
+      `herdr-app sans commande ouvre la fenêtre : interdit aux agents (${who}) ; ` +
+        'seuls herdr-app ls, commands, status et --help leur restent permis',
+    );
+    return;
+  }
+  if (sub.includes(UNKNOWN) || !HERDR_APP_READS.has(sub)) {
+    env.deny(
+      `herdr-app ${shown(sub)} lance ou pilote des onglets et des agents : interdit aux agents ` +
+        `(${who}), car il peut ouvrir une session sans rôle ou piloter celle de la session ` +
+        'principale ; seuls herdr-app ls, commands, status et --help leur restent permis',
+    );
+  }
+}
+
+/** Programme de session désigné par ce mot (nom, chemin, paquet npm, binaire versionné), ou null. */
+function sessionProgram(word) {
+  const name = basename(word);
+  if (SESSION_PROGRAMS.has(name)) return name;
+  if (/^(claude-code(@.*)?|claude@.*)$/.test(name)) return 'claude';
+  if (/\/claude\/versions\/[^/]+$/.test(word)) return 'claude';
+  return null;
+}
+
+/**
+ * find -exec : les mots qui suivent sont analysés comme une commande imbriquée, enveloppes, shells
+ * et lanceurs compris (find -exec bash -c 'claude', find -exec ssh hôte claude). Revue de la PR 61.
+ */
+function findSessions(args, env) {
+  for (let k = 0; k < args.length; k += 1) {
+    if (!['-exec', '-execdir', '-ok', '-okdir'].includes(args[k])) continue;
+    const rest = args.slice(k + 1);
+    const end = rest.findIndex((a) => a === ';' || a === '+');
+    const words = end === -1 ? rest : rest.slice(0, end);
+    if (words.length > 0) env.nested('find -exec', words.map(quote).join(' '));
+  }
+}
+
+function analyzeSessionLauncher(cmd, args, env) {
+  const { deny, role } = env;
+  if (role === 'main') return;
+  const who = `rôle ${role ?? 'inconnu'}`;
+  if (cmd === 'claude') {
+    deny(
+      `claude est interdit aux agents (${who}) : une session lancée sans --agent a le rôle main ` +
+        '(push, écritures gh, autorisations) ; seule la session principale lance claude',
+    );
+    return;
+  }
+  if (cmd === 'herdr-app') {
+    analyzeHerdrApp(args, env, who);
+    return;
+  }
+  const sub = operands(args)[0];
+  // Une option avant la commande peut prendre une valeur (--on m) : la commande serait mal lue.
+  const before = sub === undefined ? [] : args.slice(0, args.indexOf(sub));
+  const unread = before.find((a) => !HC_FLAGS.has(a));
+  if (unread !== undefined) {
+    deny(
+      `${cmd} ${shown(unread)} avant la commande : illisible, donc refusé et interdit aux agents ` +
+        `(${who}) ; écris la commande en premier (hc ls, hc get)`,
+    );
+    return;
+  }
+  if (sub === undefined) {
+    if (args.some((a) => ['-h', '--help', '-V', '--version', '--licenses'].includes(a))) return;
+    deny(
+      `${cmd} sans commande ouvre ou attache un terminal : interdit aux agents (${who}) ; ` +
+        'seuls hc ls, hc get, hc templates, hc schema et --help leur restent permis',
+    );
+    return;
+  }
+  if (sub.includes(UNKNOWN) || !HC_READS.has(sub)) {
+    deny(
+      `${cmd} ${shown(sub)} lance, pilote, lit ou modifie un terminal : interdit aux agents ` +
+        `(${who}), car il peut ouvrir une session sans rôle ou piloter celle de la session ` +
+        'principale ; seuls hc ls, hc get, hc templates et hc schema leur restent permis',
+    );
+  }
+}
+
+/**
+ * Mot de code shell qui désigne claude ou hc, ou undefined. Les guillemets et barres obliques
+ * inverses sont retirés d'abord, comme le ferait le shell (cl""aude, c\laude) ; les lignes de
+ * commentaire sont ignorées. Revue de la PR 61.
+ */
+function sessionWord(text) {
+  return text
+    .split('\n')
+    .filter((line) => !/^\s*#/.test(line))
+    .join('\n')
+    .replace(/["'\\]/g, '')
+    .split(/[\s;&|()`]+/)
+    .find((x) => sessionProgram(x) !== null);
+}
+
+/** Premiers octets d'un fichier (shebang d'un fichier trop gros pour readSmallFile). */
+function fileStart(path) {
+  let fd = null;
+  try {
+    fd = openSync(path, 'r');
+    const buf = Buffer.alloc(256);
+    const n = readSync(fd, buf, 0, 256, 0);
+    return buf.subarray(0, n).toString('latin1');
+  } catch {
+    return '\u0000';
+  } finally {
+    if (fd !== null) closeSync(fd);
+  }
+}
+
+/** Texte de script shell : shebang d'un shell connu, ou aucun shebang (le shell l'exécute). */
+function isShellScript(text) {
+  const m = /^#!\s*(\S+)(?:\s+(\S+))?/.exec(text);
+  if (m === null) return !text.includes('\u0000');
+  const prog = basename(m[1]) === 'env' ? (m[2] ?? '') : basename(m[1]);
+  return SHELLS.has(basename(prog));
+}
+
+/**
+ * Mot qui désigne claude ou hc dans un script shell, ou dans un script shell qu'il appelle par un
+ * chemin (./b.sh, scripts/c.sh), relatif à son dossier ou au dossier courant ; profondeur bornée.
+ */
+function scriptSession(text, dir, cwd, depth = 0, seen = new Set()) {
+  const hit = sessionWord(text);
+  if (hit !== undefined || depth >= 4) return hit;
+  const words = text
+    .split('\n')
+    .filter((line) => !/^\s*#/.test(line))
+    .join('\n')
+    .replace(/["'\\]/g, '')
+    .split(/[\s;&|()`<>]+/)
+    .filter((x) => (x.includes('/') || x.endsWith('.sh')) && !x.includes('$'));
+  for (const word of words) {
+    for (const abs of new Set([resolve(dir, word), resolve(cwd, word)])) {
+      if (seen.has(abs)) continue;
+      seen.add(abs);
+      const sub = readSmallFile(abs);
+      if (sub === null || !isShellScript(sub)) continue;
+      const found = scriptSession(sub, dirname(abs), cwd, depth + 1, seen);
+      if (found !== undefined) return found;
+    }
+  }
+  return undefined;
+}
+
+/** Lanceurs qui exécutent du code lu sur leur entrée standard (revue de la PR 61). */
+const STDIN_LAUNCHERS = new Set(['at', 'batch', 'ssh']);
+
+/**
+ * Lanceur dont un argument, ou le code lu sur l'entrée standard (at, batch, ssh), nomme claude ou
+ * hc : même refus que la commande seule. Un tube vers ces lanceurs est illisible, donc refusé.
+ */
+function launcherArgs(cmd, args, env, seg) {
+  if (env.role === 'main') return;
+  const refuse = (hit) =>
+    env.deny(
+      `${cmd} … ${sessionProgram(hit)} : lancer claude ou hc par un autre programme est interdit aux ` +
+        `agents (rôle ${env.role ?? 'inconnu'}) ; il ouvrirait une session sans rôle`,
+    );
+  // Le mot lui-même, ou une commande écrite dans un seul argument (ssh hôte 'claude -p x').
+  const find = sessionWord;
+  for (const a of args) {
+    const hit = find(a);
+    if (hit !== undefined) {
+      refuse(hit);
+      return;
+    }
+  }
+  if (!STDIN_LAUNCHERS.has(cmd)) return;
+  let text = seg.heredoc;
+  const base = env.st.base ?? env.cwd;
+  for (const input of seg.inputs) {
+    text += readSmallFile(resolve(base, resolveWord(input, env.st))) ?? UNKNOWN;
+  }
+  if (cmd !== 'ssh') {
+    for (const f of valueOf(args, ['-f'])) text += readSmallFile(resolve(base, f)) ?? UNKNOWN;
+  }
+  if (seg.dynamicInput || text.includes(UNKNOWN) || (text === '' && seg.pipedIn)) {
+    env.deny(
+      `${cmd} lit son code sur l'entrée standard (tube, fichier illisible ou expansion) : ` +
+        `illisible, donc refusé aux agents (rôle ${env.role ?? 'inconnu'})`,
+    );
+    return;
+  }
+  const hit = find(text);
+  if (hit !== undefined) refuse(hit);
 }
 
 function analyzeGh(args, env, { assignments = [], viaXargs = false } = {}) {

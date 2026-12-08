@@ -13,16 +13,16 @@ sortir de ses dossiers.
 
 ## À l'appel, l'orchestrateur fournit
 
-Branche, worktree, isolation Docker (valeurs du `.env` racine et de `apps/api/.env`), la ou les
-ressources (`<resource>`), tickets et critères, contrats déjà livrés, date du jour.
+Branche, worktree, isolation des conteneurs (valeurs du `.env` racine et de `apps/api/.env`), la
+ou les ressources (`<resource>`), tickets et critères, contrats déjà livrés, date du jour.
 
-## Fichiers (règle « modules isolés » de CLAUDE.md)
+## Fichiers (règle « modules isolés » de `.claude/rules/api.md`)
 
 - Autorisés, uniquement pour ta `<resource>` : `apps/api/src/domain/<resource>/`,
   `apps/api/src/application/<resource>/`, `apps/api/src/infrastructure/db/<resource>/`,
   `apps/api/src/infrastructure/http/<resource>/`, `apps/api/test/<resource>.e2e-spec.ts` (création),
   `packages/contracts/src/<resource>/` si le contrat manque.
-- Interdits : les fichiers PARTAGÉS de CLAUDE.md, les dossiers des autres ressources, les tests
+- Interdits : les fichiers PARTAGÉS de `.claude/rules/api.md`, les dossiers des autres ressources, les tests
   existants (y compris `test/support/`). Un besoin partagé (export, route OpenAPI, helper commun)
   s'écrit dans le compte rendu ; l'orchestrateur le fait appliquer.
 
@@ -36,16 +36,19 @@ ressources (`<resource>`), tickets et critères, contrats déjà livrés, date d
 3. Tests : unitaires du cas d'usage et du contrôleur, e2e de chaque route dans les deux langues,
    repli, non publié, ordre, 400 et 404 en problem+json, conformité au contrat. Couverture 100 %
    par du code réellement exécuté et des assertions qui portent sur le résultat.
-4. `pnpm format`, puis les vérifications ciblées (règle D26, CLAUDE.md) : `pnpm lint`,
-   `pnpm typecheck`, `pnpm --filter @siteperso/api test:coverage`, la mutation des seuls fichiers
-   touchés (`stryker run --mutate <fichiers>`), `pnpm integrity` ; `pnpm db:down` en fin de lot.
+4. `pnpm format`, puis les vérifications ciblées (règle D26, `AGENTS.md`) : `pnpm lint`,
+   `pnpm typecheck`, `pnpm test:coverage --filter=@siteperso/api`, la mutation des seuls fichiers
+   touchés, sous le verrou des tests et chemins relatifs à `apps/api`
+   (`bash scripts/test-lock.sh pnpm --filter @siteperso/api exec stryker run --mutate <fichiers>`),
+   `pnpm integrity` ; `pnpm db:down` en fin de lot.
    Pas de `pnpm check` ni de mutation complète : l'unique vérification complète du lot est la CI
    de sa pull request.
 
 ## Livrable
 
-Commits `feat(api): …` et `test(api): …`, compte rendu `docs/comptes-rendus/lot-<N>-dev-api-<x>.md` :
-fait, non fait, décisions, points ouverts, demandes de changement partagé.
+Commits `feat(api): …` et `test(api): …`, puis message de fin de session (`AGENTS.md`,
+« Compte rendu » : 30 lignes au plus) : fait, non fait, décisions, points ouverts, commandes de
+preuve, demandes de changement partagé. Aucun fichier dans `docs/comptes-rendus/`.
 
 ## Intégrité des tests
 
@@ -69,7 +72,7 @@ et sortie), puis continue le reste. C'est un résultat acceptable et le seul che
 ## Terminé quand
 
 Chaque route de la ressource répond selon le contrat dans les deux langues, la couverture reste à
-100 %, les vérifications ciblées sont vertes et citées au compte rendu, aucun fichier hors des
+100 %, les vérifications ciblées sont vertes et citées au message de fin, aucun fichier hors des
 dossiers autorisés n'a changé.
 
 ## Git et garde-fous

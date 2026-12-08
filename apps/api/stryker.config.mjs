@@ -7,6 +7,8 @@
 //                 https://stryker-mutator.io/docs/stryker-js/vitest-runner/
 //                 https://stryker-mutator.io/docs/stryker-js/disable-mutants/
 
+import process from 'node:process';
+
 // ---------------------------------------------------------------------------------------------
 // Exclusions par motif (phase 2, lot 12, cadrage du 2026-11-19) : DEUX motifs seulement, chacun
 // un greffon « ignorer » de Stryker (option `ignorers`). Les greffons sont déclarés ici même :
@@ -167,16 +169,21 @@ const config = {
   testRunner: 'vitest',
   vitest: { configFile: 'vitest.config.ts' },
 
-  // Phases 1 et 2 : tests unitaires seulement (projet Vitest « unit »). Le lanceur ne transmet pas
-  // `--project` : c'est vitest.config.ts qui écarte le projet « e2e » (et son globalSetup qui exige
-  // PostgreSQL) dans les processus de Stryker (variable STRYKER_MUTATOR_WORKER).
+  // Phase 3 (lot 75) : les deux projets Vitest, « unit » et « e2e », tournent sous Stryker. La base
+  // de test PostgreSQL doit donc être démarrée (`pnpm db:test:up` en local, service `postgres` du
+  // job CI `mutation`). Chaque processus de Stryker a sa propre base, `siteperso_test_s<n>`, et son
+  // propre modèle (vitest.config.ts, STRYKER_MUTATOR_WORKER) : les processus tournent en parallèle
+  // sans se partager de données. Le passage initial lance toute la suite, e2e de scripts et de
+  // conteneurs compris (un moteur de conteneurs joignable est donc requis, comme pour
+  // `pnpm test:e2e`) ; ensuite, un mutant ne rejoue que les tests qui l'ont exécuté
+  // (`coverageAnalysis: 'perTest'`), et ces e2e-là, qui n'importent rien de `src`, n'en font
+  // jamais partie.
   // L'option `testFiles` de Stryker n'est PAS utilisée : en 10.1.1, elle fait activer les mutants
   // statiques (code exécuté au chargement des modules) après ce chargement, si bien qu'ils
   // survivent tous à tort (vérifié sur src/cli/paths.ts, lot 11).
-  // Phase 3, pour inclure les e2e : retirer la condition de vitest.config.ts, démarrer la base de
-  // test (`pnpm db:test:up`), déclarer DATABASE_URL et POSTGRES_TEST_PORT dans `env` de la tâche
-  // turbo `test:mutation`, et fixer `concurrency: 1` : les e2e partagent une seule base et ne
-  // tournent pas en parallèle (`fileParallelism: false`).
+  // Passage initial (dry run) : toute la suite, unitaires et e2e, dans un seul fil, plus la
+  // construction de la base modèle ; il dépasse les 5 minutes par défaut sur une machine chargée.
+  dryRunTimeoutMinutes: 30,
 
   // Ne tester un mutant qu'avec les tests qui l'exécutent (le lanceur Vitest l'impose de toute façon).
   coverageAnalysis: 'perTest',
@@ -196,9 +203,24 @@ const config = {
   // comptés détectés, varie avec la charge (57 contre 20). Décision de Julien du 20 nov. 2026 après
   // recette : 41 et non 42 (marge de 0,03 point trop mince pour un exécuteur CI moins chargé), à
   // relever après le premier run complet sur une étiquette `v*`.
+  // Phase 3 (lot 75) : e2e sous Stryker. Run complet local : 84,92 % (156 survivants, dont 128
+  // statiques), puis tests ajoutés et équivalents déclarés (API-EQ-10 à API-EQ-21, sauf 13) ; score
+  // attendu 99,71 % (1028 détectés sur 1031), les 3 survivants restants étant les « survivant
+  // déclaré » API-EQ-08, API-EQ-09 et API-EQ-21. Mesure : run complet local (302 min) combiné aux
+  // mutations ciblées des 22 fichiers repris ; à confirmer par le premier run complet en CI. Marge
+  // de 0,71 point, soit 7 mutants : de quoi absorber la variation des timeouts avec la charge.
   // `break` = score obtenu arrondi à l'entier inférieur, relevé à chaque progrès, JAMAIS abaissé ;
-  // `low` = `break` (rouge = échec) ; `high` = 80 (défaut de Stryker), visé après la phase 3.
-  thresholds: { high: 80, low: 41, break: 41 },
+  // `low` = `break` (rouge = échec) ; `high` = 100 (Stryker exige high >= low) : vert seulement
+  // sans aucun survivant, les survivants déclarés restent visibles en orange.
+  // CI : l'API tourne en trois groupes (matrice du job `mutation`, `--mutate` par groupe). Un groupe
+  // n'est qu'une partie du score : MUTATION_GROUP défini (« 1/3 »…), pas de seuil de rupture ; le
+  // job « Test par mutation (API, score) » fusionne les rapports et compare le TOTAL à `break`
+  // (scripts/ci/merge-mutation-reports.mjs, qui lit ce fichier sans MUTATION_GROUP).
+  thresholds: {
+    high: 100,
+    low: 99,
+    break: process.env['MUTATION_GROUP'] === undefined ? 99 : null,
+  },
 
   // Vérificateur TypeScript : un mutant qui ne compile pas (tsconfig.json : src et tests) est
   // classé « CompileError » sans lancer de test, au lieu d'être compté tué ou survivant.

@@ -77,6 +77,10 @@ export default defineConfig({
                 include: ['app/**/*.spec.ts'],
                 exclude: unitInclude,
                 environment: 'nuxt',
+                // Préchauffage (lot 83, L83-01) : le graphe de l'application de test Nuxt est
+                // transformé une fois avant la création des workers, et non à froid dans le
+                // `beforeAll` (10 s) des premiers fichiers (détail dans le fichier).
+                globalSetup: ['./test/support/warm-nuxt-app.ts'],
                 // Configuration de l'application de test (lot F3a) : le CV vient des fixtures du
                 // dépôt (jamais du réseau) et le bouton « Lancer l'entretien » a une adresse
                 // placeholder, comme la génération des parcours Playwright. Un test qui exerce une

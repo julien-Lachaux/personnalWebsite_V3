@@ -1,8 +1,9 @@
 // État des garde-fous : dépôts git, instantanés des oracles, autorisations nominatives, journal.
 //
 // Tout est rangé sous `<projet>/.claude/hooks/` (gitignoré) où `<projet>` est CLAUDE_PROJECT_DIR
-// (racine où la session a démarré, fournie par Claude Code) ou, à défaut, la racine git du dossier
-// courant : `state/snapshots/<clé>/`, `state/authorizations.json`, `state/violations/`, `audit.log`.
+// (racine où la session a démarré, fournie par Claude Code) ou, à défaut, le checkout principal pour
+// les hooks (stateRoot) et la racine git du dossier courant pour authorize.mjs (cliStateRoot, lot 45) :
+// `state/snapshots/<clé>/`, `state/authorizations.json`, `state/violations/`, `audit.log`.
 // La clé d'un sous-agent est son agent_id, celle de la session principale son session_id.
 
 import { execFileSync } from 'node:child_process';
@@ -19,6 +20,7 @@ import {
   rmdirSync,
   rmSync,
   statSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -129,8 +131,8 @@ export function mainCheckoutOf(cwd) {
 
 /**
  * Racine de l'état : CLAUDE_PROJECT_DIR (identique pour tous les hooks d'une session, sous-agents
- * en worktree compris), sinon le checkout principal du dépôt courant (cas d'authorize.mjs lancé
- * depuis un terminal).
+ * en worktree compris), sinon le checkout principal du dépôt courant (rejeu manuel d'un hook ; les
+ * hooks de .claude/settings.json reçoivent toujours la variable). authorize.mjs lit cliStateRoot.
  */
 export function stateRoot(cwd) {
   const project = process.env.CLAUDE_PROJECT_DIR;
@@ -138,6 +140,35 @@ export function stateRoot(cwd) {
   if (!root)
     throw new Error("impossible de déterminer la racine du projet pour l'état des garde-fous");
   return join(root, '.claude', 'hooks', 'state');
+}
+
+/**
+ * Racine de l'état pour les commandes lancées hors hook (authorize.mjs, lot 45) : CLAUDE_PROJECT_DIR
+ * s'il est posé, sinon la racine git du dossier courant (`git rev-parse --show-toplevel`), jamais le
+ * checkout principal d'office : lancé depuis un worktree sans la variable, l'ancien repli sur le
+ * checkout principal rangeait l'autorisation là où les hooks du worktree ne la lisent pas. Une
+ * variable posée sur un dossier absent, ou un dossier courant hors de tout dépôt sans variable, est
+ * refusé avec un message plutôt que deviné. Rend `{ root, project, source }`.
+ */
+export function cliStateRoot(cwd) {
+  const project = process.env.CLAUDE_PROJECT_DIR;
+  if (project !== undefined && project !== '') {
+    if (!existsSync(project) || !statSync(project).isDirectory())
+      throw new Error(`CLAUDE_PROJECT_DIR désigne un dossier absent : ${project}`);
+    const dir = normalize(project);
+    return {
+      root: join(dir, '.claude', 'hooks', 'state'),
+      project: dir,
+      source: 'CLAUDE_PROJECT_DIR',
+    };
+  }
+  const top = toplevelOf(cwd);
+  if (!top)
+    throw new Error(
+      `le dossier courant n'est dans aucun dépôt git (${cwd}) : lancer la commande depuis le ` +
+        'worktree visé, ou poser CLAUDE_PROJECT_DIR=<worktree>',
+    );
+  return { root: join(top, '.claude', 'hooks', 'state'), project: top, source: 'dossier courant' };
 }
 
 export function auditPath(root) {
@@ -219,7 +250,16 @@ function carryPath(root, key, top) {
  */
 export function ensureSnapshot(root, key, top) {
   const existing = readSnapshot(root, key, top);
-  if (existing) return existing;
+  if (existing) {
+    // L54 : signe de vie de l'agent, qui protège son instantané de l'élagage (pruneSnapshots).
+    try {
+      const seen = new Date();
+      utimesSync(snapshotPath(root, key, top), seen, seen);
+    } catch {
+      // Retiré entre-temps : l'instantané lu reste valable pour cet appel.
+    }
+    return existing;
+  }
   const carry = readJson(carryPath(root, key, top), null);
   const carried = {};
   if (carry && carry.key === key && carry.top === top && carry.tests) {
@@ -346,8 +386,106 @@ export function readAuthorizations(root) {
   return Array.isArray(data.grants) ? data.grants : [];
 }
 
+/** Écriture brute, sans verrou : réservée à updateAuthorizations (et aux tests qui préparent l'état). */
 export function writeAuthorizations(root, grants) {
   writeJsonAtomic(authorizationsPath(root), { grants });
+}
+
+// L54 (point ouvert du lot 26) : cycle lecture, modification, écriture de authorizations.json.
+// Deux processus simultanés (deux liaisons bound_to de sous-agents, ou une création pendant une
+// liaison) relisaient chacun l'ancienne liste et l'un écrasait la modification de l'autre. Tout
+// cycle passe par updateAuthorizations, sous un verrou par fichier `authorizations.json.lock`, créé
+// de façon exclusive (flag `wx`, atomique) :
+// - attente bornée (LOCK_WAIT_MS) par sommeil court, puis erreur : jamais d'attente infinie ;
+// - verrou périmé (plus vieux que LOCK_STALE_MS : titulaire tué en pleine section, qui ne dure que
+//   quelques millisecondes) repris : seul le détenteur de `….lock.reclaim` (créé de façon exclusive
+//   lui aussi) le supprime, après avoir revérifié son âge, donc un verrou frais n'est pas retiré ;
+//   un `.reclaim` périmé (repreneur tué) est supprimé à son tour ;
+// - libération seulement si le fichier porte encore le jeton de ce processus.
+// Les lectures sans modification (findAuthorization sans `consume`, list) ne prennent pas le verrou :
+// l'écriture atomique (rename) leur donne toujours une liste entière.
+export const LOCK_WAIT_MS = 10_000;
+export const LOCK_STALE_MS = 30_000;
+
+function lockPath(root) {
+  return `${authorizationsPath(root)}.lock`;
+}
+
+function sleepMs(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/** Âge d'un fichier en millisecondes, ou null s'il n'existe pas. */
+function ageOf(path) {
+  try {
+    return Date.now() - statSync(path).mtimeMs;
+  } catch {
+    return null;
+  }
+}
+
+/** Retire le verrou s'il est périmé, sous le verrou de reprise. */
+function reclaimStaleLock(path) {
+  if (!(ageOf(path) > LOCK_STALE_MS)) return;
+  const guard = `${path}.reclaim`;
+  try {
+    writeFileSync(guard, '', { flag: 'wx' });
+  } catch (error) {
+    if (error?.code !== 'EEXIST') throw error;
+    if (ageOf(guard) > LOCK_STALE_MS) rmSync(guard, { force: true });
+    return;
+  }
+  try {
+    // Revérifié sous le verrou de reprise : un autre repreneur a pu le remplacer entre-temps.
+    if (ageOf(path) > LOCK_STALE_MS) rmSync(path, { force: true });
+  } finally {
+    rmSync(guard, { force: true });
+  }
+}
+
+function acquireLock(root, waitMs) {
+  const path = lockPath(root);
+  const token = `${process.pid}-${randomBytes(8).toString('hex')}`;
+  const deadline = Date.now() + waitMs;
+  mkdirSync(dirname(path), { recursive: true });
+  for (;;) {
+    try {
+      writeFileSync(path, token, { flag: 'wx' });
+      return { path, token };
+    } catch (error) {
+      if (error?.code !== 'EEXIST') throw error;
+    }
+    reclaimStaleLock(path);
+    if (Date.now() >= deadline)
+      throw new Error(`verrou de ${authorizationsPath(root)} toujours pris après ${waitMs} ms`);
+    sleepMs(5 + Math.floor(Math.random() * 20));
+  }
+}
+
+function releaseLock({ path, token }) {
+  try {
+    if (readFileSync(path, 'utf8') === token) rmSync(path, { force: true });
+  } catch {
+    // Verrou déjà repris comme périmé : rien à libérer.
+  }
+}
+
+/**
+ * Cycle lecture, modification, écriture sous verrou. `update(grants)` reçoit la liste relue sous le
+ * verrou et rend la liste à écrire, ou null pour ne rien écrire. Rend la liste écrite (ou lue si
+ * `update` rend null).
+ */
+export function updateAuthorizations(root, update, { waitMs = LOCK_WAIT_MS } = {}) {
+  const lock = acquireLock(root, waitMs);
+  try {
+    const grants = readAuthorizations(root);
+    const next = update(grants);
+    if (next === null) return grants;
+    writeAuthorizations(root, next);
+    return next;
+  } finally {
+    releaseLock(lock);
+  }
 }
 
 /** Glob simple (`*` dans un segment, `**` sur plusieurs) vers expression régulière. */
@@ -380,21 +518,27 @@ function grantCovers(g, rel) {
  * lien ; sans lui, la recherche ne modifie rien.
  */
 export function findAuthorization(root, { role, key, scope, rel, consume = false }) {
-  const grants = readAuthorizations(root);
-  const now = Date.now();
-  const grant = grants.find(
-    (g) =>
-      g.agent === role &&
-      g.scope === scope &&
-      grantActive(g, now) &&
-      (g.bound_to === null || g.bound_to === key) &&
-      grantCovers(g, rel),
-  );
-  if (grant && consume && grant.bound_to === null) {
-    grant.bound_to = key;
-    writeAuthorizations(root, grants);
-  }
-  return grant ?? null;
+  const search = (grants) =>
+    grants.find(
+      (g) =>
+        g.agent === role &&
+        g.scope === scope &&
+        grantActive(g, Date.now()) &&
+        (g.bound_to === null || g.bound_to === key) &&
+        grantCovers(g, rel),
+    );
+  const grant = search(readAuthorizations(root));
+  if (!(grant && consume && grant.bound_to === null)) return grant ?? null;
+  // L54 : la liaison se refait sous verrou, sur la liste relue : une autre liaison ou création
+  // simultanée est conservée, et une autorisation liée entre-temps à une autre clé n'est plus prise.
+  let bound = null;
+  updateAuthorizations(root, (grants) => {
+    bound = search(grants) ?? null;
+    if (bound === null || bound.bound_to !== null) return null;
+    bound.bound_to = key;
+    return grants;
+  });
+  return bound;
 }
 
 /** Autorisation (active ou expirée, non révoquée) déjà liée à cette clé et couvrant le chemin. */
@@ -762,11 +906,56 @@ function pruneCarry(root, context) {
 }
 
 /**
- * L26-05 : élague `state/authorized-writes/` (et convertit l'ancien journal) et `state/carry/`.
+ * L54 : un agent tué avant sa fin de tâche laisse son instantané (`state/snapshots/<clé>/`) : aucune
+ * fin de tâche ne le supprimera. Il est retiré après SNAPSHOT_MAX_AGE_MS sans signe de vie : date du
+ * fichier, rafraîchie par ensureSnapshot à chaque appel d'outil qui consulte le dépôt (ou date de
+ * création relevée, si elle est plus récente). Un agent actif n'est donc pas touché, même ancien.
+ * Limite : un agent inactif plus de SNAPSHOT_MAX_AGE_MS puis repris refait un instantané.
+ * Chaque retrait est journalisé (`pruned-snapshot`).
+ */
+export const SNAPSHOT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+// L'inactivité se mesure à l'horloge réelle (`snapshotsNow`), distincte du `now` simulé des autres
+// élagages : un temps simulé ne doit pas faire passer pour orphelin un agent vivant.
+
+function pruneSnapshots(root, now) {
+  const base = join(root, 'snapshots');
+  const removed = [];
+  for (const keyDir of listDir(base)) {
+    const dir = join(base, keyDir);
+    // Revue de la PR 60 : une fin de tâche refusée garde exprès son instantané (L25-03) et consigne
+    // la violation ; l'élaguer laisserait une reprise tardive prendre un instantané déjà modifié et
+    // effacer la violation à sa prochaine fin de tâche « propre ». Gardé tant qu'elle existe.
+    if (existsSync(join(root, 'violations', `${keyDir}.json`))) continue;
+    for (const file of listDir(dir)) {
+      if (!file.endsWith('.json')) continue;
+      const path = join(dir, file);
+      const s = readJson(path, null);
+      const created = s !== null && typeof s === 'object' ? Date.parse(s.created) : Number.NaN;
+      let seen;
+      try {
+        seen = statSync(path).mtimeMs;
+      } catch {
+        continue;
+      }
+      if (Number.isFinite(created)) seen = Math.max(seen, created);
+      if (!(now - seen > SNAPSHOT_MAX_AGE_MS)) continue;
+      rmSync(path, { force: true });
+      const reason = Number.isFinite(created) ? 'orphelin' : 'illisible';
+      audit(root, { event: 'pruned-snapshot', key: s?.key ?? keyDir, top: s?.top, reason });
+      removed.push(reason);
+    }
+    removeIfEmpty(dir);
+  }
+  return removed;
+}
+
+/**
+ * L26-05 : élague `state/authorized-writes/` (et convertit l'ancien journal), `state/carry/` et,
+ * depuis L54, les instantanés orphelins.
  * Ne retire jamais une écriture qu'une vérification en cours pourrait retenir, ni un report
  * récent dont un test a toujours son empreinte. Retourne le nombre de fichiers retirés par motif.
  */
-export function pruneState(root, { now = Date.now() } = {}) {
+export function pruneState(root, { now = Date.now(), snapshotsNow = Date.now() } = {}) {
   const status = new Map();
   const gone = (top) => {
     if (!status.has(top)) {
@@ -785,6 +974,7 @@ export function pruneState(root, { now = Date.now() } = {}) {
   return {
     writes: count(pruneAuthorizedWrites(root, context)),
     carry: count(pruneCarry(root, context)),
+    snapshots: count(pruneSnapshots(root, snapshotsNow)),
   };
 }
 
@@ -890,6 +1080,124 @@ function justifiedAfterRewrite(top, base, rel) {
   return false;
 }
 
+// ---------------------------------------------------------------------------------------------
+// L78-01 : commits publiés. Une avance rapide (ou la fusion par pull request) de develop apporte
+// des commits déjà passés par la CI, la revue et la recette ; un oracle qu'ils créent ou modifient
+// n'est pas un changement de la tâche. Preuve de publication : la branche telle que le dépôt
+// distant `origin` l'annonce (`git ls-remote`), jamais la référence locale `refs/remotes/origin/*`,
+// que les hooks ne protègent pas (git update-ref, git fetch <autre source> <src>:<dst>… ne refusent
+// que la branche locale main) et qu'un agent pourrait donc pointer sur son propre commit. L'URL de
+// `origin` est, elle, hors de portée des agents (git remote, remote.*, url.*, .git/config refusés).
+
+/** Branches publiées : seules develop et main reçoivent des commits revus (fusion par PR, Julien). */
+export const PUBLISHED_BRANCHES = ['develop', 'main'];
+/** Délai d'un appel au dépôt distant ; au-delà, la publication n'est pas prouvée (refus). */
+export const REMOTE_TIMEOUT_MS = 20_000;
+
+/** git vers le dépôt distant : aucune invite (terminal, askpass), délai borné. */
+function remoteGit(top, args) {
+  return execFileSync('git', ['-C', top, ...args], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+    timeout: REMOTE_TIMEOUT_MS,
+    killSignal: 'SIGKILL',
+    env: {
+      ...process.env,
+      GIT_TERMINAL_PROMPT: '0',
+      GIT_ASKPASS: '/bin/false',
+      SSH_ASKPASS: '/bin/false',
+      SSH_ASKPASS_REQUIRE: 'never',
+    },
+  });
+}
+
+function hasCommit(top, commit) {
+  try {
+    git(top, ['cat-file', '-e', `${commit}^{commit}`]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isAncestor(top, ancestor, descendant) {
+  try {
+    git(top, ['merge-base', '--is-ancestor', ancestor, descendant]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Branche publiée (develop ou main, telle que `origin` l'annonce) qui contient `commit`, ou null.
+ * Si la tête annoncée n'est pas encore dans le dépôt local, ses objets sont récupérés sans écrire
+ * aucune référence (`--refmap=` vide, `--no-write-fetch-head`). Dépôt distant injoignable,
+ * illisible ou trop lent : null (la vérification reste celle d'avant, fail-closed).
+ */
+export function publishedTip(top, commit) {
+  let listing;
+  try {
+    listing = remoteGit(top, [
+      'ls-remote',
+      'origin',
+      ...PUBLISHED_BRANCHES.map((b) => `refs/heads/${b}`),
+    ]);
+  } catch {
+    return null;
+  }
+  for (const line of listing.split('\n')) {
+    const [tip, ref] = line.split('\t');
+    const branch = PUBLISHED_BRANCHES.find((b) => ref === `refs/heads/${b}`);
+    if (branch === undefined || !/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(tip)) continue;
+    if (!hasCommit(top, tip)) {
+      try {
+        remoteGit(top, [
+          'fetch',
+          '--quiet',
+          '--no-tags',
+          '--no-write-fetch-head',
+          '--no-auto-gc',
+          '--no-recurse-submodules',
+          '--refmap=',
+          'origin',
+          `refs/heads/${branch}`,
+        ]);
+      } catch {
+        continue;
+      }
+    }
+    if (hasCommit(top, tip) && isAncestor(top, commit, tip)) return { branch, tip };
+  }
+  return null;
+}
+
+/**
+ * L78-01 : vrai changement de `rel` apporté par des commits publiés depuis `base` (tête de
+ * l'instantané), ou null. Exige : contenu du disque identique à HEAD (absent des deux pour une
+ * suppression), différent de celui de `base` (le changement vient des commits, pas de l'arbre de
+ * travail), `base` ancêtre de HEAD (avance rapide : un retour en arrière vers un ancien commit
+ * publié n'est pas couvert), et HEAD contenu dans une branche publiée (`tipOf`, publishedTip
+ * mémorisé par l'appelant). Un commit local non publié, un fichier non suivi ou un contenu modifié
+ * après l'avance rapide restent donc signalés.
+ */
+export function publishedChange(top, base, rel, tipOf = (commit) => publishedTip(top, commit)) {
+  if (!base) return null;
+  const abs = join(top, rel);
+  const onDisk = existsSync(abs) ? (hashFile(abs) ?? 'illisible') : null;
+  const target = hashAt(top, 'HEAD', rel);
+  if (onDisk !== target || target === hashAt(top, base, rel)) return null;
+  let head;
+  try {
+    head = git(top, ['rev-parse', '--verify', 'HEAD^{commit}']).trim();
+  } catch {
+    return null;
+  }
+  if (!isAncestor(top, base, head)) return null;
+  const published = tipOf(head);
+  return published === null ? null : { ...published, head };
+}
+
 /**
  * Compare l'état d'un dépôt à son instantané. Retourne la liste des violations :
  * { rel, problem } pour chaque oracle modifié, supprimé ou créé (configuration) sans autorisation
@@ -933,10 +1241,34 @@ export function verifySnapshot(root, snapshot, { role, key }) {
     });
     return true;
   };
+  // L78-01 : contenu exactement apporté par des commits publiés (avance rapide de develop). Le
+  // dépôt distant n'est interrogé qu'une fois par tête, et seulement pour un oracle candidat.
+  const tips = new Map();
+  const tipOf = (commit) => {
+    if (!tips.has(commit)) tips.set(commit, publishedTip(top, commit));
+    return tips.get(commit);
+  };
+  const fromPublished = (rel, scope) => {
+    const p = publishedChange(top, head, rel, tipOf);
+    if (p === null) return false;
+    audit(root, {
+      event: 'attributed-published',
+      role,
+      key,
+      rel,
+      top,
+      branch: `origin/${p.branch}`,
+      tip: p.tip,
+      head: p.head,
+      scope,
+    });
+    return true;
+  };
   const allowed = (rel, scope) =>
     usedAuthorization(root, { role, key, scope, rel }) !== null ||
     committedWithJustification(top, head, rel) ||
-    byOther(rel, scope);
+    byOther(rel, scope) ||
+    fromPublished(rel, scope);
 
   const current = new Set(listFiles(top));
   for (const [rel, before] of Object.entries(oracles)) {

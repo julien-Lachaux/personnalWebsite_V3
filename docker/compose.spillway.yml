@@ -1,0 +1,52 @@
+# Surcharge de docker/compose.prod.yml pour un environnement Spillway (une branche = un environnement sur le
+# serveur de dev), jamais en production ni pour la pile locale : .spillway/env.sh
+# (scripts/deploy/spillway-env.sh) l'ajoute après compose.prod.yml, avec le nom de projet env-<slug>.
+# Traefik, sur le réseau partagé `edge` (externe, créé par l'outillage du serveur), tient le TLS et relaie en
+# HTTP simple vers Caddy, qu'il joint sous l'alias env-<slug>-web, port 80 (docker/Caddyfile.spillway).
+# Cette pile ne publie donc AUCUN port sur l'hôte ; l'API et PostgreSQL restent sur les réseaux internes
+# `app` et `data`, injoignables depuis `edge`. NET_BIND_SERVICE reste : Caddy écoute sur le port 80.
+# Images étiquetées par environnement (env-<slug>) : deux branches construites en même temps ne
+# s'écrasent pas, et `down` les supprime.
+# `!reset` et `!override` demandent Compose 2.24 ou plus (fournisseur docker-compose de `podman compose`).
+# `oom_score_adj` : sous Podman sans privilèges, un conteneur créé sans valeur explicite refuse tout `exec`
+# (healthcheck de PostgreSQL, `caddy reload`) ; mêmes valeurs que docker/compose.vps.yml.
+# Healthchecks : même commande que la production, délai porté à 60 s. Sur le serveur de dev, chaque
+# `podman exec` (qui lance le healthcheck) prend de 7 à 21 s quand le disque est saturé (pression d'E/S
+# autour de 65 %, 2 déc. 2026) : avec le délai de 3 s de compose.prod.yml, PostgreSQL et l'API restaient
+# « unhealthy » alors qu'ils répondaient, et `up` échouait (`depends_on: service_healthy`).
+services:
+  caddy:
+    ports: !reset []
+    networks: !override
+      app: {}
+      edge:
+        aliases:
+          - ${SPILLWAY_ENV_NAME:?SPILLWAY_ENV_NAME requis}-web
+    volumes:
+      - ./Caddyfile.spillway:/etc/caddy/Caddyfile:ro
+    oom_score_adj: 500
+    # `!override` : remplace la liste de compose.prod.yml (deux `no-new-privileges:true` seraient refusés) ;
+    # `label=disable` : lecture des fichiers montés depuis le dépôt sous SELinux.
+    security_opt: !override
+      - no-new-privileges:true
+      - label=disable
+  api:
+    image: localhost/siteperso-api:${SPILLWAY_ENV_NAME:?SPILLWAY_ENV_NAME requis}
+    oom_score_adj: 500
+    healthcheck:
+      timeout: 60s
+  migrate:
+    image: localhost/siteperso-api:${SPILLWAY_ENV_NAME:?SPILLWAY_ENV_NAME requis}
+    oom_score_adj: 500
+  postgres:
+    oom_score_adj: 300
+    healthcheck:
+      timeout: 60s
+  web-build:
+    image: localhost/siteperso-web-build:${SPILLWAY_ENV_NAME:?SPILLWAY_ENV_NAME requis}
+    oom_score_adj: 900
+
+networks:
+  edge:
+    external: true
+    name: ${SPILLWAY_EDGE_NETWORK:?SPILLWAY_EDGE_NETWORK requis}

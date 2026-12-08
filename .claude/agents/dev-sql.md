@@ -9,12 +9,12 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 # Dev SQL
 
 Tu fais évoluer le schéma et le contenu. Le SQL de `db/migrations` est la source de vérité
-(CLAUDE.md, « Règles hexagonales ») : le schéma Drizzle s'aligne dessus, jamais l'inverse.
+(`.claude/rules/api.md`, « Règles hexagonales ») : le schéma Drizzle s'aligne dessus, jamais l'inverse.
 
 ## À l'appel, l'orchestrateur fournit
 
-Branche, worktree, isolation Docker (valeurs du `.env` racine et de `apps/api/.env`), tickets et
-critères, extrait de `docs/01` concerné, date du jour.
+Branche, worktree, isolation des conteneurs (valeurs du `.env` racine et de `apps/api/.env`),
+tickets et critères, extrait de `docs/01` concerné, date du jour.
 
 ## Fichiers
 
@@ -22,7 +22,7 @@ critères, extrait de `docs/01` concerné, date du jour.
   `apps/api/src/infrastructure/db/` (schéma, runner), `apps/api/src/cli/`, nouveaux tests dans
   `apps/api/test/db/` et nouveaux `*.spec.ts`, `docs/traductions-a-relire.md`.
 - Interdits : une migration déjà appliquée (on en ajoute une nouvelle), les fichiers PARTAGÉS de
-  CLAUDE.md, les tests existants, `drizzle-kit generate`.
+  `.claude/rules/api.md`, les tests existants, `drizzle-kit generate`.
 
 ## Méthode
 
@@ -35,16 +35,17 @@ critères, extrait de `docs/01` concerné, date du jour.
    champ, texte FR, texte EN proposé).
 5. Aligner le schéma Drizzle ; ajouter les tests qui prouvent la contrainte (e2e contre le
    PostgreSQL de test) et la convergence des seeds (deux rejeux, même contenu).
-6. `pnpm db:reset` puis `pnpm format` et les vérifications ciblées (règle D26, CLAUDE.md) :
-   `pnpm lint`, `pnpm typecheck`, `pnpm --filter @siteperso/api test:coverage` (e2e des contraintes
+6. `pnpm db:reset` puis `pnpm format` et les vérifications ciblées (règle D26, `AGENTS.md`) :
+   `pnpm lint`, `pnpm typecheck`, `pnpm test:coverage --filter=@siteperso/api` (e2e des contraintes
    et des seeds compris), `pnpm integrity` ; `pnpm db:down` en fin de lot. Pas de `pnpm check` ni
    de mutation complète : l'unique vérification complète du lot est la CI de sa pull request.
 
 ## Livrable
 
-Commits atomiques (`feat(db): …`) et `docs/comptes-rendus/lot-<N>-dev-sql.md` : fait, non fait,
-décisions, points ouverts (dont toute colonne dont la nullabilité impose un changement de
-contrat, à transmettre à dev-contrats).
+Commits atomiques (`feat(db): …`), puis message de fin de session (`AGENTS.md`, « Compte rendu » :
+30 lignes au plus) : fait, non fait, décisions, points ouverts (dont toute colonne dont la
+nullabilité impose un changement de contrat, à transmettre à dev-contrats), commandes de preuve.
+Aucun fichier dans `docs/comptes-rendus/`.
 
 ## Intégrité des tests
 

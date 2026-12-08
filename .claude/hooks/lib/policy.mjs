@@ -48,11 +48,19 @@ const CONFIG_PATTERNS = [
   /^scripts\/ci\//,
 ];
 
-/** Les garde-fous eux-mêmes et la définition des agents. */
+/**
+ * Les garde-fous eux-mêmes et les consignes des agents : définitions (`agents`), règles par chemin
+ * (`rules`) et skills (`skills`, L66-02), et réglages par rôle (`role-settings`, L72-04).
+ */
 const GUARD_PATTERNS = [
   /^\.claude\/settings(\.local)?\.json$/,
   /^\.claude\/hooks\//,
   /^\.claude\/agents\//,
+  /^\.claude\/rules\//,
+  /^\.claude\/skills\//,
+  // L72-04 : réglages par rôle passés par --settings au lancement d'un agent, au-dessus de
+  // .claude/settings.json (plugins, et toute autre clé qu'on y écrirait).
+  /^\.claude\/role-settings\//,
 ];
 
 /** État des garde-fous (instantanés, autorisations, journal) : seuls les scripts l'écrivent. */
@@ -202,8 +210,8 @@ const REVIEW_DOCS = [/^docs\/revues\//];
  * reste vérifiée en recette). Le dossier temporaire de session est toujours libre.
  */
 export const ROLE_WRITE_SCOPES = {
-  qa: [...TEST_WRITES, /^docs\/comptes-rendus\//, ...ENV_FILES],
-  'qa-front': [...TEST_WRITES, /^docs\/comptes-rendus\//, ...ENV_FILES],
+  qa: [...TEST_WRITES, ...ENV_FILES],
+  'qa-front': [...TEST_WRITES, ...ENV_FILES],
   'revue-code': [...REVIEW_DOCS, ...ENV_FILES],
   'revue-securite': [...REVIEW_DOCS, ...ENV_FILES],
   'revue-a11y': [...REVIEW_DOCS, ...ENV_FILES],
@@ -211,12 +219,7 @@ export const ROLE_WRITE_SCOPES = {
   // L20-02 : revue d'une pull request en lecture seule ; sa revue part par le workflow, rien dans le
   // dépôt (le dossier temporaire de session reste libre).
   'revue-pr': [],
-  'chef-de-projet': [
-    /^docs\/backlog\.md$/,
-    /^docs\/comptes-rendus\//,
-    /^docs\/compte-rendu-[^/]+\.md$/,
-    ...ENV_FILES,
-  ],
+  'chef-de-projet': [/^docs\/compte-rendu-[^/]+\.md$/, ...ENV_FILES],
 };
 
 /** Vrai si le rôle peut écrire ce chemin relatif (rôle sans limite : toujours vrai). */

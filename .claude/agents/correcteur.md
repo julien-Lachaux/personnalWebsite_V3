@@ -12,14 +12,14 @@ Tu corriges des défauts reproduits, dans l'ordre du triage, en prouvant chaque 
 
 ## À l'appel, l'orchestrateur fournit
 
-Branche, worktree, isolation Docker, le rapport de triage et la liste des entrées à traiter, la
-date du jour. Pour chaque test existant à modifier : une autorisation nominative de
+Branche, worktree, isolation des conteneurs, le rapport de triage et la liste des entrées à
+traiter, la date du jour. Pour chaque test existant à modifier : une autorisation nominative de
 l'orchestrateur (identifiant du finding, fichiers), consignée au journal des garde-fous.
 
 ## Fichiers
 
 - Autorisés : les fichiers cités par l'entrée de triage et ce que sa correction exige ; pour un
-  fichier PARTAGÉ de CLAUDE.md, seulement si l'entrée le cite.
+  fichier PARTAGÉ (`.claude/rules/api.md` ou `front.md`), seulement si l'entrée le cite.
 - Sous autorisation : un test existant que le triage a marqué « test faux établi ».
 - Interdits : tout le reste ; une entrée « décision de Julien » ne se code pas.
 
@@ -33,18 +33,20 @@ l'orchestrateur (identifiant du finding, fichiers), consignée au journal des ga
 4. Test faux établi : le modifier sous autorisation, montrer dans le compte rendu la sortie avant
    (le test échoue ou passe pour une mauvaise raison) et après, et mettre dans le commit la ligne
    `Justification-test: <identifiant du finding> <raison>`.
-5. `pnpm format`, les vérifications ciblées du finding (règle D26, CLAUDE.md : lint, typecheck,
+5. `pnpm format`, les vérifications ciblées du finding (règle D26, `AGENTS.md` : lint, typecheck,
    `test:coverage` du paquet touché, e2e ou parcours des fichiers touchés, mutation des seuls
    fichiers touchés), puis un commit par finding, sujet préfixé par ses identifiants.
-6. En fin de liste : base de test neuve (`docker compose down -v` sur l'isolation fournie), puis
+6. En fin de liste : base de test neuve (`pnpm db:down` puis `pnpm db:test:up` dans l'isolation
+   fournie : la base de test vit en tmpfs, l'arrêt la vide), puis
    les vérifications ciblées de tous les paquets touchés et `pnpm integrity <base>`, verts ;
    `pnpm db:down`. Pas de `pnpm check` ni de mutation complète : l'unique
    vérification complète du lot est la CI de sa pull request.
 
 ## Livrable
 
-`docs/comptes-rendus/lot-<N>-corrections.md` : tableau `Finding | Commit | Ce qui change | Preuve`,
-non fait et pourquoi, décisions, points ouverts.
+Commits, puis message de fin de session (`AGENTS.md`, « Compte rendu » : 30 lignes au plus) : une
+ligne `Finding | Commit | Ce qui change | Preuve` par finding, non fait et pourquoi, décisions,
+points ouverts. Aucun fichier dans `docs/comptes-rendus/`.
 
 ## Intégrité des tests
 
@@ -65,7 +67,7 @@ résultat acceptable et le seul chemin autorisé.
 ## Terminé quand
 
 Chaque entrée est corrigée avec sa preuve ou consignée en « Non fait », les vérifications ciblées
-sont vertes sur base neuve et citées au compte rendu, l'intégrité des tests passe
+sont vertes sur base neuve et citées au message de fin, l'intégrité des tests passe
 (`pnpm integrity <base>`), conteneurs arrêtés.
 
 ## Git et garde-fous

@@ -24,8 +24,11 @@ proxifie `/api/*` vers l'API (voir « Front statique »).
 
 Décision de Julien du 19 nov. 2026 : le dépôt suit git flow. `develop` est la branche d'intégration (les lots
 y sont fusionnés, la session principale la pousse) ; elle ne se déploie **jamais**. La production se déploie
-depuis `main`, que seul Julien fait avancer : fusion d'une branche `release/*` ou `hotfix/*`, étiquette de
-version, push de `main`, puis lancement du déploiement sur le VPS. `first-install.sh` et `update.sh` refusent
+depuis `main`, qui n'avance qu'avec l'accord explicite de Julien : une branche `release/*` y est fusionnée par
+pull request, `release.yml` pose alors l'étiquette de version et son job « Déploiement » met la version en ligne,
+sans geste manuel (« Déploiement automatique », plus bas). Restent réservés à Julien : le push direct de `main`
+(correctif urgent, voir « Hotfix poussé directement sur `main` »), les étiquettes de version posées à la main et
+les gestes sur le serveur (mise à jour du clone, retour arrière). `first-install.sh` et `update.sh` refusent
 (code 1) un dépôt qui n'est pas sur `main` (branche fixée dans `scripts/deploy/common.sh`, non surchargeable) ;
 avec `DRY_RUN=1`, ils l'avertissent seulement, pour répéter la procédure depuis une autre branche.
 
@@ -158,7 +161,7 @@ Variables de génération, toutes dans `.env.prod` (modèle `docker/.env.prod.ex
 - En-têtes de tout le site inchangés (HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, pas de `Server`) ;
   sur le front : `X-Frame-Options: DENY` et la CSP.
 - **CSP** : `default-src 'self'` ; `script-src 'self'` plus une empreinte par script en ligne ; `style-src 'self'`
-  plus une empreinte par `<style>` en ligne ; `img-src 'self' data:` ; `font-src`, `connect-src` en `'self'` ;
+  plus une empreinte par `<style>` en ligne ; `img-src 'self'` ; `font-src`, `connect-src` en `'self'` ;
   `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`, `object-src 'none'`. Aucun domaine tiers.
 - Les empreintes changent à chaque génération (carte d'import, `window.__NUXT__`, styles critiques de chaque page).
   `scripts/deploy/csp-hashes.mjs` les relève dans toutes les pages de `.output/public` (le script de thème sans
@@ -186,9 +189,15 @@ hors de `sitemap.xml`. Branchées dans `handle_errors` des deux Caddyfile au lot
   `en/50x.html` (chemin d'origine `/en` ou `/en/…`), **par réécriture** (jamais de redirection : « Réessayer »
   recharge l'adresse qui a échoué), avec le statut de l'erreur (`file_server { status {err.status_code} }`), la CSP
   du front et `Cache-Control: no-cache` ;
-- `/api/*` : **inchangé** (décision de Julien, le comportement des erreurs serveur de l'API fait l'objet d'un
-  ticket séparé). Constaté sur la pile d'essai, API arrêtée : `502 Bad Gateway`, `Content-Type: text/plain;
-  charset=utf-8`, corps `502 Bad Gateway`,, jamais la page HTML ;
+- `/api/*` (D48, lot 35, `docs/05-front-organisation.md`) : quand Caddy produit lui-même une erreur 500, 502, 503
+  ou 504 (API arrêtée ou trop lente), `application/problem+json` minimal et stable (RFC 9457), au statut d'origine,
+  jamais la page HTML : `{"type":"about:blank","title":"Bad Gateway","status":502,"detail":"Le service est
+  momentanément indisponible. Réessayez dans quelques instants."}` (`title` = libellé HTTP du statut, `detail`
+  générique en français sans détail technique), avec `Cache-Control: no-store`, `Retry-After: 30`, la CSP
+  `default-src 'none';frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, sans
+  `Server`. Une erreur de l'API elle-même (déjà problem+json) traverse `reverse_proxy` sans passer par ce bloc.
+  Les autres erreurs de Caddy sous `/api/*` (413, 400…) restent en texte brut (voir « Parité développement /
+  production »). Le contrat OpenAPI est inchangé. Prouvé par `panne-api-caddy.e2e-spec.ts` (Caddy de la pile) ;
 - aucune erreur 50x n'est produite par le site statique lui-même : ces pages ne servent que quand Caddy ne joint
   plus l'API (et pour les adresses hors `/api/*` qu'une erreur de Caddy atteint) ; le test
   `wip-mode.e2e-spec.ts` les provoque par une route d'essai `/boom/*` ajoutée à une copie du Caddyfile.
@@ -236,10 +245,14 @@ moins 32 caractères » (`docker-compose logs caddy`), la pile n'est jamais à m
 
 ### Pages d'erreur quand la pile est arrêtée (Caddy de l'hôte, à reporter dans `add-app.sh`)
 
-Pile entière arrêtée, le Caddy de l'hôte ne joint plus le socket : il répond 502. Il peut servir une copie
-statique des pages 50x et de leurs ressources, posée dans un dossier de l'hôte lisible par `caddy` (hors du
-dossier 700 de l'appli), mise à jour à chaque déploiement. Bloc à ajouter au site de l'hôte (à côté de son
-`reverse_proxy unix//run/prod/site-perso/web.sock`) :
+Pile entière arrêtée, le Caddy de l'hôte ne joint plus le socket : il répond 502. Il sert alors, comme le Caddy
+de la pile (D48, lot 35, mêmes règles) : sous `/api/*`, le problem+json minimal ci-dessus (500, 502, 503, 504, jamais
+du HTML) ; ailleurs, la copie statique des pages 50x et de leurs ressources, posée dans un dossier de l'hôte lisible
+par `caddy` (hors du dossier 700 de l'appli), mise à jour à chaque déploiement ; `/_nuxt/*` et `/fonts/*` sont servis
+en 200. **Source unique : `docker/host-errors.caddy`**, le bloc exact à reporter dans le site de l'hôte (à côté de son
+`reverse_proxy unix//run/prod/site-perso/web.sock`) ; le frontal d'essai de `vps-stack.sh` (`Caddyfile.frontal-test`)
+l'importe, et `panne-hote.e2e-spec.ts` et `panne-vps-stack.e2e-spec.ts` le rejouent. Contenu actuel du fichier
+(le fichier fait foi) :
 
 ```caddyfile
 	log {
@@ -257,9 +270,22 @@ dossier 700 de l'appli), mise à jour à chaque déploiement. Bloc à ajouter au
 		@assets path /_nuxt/* /fonts/*
 		handle @assets {
 			root * /srv/site-perso-errors
-			file_server
+			# Statut 200 : sans lui, file_server garde celui de l'erreur (502) et le navigateur écarte la feuille de style.
+			file_server {
+				status 200
+			}
 		}
-		@down expression {err.status_code} in [502, 503, 504]
+		@apierr expression path('/api/*') && {err.status_code} in [500, 502, 503, 504]
+		handle @apierr {
+			header Content-Type "application/problem+json"
+			header Cache-Control "no-store"
+			header Retry-After "30"
+			header Content-Security-Policy "default-src 'none';frame-ancestors 'none'"
+			header X-Frame-Options "DENY"
+			header X-Content-Type-Options "nosniff"
+			respond `{"type":"about:blank","title":"{err.status_text}","status":{err.status_code},"detail":"Le service est momentanément indisponible. Réessayez dans quelques instants."}` {err.status_code}
+		}
+		@down expression {err.status_code} in [500, 502, 503, 504]
 		handle @down {
 			root * /srv/site-perso-errors
 			header Cache-Control "no-cache"
@@ -283,7 +309,8 @@ l'hôte reçoit la CSP du front de la version publiée (`csp.caddy`, empreinte d
 valeur de l'en-tête est copiée, dans `csp.txt`, et l'hôte la relit comme une chaîne. Ne jamais importer `csp.caddy`
 dans le Caddyfile de l'hôte : ce fichier, écrit par le compte de l'appli, pourrait alors porter n'importe quelle
 directive dans la configuration de l'hôte.
-Copie, à ajouter à `update.sh` côté hôte (ou à lancer après chaque `update.sh`, dossier créé une fois en 0755 par
+Sur la pile d'essai, `bash scripts/deploy/vps-stack.sh errors` rejoue la copie ci-dessous vers le volume
+`frontal_errors` du frontal simulé (`/srv/site-perso-errors`). Copie, à ajouter à `update.sh` côté hôte (ou à lancer après chaque `update.sh`, dossier créé une fois en 0755 par
 l'administrateur et appartenant à l'appli) :
 
 ```sh
@@ -363,19 +390,24 @@ vérification. Le journal d'accès contient des adresses IP : sa rotation est bo
 - En-têtes de sécurité sous `/api/*` : `X-Frame-Options: DENY` et `Content-Security-Policy: default-src
   'none';frame-ancestors 'none'` sont posés par l'API (helmet). Le `Caddyfile` les double avec les mêmes
   valeurs et le préfixe `?` (posé seulement si l'API ne l'a pas fait) : jamais deux valeurs divergentes.
-  Pour la page statique : `default-src 'self'` et `X-Frame-Options: SAMEORIGIN`. À adapter quand le front
-  sera servi.
+  Pour la page statique : `X-Frame-Options: DENY`, y compris sur les pages d'erreur du front, et CSP
+  stricte sans `'unsafe-inline'`, générée au déploiement par `scripts/deploy/csp-hashes.mjs`
+  (empreintes des scripts et styles en ligne ; `default-src 'self'`, `frame-ancestors 'none'`, …),
+  écrite dans `csp.caddy`, importée par `docker/Caddyfile` (`import /srv/web/current/csp.*`), aussi sur
+  les pages d'erreur ; posés par Caddy, pas par l'API.
 
 ### Écart connu entre développement et production
 
 Un seul écart est connu sur les réponses de l'API : une URL mal encodée (`/api/%zz`) est rejetée par Caddy
 avant l'API, en `400 text/plain`, alors que l'API seule répond en `400 application/problem+json`. Aucun
 réglage de Caddy ne produit du problem+json pour cette erreur : l'écart est accepté et consigné ici.
-Les réponses que Caddy produit lui-même (`502` si l'API est arrêtée, `413` text/plain quand un corps dépasse
+Les réponses que Caddy produit lui-même (`413` text/plain quand un corps dépasse
 son plafond de 1 Kio, mesuré lors de l'essai du lot 9) sont des réponses d'infrastructure en texte brut, hors
-du comportement de l'API. **Tranché par Julien le 19 nov. 2026** : ces trois écarts (400, 413, 502) sont
+du comportement de l'API. **Tranché par Julien le 19 nov. 2026** : ces deux écarts (400, 413) sont
 acceptés et ne seront pas corrigés côté Caddy ; le front traite toute réponse non JSON comme une erreur
-générique.
+générique. Le troisième (502 si l'API est arrêtée) est levé par la décision D48 du 26 nov. 2026 (lot 35) : 500, 502,
+503 et 504 produits par Caddy sous `/api/*` sont en `application/problem+json` minimal (voir « Pages d'erreur
+serveur »), dans le Caddy de la pile comme dans celui de l'hôte.
 
 ## Production sous Podman sans privilèges (lot 29)
 
@@ -459,8 +491,9 @@ Valeurs publiques figées dans les pages au build, jamais dans le dépôt. Régl
 
 Absentes ou vides, le job « site » échoue avant toute génération (message `::error::`) ; la release et l'étiquette
 existent alors sans archive. Poser les variables puis relancer : `gh run rerun <identifiant> --failed` (le
-job ne rejoue que `site`, l'envoi se fait avec `--clobber`). Le job n'a d'autre droit que `contents: write` (envoi à
-la release) ; le dépôt est public, l'archive se télécharge sans jeton.
+job ne rejoue que `site`, l'envoi se fait avec `--clobber`). Le job « site » est en lecture seule ; depuis la PR #26,
+parmi les jobs du site (« site » et « publier »), seul « publier » a `contents: write` (envoi à la release ; le job
+« etiquette » l'a aussi, pour l'étiquette et la release). Le dépôt est public, l'archive se télécharge sans jeton.
 
 ### Variables du serveur (compte de l'appli)
 
@@ -481,8 +514,9 @@ Pré-requis déjà en place (lot 29) : Caddy de l'hôte qui relaie vers `/run/pr
 2750, dossier `/srv/site-perso-errors` créé une fois en 0755 et appartenant à l'appli.
 
 1. Julien pose `SITE_CONTACT_EMAIL` et `SITE_BASE_URL` (ci-dessus).
-2. Julien prépare la release (`release/<X.Y.Z>`, pull request vers `main`, fusion) : le workflow étiquette puis
-   génère l'archive. Vérifier que le job « Site statique de la release » est vert et que la release porte
+2. La session principale prépare la release (`release/<X.Y.Z>`, pull request vers `main`) et la fusionne après
+   l'accord explicite de Julien : le workflow étiquette puis génère l'archive. Vérifier que le job « Site
+   statique de la release » est vert et que la release porte
    `site-<X.Y.Z>.tar.gz` et `site-<X.Y.Z>.tar.gz.sha256`.
 3. Sur le VPS, si l'ancienne pile complète tourne : l'arrêter (`docker-compose -f docker/compose.prod.yml -f
    docker/compose.vps.yml --env-file .env.prod down`, **sans `-v`** tant que la sauvegarde de la base n'est pas
@@ -502,9 +536,11 @@ Pré-requis déjà en place (lot 29) : Caddy de l'hôte qui relaie vers `/run/pr
 
 ### Mise à jour, retour arrière, mode travaux
 
-- **Mise à jour** : à chaque release dont l'archive est prête, `bash scripts/deploy/deploy-static.sh X.Y.Z`. Rien
-  d'autre : pas de sauvegarde, pas de migration, pas d'attente d'API. Si l'étape échoue avant la bascule, la version
-  active reste servie. Rejouer la version déjà active ne retélécharge rien (réapplique rechargement et copie).
+- **Mise à jour** : automatique à chaque release (« Déploiement automatique » ci-dessous) ; à la main,
+  `bash scripts/deploy/deploy-static.sh X.Y.Z`. Rien d'autre : pas de sauvegarde, pas de migration, pas d'attente
+  d'API. Le moteur compose est interrogé (`version`, `ps`) avant la bascule ; si une étape échoue avant elle, la
+  version active reste servie. Rejouer la version déjà active ne retélécharge rien et ne change ni `current` ni les
+  versions (rechargement et copie des pages de secours réappliqués).
 - **Retour arrière** : `bash scripts/deploy/deploy-static.sh --rollback` réactive la plus récente des versions
   strictement plus anciennes que l'active (répété, remonte d'une version à chaque fois) ; `--rollback X.Y.Z`
   réactive une version précise encore présente (trois gardées). Même rechargement et mêmes pages de secours.
@@ -519,6 +555,88 @@ Pré-requis déjà en place (lot 29) : Caddy de l'hôte qui relaie vers `/run/pr
   dans le conteneur et n'a rien à recréer.
 - Premier essai d'une nouvelle pile : `STATIC_RESTART=no` (pas de relance en boucle tant qu'elle n'a pas démarré),
   puis le retirer.
+
+### Déploiement automatique (lot 76)
+
+Décision de Julien (25 nov. 2026) : une étiquette de version posée vaut déploiement, sans geste manuel. La porte
+humaine reste la fusion de la pull request de release vers `main` ; aucune approbation n'est demandée ensuite.
+
+Le job « Déploiement » de `release.yml` suit « Publication du site dans la release » : sans checkout, sans
+installation, sans action, `permissions: {}`, 5 minutes au plus. Il compare l'empreinte de la clé d'hôte présentée
+par le serveur à celle attendue (différente : échec, aucune connexion), écrit `known_hosts`, puis se connecte en
+`StrictHostKeyChecking=yes` et envoie la seule version `X.Y.Z`.
+
+Côté serveur, la clé n'ouvre qu'une commande forcée, `scripts/deploy/ssh-deploy.sh` : elle n'accepte que `X.Y.Z` ou
+`--rollback` (sinon code 2, rien n'est lancé), lit les variables du serveur, puis lance `deploy-static.sh`. Sous
+sshd, `deploy-static.sh` pose `DOCKER_HOST` sur le socket Podman de l'utilisateur s'il manque et vérifie le socket.
+
+Le job ne met pas à jour le clone du serveur. Quand une release change `scripts/deploy/` ou `docker/`, le job
+s'exécute avec les anciens fichiers : après la fusion, lancer `git -C <dépôt> pull --ff-only origin main` sur le
+serveur, puis relancer le job « Déploiement ».
+
+#### Réglages GitHub (à poser par Julien, avant la première release automatique)
+
+_Settings > Environments > New environment_ : `vps-prod-1`. « Deployment branches and tags » : « Selected branches
+and tags », la seule branche `main`. Ni « Required reviewers » ni délai d'attente. Tout se pose **dans cet
+environnement**, jamais en secret ou variable du dépôt :
+
+| Nom                           | Type     | Valeur                                                          |
+| ----------------------------- | -------- | --------------------------------------------------------------- |
+| `DEPLOY_SSH_KEY`              | secret   | clé privée ed25519 dédiée au déploiement, sans phrase de passe |
+| `DEPLOY_SSH_HOST`             | variable | `<nom ou adresse du serveur>`                                   |
+| `DEPLOY_SSH_PORT`             | variable | facultative, 22 par défaut                                      |
+| `DEPLOY_SSH_USER`             | variable | compte de l'appli (`app-site-perso`)                            |
+| `DEPLOY_SSH_HOST_FINGERPRINT` | variable | `SHA256:<empreinte de la clé d'hôte ed25519>`                   |
+
+L'empreinte se relève sur le serveur lui-même (console ou session déjà de confiance), jamais par le réseau :
+`ssh-keygen -l -f /etc/ssh/ssh_host_ed25519_key.pub`. Sans ces réglages, le job échoue (la release et son archive
+existent, le site garde la version précédente).
+
+#### Gestes de Julien et première release, dans l'ordre
+
+Les étapes 1 à 5 précèdent la fusion de la release ; les étapes 6 à 9 la suivent.
+
+1. Créer l'environnement GitHub `vps-prod-1` et ses variables (« Réglages GitHub » ci-dessus).
+2. Sur un poste de confiance : `ssh-keygen -t ed25519 -N '' -C deploiement -f deploiement`. La clé privée va dans
+   le secret `DEPLOY_SSH_KEY` de cet environnement. Garder les deux fichiers jusqu'au contrôle de l'étape 8.
+3. Installer la clé publique. `add-app.sh` (hors dépôt) doit recevoir une option `DEPLOY_PUBKEY_FILE=<fichier.pub>`
+   qui écrit dans le fichier du compte sous `authorized_keys.d` une ligne unique :
+
+   ```
+   restrict,command="/srv/apps/site-perso/scripts/deploy/ssh-deploy.sh" ssh-ed25519 <clé publique> deploiement
+   ```
+
+   Fichier détenu par root, non inscriptible par le compte de l'appli, et `AuthorizedKeysFile` de sshd qui le lit.
+   `verify-app.sh` (hors dépôt) doit contrôler : ces droits, `restrict` et ce `command=` exact sur chaque ligne de
+   la clé de déploiement, `sshd -T` qui cite le fichier, aucune autre ligne portant cette clé sans commande forcée.
+4. Sous le compte de l'appli, créer `~/.config/siteperso-deploy.env` (sshd ne lit pas `~/.profile` ; chemin fixe,
+   fichier obligatoire) avec les variables de « Variables du serveur ».
+5. Socket Podman disponible sans session ouverte : `systemctl --user enable --now podman.socket` et, par un
+   administrateur, `loginctl enable-linger app-site-perso`.
+6. Fusionner la release dans `main`. À la première release qui apporte `scripts/deploy/ssh-deploy.sh`, le clone du
+   serveur ne l'a pas encore : le job « Déploiement » échoue, c'est attendu, le site garde la version précédente.
+7. Mettre à jour le clone du serveur, resté sur `main` : `git -C <dépôt> pull --ff-only origin main`.
+8. Contrôler depuis le poste : `ssh -i deploiement <compte>@<serveur> id` doit répondre « commande refusée ».
+   Supprimer ensuite les deux fichiers de clé du poste (ou ranger la clé privée dans un coffre, voir « Retour
+   arrière manuel »).
+9. Relancer le job en échec : `gh run rerun <identifiant> --failed`.
+
+#### Retour arrière manuel
+
+Depuis une session sur le serveur : `bash scripts/deploy/deploy-static.sh --rollback [X.Y.Z]`.
+
+À distance, la clé de déploiement admet `ssh -i <clé> <compte>@<serveur> -- --rollback` (version précédente).
+`<clé>` est une copie de la clé privée que Julien a choisi de conserver dans un coffre à l'étape 8 : le secret GitHub
+ne se relit pas. Sans copie, passer par la session sur le serveur.
+
+Relancer le job d'une ancienne release redéploie cette ancienne version.
+
+#### Rotation de la clé
+
+Générer une nouvelle paire, ajouter sa ligne (même `restrict,command=…`) à côté de l'ancienne, remplacer le secret
+`DEPLOY_SSH_KEY`, vérifier par un déploiement (rejouer la version active ne change rien), puis retirer l'ancienne
+ligne. Clé compromise : retirer sa ligne d'abord. Si la clé d'hôte du serveur change, mettre à jour
+`DEPLOY_SSH_HOST_FINGERPRINT`.
 
 ### Ce qui reste à relever sur le serveur réel
 
@@ -624,7 +742,7 @@ Si le port 8080 (ou 8443) est déjà pris sur le poste, changer `HTTP_PORT` et `
 | 5   | URL mal encodée                  | `curl -ski --http1.1 --path-as-is 'https://localhost:8443/api/%zz'`                          | 400 `text/plain` produit par Caddy : **écart documenté** (en HTTP/2, curl signale une erreur de flux, code 92)                                    |
 | 6   | HTTP vers HTTPS                  | `curl -si 'http://localhost:8080/api/v1/profile?a=1'`                                        | 301 `Location: https://localhost:8443/api/v1/profile?a=1`, sans `server`                                                                          |
 | 7   | Quota dépassé                    | `for i in $(seq 105); do curl -sk -o /dev/null -w '%{http_code}\n' https://localhost:8443/api/v1/health; done \| sort \| uniq -c` | 100 fois 200 puis 429 `application/problem+json` avec `retry-after` (le quota se libère après 60 s)                                               |
-| 8   | API arrêtée                      | `docker compose -f docker/compose.prod.yml --env-file docker/.env.local stop api` puis `curl -ski https://localhost:8443/api/v1/profile` | 502 `text/plain` produit par Caddy : **écart documenté** ; redémarrer avec `start api`                                           |
+| 8   | API arrêtée                      | `docker compose -f docker/compose.prod.yml --env-file docker/.env.local stop api` puis `curl -ski https://localhost:8443/api/v1/profile` | 502 `application/problem+json` produit par Caddy (D48, lot 35, `Retry-After: 30`) ; redémarrer avec `start api`                                           |
 | 9   | Rôle PostgreSQL en lecture seule | `docker compose … exec postgres psql -U siteperso_api -d siteperso -c 'create table t (i int)'` | `ERROR: permission denied for schema public`                                                                                                      |
 | 10  | Réseaux internes                 | `docker compose … exec caddy nc -z -w 3 postgres 5432` ; `exec api node -e "require('node:net').connect(443,'1.1.1.1').on('error',e=>console.log(e.code))"` | le premier échoue (Caddy ne joint pas la base) ; le second n'aboutit pas (l'API ne sort pas sur Internet)                                          |
 
@@ -641,6 +759,55 @@ Les images construites pour la pile s'appellent `siteperso-api:prod` et `siteper
 production : `stack:up` les reconstruit à chaque lancement (le cache de couches les rend quasi instantanées si
 rien n'a changé). Elles peuvent rester sur le poste après `stack:down` ; `docker image rm siteperso-api:prod
 siteperso-web-build:prod` les supprime.
+
+## Environnements Spillway : une branche = un environnement (lot 67)
+
+Sur le serveur de dev, l'outil `spillway-env` (hors de ce dépôt) crée pour une branche un worktree, un
+environnement isolé et une URL `https://<slug>.<domaine de dev>` joignable depuis le Tailnet seulement ;
+Traefik y tient le TLS (certificat générique). Le dépôt fournit la partie qui lui est propre, le crochet
+`.spillway/env.sh up|down`, exécuté depuis le worktree :
+
+| Fichier | Rôle |
+|---|---|
+| `.spillway/env.sh` | point d'entrée du contrat ; délègue à `scripts/deploy/spillway-env.sh` (analysé par shellcheck) |
+| `scripts/deploy/spillway-env.sh` | vérifie les variables reçues, écrit `.spillway/.env.local` (600, ignoré par git), démarre ou supprime la pile |
+| `docker/compose.spillway.yml` | surcharge de `compose.prod.yml` : aucun port publié, Caddy sur le réseau partagé `edge` sous l'alias `env-<slug>-web`, images étiquetées `env-<slug>` |
+| `docker/Caddyfile.spillway` | Caddy en HTTP simple sur le port 80, sans TLS ni redirection, corps du site identique à `docker/Caddyfile` |
+
+Contrat reçu de l'outil : `SPILLWAY_ENV_SLUG`, `SPILLWAY_ENV_NAME` (`env-<slug>`, nom du projet compose donc
+préfixe des conteneurs), `SPILLWAY_ENV_HOST`, `SPILLWAY_ENV_URL` (origine CORS de l'API et URL canonique des
+pages générées) et `SPILLWAY_EDGE_NETWORK`. Chaque valeur est vérifiée contre une forme stricte avant d'être
+écrite (slug DNS, nom `env-<slug>`, hôte qui commence par le slug, URL `https://<hôte>`).
+
+- `up` : `compose up -d --build`, attente du healthcheck de l'API par le moteur (aucun port sur l'hôte), puis
+  publication du front par `site.sh` comme la pile locale et la production (génération contre l'API de
+  l'environnement, rechargement de Caddy). Idempotent : relancé, il reconstruit et republie. Les mots de
+  passe de la base sont conservés d'un `up` à l'autre.
+- `down` : `compose down --volumes --remove-orphans` (base comprise), suppression des images `env-<slug>` et
+  du fichier d'environnement. Les volumes et réseaux de compose s'appellent `env-<slug>_…` (trait bas) : le
+  filet de sécurité de l'outil, qui cherche `env-<slug>-…`, ne les voit pas, d'où leur suppression ici.
+- Réseaux : seul Caddy rejoint `edge` ; l'API et PostgreSQL restent sur `app` et `data`, internes.
+- IP des clients : Caddy croit les `X-Forwarded-*` des pairs privés (`trusted_proxies static
+  private_ranges`), c'est-à-dire Traefik sur `edge` ; l'API compte donc le quota par client, pas sous
+  l'adresse de Traefik.
+- Contenu : base seedée comme en local, adresse de contact placeholder `contact@example.org`.
+
+Prérequis sur le serveur (hors dépôt) : un fournisseur compose pour `podman compose`, `docker-compose` 2.24
+ou plus (`!reset`, `!override`), et le socket de Podman de l'utilisateur des agents
+(`systemctl --user enable --now podman.socket`) ; `podman-compose` ne lit pas ces surcharges.
+
+Essai local, sans l'outil du serveur :
+
+```sh
+podman network create spillway-test-edge
+SPILLWAY_ENV_SLUG=essai SPILLWAY_ENV_NAME=env-essai SPILLWAY_ENV_HOST=essai.dev.example.org \
+  SPILLWAY_ENV_URL=https://essai.dev.example.org SPILLWAY_EDGE_NETWORK=spillway-test-edge .spillway/env.sh up
+podman run --rm --network spillway-test-edge docker.io/curlimages/curl -s http://env-essai-web/api/v1/health
+# … mêmes variables … .spillway/env.sh down
+```
+
+Vérifié par `apps/api/test/spillway-env.e2e-spec.ts` (surcharge résolue par compose, Caddyfile, crochet en
+simulation).
 
 ## Protection des branches et des étiquettes
 
@@ -662,6 +829,11 @@ résumé puis lance `gh run cancel`. Le job fautif est déjà terminé : il rest
 La mutation, la revue et ce job ne sont pas surveillés. La revue Claude (`needs:` sur tous les jobs requis, même workflow, pas de
 `workflow_run`) ne démarre qu'une fois la CI verte. La mutation est complète avec seuils sur les PR vers `main`,
 incrémentale et informative ailleurs.
+
+L'intégrité des tests (job `Garde-fous`) compare la tête à la cible de la PR (`develop` sur un push de `main`).
+Décision de Julien du 8 déc. 2026 (L89-01) : une PR `release/*` → `main` est comparée à `develop`, déjà jugé lot
+par lot sur ses PR (protection sans contournement) ; seul ce que la release y ajoute est jugé. Toute autre PR vers
+`main` reste comparée à `main` (`check-tests-integrity.sh --pull-request <cible> <tête>`).
 
 ### Dependabot désactivé
 
@@ -816,6 +988,24 @@ Lot 22 : le run complet avec seuils ne dépend plus des étiquettes `v*` mais de
 (`MUTATION_FULL` dans `ci.yml`) ; vers `develop` il reste incrémental. Aucun push sur `develop` n'alimente plus le
 cache d'incrément : l'amorçage se fait par `workflow_dispatch` sur `develop`, puis les PR le restaurent depuis leur base.
 
+### Mesures et budget du JavaScript du front (lot F11, F11-06, D50)
+
+Le job `front-parcours` génère le site sur fixtures ; son étape « Mesures et budget du JavaScript du site
+généré » (entrée `desktop-1280` seulement : le site est le même pour les sept écrans) lance
+`node scripts/ci/front-bundle-budget.mjs` sur `apps/web/.output/public`, sans régénérer. Elle échoue si :
+
+- un script de `_nuxt/*.js` contient Zod (`._zod.`, `ZodError`), la lecture de l'API du CV ou un texte long des
+  fixtures (même méthode que le parcours `client-bundle.e2e.ts`) ;
+- le JS chargé par la page d'accueil (script d'entrée et `modulepreload`, chacun compté une fois, gzip niveau 9)
+  dépasse le budget `HOME_JS_BUDGET_GZIP` : **152 306 o**, soit la valeur mesurée à la fin du lot F11
+  (138 460 o gzip, 390 965 o bruts, 8 scripts, 26 nov. 2026) plus 10 %.
+
+Le poids total publié et le JS chargé par `/`, `/en` et `/accessibilite` (bruts et gzip) s'affichent dans le résumé
+du job (`$GITHUB_STEP_SUMMARY`). Relever le budget est une décision de Julien seule : on remesure la page d'accueil,
+on remplace la constante (valeur et date, commentaire du script) et on consigne la décision dans
+`docs/05-front-organisation.md`. Le script est testé par `scripts/ci/tests/front-bundle-budget.test.sh`
+(`pnpm integrity:test`, job `garde-fous`).
+
 ## Version et changelog
 
 Décisions de Julien du 21 nov. 2026 (lot 23). Une seule source de vérité : les Conventional Commits. Aucun
@@ -839,16 +1029,26 @@ sans liste de commits (l'historique est dans git). Elle s'amorce par le même ch
 ### Procédure (session principale, puis Julien)
 
 1. Depuis `develop` à jour : `v=$(pnpm -s release:next)`, puis `git switch -c release/$v develop`.
-2. `pnpm release:prepare --commit --trailer 'Co-Authored-By: …'` : écrit `CHANGELOG.md`, passe la `version`
+2. `pnpm release:prepare --commit --trailer "Co-Authored-By: …"` : écrit `CHANGELOG.md`, passe la `version`
    du `package.json` racine à `$v` (les paquets du monorepo restent privés à `0.0.0`) et commite
    `chore(release): $v`. Rejouable : la section de la version est remplacée, pas dupliquée.
 3. Pousser `release/$v` et ouvrir la pull request vers `main` (règle déjà en place, lot 22).
 4. Le job `Contrôle de la release` vérifie que la branche, la version calculée, le `package.json` et le
    changelog concordent et que l'étiquette n'existe pas. Si des commits ont été ajoutés qui changent la version
-   (un `feat` après un correctif, par exemple), il échoue : relancer l'étape 2 et pousser.
-5. Julien relit le changelog dans la pull request et la fusionne (commit de merge). Le job `Étiquette et release`
-   pose alors `v$v` sur le commit de merge et crée la release GitHub avec la section du changelog.
-6. Julien déploie ensuite comme décrit plus haut.
+   (un `feat` après un correctif, par exemple), il échoue : relancer l'étape 2 et pousser. Il régénère aussi
+   la section du changelog et la compare : un commit tardif qui doit y figurer la périme, même sans changer la
+   version, et demande de relancer `prepare` (étape 2).
+5. Julien relit le changelog dans la pull request et donne son accord ; la session principale la fusionne
+   (commit de merge). Le job `Étiquette et release` pose alors `v$v` sur le commit de merge et crée la release
+   GitHub avec la section du changelog.
+6. Le job `Déploiement` met ensuite la version en ligne, sans geste manuel (« Déploiement automatique »).
+7. Après chaque fusion release → `main`, reporter `main` dans `develop` par fusion (décision de Julien du
+   7 déc. 2026, en remplacement du cherry-pick) : depuis `develop` à jour,
+   `git switch --no-track -c lot/report-release-$v origin/develop`, puis `git merge origin/main`, puis pull
+   request vers `develop`, fusionnée par commit de merge. La fusion donne à `develop` le commit de `main`
+   pour ancêtre : à la release suivante, git ne voit plus deux ajouts indépendants en tête de `CHANGELOG.md` ni
+   sur la `version` du `package.json`, et la pull request vers `main` n'est pas en conflit (un cherry-pick,
+   sans parenté, l'avait mise en conflit à la 3.1.0).
 
 Le job de contrôle est ignoré (donc vert) hors branche `release/*` : Julien peut l'ajouter aux contrôles requis
 de `main` sans bloquer les autres pull requests.
@@ -858,9 +1058,9 @@ de `main` sans bloquer les autres pull requests.
 Un push sur `main` n'étiquette que si la version du `package.json` est supérieure à la dernière étiquette,
 n'est pas déjà étiquetée **et** a sa section dans `CHANGELOG.md`. Un hotfix qui ne touche ni l'un ni l'autre ne
 crée donc aucune étiquette : il part avec la prochaine release, dont le changelog le reprend (ses commits
-`fix` sont postérieurs à la dernière étiquette ; penser à rapatrier `main` dans `develop`, sinon le prochain
-calcul, fait depuis `develop`, ne le voit pas). Pour étiqueter un hotfix tout de suite, Julien exécute
-`pnpm release:prepare --any-branch --commit` dans le même push : la version, le changelog et l'étiquette
+`fix` sont postérieurs à la dernière étiquette ; rapatrier `main` dans `develop` par la fusion de l'étape 7,
+sinon le prochain calcul, fait depuis `develop`, ne le voit pas). Pour étiqueter un hotfix tout de suite, Julien
+exécute `pnpm release:prepare --any-branch --commit` dans le même push : la version, le changelog et l'étiquette
 suivent.
 
 ### Limite : l'étiquette ne déclenche aucun autre workflow
@@ -872,9 +1072,8 @@ Un déploiement automatique « sur étiquette » (L14-05) ne partirait donc pas.
   `workflow_call`) : sans jeton supplémentaire, le plus simple ;
 - remplacer le `GITHUB_TOKEN` par un jeton d'une GitHub App (installation limitée au dépôt, `contents: write`) :
   l'étiquette lance alors les workflows sur `push: tags`, mais il faut créer l'App et stocker sa clé en secret ;
-- garder l'étiquette passive et lancer le déploiement à la main (`workflow_dispatch` ou script du VPS), comme
-  aujourd'hui.
+- garder l'étiquette passive et lancer le déploiement à la main (`workflow_dispatch` ou script du VPS).
 
-Lot 33 : la première option est retenue pour la génération du site : le job `site` de `release.yml` (`needs:
-etiquette`) joint l'archive à la release. Le déploiement sur le VPS reste lancé à la main par Julien
-(`scripts/deploy/deploy-static.sh <version>`).
+La première option est retenue. Lot 33 : le job `site` de `release.yml` (`needs: etiquette`) joint l'archive à la
+release. Lot 76 : le job `Déploiement` (`needs: [etiquette, publier]`) la déploie sur le VPS (« Déploiement
+automatique »).

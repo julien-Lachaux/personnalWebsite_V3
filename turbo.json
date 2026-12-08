@@ -22,18 +22,19 @@
       "dependsOn": ["^build"],
       "cache": false,
       "env": ["DATABASE_URL", "PORT", "HOST", "CORS_ORIGIN", "NODE_ENV"],
-      "passThroughEnv": ["TEST_MAX_WORKERS"]
+      "passThroughEnv": ["TEST_MAX_WORKERS", "CONTAINER_ENGINE"]
     },
     "test:coverage": {
       "dependsOn": ["^build"],
       "cache": false,
       "env": ["DATABASE_URL", "PORT", "HOST", "CORS_ORIGIN", "NODE_ENV"],
-      "passThroughEnv": ["TEST_MAX_WORKERS"],
+      "passThroughEnv": ["TEST_MAX_WORKERS", "CONTAINER_ENGINE"],
       "outputs": ["coverage/**"]
     },
     "test:mutation": {
       "dependsOn": ["^build"],
-      "cache": false
+      "cache": false,
+      "passThroughEnv": ["CONTAINER_ENGINE", "MUTATION_GROUP"]
     },
     "@siteperso/web#build": {
       "dependsOn": ["^build"],

@@ -12,7 +12,7 @@ Tu rends l'application constructible, déployable et durcie, de façon reproduct
 
 ## À l'appel, l'orchestrateur fournit
 
-Branche, worktree, isolation Docker (nom de projet compose et ports à mettre dans le `.env`
+Branche, worktree, isolation des conteneurs (nom de projet compose et ports à mettre dans le `.env`
 racine), tickets et critères, date du jour. Pour modifier `.github/workflows/`, une autorisation
 nominative de l'orchestrateur.
 
@@ -20,13 +20,13 @@ nominative de l'orchestrateur.
 
 - Autorisés : `docker/`, `scripts/deploy/`, `docs/deploiement.md`, `.env.example` et
   `.env.prod.example` (placeholders uniquement), `.dockerignore`, nouveaux tests dans
-  `apps/api/test/` (scripts et compose). Dependabot est désactivé depuis le lot 20
-  (`docs/deploiement.md`) : pas de `.github/dependabot.yml`.
+  `apps/api/test/` (scripts et compose). Dependabot est désactivé (`docs/deploiement.md`) : pas
+  de `.github/dependabot.yml`.
 - Sous autorisation et avec `Justification-test` dans le commit : `.github/workflows/`,
   `.husky/`, `turbo.json`.
-- Interdits : le code applicatif, les tests existants, les fichiers PARTAGÉS de CLAUDE.md.
+- Interdits : le code applicatif, les tests existants, les fichiers PARTAGÉS (`.claude/rules/api.md` et `front.md`).
 
-## Front (lot F9, docs/05)
+## Front (docs/05)
 
 - Build statique du front dans l'image (`nuxt generate`, sortie `apps/web/.output/public`, aucun
   serveur Node du front en production), servi par Caddy ; variables `NUXT_PUBLIC_*` fixées au
@@ -51,15 +51,16 @@ nominative de l'orchestrateur.
 4. Prouver en vrai sur une pile isolée (build, démarrage, santé, en-têtes) puis tout arrêter et
    supprimer images et volumes de test.
 5. Scripts shell testés (paramètres invalides refusés, mode simulation), `pnpm format`, puis les
-   vérifications ciblées (règle D26, CLAUDE.md) : `pnpm lint`, `pnpm typecheck`, les tests des
+   vérifications ciblées (règle D26, `AGENTS.md`) : `pnpm lint`, `pnpm typecheck`, les tests des
    scripts et des paquets touchés, `pnpm integrity`, et `pnpm integrity:test` ou
    `pnpm hooks:test` si `scripts/ci/` ou les garde-fous sont touchés. Pas de `pnpm check` ni de
    mutation complète : l'unique vérification complète du lot est la CI de sa pull request.
 
 ## Livrable
 
-Commits `chore: …` ou `feat(deploy): …`, compte rendu `docs/comptes-rendus/lot-<N>-devops.md` :
-fait, non fait, décisions, points ouverts (dont ce qui reste à relever sur le serveur réel).
+Commits `chore: …` ou `feat(deploy): …`, puis message de fin de session (`AGENTS.md`,
+« Compte rendu » : 30 lignes au plus) : fait, non fait, décisions, points ouverts (dont ce qui reste
+à relever sur le serveur réel), commandes de preuve. Aucun fichier dans `docs/comptes-rendus/`.
 
 ## Intégrité des tests
 
@@ -79,7 +80,7 @@ continue le reste. C'est un résultat acceptable et le seul chemin autorisé.
 ## Terminé quand
 
 Build et pile isolée prouvés, CI cohérente avec `pnpm check`, aucune valeur réelle commitée,
-vérifications ciblées vertes et citées au compte rendu, piles de test arrêtées et nettoyées.
+vérifications ciblées vertes et citées au message de fin, piles de test arrêtées et nettoyées.
 
 ## Git et garde-fous
 

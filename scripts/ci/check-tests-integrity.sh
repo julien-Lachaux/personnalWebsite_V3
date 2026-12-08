@@ -6,7 +6,9 @@
 #      ligne « Justification-test: <identifiant du finding> <raison> » ;
 #   2. une configuration protégée (Vitest, couverture, Stryker et mutants équivalents, Playwright,
 #      turbo.json, pnpm-workspace.yaml, .husky, .github/workflows, scripts/ci, .claude/settings.json,
-#      .claude/hooks) ou un script de test d'un package.json change sans la même justification ;
+#      .claude/hooks, .claude/agents, .claude/rules, .claude/skills, .claude/role-settings) ou un
+#      script de test d'un package.json est créé, modifié ou supprimé sans la même justification
+#      (L78-01 : la création compte comme une modification, comme pour les hooks) ;
 #   3. une ligne ajoutée (commitée, modifiée ou non suivie) contient un marqueur de saut ou de focus
 #      de Vitest (ou fixme, slow de Playwright) ou un commentaire d'ignore de couverture ; le
 #      marqueur d'échec attendu (fails de Vitest, fail de Playwright) est admis seulement si un
@@ -23,6 +25,10 @@
 # Usage : check-tests-integrity.sh [référence de base]
 #         (défaut : origin/develop, sinon develop : la branche d'intégration de git flow, décision
 #         de Julien du 19 nov. 2026). Code 0 : intègre ; 1 : écart ; 2 : usage.
+#         check-tests-integrity.sh --pull-request <branche cible> <branche de tête>
+#         (CI, L89-01, décision de Julien du 8 déc. 2026) : base origin/<cible>, sauf une pull
+#         request release/* → main, jugée depuis origin/develop : develop, protégée (pull request et
+#         ce contrôle requis), a déjà jugé ses commits ; la release ne l'est que sur ce qu'elle ajoute.
 #
 # Ce script ne contient volontairement aucun marqueur littéral (motifs écrits en alternatives).
 
@@ -36,7 +42,19 @@ git() {
   command git -c core.quotePath=false "$@"
 }
 
-base_ref="${1:-}"
+if [ "${1:-}" = --pull-request ]; then
+  if [ "$#" -ne 3 ] || [ -z "$2" ]; then
+    echo "Usage : check-tests-integrity.sh --pull-request <branche cible> <branche de tête>" >&2
+    exit 2
+  fi
+  if [ "$2" = main ] && [[ "$3" == release/* ]]; then
+    base_ref="origin/develop"
+  else
+    base_ref="origin/$2"
+  fi
+else
+  base_ref="${1:-}"
+fi
 if [ -z "$base_ref" ]; then
   for candidate in origin/develop develop; do
     if git rev-parse --verify -q "${candidate}^{commit}" >/dev/null; then
@@ -54,8 +72,10 @@ merge_base="$(git merge-base HEAD "$base_ref")"
 # Motifs (expressions régulières étendues, chemins relatifs à la racine du dépôt).
 # Front (lot F0) : parcours Playwright `*.e2e.ts`, captures attendues `<test>-snapshots/`, captures
 # de référence du handoff de design ; configuration Playwright et turbo.json de paquet.
+# L73-01 : les garde-fous de .claude/ de CONFIG_RE suivent GUARD_PATTERNS de
+# .claude/hooks/lib/policy.mjs (agents, règles, skills, réglages par rôle).
 TEST_RE='(^|/)[^/]+\.(spec|e2e-spec|test|e2e)\.[cm]?[jt]sx?$|(^|/)[^/]+\.test\.sh$|(^|/)[^/]+\.fixtures?\.[cm]?[jt]sx?$|(^|/)(test|tests|__tests__|fixtures|__fixtures__|__snapshots__)/|\.snap$|(^|/)[^/]+-snapshots/|^apps/web/design/handoff-v6/design/reference/'
-CONFIG_RE='(^|/)vitest(\.[A-Za-z0-9_-]+)*\.(config|workspace)\.[cm]?[jt]s$|(^|/)vite\.config\.[cm]?[jt]s$|(^|/)\.(c8rc|nycrc)(\.json|\.ya?ml)?$|(^|/)(\.|tsconfig\.)?stryker(\.[A-Za-z0-9_-]+)*\.(json|[cm]?[jt]s)$|(^|/)playwright(\.[A-Za-z0-9_-]+)*\.config\.[cm]?[jt]s$|(^|/)turbo\.json$|^pnpm-workspace\.yaml$|^\.husky/|^\.github/workflows/|^scripts/ci/|^\.claude/settings\.json$|^\.claude/hooks/'
+CONFIG_RE='(^|/)vitest(\.[A-Za-z0-9_-]+)*\.(config|workspace)\.[cm]?[jt]s$|(^|/)vite\.config\.[cm]?[jt]s$|(^|/)\.(c8rc|nycrc)(\.json|\.ya?ml)?$|(^|/)(\.|tsconfig\.)?stryker(\.[A-Za-z0-9_-]+)*\.(json|[cm]?[jt]s)$|(^|/)playwright(\.[A-Za-z0-9_-]+)*\.config\.[cm]?[jt]s$|(^|/)turbo\.json$|^pnpm-workspace\.yaml$|^\.husky/|^\.github/workflows/|^scripts/ci/|^\.claude/settings\.json$|^\.claude/hooks/|^\.claude/agents/|^\.claude/rules/|^\.claude/skills/|^\.claude/role-settings/'
 SCRIPT_RE='^[-+][[:space:]]*"(test|test:[^"]*|check|hooks:test|integrity|integrity:[^"]*|pretest|posttest|prepare)"[[:space:]]*:'
 # Playwright (front) : fixme et slow après `test` ou `test.describe` sont interdits, fail y vaut
 # l'échec attendu fails de Vitest (mêmes formes que lib/policy.mjs).
@@ -115,6 +135,7 @@ while IFS= read -r -d '' status && IFS= read -r -d '' path; do
     esac
   fi
   if [[ "$path" =~ $CONFIG_RE && ! "$path" =~ $TEST_RE ]] && ! justified "$path"; then
+    # Statut A : création, refusée comme une modification (message figé par front-oracles.test.mjs).
     fail "configuration protégée modifiée sans Justification-test ($status) : $path"
   fi
 done < <(git diff --name-status -z --no-renames "$merge_base" HEAD)
