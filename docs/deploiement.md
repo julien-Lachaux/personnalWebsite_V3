@@ -830,6 +830,11 @@ La mutation, la revue et ce job ne sont pas surveillés. La revue Claude (`needs
 `workflow_run`) ne démarre qu'une fois la CI verte. La mutation est complète avec seuils sur les PR vers `main`,
 incrémentale et informative ailleurs.
 
+L'intégrité des tests (job `Garde-fous`) compare la tête à la cible de la PR (`develop` sur un push de `main`).
+Décision de Julien du 8 déc. 2026 (L89-01) : une PR `release/*` → `main` est comparée à `develop`, déjà jugé lot
+par lot sur ses PR (protection sans contournement) ; seul ce que la release y ajoute est jugé. Toute autre PR vers
+`main` reste comparée à `main` (`check-tests-integrity.sh --pull-request <cible> <tête>`).
+
 ### Dependabot désactivé
 
 Décision de Julien du 21 nov. 2026 : les mises à jour de versions passent par nos lots (règle « versions
@@ -1037,9 +1042,13 @@ sans liste de commits (l'historique est dans git). Elle s'amorce par le même ch
    (commit de merge). Le job `Étiquette et release` pose alors `v$v` sur le commit de merge et crée la release
    GitHub avec la section du changelog.
 6. Le job `Déploiement` met ensuite la version en ligne, sans geste manuel (« Déploiement automatique »).
-7. Après chaque fusion release → `main`, reporter le commit `chore(release)` dans `develop` : depuis une branche
-   `lot/report-release-X.Y.Z` partie de `develop`, `git cherry-pick -x <commit chore(release)>`, puis pull request
-   vers `develop`.
+7. Après chaque fusion release → `main`, reporter `main` dans `develop` par fusion (décision de Julien du
+   7 déc. 2026, en remplacement du cherry-pick) : depuis `develop` à jour,
+   `git switch --no-track -c lot/report-release-$v origin/develop`, puis `git merge origin/main`, puis pull
+   request vers `develop`, fusionnée par commit de merge. La fusion donne à `develop` le commit de `main`
+   pour ancêtre : à la release suivante, git ne voit plus deux ajouts indépendants en tête de `CHANGELOG.md` ni
+   sur la `version` du `package.json`, et la pull request vers `main` n'est pas en conflit (un cherry-pick,
+   sans parenté, l'avait mise en conflit à la 3.1.0).
 
 Le job de contrôle est ignoré (donc vert) hors branche `release/*` : Julien peut l'ajouter aux contrôles requis
 de `main` sans bloquer les autres pull requests.
@@ -1049,9 +1058,9 @@ de `main` sans bloquer les autres pull requests.
 Un push sur `main` n'étiquette que si la version du `package.json` est supérieure à la dernière étiquette,
 n'est pas déjà étiquetée **et** a sa section dans `CHANGELOG.md`. Un hotfix qui ne touche ni l'un ni l'autre ne
 crée donc aucune étiquette : il part avec la prochaine release, dont le changelog le reprend (ses commits
-`fix` sont postérieurs à la dernière étiquette ; penser à rapatrier `main` dans `develop`, sinon le prochain
-calcul, fait depuis `develop`, ne le voit pas). Pour étiqueter un hotfix tout de suite, Julien exécute
-`pnpm release:prepare --any-branch --commit` dans le même push : la version, le changelog et l'étiquette
+`fix` sont postérieurs à la dernière étiquette ; rapatrier `main` dans `develop` par la fusion de l'étape 7,
+sinon le prochain calcul, fait depuis `develop`, ne le voit pas). Pour étiqueter un hotfix tout de suite, Julien
+exécute `pnpm release:prepare --any-branch --commit` dans le même push : la version, le changelog et l'étiquette
 suivent.
 
 ### Limite : l'étiquette ne déclenche aucun autre workflow
