@@ -564,7 +564,9 @@ humaine reste la fusion de la pull request de release vers `main` ; aucune appro
 Le job « Déploiement » de `release.yml` suit « Publication du site dans la release » : sans checkout, sans
 installation, sans action, `permissions: {}`, 5 minutes au plus. Il compare l'empreinte de la clé d'hôte présentée
 par le serveur à celle attendue (différente : échec, aucune connexion), écrit `known_hosts`, puis se connecte en
-`StrictHostKeyChecking=yes` et envoie la seule version `X.Y.Z`.
+`StrictHostKeyChecking=yes` et envoie la seule version `X.Y.Z`. De la sortie de `ssh-keyscan`, il ne garde que les
+lignes de clé : le commentaire `# hôte:port SSH-2.0-…`, écrit sur la sortie standard par OpenSSH 10 (pas par 9.6),
+est écarté ; il faut alors exactement une clé ed25519, sinon échec (8 déc. 2026, lot 90, échec de la 3.1.0).
 
 Côté serveur, la clé n'ouvre qu'une commande forcée, `scripts/deploy/ssh-deploy.sh` : elle n'accepte que `X.Y.Z` ou
 `--rollback` (sinon code 2, rien n'est lancé), lit les variables du serveur, puis lance `deploy-static.sh`. Sous
