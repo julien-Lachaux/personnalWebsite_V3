@@ -227,10 +227,13 @@ jobs:
           umask 077
           # Clé d'hôte épinglée : la clé présentée n'entre dans known_hosts que si son empreinte est l'attendue.
           ssh-keyscan -T 15 -t ed25519 -p "$port" -- "$SSH_HOST" >"$dir/scan"
-          [ "$(grep -c . "$dir/scan")" = 1 ] || fail "une clé d'hôte ed25519 attendue"
-          found="$(ssh-keygen -l -E sha256 -f "$dir/scan" | awk '{ print $2 }')"
+          # Selon la version d'OpenSSH, la ligne « # hôte:port SSH-2.0-… » sort sur stdout : seules les lignes de
+          # clé comptent (commentaires et lignes vides écartés), et il en faut exactement une.
+          awk '!/^[[:space:]]*(#|$)/' "$dir/scan" >"$dir/keys"
+          [ "$(grep -c . "$dir/keys")" = 1 ] || fail "une clé d'hôte ed25519 attendue"
+          found="$(ssh-keygen -l -E sha256 -f "$dir/keys" | awk '{ print $2 }')"
           [ "$found" = "$SSH_FINGERPRINT" ] || fail "empreinte de la clé d'hôte différente de DEPLOY_SSH_HOST_FINGERPRINT"
-          mv "$dir/scan" "$dir/known_hosts"
+          mv "$dir/keys" "$dir/known_hosts"
           printf '%s\n' "$SSH_KEY" >"$dir/key"
           # La commande forcée du serveur n'admet que la version (scripts/deploy/ssh-deploy.sh).
           ssh -F /dev/null -i "$dir/key" -p "$port" \
