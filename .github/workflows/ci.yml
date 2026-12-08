@@ -93,11 +93,13 @@ jobs:
       - name: Cohérence des groupes de mutation de l'API
         run: node scripts/ci/check-mutation-groups.mjs
       # Test existant modifié ou supprimé, configuration de test changée sans Justification-test,
-      # marqueur de saut ou commentaire d'ignore : échec. Base = cible de la PR, sinon develop.
+      # marqueur de saut ou commentaire d'ignore : échec. Base = cible de la PR, sinon develop ; une PR
+      # release/* → main est jugée depuis develop (L89-01, choix fait par le script). Références par env.
       - name: Intégrité des tests depuis la branche d'intégration
         env:
           BASE_REF: ${{ github.base_ref || 'develop' }}
-        run: bash scripts/ci/check-tests-integrity.sh "origin/${BASE_REF}"
+          HEAD_REF: ${{ github.head_ref }}
+        run: bash scripts/ci/check-tests-integrity.sh --pull-request "${BASE_REF}" "${HEAD_REF}"
 
   e2e:
     name: Tests e2e et couverture 100 % (PostgreSQL 16)

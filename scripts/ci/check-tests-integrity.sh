@@ -25,6 +25,10 @@
 # Usage : check-tests-integrity.sh [référence de base]
 #         (défaut : origin/develop, sinon develop : la branche d'intégration de git flow, décision
 #         de Julien du 19 nov. 2026). Code 0 : intègre ; 1 : écart ; 2 : usage.
+#         check-tests-integrity.sh --pull-request <branche cible> <branche de tête>
+#         (CI, L89-01, décision de Julien du 8 déc. 2026) : base origin/<cible>, sauf une pull
+#         request release/* → main, jugée depuis origin/develop : develop, protégée (pull request et
+#         ce contrôle requis), a déjà jugé ses commits ; la release ne l'est que sur ce qu'elle ajoute.
 #
 # Ce script ne contient volontairement aucun marqueur littéral (motifs écrits en alternatives).
 
@@ -38,7 +42,19 @@ git() {
   command git -c core.quotePath=false "$@"
 }
 
-base_ref="${1:-}"
+if [ "${1:-}" = --pull-request ]; then
+  if [ "$#" -ne 3 ] || [ -z "$2" ]; then
+    echo "Usage : check-tests-integrity.sh --pull-request <branche cible> <branche de tête>" >&2
+    exit 2
+  fi
+  if [ "$2" = main ] && [[ "$3" == release/* ]]; then
+    base_ref="origin/develop"
+  else
+    base_ref="origin/$2"
+  fi
+else
+  base_ref="${1:-}"
+fi
 if [ -z "$base_ref" ]; then
   for candidate in origin/develop develop; do
     if git rev-parse --verify -q "${candidate}^{commit}" >/dev/null; then
