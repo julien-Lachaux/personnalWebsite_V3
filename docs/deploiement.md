@@ -830,6 +830,11 @@ La mutation, la revue et ce job ne sont pas surveillés. La revue Claude (`needs
 `workflow_run`) ne démarre qu'une fois la CI verte. La mutation est complète avec seuils sur les PR vers `main`,
 incrémentale et informative ailleurs.
 
+L'intégrité des tests (job `Garde-fous`) compare la tête à la cible de la PR (`develop` sur un push de `main`).
+Décision de Julien du 8 déc. 2026 (L89-01) : une PR `release/*` → `main` est comparée à `develop`, déjà jugé lot
+par lot sur ses PR (protection sans contournement) ; seul ce que la release y ajoute est jugé. Toute autre PR vers
+`main` reste comparée à `main` (`check-tests-integrity.sh --pull-request <cible> <tête>`).
+
 ### Dependabot désactivé
 
 Décision de Julien du 21 nov. 2026 : les mises à jour de versions passent par nos lots (règle « versions
