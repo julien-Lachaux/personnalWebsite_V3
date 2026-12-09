@@ -5,7 +5,9 @@ name: Release
 #     d'après les Conventional Commits, le package.json et CHANGELOG.md concordent (scripts/ci/release.mjs) ;
 #   - push sur main : si la version du package.json n'est pas encore étiquetée et que CHANGELOG.md a sa
 #     section, pose l'étiquette vX.Y.Z et crée la release GitHub avec cette section. Un hotfix poussé
-#     directement sans toucher version ni changelog ne crée aucune étiquette.
+#     directement sans toucher version ni changelog ne crée aucune étiquette. Rejouable (lot 94) : si l'étiquette
+#     de la version désigne déjà ce commit, la version passe aux jobs suivants et la release n'est créée que si
+#     elle manque.
 #   - lot 33 (production tout statique, décision de Julien du 25 nov. 2026) : après l'étiquetage, le job « site »
 #     du MÊME workflow (lecture seule) génère le front contre l'API (PostgreSQL de service, migrations, seeds),
 #     relève la CSP et produit `site-<version>.tar.gz` et sa somme SHA-256 (scripts/deploy/build-site-archive.sh),
@@ -73,18 +75,44 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # Rejouable (L94-01, 9 déc. 2026 : HTTP 500 de l'API alors que la release 3.1.2 était créée) : une
+      # étiquette de la version déjà posée sur ce commit redonne la version ; une étiquette sur un autre commit,
+      # jamais (scripts/ci/release.mjs publish-version). Aucune étiquette ni release n'est déplacée ou supprimée.
       - name: Version à étiqueter
         id: version
-        run: echo "version=$(node scripts/ci/release.mjs should-tag)" >>"$GITHUB_OUTPUT"
+        run: echo "version=$(node scripts/ci/release.mjs publish-version)" >>"$GITHUB_OUTPUT"
       - name: Étiquette vX.Y.Z et release GitHub
         if: steps.version.outputs.version != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          tag="v$VERSION"
+          # La release existe et son étiquette désigne le commit en cours.
+          published() {
+            gh release view "$tag" >/dev/null 2>&1 &&
+              [ "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha 2>/dev/null)" = "$GITHUB_SHA" ]
+          }
+          if published; then
+            echo "Release $tag déjà présente sur ce commit : rien à créer."
+            exit 0
+          fi
           node scripts/ci/release.mjs notes "$VERSION" >"$RUNNER_TEMP/notes.md"
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" \
-            --notes-file "$RUNNER_TEMP/notes.md"
+          if gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" \
+            --notes-file "$RUNNER_TEMP/notes.md"; then
+            exit 0
+          fi
+          # Échec de l'API : la release a pu être créée quand même. Vérifiée trois fois, à 5 s d'intervalle.
+          for _ in 1 2 3; do
+            sleep 5
+            if published; then
+              echo "::warning::création de la release en échec, mais la release $tag existe sur ce commit : suite du job."
+              exit 0
+            fi
+          done
+          echo "::error::release $tag non créée"
+          exit 1
 
   site:
     name: Site statique de la release

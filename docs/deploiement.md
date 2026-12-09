@@ -495,6 +495,14 @@ job ne rejoue que `site`, l'envoi se fait avec `--clobber`). Le job « site » e
 parmi les jobs du site (« site » et « publier »), seul « publier » a `contents: write` (envoi à la release ; le job
 « etiquette » l'a aussi, pour l'étiquette et la release). Le dépôt est public, l'archive se télécharge sans jeton.
 
+Le job « Étiquette et release » est lui aussi rejouable (lot 94) : si l'étiquette `vX.Y.Z` du `package.json`
+désigne déjà le commit du run (et qu'aucune étiquette plus haute n'existe), une relance transmet la version aux
+jobs suivants et ne crée la release que si elle manque. Si `gh release create` échoue alors que la release existe
+ensuite sur ce commit, l'étape réussit avec un avertissement. Une étiquette sur un autre commit ne transmet rien ;
+aucune étiquette n'est déplacée ni supprimée, aucune release supprimée (`release.mjs publish-version`). Cas du
+9 déc. 2026 : la 3.1.2 a reçu un HTTP 500 alors que GitHub avait créé étiquette et release, les jobs suivants ont
+été sautés et une relance n'y pouvait rien ; la 3.1.2 reste sans archive, le correctif part avec la 3.1.3.
+
 ### Variables du serveur (compte de l'appli)
 
 ```sh
@@ -629,6 +637,11 @@ Les étapes 1 à 5 précèdent la fusion de la release ; les étapes 6 à 9 la s
    Supprimer ensuite les deux fichiers de clé du poste (ou ranger la clé privée dans un coffre, voir « Retour
    arrière manuel »).
 9. Relancer le job en échec : `gh run rerun <identifiant> --failed`.
+
+Une relance rejoue aussi « Étiquette et release » si c'est lui qui a échoué : quand l'étiquette de la version désigne
+déjà le commit du run, la version passe aux jobs suivants et la release n'est créée que si elle manque
+(« Variables de dépôt GitHub » ci-dessus). « Publication » réenvoie l'archive avec `--clobber` ; « Déploiement »
+rejoué sur la version déjà active ne retélécharge rien et ne change pas `current` (`deploy-static.sh`).
 
 #### Retour arrière manuel
 
