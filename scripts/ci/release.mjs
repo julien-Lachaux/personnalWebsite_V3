@@ -9,6 +9,8 @@
 //   release.mjs check <branche>          concordance branche, version calculée, package.json, CHANGELOG
 //   release.mjs notes <version>          section du CHANGELOG de cette version (corps de la release GitHub)
 //   release.mjs should-tag               version à étiqueter après un push sur main, ou rien (code 0)
+//   release.mjs publish-version          version à publier pour HEAD : celle de should-tag, ou celle dont
+//                                        l'étiquette désigne déjà HEAD (relance du job), ou rien (code 0)
 // Environnement : RELEASE_DATE (AAAA-MM-JJ, tests), exécuté à la racine du dépôt.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -248,10 +250,28 @@ const commands = {
       (newest === null || compareVersions(version, newest) > 0);
     if (ok) process.stdout.write(`${version}\n`);
   },
+  // L94-01 : job « Étiquette et release » rejouable. Version à publier pour HEAD : celle de should-tag, ou bien
+  // la version du package.json dont l'étiquette désigne déjà HEAD (relance après un échec de l'API), si sa
+  // section existe et qu'aucune étiquette plus haute n'existe. Une étiquette sur un autre commit : rien.
+  'publish-version'() {
+    const version = packageVersion();
+    const all = tags();
+    const newest = all.length > 0 ? all[all.length - 1] : null;
+    if (parseVersion(version ?? '') === null || extractSection(readChangelog(), version) === null)
+      return;
+    const fresh =
+      !all.includes(version) && (newest === null || compareVersions(version, newest) > 0);
+    const tagged =
+      version === newest && git('rev-parse', `v${version}^{commit}`) === git('rev-parse', 'HEAD');
+    if (fresh || tagged) process.stdout.write(`${version}\n`);
+  },
 };
 
 const [command, ...args] = process.argv.slice(2);
 if (!Object.hasOwn(commands, command ?? '')) {
-  fail('usage : release.mjs next|prepare|check <branche>|notes <version>|should-tag', 2);
+  fail(
+    'usage : release.mjs next|prepare|check <branche>|notes <version>|should-tag|publish-version',
+    2,
+  );
 }
 commands[command](args);
