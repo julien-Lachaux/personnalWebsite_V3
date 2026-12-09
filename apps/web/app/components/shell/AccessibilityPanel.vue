@@ -208,22 +208,17 @@ watch(open, () => {
   gap: 0.625rem;
 }
 
+/* Cible de 44 px (`--touch-target`) à toutes les largeurs (RA-9, puis correction 6 de Julien du 9 déc.
+   2026, planche `C-mobile-390-a11y`) ; le texte reste centré verticalement dans la cible. */
 .a11y-panel__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
   color: var(--accent);
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-semibold);
   text-decoration: underline;
   text-underline-offset: 0.2em;
-}
-
-/* Sous 1024 px (écrans tactiles) : cible de 44 px (`--touch-target`), comme les autres commandes du panneau
-   (RA-9) ; le lien reste aligné sur sa ligne de texte. */
-@media (max-width: 1023px) {
-  .a11y-panel__link {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch-target);
-  }
 }
 
 .a11y-panel__status {
