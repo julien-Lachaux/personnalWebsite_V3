@@ -211,7 +211,7 @@ is 'section absente, étiquette sur le commit : rien de transmis' "$version" ''
 # Aucune étiquette déplacée ni supprimée, aucune release supprimée : ni par gh, ni par git, dans tout le job.
 job="$(awk '/^  etiquette:$/ { job = 1; next } job && /^  [a-z]/ { exit } job { print }' "$workflow")"
 is 'job : ni suppression ni déplacement (delete, --force, étiquette ou envoi par git)' \
-  "$(grep -c -E 'delete|--force|-f |git +(tag|pu[s]h)|--clobber' <<<"$job" || true)" 0
+  "$(grep -c -E 'delete|--force|-f |git tag|git push|--clobber' <<<"$job" || true)" 0
 is 'aucun appel gh de suppression dans les cas joués' "$(cat "$tmp"/cas*/gh-calls | grep -c -E 'delete|edit' || true)" 0
 
 exit "$fail"
