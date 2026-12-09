@@ -1,6 +1,6 @@
 {
   "name": "siteperso-v3",
-  "version": "3.1.1",
+  "version": "3.1.2",
   "private": true,
   "description": "Site perso V3 : monorepo (API NestJS/Fastify, front Nuxt statique, contrats Zod/OpenAPI, SQL)",
   "type": "module",
@@ -63,7 +63,7 @@
     "prettier": "3.10.2",
     "turbo": "2.11.14",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.74.0",
+    "typescript-eslint": "8.75.0",
     "typescript-language-server": "6.1.0"
   }
 }

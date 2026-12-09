@@ -4,6 +4,12 @@ Fichier généré par `scripts/ci/release.mjs` (`pnpm release:prepare`) d'après
 `feat` = version mineure, `fix` et `perf` = correctif, `!` ou `BREAKING CHANGE` = version majeure.
 Les commits `docs`, `chore`, `test`, `ci`, `build`, `refactor`, `style` et de fusion n'y figurent pas.
 
+## [3.1.2] - 2026-12-09
+
+### Corrections
+
+- **ci** : réglages de connexion du déploiement lus comme secrets (`f060bb0`)
+
 ## [3.1.1] - 2026-12-08
 
 ### Corrections

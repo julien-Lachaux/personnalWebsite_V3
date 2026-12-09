@@ -131,7 +131,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -196,7 +196,8 @@ jobs:
     timeout-minutes: 5
     # Ni jeton GitHub, ni checkout, ni installation, ni action : le `ssh` de l'image, la clé de l'environnement.
     permissions: {}
-    # Secret et variables de cet environnement seulement, réservé à `main` (« Deployment branches »).
+    # Secrets de cet environnement seulement, réservé à `main` (« Deployment branches ») ; le port, facultatif,
+    # vaut 22 si son secret est absent. Aucune valeur n'est affichée : le job ne s'en remet pas au masquage.
     environment: vps-prod-1
     # Jamais deux déploiements en même temps, jamais annulés en cours.
     concurrency:
@@ -207,10 +208,10 @@ jobs:
         env:
           VERSION: ${{ needs.etiquette.outputs.version }}
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          SSH_HOST: ${{ vars.DEPLOY_SSH_HOST }}
-          SSH_PORT: ${{ vars.DEPLOY_SSH_PORT }}
-          SSH_USER: ${{ vars.DEPLOY_SSH_USER }}
-          SSH_FINGERPRINT: ${{ vars.DEPLOY_SSH_HOST_FINGERPRINT }}
+          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+          SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+          SSH_FINGERPRINT: ${{ secrets.DEPLOY_SSH_HOST_FINGERPRINT }}
         run: |
           set -euo pipefail
           fail() {
@@ -218,7 +219,7 @@ jobs:
             exit 1
           }
           if [ -z "$SSH_KEY" ] || [ -z "$SSH_HOST" ] || [ -z "$SSH_USER" ] || [ -z "$SSH_FINGERPRINT" ]; then
-            fail "secret DEPLOY_SSH_KEY et variables DEPLOY_SSH_HOST, DEPLOY_SSH_USER, DEPLOY_SSH_HOST_FINGERPRINT requis"
+            fail "secrets DEPLOY_SSH_KEY, DEPLOY_SSH_HOST, DEPLOY_SSH_USER et DEPLOY_SSH_HOST_FINGERPRINT requis"
           fi
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "version invalide"
           port="${SSH_PORT:-22}"
@@ -226,7 +227,9 @@ jobs:
           trap 'rm -rf "$dir"' EXIT
           umask 077
           # Clé d'hôte épinglée : la clé présentée n'entre dans known_hosts que si son empreinte est l'attendue.
-          ssh-keyscan -T 15 -t ed25519 -p "$port" -- "$SSH_HOST" >"$dir/scan"
+          # Sa sortie d'erreur (« # hôte:port SSH-2.0-… » sous OpenSSH 9.6, erreurs de nom ou de connexion) cite
+          # l'hôte et le port : elle n'est pas affichée.
+          ssh-keyscan -T 15 -t ed25519 -p "$port" -- "$SSH_HOST" >"$dir/scan" 2>/dev/null || true
           # Selon la version d'OpenSSH, la ligne « # hôte:port SSH-2.0-… » sort sur stdout : seules les lignes de
           # clé comptent (commentaires et lignes vides écartés), et il en faut exactement une.
           awk '!/^[[:space:]]*(#|$)/' "$dir/scan" >"$dir/keys"

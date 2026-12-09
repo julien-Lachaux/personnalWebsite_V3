@@ -566,7 +566,9 @@ installation, sans action, `permissions: {}`, 5 minutes au plus. Il compare l'em
 par le serveur à celle attendue (différente : échec, aucune connexion), écrit `known_hosts`, puis se connecte en
 `StrictHostKeyChecking=yes` et envoie la seule version `X.Y.Z`. De la sortie de `ssh-keyscan`, il ne garde que les
 lignes de clé : le commentaire `# hôte:port SSH-2.0-…`, écrit sur la sortie standard par OpenSSH 10 (pas par 9.6),
-est écarté ; il faut alors exactement une clé ed25519, sinon échec (8 déc. 2026, lot 90, échec de la 3.1.0).
+est écarté ; il faut alors exactement une clé ed25519, sinon échec (8 déc. 2026, lot 90, échec de la 3.1.0). La
+sortie d'erreur de `ssh-keyscan` (ce même commentaire sous OpenSSH 9.6, erreurs de nom ou de connexion) cite l'hôte
+et le port : elle n'est pas affichée (lot 91).
 
 Côté serveur, la clé n'ouvre qu'une commande forcée, `scripts/deploy/ssh-deploy.sh` : elle n'accepte que `X.Y.Z` ou
 `--rollback` (sinon code 2, rien n'est lancé), lit les variables du serveur, puis lance `deploy-static.sh`. Sous
@@ -579,16 +581,21 @@ serveur, puis relancer le job « Déploiement ».
 #### Réglages GitHub (à poser par Julien, avant la première release automatique)
 
 _Settings > Environments > New environment_ : `vps-prod-1`. « Deployment branches and tags » : « Selected branches
-and tags », la seule branche `main`. Ni « Required reviewers » ni délai d'attente. Tout se pose **dans cet
-environnement**, jamais en secret ou variable du dépôt :
+and tags », la seule branche `main`. Ni « Required reviewers » ni délai d'attente. Les cinq réglages sont des
+**secrets de cet environnement** (_Environment secrets_), jamais des variables ni des secrets du dépôt :
 
-| Nom                           | Type     | Valeur                                                          |
-| ----------------------------- | -------- | --------------------------------------------------------------- |
-| `DEPLOY_SSH_KEY`              | secret   | clé privée ed25519 dédiée au déploiement, sans phrase de passe |
-| `DEPLOY_SSH_HOST`             | variable | `<nom ou adresse du serveur>`                                   |
-| `DEPLOY_SSH_PORT`             | variable | facultative, 22 par défaut                                      |
-| `DEPLOY_SSH_USER`             | variable | compte de l'appli (`app-site-perso`)                            |
-| `DEPLOY_SSH_HOST_FINGERPRINT` | variable | `SHA256:<empreinte de la clé d'hôte ed25519>`                   |
+| Nom                           | Type   | Valeur                                                          |
+| ----------------------------- | ------ | --------------------------------------------------------------- |
+| `DEPLOY_SSH_KEY`              | secret | clé privée ed25519 dédiée au déploiement, sans phrase de passe |
+| `DEPLOY_SSH_HOST`             | secret | `<nom ou adresse du serveur>`                                   |
+| `DEPLOY_SSH_PORT`             | secret | facultatif, 22 par défaut (secret absent : lu vide)             |
+| `DEPLOY_SSH_USER`             | secret | compte de l'appli (`app-site-perso`)                            |
+| `DEPLOY_SSH_HOST_FINGERPRINT` | secret | `SHA256:<empreinte de la clé d'hôte ed25519>`                   |
+
+Décision de Julien (8 déc. 2026, lot 91) : hôte, port, compte et empreinte, d'abord posés en variables, étaient
+affichés en clair dans le journal du job ; ce sont désormais des secrets. Le job n'en affiche aucune valeur et ne
+s'en remet pas au masquage des journaux par GitHub. Un secret ne se relit pas dans l'interface : une valeur se
+repose (_Update secret_), elle ne se consulte pas ; la garder dans un coffre si elle doit resservir.
 
 L'empreinte se relève sur le serveur lui-même (console ou session déjà de confiance), jamais par le réseau :
 `ssh-keygen -l -f /etc/ssh/ssh_host_ed25519_key.pub`. Sans ces réglages, le job échoue (la release et son archive
@@ -598,7 +605,7 @@ existent, le site garde la version précédente).
 
 Les étapes 1 à 5 précèdent la fusion de la release ; les étapes 6 à 9 la suivent.
 
-1. Créer l'environnement GitHub `vps-prod-1` et ses variables (« Réglages GitHub » ci-dessus).
+1. Créer l'environnement GitHub `vps-prod-1` et ses secrets (« Réglages GitHub » ci-dessus).
 2. Sur un poste de confiance : `ssh-keygen -t ed25519 -N '' -C deploiement -f deploiement`. La clé privée va dans
    le secret `DEPLOY_SSH_KEY` de cet environnement. Garder les deux fichiers jusqu'au contrôle de l'étape 8.
 3. Installer la clé publique. `add-app.sh` (hors dépôt) doit recevoir une option `DEPLOY_PUBKEY_FILE=<fichier.pub>`
@@ -637,8 +644,8 @@ Relancer le job d'une ancienne release redéploie cette ancienne version.
 
 Générer une nouvelle paire, ajouter sa ligne (même `restrict,command=…`) à côté de l'ancienne, remplacer le secret
 `DEPLOY_SSH_KEY`, vérifier par un déploiement (rejouer la version active ne change rien), puis retirer l'ancienne
-ligne. Clé compromise : retirer sa ligne d'abord. Si la clé d'hôte du serveur change, mettre à jour
-`DEPLOY_SSH_HOST_FINGERPRINT`.
+ligne. Clé compromise : retirer sa ligne d'abord. Si la clé d'hôte du serveur change, reposer le secret
+`DEPLOY_SSH_HOST_FINGERPRINT` avec la nouvelle empreinte, relevée sur le serveur lui-même.
 
 ### Ce qui reste à relever sur le serveur réel
 
