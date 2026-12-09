@@ -9,16 +9,19 @@ import { expectAxeClean, gotoMounted } from './support/e2e.js';
 // Les éléments de test sont ajoutés dans <body>, hors de la racine de Nuxt (#__nuxt) : l'hydratation
 // de Vue retirerait un nœud inconnu ajouté dans <main>.
 
-/** Couleurs du handoff v6 (design-tokens.json) attendues après le rendu. */
+/**
+ * Couleurs du handoff v6 (design-tokens.json) attendues après le rendu, accents de la correction V7
+ * (décision de Julien du 9 déc. 2026, lot 96) : clair #215D4B, renforcés #9AEDD0 et #123E31.
+ */
 const PALETTES = {
   sombre: { bg: 'rgb(16, 26, 33)', text: 'rgb(233, 238, 232)', accent: 'rgb(127, 209, 181)' },
-  clair: { bg: 'rgb(230, 235, 229)', text: 'rgb(20, 38, 43)', accent: 'rgb(31, 92, 77)' },
+  clair: { bg: 'rgb(230, 235, 229)', text: 'rgb(20, 38, 43)', accent: 'rgb(33, 93, 75)' },
   'sombre-renforce': {
     bg: 'rgb(10, 17, 22)',
     text: 'rgb(255, 255, 255)',
-    accent: 'rgb(155, 235, 208)',
+    accent: 'rgb(154, 237, 208)',
   },
-  'clair-renforce': { bg: 'rgb(255, 255, 255)', text: 'rgb(0, 0, 0)', accent: 'rgb(18, 63, 52)' },
+  'clair-renforce': { bg: 'rgb(255, 255, 255)', text: 'rgb(0, 0, 0)', accent: 'rgb(18, 62, 49)' },
 } as const;
 
 type Attributes = Record<string, string | null>;
