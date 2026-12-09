@@ -4,6 +4,12 @@ Fichier généré par `scripts/ci/release.mjs` (`pnpm release:prepare`) d'après
 `feat` = version mineure, `fix` et `perf` = correctif, `!` ou `BREAKING CHANGE` = version majeure.
 Les commits `docs`, `chore`, `test`, `ci`, `build`, `refactor`, `style` et de fusion n'y figurent pas.
 
+## [3.1.3] - 2026-12-09
+
+### Corrections
+
+- **ci** : job « Étiquette et release » rejouable après un échec de l'API (`45395aa`)
+
 ## [3.1.2] - 2026-12-09
 
 ### Corrections
