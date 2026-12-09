@@ -67,6 +67,26 @@ fusion `--no-ff` dans `develop` par la session front.
 | D20 | Prénom dans le contenu et les fixtures | Normal : c'est le CV de Julien ; seuls e-mail, téléphone et données de contact restent interdits dans le dépôt. |
 | D18 | Nom accessible des fenêtres | Nom explicite (« Me contacter »…), le nom de fichier (`contact.sh`) reste le titre visible (F3). |
 
+### Décisions du 9 décembre 2026 (handoff v7, lot 95)
+
+Maquettes validées par Julien le 1er déc. 2026 (page « Validé — à développer ») et corrections de la
+review du 9 déc. 2026 (page « Corrections review V6 »), que Julien a demandé de lancer telles
+qu'écrites le 9 déc. Paragraphes cités : `apps/web/design/handoff-v7/SPEC.md`.
+
+| # | Sujet | Décision |
+|---|---|---|
+| D52 | Handoff v7 (9 déc., lot 95) | Le handoff v7 est versé dans `apps/web/design/handoff-v7/` (spec, tokens, composants, décisions ouvertes, 25 planches `.dc.html` sans capture PNG). Sa `SPEC.md` fait foi pour ce qu'elle décrit ; le handoff v6 reste la référence du reste. Les planches `C-*` (9 déc.) priment sur les `V-*` (1er déc.). Les décisions D9 à D51 continuent de primer sur les planches (D41 : Profil non réduit ; D42 : tuiles repliées, point ouvert 6 du handoff v7). |
+| D53 | Cinq sections (9 déc., validé le 1er déc.) | Menu et ordre des sections : **Profil · Statut · XP · IA · Recos**, pour le menu du haut, les onglets du bas, le glissement entre onglets et l'ordre de lecture. Statut prend la cinquième entrée de navigation que le handoff v6 réservait (SPEC v7 § 2.1). |
+| D54 | Couleurs de section (9 déc., validé le 1er déc.) | Statut (ex-« Maintenant », fichier `statut.md`) en rose (`#FF8CC6` en sombre), IA en mandarine (`#FFA552` en sombre) : barre de titre, ombre, préfixe et accents de leur tuile et de leur page. L'entrée active du menu prend la couleur de sa section (rose, mandarine, accent vert pour Profil, XP et Recos), en haut comme en bas (SPEC v7 § 1.2, § 2.2, § 9.2). |
+| D55 | Mosaïque v7 (9 déc., validé le 1er déc.) | Bureau : Statut sous le Profil dans la colonne gauche (hauteurs plafonnées, au moins 170 px au Statut), IA en haut à droite (au moins 240 px laissés à Recos), XP au centre ; au petit portable, Profil et Statut à gauche, XP en haut à droite, IA et Recos dessous. La page IA s'ouvre en agrandissant le bloc IA (bouton « Explorer ma méthode IA » ou barre de titre), sur toute la hauteur comme XP ; Profil et Statut forment la paire empilée à l'agrandissement. La mosaïque plafonne à 1440 px de large (SPEC v7 § 3.3 à 3.5, § 4, § 6). |
+| D56 | Mobile et tablette v7 (9 déc., validé le 1er déc.) | Un onglet par section, cinq onglets dont Statut. Le Profil n'a plus l'encadré « en ce moment » / « ce que je recherche », à aucune taille : son contenu passe dans Statut. Les onglets Statut et IA montrent leur titre (SPEC v7 § 3.1, § 3.2, § 5.2, § 7). |
+| D57 | Teintes du thème clair (9 déc., correction 1) | En clair, chaque couleur garde la teinte OKLCH du sombre, seule la luminosité baisse : Statut `#B21677`, IA `#8F4F00` (≥ 4,65:1 partout), accent `#215D4B`, néon `#295B43`, violet `#6342AE`, bleu LinkedIn `#0D5DA6`, ombres et contraste renforcé recalculés (`design-tokens.json` v7, SPEC v7 § 9.2). Le contrôle des quatre palettes (règle du dépôt) s'applique aux nouvelles valeurs. |
+| D58 | Tuile Statut courte (9 déc., correction 2) | En mosaïque, la tuile Statut ne montre que la pastille de disponibilité et une ligne « format · lieu », sans rien de coupé ; le détail reste dans le bloc agrandi et l'onglet (SPEC v7 § 5.1). Source de la ligne courte : point ouvert 3 du handoff v7. |
+| D59 | Flèche « faire défiler » (9 déc., correction 3) | La flèche est posée dans une bande dégradée de 84 px (opaque à partir de 42 %) : plus aucun mot caché sous elle (SPEC v7 § 11). |
+| D60 | En-tête mobile (9 déc., correction 4) | Le préfixe `julien-lachaux/` est retiré : l'en-tête mobile affiche `>_ <fichier>` seul. Remplace, pour le texte affiché, le `julien-lachaux/<fichier>` cité par D29 ; l'ellipse de D29 reste la règle si le nom déborde (SPEC v7 § 3.1). |
+| D61 | « À relire » et conformité (9 déc., correction 5) | La pastille « proposition du … · à relire » de la page IA est retirée. Le panneau d'accessibilité affiche « Conformité RGAA 4.1 : non conforme (site pas encore audité) » (SPEC v7 § 6.2, § 10.1). |
+| D62 | Cible, étiquette, colonne latérale (9 déc., correction 6) | Le lien « Déclaration d'accessibilité » du panneau a une cible de 44 px ; l'étiquette `format` du Statut a le style de `lieu` ; dans la colonne latérale, XP masque sa zone de filtre et montre d'abord le dernier poste, IA masque son schéma (SPEC v7 § 5.2, § 10.1, § 13.6). |
+
 ## Structure d'`apps/web`
 
 ```
