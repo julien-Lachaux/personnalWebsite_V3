@@ -4,7 +4,7 @@
 // ou × ferment et rendent le focus au déclencheur). Réglages mémorisés par `usePreferences` : taille du
 // texte (groupe de boutons `aria-pressed`), cinq interrupteurs, Réinitialiser (supprime le réglage
 // enregistré, D11), lien vers la déclaration d'accessibilité (`declarationUrl`, déjà localisée) et
-// statut de conformité.
+// statut de conformité (« non conforme », site pas encore audité, comme la page `/accessibilite`).
 //
 // Position : sous la barre du haut, à droite ; sur mobile, sur toute la largeur moins les marges.
 // Nom accessible (D18) : « Réglages d'accessibilité » (`shell.accessibility.panelLabel`), le nom de
@@ -141,8 +141,10 @@ watch(open, () => {
       </div>
 
       <i18n-t keypath="shell.accessibility.status" tag="p" class="a11y-panel__status">
-        <template #pending>
-          <em>{{ t('shell.accessibility.pending') }}</em>
+        <template #conformance>
+          <strong class="a11y-panel__conformance">{{
+            t('shell.accessibility.conformance')
+          }}</strong>
         </template>
       </i18n-t>
       <p class="visually-hidden" role="status">{{ resetMessage }}</p>
@@ -226,5 +228,13 @@ watch(open, () => {
   color: var(--muted);
   font-size: var(--font-size-meta);
   line-height: 1.4;
+}
+
+/* État de conformité mis en valeur comme sur la planche `C-mobile-390-a11y` (correction 5 de Julien) :
+   graisse et couleur du texte principal, donc repérable sans la couleur seule ; même état que la page
+   `/accessibilite` (non conforme tant que le site n'est pas audité). */
+.a11y-panel__conformance {
+  color: var(--text);
+  font-weight: var(--font-weight-bold);
 }
 </style>
