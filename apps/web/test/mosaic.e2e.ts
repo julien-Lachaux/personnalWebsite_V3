@@ -368,14 +368,18 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       await expect(body).toHaveAttribute('tabindex', '0');
       await expect(body).not.toHaveAttribute('inert');
       // Défilement réel (F12-BARRE, revue de la PR 20) : le corps du Profil dépasse dans la colonne
-      // latérale et suit un scrollTo. À 1440 px de haut (3440 × 1440) la colonne est assez haute pour
-      // tout afficher : le corps ne dépasse pas, rien à faire défiler. Jusqu'à 1080 px de haut
-      // (1024 × 768, 1280 × 844, 1440 × 900, 1920 × 1080 depuis que Statut, IA et Recos s'y replient
-      // à trois, lot 100) il dépasse.
+      // latérale et suit un scrollTo. Sans l'encadré « en ce moment / ce que je recherche » (passé au
+      // Statut, D56, L105-01), le Profil français tient dans la colonne latérale à 100 % : texte à
+      // 130 % (réglage de taille, toujours sans réduction) pour qu'il dépasse, jusqu'à 900 px de haut
+      // (1280 × 844, 1440 × 900). À partir de 1080 px de haut (1920 × 1080, 3440 × 1440) la colonne est
+      // assez haute pour tout afficher : le corps ne dépasse pas, rien à faire défiler.
+      await page.evaluate(() => document.documentElement.setAttribute('data-text-size', '130'));
+      await waitForSettledAnimations(page, grid(page));
+      await expect(content).toHaveCSS('transform', 'none');
       const overflows = await body.evaluate(
         (element) => element.scrollHeight > element.clientHeight,
       );
-      if (page.viewportSize()!.height >= 1440) {
+      if (page.viewportSize()!.height >= 1080) {
         expect(overflows).toBe(false);
         return;
       }
@@ -420,9 +424,29 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         const end = await rects(page);
         await page.waitForTimeout(300);
         expect(await rects(page), `${id} agrandie`).toEqual(end);
+        // Animations finies seulement : les boucles décoratives du Statut et de l'IA (pastille, schéma,
+        // flèche du bouton, SPEC v7 § 5 et § 6) tournent sans fin et ne déplacent aucune tuile.
         expect(
-          await grid(page).evaluate((element) => element.getAnimations({ subtree: true }).length),
+          await grid(page).evaluate(
+            (element) =>
+              element
+                .getAnimations({ subtree: true })
+                .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+                .length,
+          ),
         ).toBe(0);
+        expect(
+          await grid(page).evaluate((element) =>
+            element
+              .getAnimations({ subtree: true })
+              .filter((animation) => animation.effect?.getComputedTiming().endTime === Infinity)
+              .every(
+                (animation) =>
+                  animation instanceof CSSAnimation &&
+                  !(animation.effect as KeyframeEffect).target!.matches('[data-tile]'),
+              ),
+          ),
+        ).toBe(true);
         await tile(page, id).locator('.tile__toggle').click();
         await waitForSettledAnimations(page, grid(page));
       }

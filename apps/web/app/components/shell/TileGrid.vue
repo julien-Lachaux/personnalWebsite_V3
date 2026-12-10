@@ -190,7 +190,11 @@ onBeforeUnmount(() => {
   <div
     ref="root"
     class="tile-grid"
-    :class="{ 'tile-grid--instant': instant, 'tile-grid--placed': layout !== null }"
+    :class="{
+      'tile-grid--instant': instant,
+      'tile-grid--placed': layout !== null,
+      'tile-grid--overview': expanded === null,
+    }"
   >
     <div
       v-for="group in GROUPS"
@@ -305,6 +309,36 @@ onBeforeUnmount(() => {
 .tile-grid .tile-grid__tile[data-tile='ai'] :deep(.tile__prompt),
 .tile-grid .tile-grid__tile[data-tile='ai'] :deep(.tile__title) {
   color: var(--ia);
+}
+
+/* Mosaïque 3 colonnes (SPEC v7 § 4.3, planche `C-desktop-mosaique`) : le bouton « Explorer » de AiTile
+   occupe le pied de la tuile IA, bande de 72 px (`AI_EXTRA_HEIGHT`) réservée en marge basse, hors du
+   corps qui défile : 10 px au-dessus, 46 px de bouton, 16 px dessous. Positionné sur la tuile, il ne
+   compte pas dans la hauteur du contenu : la règle vaut aussi pour le clone mesuré (même classe de
+   contenu, dans la grille, positionné), sinon la bande s'ajouterait à sa propre hauteur. Elle ne dépend
+   d'aucun état : agrandir une autre tuile ne change pas la taille du contenu (pas de nouvelle mesure,
+   l'animation reste). Bande réservée en vue d'ensemble (aucune tuile agrandie ; avant le montage aussi)
+   et dans la colonne latérale ; tuile repliée (D42) : sur sa barre de titre, bouton masqué. */
+@media (min-width: 1200px) {
+  .tile-grid .tile-grid__content--ai :deep(.ai-tile__button) {
+    position: absolute;
+    right: 20px;
+    bottom: 16px;
+    left: 20px;
+    width: auto;
+    margin-top: 0;
+  }
+
+  .tile-grid--overview .tile-grid__tile[data-tile='ai'],
+  .tile-grid .tile-grid__tile--side[data-tile='ai'] {
+    padding-bottom: 72px;
+  }
+
+  .tile-grid:not(.tile-grid--overview)
+    .tile-grid__tile[data-tile='ai']:not(.tile-grid__tile--side)
+    :deep(.ai-tile__button) {
+    visibility: hidden;
+  }
 }
 
 /* XP dans la colonne latérale (SPEC v7 § 13.6) : sans sa zone de filtre, qui y serait coupée ; la liste
