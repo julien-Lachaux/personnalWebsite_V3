@@ -9,20 +9,39 @@ import { expectAxeClean, gotoMounted, waitForSettledAnimations } from './support
 // maquettes, en français et en anglais :
 // - bureau (≥ 1024 px) : rectangles des tuiles et de leur contenu avant le montage (application
 //   bloquée : seul le script de thème s'exécute) égaux à ceux d'après le montage, et à ceux de
-//   `computeLayout` (la CSS et la mise en page restent d'accord) ; seul écart admis, le bas du Profil
-//   en 3 colonnes (hauteur du contenu dans la CSS, arrondie au pixel supérieur par la mise en page :
-//   moins de 3 px) ;
+//   `computeLayout` (la CSS et la mise en page restent d'accord) ; seul écart admis, celui des tuiles à
+//   hauteur de contenu (SPEC v7 § 4.1 à § 4.3 : Profil et Statut, IA en 3 colonnes ; hauteur du contenu
+//   dans la CSS, arrondie au pixel supérieur par la mise en page : moins de 3 px) et de ce qui les suit
+//   dans leur colonne (haut du Statut et de son contenu, haut et hauteur de Recos en 3 colonnes) ;
 // - sans JavaScript (D49) : la page ne défile pas, chaque tuile défile seule, le bouton « agrandir »
 //   reste sans effet ; barres de titre affichées ; axe WCAG 2.2 AA ;
 // - mobile et tablette : le Profil avant le montage à la place exacte de l'onglet Profil monté, sans
 //   décor de tuile ni autre section.
 
-const TILES: readonly TileId[] = ['profile', 'experience', 'recommendations', 'ai'];
+const TILES: readonly TileId[] = ['profile', 'status', 'experience', 'ai', 'recommendations'];
+/** Tuiles à hauteur de contenu dans la vue d'ensemble, mesurées par la mosaïque. */
+const CONTENT_SIZED: readonly TileId[] = ['profile', 'status', 'ai'];
 const PATHS = ['/', '/en'] as const;
 /** Écart admis (px) entre deux rectangles qui doivent être égaux (arrondis du moteur). */
 const SAME = 0.02;
-/** Écart admis (px) sur la hauteur du Profil en 3 colonnes (voir l'en-tête). */
+/** Écart admis (px) dû à l'arrondi d'une hauteur de contenu (voir l'en-tête). */
 const PROFILE_HEIGHT = 3;
+
+/**
+ * Écart admis sur `key` de la tuile `id` (ou de son contenu) : arrondi d'une hauteur de contenu pour la
+ * tuile qui la porte et pour celle qui la suit dans sa colonne (voir l'en-tête), égalité sinon.
+ */
+function tolerance(page: Page, id: TileId, key: 'x' | 'y' | 'width' | 'height'): number {
+  const rounded: Partial<Record<TileId, readonly string[]>> = threeColumns(page)
+    ? {
+        profile: ['height'],
+        status: ['y', 'height'],
+        ai: ['height'],
+        recommendations: ['y', 'height'],
+      }
+    : { profile: ['height'], status: ['y', 'height'] };
+  return rounded[id]?.includes(key) === true ? PROFILE_HEIGHT : SAME;
+}
 
 function desktop(page: Page): boolean {
   return (page.viewportSize()?.width ?? 0) >= 1024;
@@ -67,13 +86,13 @@ interface Snapshot {
   tiles: Record<TileId, Rect>;
   /** Contenu de chaque tuile (`#section-<id>`) : coin haut gauche. */
   contents: Record<TileId, { x: number; y: number }>;
-  /** Hauteur du contenu du Profil (sa hauteur naturelle à sa largeur). */
-  profileContent: number;
+  /** Hauteur du contenu des tuiles à hauteur de contenu (leur hauteur naturelle à leur largeur). */
+  natural: Partial<Record<TileId, number>>;
 }
 
 /** Rectangles des tuiles et de leur contenu dans le repère de la zone (racine de la mosaïque). */
 async function snapshot(page: Page): Promise<Snapshot> {
-  return page.locator('.tile-grid').evaluate((grid: HTMLElement) => {
+  return page.locator('.tile-grid').evaluate((grid: HTMLElement, measured: readonly string[]) => {
     const origin = grid.getBoundingClientRect();
     const tiles: Record<string, Rect> = {};
     const contents: Record<string, { x: number; y: number }> = {};
@@ -89,22 +108,24 @@ async function snapshot(page: Page): Promise<Snapshot> {
       const content = node.querySelector(`#section-${id}`)!.getBoundingClientRect();
       contents[id] = { x: content.x - origin.x, y: content.y - origin.y };
     }
-    const profile = grid.querySelector<HTMLElement>('.tile-grid__content--profile')!;
+    const natural: Record<string, number> = {};
+    for (const id of measured) {
+      const content = grid.querySelector<HTMLElement>(`.tile-grid__content--${id}`)!;
+      natural[id] = content.getBoundingClientRect().height;
+    }
     return {
       zone: { width: grid.clientWidth, height: grid.clientHeight },
       tiles,
       contents,
-      profileContent: profile.getBoundingClientRect().height,
+      natural,
     };
-  });
+  }, CONTENT_SIZED);
 }
 
 function expectSameRect(page: Page, actual: Rect, expected: Rect, id: TileId, label: string): void {
   for (const key of ['x', 'y', 'width', 'height'] as const) {
-    const tolerance =
-      id === 'profile' && key === 'height' && threeColumns(page) ? PROFILE_HEIGHT : SAME;
     expect(Math.abs(actual[key] - expected[key]), `${label}, ${id} : ${key}`).toBeLessThan(
-      tolerance,
+      tolerance(page, id, key),
     );
   }
 }
@@ -121,8 +142,10 @@ for (const path of PATHS) {
       const layout = computeLayout({
         zone: before.zone,
         expanded: null,
-        contentHeight: (id) =>
-          id === 'profile' ? Math.ceil(before.profileContent + 0.5) : undefined,
+        contentHeight: (id) => {
+          const natural = before.natural[id];
+          return natural === undefined ? undefined : Math.ceil(natural + 0.5);
+        },
       });
       if (layout.mode !== 'mosaic') throw new Error('mosaïque attendue');
       for (const id of TILES) {
@@ -138,7 +161,7 @@ for (const path of PATHS) {
           expect(
             Math.abs(after.contents[id][key] - before.contents[id][key]),
             `contenu de ${id} : ${key}`,
-          ).toBeLessThan(SAME);
+          ).toBeLessThan(tolerance(page, id, key));
         }
       }
     });

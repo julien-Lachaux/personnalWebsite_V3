@@ -24,9 +24,9 @@ const LOCALES = {
   fr: {
     path: '/',
     heading: 'Développeur full-stack',
-    sections: ['Profil', 'Expérience', 'Recommandations', 'IA'],
-    tabs: ['Profil', 'XP', 'Recos', 'IA'],
-    files: ['profil.cv', 'experience.log', 'recommandations.md', 'ia.md'],
+    sections: ['Profil', 'Statut', 'Expérience', 'IA', 'Recommandations'],
+    tabs: ['Profil', 'Statut', 'XP', 'IA', 'Recos'],
+    files: ['profil.cv', 'statut.md', 'experience.log', 'ia.md', 'recommandations.md'],
     skip: 'Aller au contenu',
     panelTrigger: 'Options d’accessibilité',
     panelName: 'Réglages d’accessibilité',
@@ -38,9 +38,9 @@ const LOCALES = {
   en: {
     path: '/en',
     heading: 'Full-stack developer',
-    sections: ['Profile', 'Experience', 'Recommendations', 'AI'],
-    tabs: ['Profile', 'XP', 'Recs', 'AI'],
-    files: ['profil.cv', 'experience.log', 'recommandations.md', 'ia.md'],
+    sections: ['Profile', 'Status', 'Experience', 'AI', 'Recommendations'],
+    tabs: ['Profile', 'Status', 'XP', 'AI', 'Recs'],
+    files: ['profil.cv', 'statut.md', 'experience.log', 'ia.md', 'recommandations.md'],
     skip: 'Skip to content',
     panelTrigger: 'Accessibility options',
     panelName: 'Accessibility settings',
@@ -77,7 +77,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       } else {
         await expect(page.locator('.mobile-header, .bottom-nav, .action-bar')).toHaveCount(0);
         await expect(page.locator('.top-bar')).toBeVisible();
-        await expect(page.locator('main section:visible')).toHaveCount(4);
+        await expect(page.locator('main section:visible')).toHaveCount(5);
         await expect(page.locator('#titre-profile')).toBeVisible();
       }
     });
@@ -130,13 +130,13 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         await expect(tabs).toHaveText([...locale.tabs]);
         await expect(tabs.nth(0)).toHaveAttribute('aria-current', 'true');
 
-        await tabs.nth(1).focus();
+        await tabs.nth(2).focus();
         await page.keyboard.press('Enter');
-        await expect(tabs.nth(1)).toHaveAttribute('aria-current', 'true');
+        await expect(tabs.nth(2)).toHaveAttribute('aria-current', 'true');
         await expect(tabs.nth(0)).not.toHaveAttribute('aria-current');
         await expect(page.locator('#section-experience')).toBeVisible();
         await expect(page.locator('#section-profile')).toBeHidden();
-        await expect(page.locator('.mobile-header')).toContainText(locale.files[1]);
+        await expect(page.locator('.mobile-header')).toContainText(locale.files[2]);
 
         await tabs.nth(3).focus();
         await page.keyboard.press('Space');
@@ -148,10 +148,55 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       } else {
         const tabs = page.locator('.top-bar__nav button');
         await expect(tabs.nth(0)).toHaveAttribute('aria-current', 'true');
-        await tabs.nth(2).focus();
+        await tabs.nth(3).focus();
         await page.keyboard.press('Enter');
-        await expect(tabs.nth(2)).toHaveAttribute('aria-current', 'true');
+        await expect(tabs.nth(3)).toHaveAttribute('aria-current', 'true');
         await expect(page.locator('#section-experience')).toBeFocused();
+      }
+    });
+
+    test('onglet actif : couleur de sa section, gras et trait de 3 px (pas la couleur seule)', async ({
+      page,
+    }) => {
+      await gotoMounted(page, locale.path);
+      const tabs = tabsMode(page)
+        ? page.getByRole('navigation', { name: 'Sections' }).getByRole('button')
+        : page.locator('.top-bar__nav button');
+      // La barre du haut commence par « vue d'ensemble » : décalage d'un cran.
+      const offset = tabsMode(page) ? 0 : 1;
+      /** Couleur calculée d'un token, lue sur un témoin. */
+      const token = (name: string): Promise<string> =>
+        page.evaluate((variable) => {
+          const probe = document.createElement('span');
+          probe.style.color = `var(${variable})`;
+          document.body.append(probe);
+          const color = getComputedStyle(probe).color;
+          probe.remove();
+          return color;
+        }, name);
+
+      const cases = [
+        { index: 1, color: '--hl', background: '--hl-bg' },
+        { index: 2, color: '--accent', background: null },
+        { index: 3, color: '--ia', background: '--ia-bg' },
+      ] as const;
+      for (const { index, color, background } of cases) {
+        const tab = tabs.nth(index + offset);
+        await tab.click();
+        await expect(tab).toHaveAttribute('aria-current', 'true');
+        await expect(tab).toHaveCSS('color', await token(color));
+        const weight = await tab.evaluate((element) =>
+          Number(getComputedStyle(element).fontWeight),
+        );
+        expect(weight, `onglet ${index} en gras`).toBeGreaterThanOrEqual(700);
+        const shadow = await tab.evaluate((element) => getComputedStyle(element).boxShadow);
+        expect(shadow, `trait de l’onglet ${index}`).toContain(
+          tabsMode(page) ? '0px 3px 0px 0px' : '0px -3px 0px 0px',
+        );
+        expect(shadow).toContain('inset');
+        if (!tabsMode(page) && background !== null) {
+          await expect(tab).toHaveCSS('background-color', await token(background));
+        }
       }
     });
 
