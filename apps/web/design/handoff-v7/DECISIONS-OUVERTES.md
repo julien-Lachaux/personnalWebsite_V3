@@ -1,20 +1,21 @@
 # Décisions ouvertes et contenu provisoire, v7
 
-État au 9 déc. 2026. Questions posées à Julien sur la carte Trello « réponses de Julien »
-(https://trello.com/c/bo6XKJUU). Ce jour-là, Julien a demandé de lancer les cartes telles qu'elles
-sont écrites, les six corrections du 9 déc. comprises (`SPEC.md` § 13). Les points ci-dessous ne
+État au 10 déc. 2026. Questions posées à Julien sur la carte Trello « réponses de Julien »
+(https://trello.com/c/bo6XKJUU). Le 9 déc., Julien a demandé de lancer les cartes telles qu'elles
+sont écrites, les six corrections du 9 déc. comprises (`SPEC.md` § 13) ; le 10 déc., il a tranché
+les points 2 à 5, appliqués par le brief `docs/briefs/back-007-statut-ia.md`. Les autres points ne
 sont **pas tranchés** : aucun n'est choisi ici à sa place. Les points ouverts de la v6 qui restent
 d'actualité sont dans `../handoff-v6/DECISIONS-OUVERTES.md`.
 
-## Questions de la carte, non tranchées
+## Questions de la carte
 
-| # | Sujet | Ce que montrent les planches | Ce qui manque |
+| # | Sujet | Ce que montrent les planches | Décision |
 |---|---|---|---|
 | 1 | Lancement des cartes | — | **tranché** le 9 déc. 2026 : cartes lancées telles qu'écrites, six corrections intégrées |
-| 2 | Source du contenu de la page IA | sept parties rédigées dans les planches (méthode, équipe d'agents, garde-fous, outils, exemple, niveau, Nopillo) | où vit ce contenu : API (`aiOverview` ne porte aujourd'hui qu'un titre, « dans le produit » et « au quotidien »), libellés du front, ou autre ; et sa version anglaise |
-| 3 | Ligne courte de la tuile Statut | « Temps partiel ou freelance court · Paris, Île-de-France · hybride ou à distance » | d'où vient le format court (le format complet est « Temps partiel (3 jours par semaine) ou missions freelance courtes ») : nouveau champ, dérivé, ou libellé |
-| 4 | Résultat Nopillo | `[À COMPLÉTER : un résultat ou un enseignement de cette mission, si tu veux en citer un]` (partie 07) | le texte, ou la décision de ne rien citer |
-| 5 | Chiffres de la partie 05 (« exemple concret ») | 13 jours, 941 commits, 43 demandes de fusion, 100 % de couverture, 51 décisions, « relevé du 30 nov. 2026 » | qui les relève, à quelle date, et s'ils sont mis à jour (à la main, au build, jamais) |
+| 2 | Source du contenu de la page IA | sept parties rédigées dans les planches (méthode, équipe d'agents, garde-fous, outils, exemple, niveau, Nopillo) | **tranché** le 10 déc. 2026 : contenu dans l'API et la base (modèle, contrat OpenAPI, seeds), pas dans les libellés du front ; `aiOverview.tile` et `aiOverview.page` (BF-19 à BF-21), version anglaise dans les seeds, « à relire » |
+| 3 | Ligne courte de la tuile Statut | « Temps partiel ou freelance court · Paris, Île-de-France · hybride ou à distance » | **tranché** le 10 déc. 2026 : nouveau champ servi par l'API, `profile.seekingFormatShort` (BF-18) ; le lieu est `seekingLocation` |
+| 4 | Résultat Nopillo | `[À COMPLÉTER : un résultat ou un enseignement de cette mission, si tu veux en citer un]` (partie 07) | **tranché** le 10 déc. 2026 : la page sort **sans cette phrase** ; rien d'inventé, aucun champ (`docs/front-a-traiter-par-julien.md`) |
+| 5 | Chiffres de la partie 05 (« exemple concret ») | 13 jours, 941 commits, 43 demandes de fusion, 100 % de couverture, 51 décisions, « relevé du 30 nov. 2026 » | **tranché** le 10 déc. 2026 : gardés tels quels, datés du 30 nov. 2026, sans mise à jour automatique |
 
 ## Écarts relevés en versant le handoff, à confirmer
 
@@ -24,7 +25,7 @@ d'actualité sont dans `../handoff-v6/DECISIONS-OUVERTES.md`.
 | 7 | Couleurs de section en contraste renforcé | Les planches ne redéfinissent ni `--hl-*` ni `--ia-*` en contraste renforcé : les valeurs normales restent (contrastes ≥ 5,0:1 relevés, `SPEC.md` § 9.2) | valeurs normales ; la carte des tokens vérifie les contrastes dans les quatre palettes |
 | 8 | Écarts mobile / bureau dans les tokens | Les planches mobiles ont `--field: #17242D` (sombre) et `--accent-bg` à 0,12 (clair), contre `#101A21` et 0,16 au bureau | les tokens de référence sont ceux du bureau (`design-tokens.json`, `mobileOverrides` pour mémoire) |
 | 9 | Réduction `S` du Profil | Les planches réduisent encore le Profil (facteur `S`) | D41 : pas de réduction |
-| 10 | Placeholder IA (D27, D28) | Les planches montrent une page IA rédigée | le placeholder reste tant que l'API ne sert pas de section IA ; à revoir avec le point 2 |
+| 10 | Placeholder IA (D27, D28) | Les planches montrent une page IA rédigée | revu le 10 déc. 2026 avec le point 2 : la page IA rédigée vient de l'API (`aiOverview.tile`, `aiOverview.page`) dès la fusion du brief back-007 ; le placeholder ne reste que l'état de `aiOverview: null` (section absente ou supprimée) |
 
 ## Question fermée pour Julien
 
@@ -36,6 +37,6 @@ d'actualité sont dans `../handoff-v6/DECISIONS-OUVERTES.md`.
 
 | Élément | Valeur actuelle | Où |
 |---|---|---|
-| Résultat Nopillo | `[À COMPLÉTER …]` | page IA, partie 07 (point 4) |
-| Chiffres du site | relevé du 30 nov. 2026 | page IA, partie 05 (point 5) |
-| Version anglaise | absente des planches | page IA, section Statut, libellés des cinq onglets |
+| Résultat Nopillo | aucune phrase (point 4) ; à fournir par Julien s'il en veut une | page IA, partie 07 |
+| Chiffres du site | relevé du 30 nov. 2026, gardé tel quel (point 5) | page IA, partie 05 |
+| Version anglaise | absente des planches ; seeds « à relire » (page IA, Statut), libellés du front (onglets) | page IA, section Statut, libellés des cinq onglets |
