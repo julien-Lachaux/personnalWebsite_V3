@@ -1,4 +1,8 @@
-import { AiOverviewSchema } from '@siteperso/contracts';
+import {
+  aiOverviewPageFrExample,
+  AiOverviewSchema,
+  aiOverviewTileFrExample,
+} from '@siteperso/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { type AiOverview } from '../../domain/ai-overview/ai-overview.js';
@@ -6,6 +10,13 @@ import { EntityNotFoundError } from '../../domain/errors/entity-not-found.error.
 import { FindAiOverviewUseCase } from './find-ai-overview.use-case.js';
 import { GetAiOverviewUseCase } from './get-ai-overview.use-case.js';
 import { type AiOverviewRepository } from './ports/ai-overview-repository.port.js';
+
+const {
+  title: pageTitle,
+  intro: pageIntro,
+  closingQuestion,
+  ...pageParts
+} = aiOverviewPageFrExample;
 
 const overview: AiOverview = {
   title: 'Titre',
@@ -33,6 +44,8 @@ const overview: AiOverview = {
       mainStackOrder: 1,
     },
   ],
+  tile: aiOverviewTileFrExample,
+  page: { title: pageTitle, intro: pageIntro, parts: pageParts, closingQuestion },
 };
 
 function repositoryOf(value: AiOverview | null): AiOverviewRepository & { locales: string[] } {
@@ -60,6 +73,8 @@ describe('FindAiOverviewUseCase (BF-5)', () => {
       dailyLabel: 'Quotidien',
       dailyText: 'Texte',
       skills: overview.skills.map((skill) => ({ ...skill })),
+      tile: aiOverviewTileFrExample,
+      page: aiOverviewPageFrExample,
     });
     expect(result?.inProductItems).not.toBe(overview.inProductItems);
   });

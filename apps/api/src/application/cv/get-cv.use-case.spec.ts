@@ -1,4 +1,10 @@
-import { type Cv, CvSchema, type Locale } from '@siteperso/contracts';
+import {
+  aiOverviewPageFrExample,
+  aiOverviewTileFrExample,
+  type Cv,
+  CvSchema,
+  type Locale,
+} from '@siteperso/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { GetCvUseCase, type LocalizedUseCase } from './get-cv.use-case.js';
@@ -125,6 +131,8 @@ const data: Omit<Cv, 'locale'> = {
     dailyLabel: 'au quotidien',
     dailyText: 'Texte.',
     skills: [skill],
+    tile: aiOverviewTileFrExample,
+    page: aiOverviewPageFrExample,
   },
 };
 

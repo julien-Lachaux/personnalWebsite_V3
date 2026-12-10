@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { AiOverviewSchema } from './ai-overview.js';
+import { aiOverviewPageFrExample, aiOverviewTileFrExample } from './ai-overview.fixtures.js';
 
-/** Section IA fictive (BF-5). */
+/** Section IA fictive (BF-5), avec la tuile et la page du handoff v7 (BF-19). */
 const valid = {
   title: 'L’IA',
   inProductLabel: 'dans le produit',
@@ -20,6 +21,8 @@ const valid = {
       mainStackOrder: null,
     },
   ],
+  tile: aiOverviewTileFrExample,
+  page: aiOverviewPageFrExample,
 };
 
 type Key = keyof typeof valid;
@@ -36,12 +39,31 @@ describe('AiOverviewSchema (BF-5)', () => {
     expect(AiOverviewSchema.safeParse({ ...valid, skills: [] }).success).toBe(true);
   });
 
-  it.each<Key>(['title', 'inProductLabel', 'inProductItems', 'dailyLabel', 'dailyText', 'skills'])(
-    'exige %s',
-    (key) => {
-      expect(AiOverviewSchema.safeParse(without(key)).success).toBe(false);
-    },
-  );
+  it.each<Key>([
+    'title',
+    'inProductLabel',
+    'inProductItems',
+    'dailyLabel',
+    'dailyText',
+    'skills',
+    'tile',
+    'page',
+  ])('exige %s', (key) => {
+    expect(AiOverviewSchema.safeParse(without(key)).success).toBe(false);
+  });
+
+  it('valide en profondeur la tuile et la page (BF-19)', () => {
+    expect(
+      AiOverviewSchema.safeParse({ ...valid, tile: { ...valid.tile, button: '' } }).success,
+    ).toBe(false);
+    expect(
+      AiOverviewSchema.safeParse({ ...valid, page: { ...valid.page, closingQuestion: '' } })
+        .success,
+    ).toBe(false);
+    expect(
+      AiOverviewSchema.safeParse({ ...valid, page: { ...valid.page, extra: 'x' } }).success,
+    ).toBe(false);
+  });
 
   it.each(['title', 'inProductLabel', 'dailyLabel', 'dailyText'] as const)(
     'refuse %s vide',

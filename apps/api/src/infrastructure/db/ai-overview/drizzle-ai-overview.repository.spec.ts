@@ -1,9 +1,33 @@
+import { aiOverviewPageFrExample } from '@siteperso/contracts';
 import { drizzle } from 'drizzle-orm/pg-proxy';
 import { describe, expect, it } from 'vitest';
 
 import { type DrizzleDatabaseClient } from '../drizzle-database-client.js';
 import * as schema from '../schema/index.js';
 import { DrizzleAiOverviewRepository } from './drizzle-ai-overview.repository.js';
+
+const {
+  title: _title,
+  intro: _intro,
+  closingQuestion: _question,
+  ...pageParts
+} = aiOverviewPageFrExample;
+
+/** Colonnes de la tuile et de la page (BF-21), dans l'ordre du `select`. */
+const V7_COLUMNS = [
+  ['Étiquette'],
+  'Accroche, ',
+  'mise en relief',
+  '',
+  'Appui',
+  'Bouton',
+  'Titre, ',
+  'relief',
+  ' fin',
+  'Chapeau',
+  pageParts,
+  'Question ?',
+];
 
 /**
  * Doublure sans base (driver « proxy ») : mémorise les requêtes, répond selon la table lue. Les
@@ -24,7 +48,9 @@ function clientDouble(withOverview: boolean) {
         });
       }
       return Promise.resolve({
-        rows: withOverview ? [['Titre', 'Produit', ['Usage'], 'Quotidien', 'Texte']] : [],
+        rows: withOverview
+          ? [['Titre', 'Produit', ['Usage'], 'Quotidien', 'Texte', ...V7_COLUMNS]]
+          : [],
       });
     },
     { schema },
@@ -65,6 +91,18 @@ describe('DrizzleAiOverviewRepository (BF-5)', () => {
           mainStackOrder: null,
         },
       ],
+      tile: {
+        tags: ['Étiquette'],
+        hook: { lead: 'Accroche, ', emphasis: 'mise en relief', tail: '' },
+        text: 'Appui',
+        button: 'Bouton',
+      },
+      page: {
+        title: { lead: 'Titre, ', emphasis: 'relief', tail: ' fin' },
+        intro: 'Chapeau',
+        parts: pageParts,
+        closingQuestion: 'Question ?',
+      },
     });
   });
 

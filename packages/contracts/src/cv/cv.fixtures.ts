@@ -1,4 +1,8 @@
 // Exemples valides partagés par les tests (exclus du build). Contenu fictif : aucune donnée réelle.
+import {
+  aiOverviewPageFrExample,
+  aiOverviewTileFrExample,
+} from '../ai-overview/ai-overview.fixtures.js';
 import { type Cv } from './cv.js';
 
 export const skillExample = {
@@ -132,5 +136,7 @@ export const cvExample: Cv = {
     dailyLabel: 'au quotidien',
     dailyText: 'Usage quotidien.',
     skills: [skillExample],
+    tile: aiOverviewTileFrExample,
+    page: aiOverviewPageFrExample,
   },
 };
