@@ -1,8 +1,17 @@
 /*
- * Design tokens du front V3 (ticket F1-01), repris du handoff v6 : `design/handoff-v6/tokens.css` et
- * `design-tokens.json`. Fichier partagé, réservé au lead-architecte. Les couleurs sont celles du
+ * Design tokens du front V3 (ticket F1-01), repris du handoff v7 depuis le lot 100 :
+ * `design/handoff-v7/tokens.css` et `design-tokens.json`. Fichier partagé, réservé au lead-architecte. Les couleurs sont celles du
  * handoff, à l'identique (vérifié par tokens.spec.ts, avec les contrastes) ; on ne les retouche pas
  * ici sans décision.
+ *
+ * Correction V7 (décision de Julien du 9 déc. 2026, lot 96 ; maquette `C-desktop-mosaique`) : le
+ * thème clair et le contraste renforcé gardent la teinte OKLCH du sombre, seule la luminosité baisse
+ * (accent 170,1°, néon 160,7°, violet 293,2°, LinkedIn 252,3°) ; l'ombre portée suit l'accent clair
+ * (#215d4b) dans les deux thèmes ; s'ajoutent les couleurs des sections Statut (`--hl`, `--hl-title`,
+ * `--hl-line`, `--hl-bar`, 349,7°) et IA (`--ia`, `--ia-line`, `--ia-bar`, `--ia-on`, 60,8°), inchangées
+ * en contraste renforcé, avec leurs fonds légers, halo et ombres (`--hl-bg`, `--hl-glow`, `--hl-sh`,
+ * `--ia-bg`, `--ia-sh`, `--ia-btn-sh`, lot 100). Le handoff v7 porte ces valeurs ; leurs écarts au v6
+ * listés et vérifiés par tokens.spec.ts (`V7_PALETTES`).
  *
  * INTERFACE PRÉFÉRENCES → CSS : les attributs de la racine <html>, et eux seuls.
  * Le code (script de thème sans flash D5, composable `preferences` F2b, panneau F3) pose ces
@@ -56,6 +65,16 @@
   --font-size-h1-portable: 2.5rem; /* 40 px */
   --font-size-h1-mobile: 2.875rem; /* 46 px */
   --font-size-h1-tablet: 3.75rem; /* 60 px */
+  /* Handoff v7 : en-tête mobile, section Statut, section IA. */
+  --font-size-mobile-header-file: 0.75rem; /* 12 px */
+  --font-size-status-pill: 0.875rem; /* 14 px */
+  --font-size-status-tile-line: 0.9375rem; /* 15 px */
+  --font-size-status-format: 1.1875rem; /* 19 px */
+  --font-size-status-place: 1rem; /* 16 px */
+  --font-size-ai-tile-tag: 0.8125rem; /* 13 px */
+  --font-size-ai-tile-title: 1.25rem; /* 20 px */
+  --font-size-ai-page-title: 2.25rem; /* 36 px */
+  --font-size-ai-page-part: 1.375rem; /* 22 px */
   /* Ajout du lot F5c, hors design-tokens.json : titre d'une tuile du bureau (titre de l'IA, 22 px des
      maquettes desktop). */
   --font-size-h3-tile: 1.375rem; /* 22 px */
@@ -83,6 +102,7 @@
   --tile-max-expanded: 868px;
   --page-max: 1440px;
   --side-column-min: 340px;
+  --status-tile-min: 170px;
 
   /* Tailles des éléments d'interface. */
   --touch-target: 44px;
@@ -92,6 +112,14 @@
   --mobile-nav: 64px;
   --mobile-cta-bar: 66px;
   --tile-title-bar: 44px;
+  --profile-column-desktop: 420px;
+  --profile-column-portable: 360px;
+  --right-column-desktop: 380px;
+  --scroll-band: 84px;
+  --scroll-band-opaque-from: 42%;
+  --scroll-arrow: 44px;
+  --scroll-arrow-bottom: 2px;
+  --status-pulse-dot: 9px;
 
   /* Mouvement (ticket F1-06) : durées réduites plus bas, distance du glissement entre onglets. */
   --ease-tile: cubic-bezier(0.4, 0, 0.15, 1);
@@ -166,28 +194,43 @@
   --muted: #4f5b5e;
   --bar: #dad2ee;
   --top: #f3f6f1;
-  --accent: #1f5c4d;
+  --accent: #215d4b;
   --on: #ffffff;
-  --violet: #5546b5;
+  --violet: #6342ae;
   --hair: #dde3da;
   --field: #ffffff;
-  --neon: #1f5c4d;
-  --neon-bg: rgba(31, 92, 77, 0.1);
-  --neon-glow: rgba(10, 107, 79, 0);
-  --neon-in: rgba(10, 107, 79, 0);
-  --neon-txt: rgba(10, 107, 79, 0);
-  --violet-bg: rgba(85, 70, 181, 0.08);
-  --accent-bg: rgba(31, 92, 77, 0.16);
+  --neon: #295b43;
+  --neon-bg: rgba(41, 91, 67, 0.1);
+  --neon-glow: rgba(24, 109, 74, 0);
+  --neon-in: rgba(24, 109, 74, 0);
+  --neon-txt: rgba(24, 109, 74, 0);
+  --violet-bg: rgba(99, 66, 174, 0.08);
+  --accent-bg: rgba(33, 93, 75, 0.16);
   --press: rgba(20, 38, 43, 0.12);
   --scrim: rgba(20, 38, 43, 0.45);
-  --shadow: 4px 4px 0 #1f5c4d;
+  --shadow: 4px 4px 0 #215d4b;
   --hov: brightness(0.94);
   --hov-a: brightness(0.86);
-  --li: #0a5ea8;
-  --li-bg: rgba(10, 94, 168, 0.08);
+  --li: #0d5da6;
+  --li-bg: rgba(13, 93, 166, 0.08);
   --sen-fg: #ffffff;
-  --sen-bg: #1f5c4d;
+  --sen-bg: #295b43;
   --sen-sh: 2px 2px 0 #14262b;
+  /* Sections (correction V7) : Statut et IA. */
+  --hl: #b21677;
+  --hl-title: #b21677;
+  --hl-line: #b21677;
+  --hl-bar: #fbdbe9;
+  --ia: #8f4f00;
+  --ia-line: #8f4f00;
+  --ia-bar: #fae2cf;
+  --ia-on: #ffffff;
+  --hl-bg: rgba(178, 22, 119, 0.07);
+  --hl-glow: rgba(178, 22, 119, 0.4);
+  --hl-sh: 4px 4px 0 #b21677;
+  --ia-bg: rgba(143, 79, 0, 0.07);
+  --ia-sh: 4px 4px 0 #8f4f00;
+  --ia-btn-sh: none;
 }
 
 /* Thème sombre. Le bloc de repli (système en sombre, sans attribut) qui suit en est la copie
@@ -216,7 +259,7 @@
   --accent-bg: rgba(127, 209, 181, 0.12);
   --press: rgba(255, 255, 255, 0.14);
   --scrim: rgba(6, 11, 15, 0.66);
-  --shadow: 4px 4px 0 #1f5c4d;
+  --shadow: 4px 4px 0 #215d4b;
   --hov: brightness(1.15);
   --hov-a: brightness(0.9);
   --li: #79b8ff;
@@ -224,6 +267,21 @@
   --sen-fg: var(--neon);
   --sen-bg: var(--neon-bg);
   --sen-sh: 0 0 14px var(--neon-glow), inset 0 0 8px var(--neon-in);
+  /* Sections (correction V7) : Statut et IA. */
+  --hl: #ff8cc6;
+  --hl-title: #ff8cc6;
+  --hl-line: rgba(255, 140, 198, 0.45);
+  --hl-bar: #3f1f2f;
+  --ia: #ffa552;
+  --ia-line: rgba(255, 165, 82, 0.45);
+  --ia-bar: #3c2b1b;
+  --ia-on: #101a21;
+  --hl-bg: rgba(255, 140, 198, 0.1);
+  --hl-glow: rgba(255, 140, 198, 0.55);
+  --hl-sh: 4px 4px 0 #752e54;
+  --ia-bg: rgba(255, 165, 82, 0.1);
+  --ia-sh: 4px 4px 0 #734b27;
+  --ia-btn-sh: none;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -250,7 +308,7 @@
     --accent-bg: rgba(127, 209, 181, 0.12);
     --press: rgba(255, 255, 255, 0.14);
     --scrim: rgba(6, 11, 15, 0.66);
-    --shadow: 4px 4px 0 #1f5c4d;
+    --shadow: 4px 4px 0 #215d4b;
     --hov: brightness(1.15);
     --hov-a: brightness(0.9);
     --li: #79b8ff;
@@ -258,6 +316,21 @@
     --sen-fg: var(--neon);
     --sen-bg: var(--neon-bg);
     --sen-sh: 0 0 14px var(--neon-glow), inset 0 0 8px var(--neon-in);
+    /* Sections (correction V7) : Statut et IA. */
+    --hl: #ff8cc6;
+    --hl-title: #ff8cc6;
+    --hl-line: rgba(255, 140, 198, 0.45);
+    --hl-bar: #3f1f2f;
+    --ia: #ffa552;
+    --ia-line: rgba(255, 165, 82, 0.45);
+    --ia-bar: #3c2b1b;
+    --ia-on: #101a21;
+    --hl-bg: rgba(255, 140, 198, 0.1);
+    --hl-glow: rgba(255, 140, 198, 0.55);
+    --hl-sh: 4px 4px 0 #752e54;
+    --ia-bg: rgba(255, 165, 82, 0.1);
+    --ia-sh: 4px 4px 0 #734b27;
+    --ia-btn-sh: none;
   }
 }
 
@@ -271,9 +344,9 @@
   --muted: #e9eee8;
   --line: #a9bcc7;
   --hair: #6e8390;
-  --accent: #9bebd0;
-  --violet: #dcd3ff;
-  --li: #a6d0ff;
+  --accent: #9aedd0;
+  --violet: #dad2ff;
+  --li: #a8cffc;
 }
 
 :root[data-theme='clair'][data-contrast='renforce'] {
@@ -284,7 +357,7 @@
   --muted: #14262b;
   --line: #000000;
   --hair: #14262b;
-  --accent: #123f34;
-  --violet: #3b2a99;
-  --li: #07467e;
+  --accent: #123e31;
+  --violet: #4c2195;
+  --li: #0a4780;
 }

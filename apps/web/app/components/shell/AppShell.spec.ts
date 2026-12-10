@@ -12,7 +12,7 @@ import AppShell from './AppShell.vue';
 
 // Adresse de test : un placeholder, jamais une vraie adresse (SPEC § 11).
 const PLACEHOLDER = 'contact@example.org';
-const SECTIONS = ['profile', 'experience', 'recommendations', 'ai'] as const;
+const SECTIONS = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
 
 let original = '';
 const mounted: VueWrapper[] = [];
@@ -90,9 +90,10 @@ describe('AppShell : structure commune', () => {
     ]);
     expect(wrapper.findAll('main section h2').map((heading) => heading.text())).toEqual([
       'Profil',
+      'Statut',
       'Expérience',
-      'Recommandations',
       'IA',
+      'Recommandations',
     ]);
     for (const id of SECTIONS) {
       const title = section(wrapper, id).attributes('aria-labelledby');
@@ -107,9 +108,10 @@ describe('AppShell : structure commune', () => {
 
     expect(wrapper.findAll('main section h2').map((heading) => heading.text())).toEqual([
       'Profile',
+      'Status',
       'Experience',
-      'Recommendations',
       'AI',
+      'Recommendations',
     ]);
   });
 });
@@ -137,6 +139,7 @@ describe('AppShell : mobile et tablette (onglets)', () => {
       '',
       '',
       '',
+      '',
     ]);
     expect(wrapper.get('main').attributes('tabindex')).toBe('0');
     expect(wrapper.get('h1').classes()).not.toContain('app-shell__heading--other-tab');
@@ -153,13 +156,13 @@ describe('AppShell : mobile et tablette (onglets)', () => {
     const main = wrapper.get('main').element;
     main.scrollTop = 120;
 
-    await wrapper.findAll('.bottom-nav button')[1]!.trigger('click');
+    await wrapper.findAll('.bottom-nav button')[2]!.trigger('click');
 
     expect(section(wrapper, 'experience').attributes('hidden')).toBeUndefined();
     expect(section(wrapper, 'profile').attributes('hidden')).toBe('');
     expect(section(wrapper, 'experience').classes()).toContain('app-shell__section--from-right');
     expect(wrapper.get('.mobile-header').text()).toContain('experience.log');
-    expect(wrapper.findAll('.bottom-nav button')[1]!.attributes('aria-current')).toBe('true');
+    expect(wrapper.findAll('.bottom-nav button')[2]!.attributes('aria-current')).toBe('true');
     expect(wrapper.get('h1').classes()).toContain('app-shell__heading--other-tab');
     expect(main.scrollTop).toBe(0);
   });
@@ -186,17 +189,13 @@ describe('AppShell : mobile et tablette (onglets)', () => {
     const wrapper = await mountShell();
     const tabs = wrapper.findAll('.bottom-nav button');
 
+    await tabs[4]!.trigger('click');
     await tabs[3]!.trigger('click');
-    await tabs[2]!.trigger('click');
-    expect(section(wrapper, 'recommendations').classes()).toContain(
-      'app-shell__section--from-left',
-    );
-    expect(section(wrapper, 'ai').classes()).toEqual(['app-shell__section']);
+    expect(section(wrapper, 'ai').classes()).toContain('app-shell__section--from-left');
+    expect(section(wrapper, 'recommendations').classes()).toEqual(['app-shell__section']);
 
-    await tabs[2]!.trigger('click');
-    expect(section(wrapper, 'recommendations').classes()).toContain(
-      'app-shell__section--from-left',
-    );
+    await tabs[3]!.trigger('click');
+    expect(section(wrapper, 'ai').classes()).toContain('app-shell__section--from-left');
   });
 });
 
@@ -216,6 +215,7 @@ describe('AppShell : bureau (mosaïque)', () => {
       undefined,
       undefined,
       undefined,
+      undefined,
     ]);
     expect(wrapper.get('main').attributes('tabindex')).toBe('-1');
     expect(wrapper.get('.app-shell').attributes('data-mode')).toBe('mosaic');
@@ -227,14 +227,14 @@ describe('AppShell : bureau (mosaïque)', () => {
     const tabs = wrapper.findAll('.top-bar__nav button');
     expect(tabs[0]!.attributes('aria-current')).toBe('true');
 
-    await tabs[2]!.trigger('click');
+    await tabs[3]!.trigger('click');
     await nextTick();
     expect(document.activeElement).toBe(section(wrapper, 'experience').element);
-    expect(tabs[2]!.attributes('aria-current')).toBe('true');
+    expect(tabs[3]!.attributes('aria-current')).toBe('true');
     expect(tabs[0]!.attributes('aria-current')).toBeUndefined();
 
     await tabs[0]!.trigger('click');
     expect(tabs[0]!.attributes('aria-current')).toBe('true');
-    expect(tabs[2]!.attributes('aria-current')).toBeUndefined();
+    expect(tabs[3]!.attributes('aria-current')).toBeUndefined();
   });
 });

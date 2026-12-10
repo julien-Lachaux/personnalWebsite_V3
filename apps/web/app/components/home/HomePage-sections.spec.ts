@@ -125,7 +125,7 @@ describe('page d’accueil : onglet XP (mobile et tablette)', () => {
     const wrapper = await mountPage('/');
     expect(wrapper.get('.experience-section').classes()).toContain('home-page__experience');
 
-    await wrapper.findAll('.bottom-nav button')[1]!.trigger('click');
+    await wrapper.findAll('.bottom-nav button')[2]!.trigger('click');
     await nextTick();
 
     expect(wrapper.get('main').classes()).toContain('app-shell__main--self-scrolling');

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Navigation du bas du mobile et de la tablette (F3-02, SPEC § 3.1) : quatre onglets, icône et libellé,
+// Navigation du bas du mobile et de la tablette (F3-02, SPEC v7 § 3.1) : cinq onglets, icône et libellé,
 // 64 px (`--mobile-nav`) avec des cibles de 44 px au moins. Composant sans état : `active` est la
 // section affichée (`aria-current`), la page écoute `select` et pilote le glissement entre sections
 // (voir le compte rendu du lot F3b).
@@ -21,6 +21,7 @@ const { t } = useI18n();
       :key="id"
       type="button"
       class="bottom-nav__tab shell-press"
+      :data-section="id"
       :aria-current="active === id ? 'true' : undefined"
       @click="$emit('select', id)"
     >
@@ -58,9 +59,19 @@ const { t } = useI18n();
   font-weight: var(--font-weight-medium);
 }
 
+/* Onglet actif dans la couleur de sa section (SPEC v7 § 3.1) : texte et icône, trait du haut, gras ; sans
+   fond. Rose pour le Statut, mandarine pour l'IA, accent pour les autres. */
+.bottom-nav__tab[data-section='status'] {
+  --section-color: var(--hl);
+}
+
+.bottom-nav__tab[data-section='ai'] {
+  --section-color: var(--ia);
+}
+
 .bottom-nav__tab[aria-current='true'] {
-  box-shadow: inset 0 3px 0 var(--accent);
-  color: var(--accent);
+  box-shadow: inset 0 3px 0 var(--section-color, var(--accent));
+  color: var(--section-color, var(--accent));
   font-weight: var(--font-weight-bold);
 }
 </style>

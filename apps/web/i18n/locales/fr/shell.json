@@ -6,6 +6,7 @@
     },
     "sections": {
       "profile": "Profil",
+      "status": "Statut",
       "experience": "XP",
       "recommendations": "Recos",
       "ai": "IA"
@@ -61,11 +62,12 @@
       "reset": "Réinitialiser",
       "resetDone": "Réglages réinitialisés : le site suit de nouveau les préférences de votre système.",
       "declaration": "Déclaration d’accessibilité",
-      "status": "Réglages mémorisés sur cet appareil. Conformité RGAA 4.1 : {pending}.",
-      "pending": "[à compléter après audit]"
+      "status": "Réglages mémorisés sur cet appareil. Conformité RGAA 4.1 : {conformance} (site pas encore audité).",
+      "conformance": "non conforme"
     },
     "headings": {
       "profile": "Profil",
+      "status": "Statut",
       "experience": "Expérience",
       "recommendations": "Recommandations",
       "ai": "IA"

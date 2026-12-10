@@ -88,3 +88,16 @@ puis retire la ligne et le commentaire correspondants. Aucune traduction n'est d
 | 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | in_product_items[3] | Cadrage et premiers développements d’une IA agentique de recommandation fiscale | Scoping and first developments of an agentic AI for tax recommendations |
 | 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | daily_label | au quotidien | day to day |
 | 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | daily_text | Usage quotidien de l’IA dans ma pratique de développement, développement agentique avec Mastra, veille technique active. | Daily use of AI in my development practice, agentic development with Mastra, active technology watch. |
+
+## Interface (libellés `apps/web/i18n/locales/{fr,en}/`)
+
+Libellés d'interface modifiés après le lot F7 (la liste d'origine est dans
+`docs/front-a-traiter-par-julien.md`). Julien corrige dans le fichier `en/` puis retire la ligne.
+
+| Fichier | Clé | Texte FR | Texte EN proposé |
+|---|---|---|---|
+| shell | `shell.accessibility.status` | Réglages mémorisés sur cet appareil. Conformité RGAA 4.1 : {conformance} (site pas encore audité). | Settings are saved on this device. RGAA 4.1 conformance: {conformance} (site not yet audited). |
+| shell | `shell.accessibility.conformance` | non conforme | non-compliant |
+| shell | `shell.sections.status` | Statut | Status |
+| shell | `shell.headings.status` | Statut | Status |
+| status | `status.placeholder.text` | statut : contenu à venir | status: content coming soon |

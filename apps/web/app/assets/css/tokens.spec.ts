@@ -5,10 +5,13 @@ import { join, relative, resolve } from 'node:path';
 import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
 
-// Design tokens (ticket F1-01) : fidélité au handoff v6 et contrastes WCAG 2.2 AA calculés depuis la
-// CSS livrée, dans les quatre palettes (sombre, clair, et leur contraste renforcé).
-// - Les couleurs et constantes de `tokens.css` sont celles de `design/handoff-v6/` à l'identique :
-//   une valeur du handoff qui échoue à un contraste ne se corrige pas ici (sortie honorable).
+// Design tokens (ticket F1-01, handoff v7 au lot 100) : fidélité au handoff v7 et contrastes WCAG 2.2
+// AA calculés depuis la CSS livrée, dans les quatre palettes (sombre, clair, et leur contraste
+// renforcé).
+// - Les couleurs et constantes de `tokens.css` sont celles de `design/handoff-v7/` à l'identique (la
+//   correction V7 décidée par Julien y est intégrée ; ses écarts au handoff v6 se relisent dans les
+//   deux `design-tokens.json`, `V7_TOKENS` plus bas) : une valeur qui échoue à un contraste ne se
+//   corrige pas ici (sortie honorable).
 // - Chaque couple texte/fond des rôles du handoff atteint 4,5:1 (1.4.3) ; chaque indicateur
 //   d'interface (contour de focus, état actif) atteint 3:1 sur les fonds où il apparaît (1.4.11).
 //   Les bordures `line` et séparateurs `hair` ne sont pas dans cette liste : voir le compte rendu du
@@ -16,7 +19,9 @@ import { describe, expect, it } from 'vitest';
 
 const cssDir = import.meta.dirname;
 const appDir = resolve(cssDir, '../..');
-const handoffDir = resolve(appDir, '../design/handoff-v6');
+const handoffDir = resolve(appDir, '../design/handoff-v7');
+/** Handoff précédent : référence des écarts de la correction V7 (`V7_TOKENS`). */
+const previousHandoffDir = resolve(appDir, '../design/handoff-v6');
 
 type Block = Record<string, string>;
 
@@ -51,6 +56,9 @@ const handoff = JSON.parse(readFileSync(join(handoffDir, 'design-tokens.json'), 
   space: Record<string, string>;
   size: Record<string, string>;
 };
+const previousHandoff = JSON.parse(
+  readFileSync(join(previousHandoffDir, 'design-tokens.json'), 'utf8'),
+) as { color: { themes: Record<Theme, Block>; highContrast: Record<Theme, Block> } };
 
 type Theme = 'sombre' | 'clair';
 
@@ -67,6 +75,70 @@ const CONTRAST: Record<Theme, string> = {
 function customProperties(source: Block): Block {
   return Object.fromEntries(Object.entries(source).filter(([name]) => name.startsWith('--')));
 }
+
+// --- Correction V7 (décision de Julien, review du 9 déc. 2026, correction 1, ticket L96-01) -------
+// Maquette V7 `C-desktop-mosaique` (blocs de style des thèmes et `[data-contrast="on"]`) : le thème
+// clair garde la teinte OKLCH du sombre, seule la luminosité baisse (accent 170,1°, néon 160,7°,
+// violet 293,2°, LinkedIn 252,3°) ; mêmes teintes en contraste renforcé ; l'ombre portée suit
+// l'accent clair dans les deux thèmes. S'y ajoutent les couleurs des sections Statut (`--hl…`,
+// 349,7°) et IA (`--ia…`, 60,8°), absentes du handoff v6. Le reste reste le handoff à l'identique.
+// Au lot 100, la référence devient le handoff v7, qui porte ces valeurs : elles restent écrites ici
+// pour vérifier que le handoff v7 les donne bien (et diffère du v6), avec les six tokens de planche
+// que le lot 96 n'avait pas repris (`--hl-bg`, `--hl-glow`, `--hl-sh`, `--ia-bg`, `--ia-sh`,
+// `--ia-btn-sh`).
+const V7_PALETTES: Record<Theme, Block> = {
+  sombre: {
+    '--shadow': '4px 4px 0 #215D4B',
+    '--hl': '#FF8CC6',
+    '--hl-title': '#FF8CC6',
+    '--hl-line': 'rgba(255,140,198,0.45)',
+    '--hl-bar': '#3F1F2F',
+    '--hl-bg': 'rgba(255,140,198,0.1)',
+    '--hl-glow': 'rgba(255,140,198,0.55)',
+    '--hl-sh': '4px 4px 0 #752E54',
+    '--ia': '#FFA552',
+    '--ia-line': 'rgba(255,165,82,0.45)',
+    '--ia-bar': '#3C2B1B',
+    '--ia-on': '#101A21',
+    '--ia-bg': 'rgba(255,165,82,0.10)',
+    '--ia-sh': '4px 4px 0 #734B27',
+    '--ia-btn-sh': 'none',
+  },
+  clair: {
+    '--accent': '#215D4B',
+    '--violet': '#6342AE',
+    '--neon': '#295B43',
+    '--neon-bg': 'rgba(41,91,67,0.10)',
+    '--neon-glow': 'rgba(24,109,74,0.0)',
+    '--neon-in': 'rgba(24,109,74,0.0)',
+    '--neon-txt': 'rgba(24,109,74,0.0)',
+    '--violet-bg': 'rgba(99,66,174,0.08)',
+    '--accent-bg': 'rgba(33,93,75,0.16)',
+    '--shadow': '4px 4px 0 #215D4B',
+    '--li': '#0D5DA6',
+    '--li-bg': 'rgba(13,93,166,0.08)',
+    '--sen-bg': '#295B43',
+    '--hl': '#B21677',
+    '--hl-title': '#B21677',
+    '--hl-line': '#B21677',
+    '--hl-bar': '#FBDBE9',
+    '--hl-bg': 'rgba(178,22,119,0.07)',
+    '--hl-glow': 'rgba(178,22,119,0.4)',
+    '--hl-sh': '4px 4px 0 #B21677',
+    '--ia': '#8F4F00',
+    '--ia-line': '#8F4F00',
+    '--ia-bar': '#FAE2CF',
+    '--ia-on': '#FFFFFF',
+    '--ia-bg': 'rgba(143,79,0,0.07)',
+    '--ia-sh': '4px 4px 0 #8F4F00',
+    '--ia-btn-sh': 'none',
+  },
+};
+
+const V7_HIGH_CONTRAST: Record<Theme, Block> = {
+  sombre: { '--accent': '#9AEDD0', '--violet': '#DAD2FF', '--li': '#A8CFFC' },
+  clair: { '--accent': '#123E31', '--violet': '#4C2195', '--li': '#0A4780' },
+};
 
 function palette(theme: Theme, contrast: boolean): Block {
   const base = customProperties(block(tokens, theme === 'sombre' ? SOMBRE : CLAIR));
@@ -185,7 +257,43 @@ const TEXT_COUPLES: readonly Couple[] = [
   { fg: 'text', bg: 'accent-bg', under: 'top' },
   { fg: 'violet', bg: 'violet-bg', under: 'card' },
   { fg: 'li', bg: 'li-bg', under: 'card' }, // bouton « Voir sur LinkedIn »
+  // Sections de la correction V7 : invite `>_` et titre dans la barre de titre, intertitres, pastille
+  // et liens sur les fonds de page et de tuile, bouton plein de l'IA.
+  { fg: 'hl', bg: 'hl-bar' },
+  { fg: 'hl-title', bg: 'hl-bar' },
+  ...BACKGROUNDS.filter((bg) => bg !== 'bar').map((bg) => ({ fg: 'hl', bg })),
+  { fg: 'ia', bg: 'ia-bar' },
+  ...BACKGROUNDS.filter((bg) => bg !== 'bar').map((bg) => ({ fg: 'ia', bg })),
+  { fg: 'ia-on', bg: 'ia' },
+  // Entrée active du menu du haut (SPEC v7 § 2.2) : couleur de section sur son fond léger, posé sur la
+  // barre du haut ; pastille Statut et fonds légers sur les tuiles.
+  { fg: 'hl', bg: 'hl-bg', under: 'top' },
+  { fg: 'hl', bg: 'hl-bg', under: 'card' },
+  { fg: 'ia', bg: 'ia-bg', under: 'top' },
+  { fg: 'ia', bg: 'ia-bg', under: 'card' },
 ];
+
+/** Seuil des couples texte/fond touchés par la correction V7 (critère du lot 96). */
+const V7_THRESHOLD = 4.65;
+
+/** Variables changées ou ajoutées par la correction V7, dans une palette au moins. */
+const V7_TOKENS = new Set(
+  [...Object.values(V7_PALETTES), ...Object.values(V7_HIGH_CONTRAST)].flatMap((tokens) =>
+    Object.keys(tokens).map((name) => name.slice(2)),
+  ),
+);
+
+/**
+ * Couples texte/fond qui lisent un token de la correction V7. LinkedIn sur la barre de titre lilas
+ * (`li` sur `bar`, 4,61:1 en clair avec la valeur de la maquette) n'est pas un couple du site : `--li`
+ * ne sert qu'au bouton et au lien LinkedIn, posés sur les tuiles (`button.css`) ; ce couple reste
+ * vérifié au seuil de 4,5:1 des rôles du handoff (`TEXT_COUPLES`).
+ */
+const V7_COUPLES: readonly Couple[] = TEXT_COUPLES.filter(
+  ({ fg, bg, under }) =>
+    [fg, bg, under].some((name) => name !== undefined && V7_TOKENS.has(name)) &&
+    !(fg === 'li' && bg === 'bar'),
+);
 
 /** Indicateurs d'interface : contour de focus et état actif (accent), bordures néon et LinkedIn. */
 const INTERFACE_COUPLES: readonly Couple[] = [
@@ -239,7 +347,7 @@ describe('calcul des contrastes (témoins)', () => {
   });
 });
 
-describe('tokens.css reprend le handoff v6 à l’identique', () => {
+describe('tokens.css reprend le handoff v7 à l’identique, correction V7 comprise', () => {
   /** Rôles du JSON (`bg`, `text`…) en noms de variables (`--bg`, `--text`…). */
   const asVariables = (roles: Block): Block =>
     Object.fromEntries(Object.entries(roles).map(([role, value]) => [`--${role}`, value]));
@@ -256,12 +364,55 @@ describe('tokens.css reprend le handoff v6 à l’identique', () => {
         canonicalBlock(asVariables(handoff.color.highContrast[theme])),
       );
     });
+
+    it(`le handoff v7 ${theme} porte les valeurs de la correction V7`, () => {
+      const pairs = [
+        [V7_PALETTES[theme], asVariables(handoff.color.themes[theme])],
+        [V7_HIGH_CONTRAST[theme], asVariables(handoff.color.highContrast[theme])],
+      ] as const;
+      for (const [corrected, reference] of pairs) {
+        expect(Object.keys(corrected).length).toBeGreaterThan(0);
+        for (const [name, value] of Object.entries(corrected)) {
+          expect(canonical(reference[name] ?? ''), name).toBe(canonical(value));
+        }
+      }
+    });
+
+    it(`la correction V7 ${theme} change des valeurs du handoff v6 ou ajoute des tokens absents`, () => {
+      const pairs = [
+        [V7_PALETTES[theme], asVariables(previousHandoff.color.themes[theme])],
+        [V7_HIGH_CONTRAST[theme], asVariables(previousHandoff.color.highContrast[theme])],
+      ] as const;
+      for (const [corrected, original] of pairs) {
+        for (const [name, value] of Object.entries(corrected)) {
+          expect(canonical(value), name).not.toBe(canonical(original[name] ?? ''));
+        }
+      }
+    });
   }
 
   it('le repli sur le thème du système (sans data-theme) copie exactement le thème sombre', () => {
     expect(block(tokens, SOMBRE_SYSTEM)).toEqual(block(tokens, SOMBRE));
     expect(block(tokens, SOMBRE)['color-scheme']).toBe('dark');
     expect(block(tokens, CLAIR)['color-scheme']).toBe('light');
+  });
+
+  it('chaque écart du handoff v7 au handoff v6 est une valeur de la correction V7', () => {
+    const changed = (current: Block, previous: Block): string[] =>
+      Object.keys(current)
+        .filter((role) => canonical(current[role] ?? '') !== canonical(previous[role] ?? ''))
+        .map((role) => `--${role}`)
+        .sort();
+    for (const theme of ['sombre', 'clair'] as const) {
+      expect(
+        changed(handoff.color.themes[theme], previousHandoff.color.themes[theme]),
+        theme,
+      ).toEqual(Object.keys(V7_PALETTES[theme]).sort());
+      expect(
+        changed(handoff.color.highContrast[theme], previousHandoff.color.highContrast[theme]),
+        `${theme}, contraste renforcé`,
+      ).toEqual(Object.keys(V7_HIGH_CONTRAST[theme]).sort());
+    }
   });
 
   it('constantes de tokens.css du handoff (polices, rayons, largeurs, mouvement)', () => {
@@ -285,6 +436,16 @@ describe('tokens.css reprend le handoff v6 à l’identique', () => {
       h1Portable: 'h1-portable',
       h1Mobile: 'h1-mobile',
       h1Tablet: 'h1-tablet',
+      // Handoff v7 : en-tête mobile, section Statut, section IA.
+      mobileHeaderFile: 'mobile-header-file',
+      statusPill: 'status-pill',
+      statusTileLine: 'status-tile-line',
+      statusFormat: 'status-format',
+      statusPlace: 'status-place',
+      aiTileTag: 'ai-tile-tag',
+      aiTileTitle: 'ai-tile-title',
+      aiPageTitle: 'ai-page-title',
+      aiPagePart: 'ai-page-part',
     };
     expect(Object.keys(names).sort()).toEqual(Object.keys(handoff.font.size).sort());
     for (const [key, px] of Object.entries(handoff.font.size)) {
@@ -356,7 +517,73 @@ describe('contrastes WCAG 2.2 AA des palettes', () => {
       expect(below(source, TEXT_COUPLES, 4.5)).toEqual([]);
       expect(below(source, INTERFACE_COUPLES, 3)).toEqual([]);
     });
+
+    it(`${name} : couples touchés par la correction V7 ≥ 4,65:1`, () => {
+      expect(V7_COUPLES.length).toBeGreaterThanOrEqual(30);
+      expect(below(palette(theme, reinforced), V7_COUPLES, V7_THRESHOLD)).toEqual([]);
+    });
   }
+});
+
+/** Teinte (degrés) et luminosité OKLCH d'une couleur sRGB opaque (Björn Ottosson, 2020). */
+function oklch([r, g, b]: Rgba): { lightness: number; hue: number } {
+  const [lr = 0, lg = 0, lb = 0] = [r, g, b].map((channel) => {
+    const c = channel / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const bAxis = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  const hue = (Math.atan2(bAxis, a) * 180) / Math.PI;
+  return {
+    lightness: 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    hue: hue < 0 ? hue + 360 : hue,
+  };
+}
+
+describe('correction V7 : même teinte OKLCH dans chaque palette, seule la luminosité change', () => {
+  it('calcule les teintes connues (témoins)', () => {
+    expect(oklch(parseColor('#ff0000')).hue).toBeCloseTo(29.23, 1);
+    expect(oklch(parseColor('#0000ff')).hue).toBeCloseTo(264.05, 1);
+    expect(oklch(parseColor('#ffffff')).lightness).toBeCloseTo(1, 6);
+    expect(oklch(parseColor('#000000')).lightness).toBe(0);
+  });
+
+  const HUES: Record<string, number> = {
+    accent: 170.1,
+    neon: 160.7,
+    violet: 293.2,
+    li: 252.3,
+    hl: 349.7,
+    ia: 60.8,
+  };
+
+  for (const [name, expected] of Object.entries(HUES)) {
+    it(`--${name} garde sa teinte (${expected}°) et s’assombrit en clair`, () => {
+      const colors = PALETTES.map(({ theme, contrast: reinforced }) =>
+        oklch(colorOf(palette(theme, reinforced), name)),
+      );
+      for (const { hue } of colors) expect(Math.abs(hue - expected)).toBeLessThan(0.1);
+      const [dark, light, darkReinforced, lightReinforced] = colors.map((c) => c.lightness);
+      expect(light).toBeLessThan(dark ?? 0);
+      expect(lightReinforced).toBeLessThanOrEqual(light ?? 0);
+      expect(darkReinforced).toBeGreaterThanOrEqual(dark ?? 1);
+    });
+  }
+
+  it('barres de titre des sections : la teinte du texte, claire en clair, sombre en sombre', () => {
+    const sombre = palette('sombre', false);
+    const clair = palette('clair', false);
+    expect(oklch(colorOf(sombre, 'hl-bar')).hue).toBeCloseTo(HUES['hl'] ?? 0, 0);
+    expect(oklch(colorOf(clair, 'hl-bar')).hue).toBeCloseTo(HUES['hl'] ?? 0, 0);
+    expect(oklch(colorOf(clair, 'ia-bar')).hue).toBeCloseTo(HUES['ia'] ?? 0, 0);
+    expect(oklch(colorOf(sombre, 'hl-bar')).lightness).toBeLessThan(0.35);
+    expect(oklch(colorOf(sombre, 'ia-bar')).lightness).toBeLessThan(0.35);
+    expect(oklch(colorOf(clair, 'hl-bar')).lightness).toBeGreaterThan(0.9);
+    expect(oklch(colorOf(clair, 'ia-bar')).lightness).toBeGreaterThan(0.9);
+  });
 });
 
 describe('tailles de texte', () => {

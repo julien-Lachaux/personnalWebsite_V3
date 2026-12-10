@@ -22,7 +22,15 @@ import { themeScript } from './app/domain/theme-script';
 // (i18n/locales/<langue>/<fichier>.json), pour que deux agents de section en parallèle n'écrivent
 // jamais le même fichier (décision du 20 nov. 2026). Chaque fichier de section ne contient que
 // l'espace de clés de sa section ; @nuxtjs/i18n les charge dans l'ordre et les fusionne.
-const messageFiles = ['common', 'shell', 'profile', 'experience', 'recommendations', 'ai'];
+const messageFiles = [
+  'common',
+  'shell',
+  'profile',
+  'status',
+  'experience',
+  'recommendations',
+  'ai',
+];
 const filesOf = (language: string): string[] =>
   messageFiles.map((name) => `${language}/${name}.json`);
 

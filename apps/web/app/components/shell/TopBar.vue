@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Barre du haut du bureau, dès 1024 px (F3-02, SPEC § 3.4 et § 3.5) : nom du site, vue d'ensemble,
-// onglets des quatre sections, « Lancer l'entretien », CV PDF, accessibilité, langue, thème. Le contenu
-// s'aligne sur la zone de 1440 px (la barre elle-même, fond et bordure, couvre toute la largeur).
+// onglets des cinq sections (Profil · Statut · XP · IA · Recos, SPEC v7 § 3.4), « Lancer
+// l'entretien », CV PDF, accessibilité, langue, thème. Le contenu s'aligne sur la zone de 1440 px (la
+// barre elle-même, fond et bordure, couvre toute la largeur).
 // Composant sans état : `active` est la section agrandie (`null` : mosaïque, « vue d'ensemble »), la
 // page écoute `select` et `overview`. Hauteur 56 px (`--desktop-header`, bordure comprise) ; elle ne
 // grandit que si le texte agrandi ne tient plus sur une ligne.
@@ -61,6 +62,7 @@ const { t } = useI18n();
         :key="id"
         type="button"
         class="top-bar__tab shell-press"
+        :data-section="id"
         :aria-current="active === id ? 'true' : undefined"
         @click="$emit('select', id)"
       >
@@ -143,10 +145,23 @@ const { t } = useI18n();
   color: var(--text);
 }
 
+/* Onglet actif dans la couleur de sa section (SPEC v7 § 3.4) : rose pour le Statut, mandarine pour l'IA,
+   accent pour les autres ; texte, fond léger et trait du bas, plus le gras (l'actif ne tient pas qu'à
+   la couleur). */
+.top-bar__tab[data-section='status'] {
+  --section-color: var(--hl);
+  --section-bg: var(--hl-bg);
+}
+
+.top-bar__tab[data-section='ai'] {
+  --section-color: var(--ia);
+  --section-bg: var(--ia-bg);
+}
+
 .top-bar__tab[aria-current='true'] {
-  background-color: var(--accent-bg);
-  box-shadow: inset 0 -3px 0 var(--accent);
-  color: var(--accent);
+  background-color: var(--section-bg, var(--accent-bg));
+  box-shadow: inset 0 -3px 0 var(--section-color, var(--accent));
+  color: var(--section-color, var(--accent));
   font-weight: var(--font-weight-bold);
 }
 

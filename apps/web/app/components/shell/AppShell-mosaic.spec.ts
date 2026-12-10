@@ -11,7 +11,7 @@ import AppShell from './AppShell.vue';
 // bouton d'une tuile ou par la barre du haut, focus. La largeur est simulée par `matchMedia`.
 
 const PLACEHOLDER = 'contact@example.org';
-const SECTIONS = ['profile', 'experience', 'recommendations', 'ai'] as const;
+const SECTIONS = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
 
 let original = '';
 const mounted: VueWrapper[] = [];
@@ -112,7 +112,7 @@ describe('AppShell : mosaïque', () => {
     const wrapper = await mountShell();
     const focus = vi.spyOn(HTMLElement.prototype, 'focus');
 
-    await topTabs(wrapper)[3]!.trigger('click');
+    await topTabs(wrapper)[5]!.trigger('click');
     await nextTick();
 
     const content = wrapper.get('#section-recommendations');

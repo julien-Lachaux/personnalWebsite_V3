@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Coquille de la page (F3-01, F3-03 ; SPEC § 2, § 3 ; notice du lot F3b) : en-têtes, contenu principal et
-// navigation selon le mode, un contenu par section en slot (`profile`, `experience`,
-// `recommendations`, `ai`). Composant partagé, réservé au lead-architecte.
+// navigation selon le mode, un contenu par section en slot (`profile`, `status`, `experience`, `ai`,
+// `recommendations`, SPEC v7). Composant partagé, réservé au lead-architecte.
 //
 // - Mobile et tablette (< 1024 px, mode `tabs`) : `MobileHeader`, `<main>` qui défile (une section à la
 //   fois, glissement de 64 px à chaque changement d'onglet, sens selon l'ordre des onglets), flèche
@@ -34,7 +34,7 @@
 // - Onglets IA et Recos : 28 px au-dessus du contenu, 20 px pour le Profil (maquette mobile).
 // - « Lancer l'entretien » est un `mailto:` vers `NUXT_PUBLIC_CONTACT_EMAIL` : sans adresse valide, la
 //   coquille lève une erreur, et la génération statique échoue (`nitro.prerender.failOnError`).
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from '#imports';
 
 import { SECTION_IDS, type SectionId } from '../../composables/shell/sections.js';
@@ -71,6 +71,7 @@ const ROOMY_TABS: readonly SectionId[] = ['recommendations', 'ai'];
 
 defineSlots<{
   profile(props: Record<string, never>): unknown;
+  status(props: Record<string, never>): unknown;
   experience(props: Record<string, never>): unknown;
   recommendations(props: Record<string, never>): unknown;
   ai(props: Record<string, never>): unknown;
@@ -107,6 +108,19 @@ const scroller = computed(() => {
 });
 const { hidden } = useActionBar(scroller, tab);
 const { more, scrollDown } = useScrollHint(scroller);
+// Focus non masqué (WCAG 2.4.11, recette du lot 97) : tant que la bande de la flèche est affichée, la zone
+// qui défile porte `data-scroll-hint`, que la CSS ci-dessous traduit en `scroll-padding-bottom` de la
+// hauteur de la bande ; l'élément qui prend le focus remonte au-dessus d'elle. La marque part avec la
+// bande, quand la zone lue change et au démontage.
+watch(
+  [scroller, more],
+  ([element, shown], _previous, onCleanup) => {
+    if (!element || !shown) return;
+    element.setAttribute('data-scroll-hint', '');
+    onCleanup(() => element.removeAttribute('data-scroll-hint'));
+  },
+  { immediate: true, flush: 'post' },
+);
 
 function setSection(id: SectionId, element: unknown): void {
   if (element instanceof HTMLElement) sections.value[id] = element;
@@ -236,6 +250,9 @@ function sectionClass(id: SectionId): Record<string, boolean> {
 <style scoped>
 /* Mobile et tablette : la coquille occupe l'écran, seul <main> défile (barres fixes en haut et en bas). */
 .app-shell {
+  /* Hauteur de la bande de la flèche « faire défiler » (ScrollHint), reprise par la marge de défilement. */
+  --scroll-hint-band: 5.25rem;
+
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -279,6 +296,11 @@ function sectionClass(id: SectionId): Record<string, boolean> {
   .app-shell__main {
     overflow-y: auto;
     padding: 1.25rem var(--mobile-gutter) 2rem;
+  }
+
+  /* Zone qui défile sous la bande de la flèche : un élément focalisé s'arrête au-dessus de la bande. */
+  .app-shell :deep([data-scroll-hint]) {
+    scroll-padding-bottom: var(--scroll-hint-band);
   }
 
   .app-shell__main--roomy {
