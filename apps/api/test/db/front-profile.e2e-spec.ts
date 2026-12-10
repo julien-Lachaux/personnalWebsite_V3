@@ -133,7 +133,7 @@ describe('profil restructuré (BF-1)', () => {
     expect(row?.seeking_format).toBe(
       'Temps partiel (3 jours par semaine) ou missions freelance courtes',
     );
-    expect(row?.seeking_availability).toBe('Immédiate');
+    expect(row?.seeking_availability).toBe('immédiatement');
   });
 
   it.each(NEW_COLUMNS)('refuse une valeur nulle pour %s', async (column) => {

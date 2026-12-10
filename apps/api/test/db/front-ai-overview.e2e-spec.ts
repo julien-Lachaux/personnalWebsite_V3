@@ -35,11 +35,20 @@ describe('section IA (BF-5)', () => {
     return directory;
   }
 
+  /** Colonnes v7 (BF-20, `not null`) et des valeurs valides, pour les insertions des tests BF-5. */
+  const V7_COLUMNS = `tile_tags, tile_hook_lead, tile_hook_emphasis, tile_hook_tail, tile_text,
+    tile_button, page_title_lead, page_title_emphasis, page_title_tail, page_intro,
+    page_closing_question, page_parts`;
+  const V7_VALUES = `array['T'], 'L', 'E', '', 'T', 'B', 'L', 'E', '', 'I', 'Q',
+    '{"method":{},"team":{},"guardrails":{},"tools":{},"example":{},"level":{},"product":{}}'::jsonb`;
+
   const insertTranslation = (locale: string, items: string) =>
     sql`
       insert into ai_overview_translations
-        (ai_overview_id, locale, title, in_product_label, in_product_items, daily_label, daily_text)
-      values (1, ${locale}, 'Titre', 'Produit', ${sql.unsafe(items)}, 'Quotidien', 'Texte')`;
+        (ai_overview_id, locale, title, in_product_label, in_product_items, daily_label, daily_text,
+         ${sql.unsafe(V7_COLUMNS)})
+      values (1, ${locale}, 'Titre', 'Produit', ${sql.unsafe(items)}, 'Quotidien', 'Texte',
+        ${sql.unsafe(V7_VALUES)})`;
 
   beforeAll(() => {
     sql = openTestSql();
@@ -90,13 +99,15 @@ describe('section IA (BF-5)', () => {
         await expect(
           sql`
             insert into ai_overview_translations
-              (ai_overview_id, locale, title, in_product_label, in_product_items, daily_label, daily_text)
+              (ai_overview_id, locale, title, in_product_label, in_product_items, daily_label, daily_text,
+               ${sql.unsafe(V7_COLUMNS)})
             select 1, 'en',
               case when ${column} = 'title' then '' else 'T' end,
               case when ${column} = 'in_product_label' then '' else 'T' end,
               array['A'],
               case when ${column} = 'daily_label' then '' else 'T' end,
-              case when ${column} = 'daily_text' then '' else 'T' end`,
+              case when ${column} = 'daily_text' then '' else 'T' end,
+              ${sql.unsafe(V7_VALUES)}`,
         ).rejects.toThrow(new RegExp(check));
       }
     });
@@ -197,8 +208,9 @@ describe('section IA (BF-5)', () => {
     it('accepte une section sans traduction en : le seed passe, le repli sert le fr', async () => {
       const directory = await seedsPlus(
         `insert into ai_overview_translations
-           (ai_overview_id, locale, title, in_product_label, in_product_items, daily_label, daily_text)
-         values (1, 'fr', 'T', 'P', array['A'], 'Q', 'X')
+           (ai_overview_id, locale, title, in_product_label, in_product_items, daily_label, daily_text,
+            ${V7_COLUMNS})
+         values (1, 'fr', 'T', 'P', array['A'], 'Q', 'X', ${V7_VALUES})
          on conflict (ai_overview_id, locale) do update set title = excluded.title;
          delete from ai_overview_translations where locale = 'en';`,
       );
