@@ -8,7 +8,6 @@ bloque pas les lots. Julien retire une ligne quand il l'a traitée.
 |---|---|---|
 | CV en anglais | Traduire le CV et fournir `cv-en.pdf` ; le CV français actuel est lui-même une version temporaire | La version anglaise du site pointe vers le PDF français (mention « in French ») tant que `cv-en.pdf` n'existe pas |
 | Traductions EN du contenu | Relire `docs/traductions-a-relire.md` et retirer les lignes validées | Traductions proposées par les agents, servies telles quelles |
-| Section IA, bloc « au quotidien » | Rédiger outils utilisés, méthode de travail, exemples concrets | Seul le texte actuel du handoff est affiché |
 | Lien GitHub | Fournir l'URL du profil GitHub | Bouton GitHub masqué |
 | Résultat Nopillo (page IA, partie 07) | Fournir, si tu veux en citer un, un résultat ou un enseignement de la mission Nopillo (une phrase, fr et en) ; un ticket ajoutera alors `product.result` au contrat et au seed (brief back-007, décision du 10 déc. 2026) | La partie 07 sort sans cette phrase ; aucun texte provisoire |
 | Déclaration d'accessibilité | Valider le contenu de la page (`declaration.*` de `common.json`, lot F7 : engagement à la première personne, rubriques du modèle RGAA, date du 21 nov. 2026, voies de recours vers le Défenseur des droits) ; statut de conformité RGAA et liste des contenus non accessibles (`declaration.issues.items`) après audit | Page `/accessibilite` et `/en/accessibility` marquée « Version provisoire », état « non conforme » (règle du RGAA sans audit), aucun défaut recensé |
@@ -111,10 +110,6 @@ relevés au lot F7 (21 nov. 2026). Les libellés identiques dans les deux langue
 | shell | `shell.headings.experience` | Expérience | Experience |
 | shell | `shell.headings.recommendations` | Recommandations | Recommendations |
 | shell | `shell.headings.ai` | IA | AI |
-| profile | `profile.situation.now` | en ce moment | right now |
-| profile | `profile.situation.seeking` | ce que je recherche | what I’m looking for |
-| profile | `profile.situation.location` | lieu | location |
-| profile | `profile.situation.availability` | disponibilité | availability |
 | profile | `profile.social.label` | Réseaux | Social links |
 | experience | `experience.present` | aujourd’hui | present |
 | experience | `experience.breakOrganisation` | Projet personnel | Personal project |

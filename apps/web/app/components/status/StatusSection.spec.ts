@@ -181,7 +181,7 @@ describe('StatusSection, bloc agrandi et onglet (§ 5.2)', () => {
       'what I’m looking for',
       'right now',
     ]);
-    expect(wrapper.findAll('dt').map((term) => term.text())).toEqual(['type', 'location']);
+    expect(wrapper.findAll('dt').map((term) => term.text())).toEqual(['format', 'location']);
   });
 
   it('sans activité en cours, n’affiche pas le groupe « en ce moment »', async () => {

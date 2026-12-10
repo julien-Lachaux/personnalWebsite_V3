@@ -10,9 +10,12 @@
 // - Expérience : la section a sa propre zone qui défile (la liste sous le filtre) ; elle est donnée à la
 //   coquille (`scrollers`) pour la barre d'actions et la flèche, et la section remplit l'onglet XP.
 //   Marges et fondu du bas suivent la mise en page de l'onglet (variables de la section).
-// - Statut : contenu provisoire (`StatusPlaceholder`, lot 100) en attendant la section réelle.
-// - IA : le placeholder terminal (D27) quand l'API ne sert pas de section IA (`view.ai` nul), jamais une
-//   tuile ou un onglet vide.
+// - Statut et IA (L105-01) : version courte dans la tuile de la mosaïque (et sur la page générée), version
+//   complète dans la tuile agrandie et dans l'onglet (`expanded` du slot) : `StatusSection` `short` /
+//   `full`, `AiTile` / `AiPage`. Le bouton « Explorer » de la tuile IA ouvre la section (`open` du slot :
+//   tuile agrandie, ou onglet IA). La tuile IA dans la colonne latérale masque son schéma (`side`).
+// - IA absente (`view.ai` nul, l'API ne sert pas de section IA) : le placeholder terminal (D27, D28), dans
+//   la tuile comme dans l'onglet, jamais une tuile ou un onglet vide.
 import { computed, useTemplateRef } from 'vue';
 import { useI18n, useLocalePath } from '#imports';
 
@@ -20,13 +23,14 @@ import { usePageSeo } from '../../composables/seo/useSeo.js';
 import { useCv } from '../../composables/use-cv.js';
 import { mapCv } from '../../data/map-cv.js';
 import { inlineTitle } from '../../domain/format.js';
+import AiPage from '../ai/AiPage.vue';
 import AiPlaceholder from '../ai/AiPlaceholder.vue';
-import AiSection from '../ai/AiSection.vue';
+import AiTile from '../ai/AiTile.vue';
 import ExperienceSection from '../experience/ExperienceSection.vue';
 import ProfileSection from '../profile/ProfileSection.vue';
 import RecommendationsSection from '../recommendations/RecommendationsSection.vue';
 import AppShell from '../shell/AppShell.vue';
-import StatusPlaceholder from '../status/StatusPlaceholder.vue';
+import StatusSection from '../status/StatusSection.vue';
 
 const { locale, t } = useI18n();
 const localePath = useLocalePath();
@@ -71,8 +75,8 @@ usePageSeo(() => ({
     <template #profile>
       <ProfileSection :profile="view.profile" :links="view.links" />
     </template>
-    <template #status>
-      <StatusPlaceholder />
+    <template #status="{ expanded }">
+      <StatusSection :status="view.status" :variant="expanded ? 'full' : 'short'" />
     </template>
     <template #experience>
       <ExperienceSection
@@ -88,9 +92,10 @@ usePageSeo(() => ({
         :source="view.links.linkedinRecommendations"
       />
     </template>
-    <template #ai>
-      <AiSection v-if="view.ai" :ai="view.ai" />
-      <AiPlaceholder v-else />
+    <template #ai="{ expanded, side, open }">
+      <AiPlaceholder v-if="view.ai === null" />
+      <AiPage v-else-if="expanded" :page="view.ai.page" />
+      <AiTile v-else :tile="view.ai.tile" :side="side" @explore="open" />
     </template>
   </AppShell>
 </template>

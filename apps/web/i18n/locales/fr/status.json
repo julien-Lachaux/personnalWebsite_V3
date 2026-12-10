@@ -1,8 +1,5 @@
 {
   "status": {
-    "placeholder": {
-      "text": "statut : contenu à venir"
-    },
     "pill": "disponible · {availability}",
     "seeking": {
       "title": "ce que je recherche",

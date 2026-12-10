@@ -257,4 +257,7 @@ Libellés d'interface modifiés après le lot F7 (la liste d'origine est dans
 | shell | `shell.accessibility.conformance` | non conforme | non-compliant |
 | shell | `shell.sections.status` | Statut | Status |
 | shell | `shell.headings.status` | Statut | Status |
-| status | `status.placeholder.text` | statut : contenu à venir | status: content coming soon |
+| status | `status.pill` | disponible · {availability} | available · {availability} |
+| status | `status.seeking.title` | ce que je recherche | what I’m looking for |
+| status | `status.seeking.location` | lieu | location |
+| status | `status.now.title` | en ce moment | right now |

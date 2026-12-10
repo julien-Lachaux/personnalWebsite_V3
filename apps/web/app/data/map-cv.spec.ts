@@ -11,6 +11,7 @@ import {
   mapLinks,
   mapProfile,
   mapRecommendations,
+  mapStatus,
   mapTechs,
 } from './map-cv.js';
 
@@ -40,12 +41,6 @@ describe('mapProfile', () => {
       ],
       intro: cvFr.profile.intro,
       mission: cvFr.profile.mission,
-      currently: cvFr.profile.currentActivity,
-      lookingFor: {
-        format: 'Temps partiel (3 jours par semaine) ou missions freelance courtes',
-        location: 'Paris, Île-de-France · hybride ou à distance',
-        availability: 'Immédiate',
-      },
       cvPath: '/cv/cv-fr.pdf',
     });
   });
@@ -349,27 +344,43 @@ describe('mapRecommendations', () => {
   });
 });
 
-describe('mapAi', () => {
-  it('reprend les blocs et les étiquettes', () => {
-    expect(mapAi(cvFr.aiOverview)).toEqual({
-      title: 'L’IA, dans le produit et au quotidien',
-      inProduct: {
-        label: 'dans le produit · Nopillo, 2026',
-        items: [
-          'OCR pour les tickets de caisse et les factures',
-          'Remplissage automatique des déclarations fiscales',
-          'Cadrage et premiers développements d’une IA agentique de recommandation fiscale',
-        ],
-      },
-      daily: {
-        label: 'au quotidien',
-        text: 'Usage quotidien de l’IA dans ma pratique de développement, développement agentique avec Mastra, veille technique active.',
-      },
-      tags: [
-        { slug: 'mastra', name: 'Mastra' },
-        { slug: 'agentic-development', name: 'Développement agentique' },
-      ],
+describe('mapStatus', () => {
+  it('reprend les champs « seeking* » et l’activité en cours du profil', () => {
+    expect(mapStatus(cvFr.profile)).toEqual({
+      availability: 'Immédiate',
+      formatShort: cvFr.profile.seekingFormatShort,
+      format: 'Temps partiel (3 jours par semaine) ou missions freelance courtes',
+      location: 'Paris, Île-de-France · hybride ou à distance',
+      currently: cvFr.profile.currentActivity,
     });
+  });
+
+  it('ne confond aucun champ : chaque valeur vient de son champ du profil', () => {
+    const profile = {
+      ...cvFr.profile,
+      seekingAvailability: 'A',
+      seekingFormatShort: 'FS',
+      seekingFormat: 'F',
+      seekingLocation: 'L',
+      currentActivity: 'C',
+    };
+    expect(mapStatus(profile)).toEqual({
+      availability: 'A',
+      formatShort: 'FS',
+      format: 'F',
+      location: 'L',
+      currently: 'C',
+    });
+  });
+});
+
+describe('mapAi', () => {
+  it('reprend la tuile et la page servies, sans les anciens champs', () => {
+    const view = mapAi(cvFr.aiOverview);
+
+    expect(view).toEqual({ tile: cvFr.aiOverview!.tile, page: cvFr.aiOverview!.page });
+    expect(Object.keys(view!)).toEqual(['tile', 'page']);
+    expect(view!.tile.button).toBe('Explorer ma méthode IA');
   });
 
   it('la section absente donne null', () => {
@@ -389,6 +400,8 @@ describe('mapCv', () => {
     expect(view.techs).toEqual(mapTechs(cvEn.skillGroups));
     expect(view.recommendations).toEqual(mapRecommendations(cvEn.recommendations));
     expect(view.ai).toEqual(mapAi(cvEn.aiOverview));
+    expect(view.status).toEqual(mapStatus(cvEn.profile));
+    expect(view.status.availability).toBe(cvEn.profile.seekingAvailability);
   });
 
   it('une section IA absente et aucune recommandation restent des états vides', () => {

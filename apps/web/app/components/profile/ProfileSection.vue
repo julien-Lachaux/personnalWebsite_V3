@@ -1,15 +1,14 @@
 <script setup lang="ts">
-// Section Profil (F5-A, SPEC § 2 et § 4.1) : titre et pastille, accroches, mission, intro, encadré
-// « en ce moment / ce que je recherche », liens de réseaux. Contenu : `ProfileView` et `LinksView` de
-// `CvView` (jamais le contrat). Le `h2` de la section est celui de la coquille (`AppShell`) ; ici,
-// seuls le titre du profil (`titleTag`) et les `h3` de l'encadré.
+// Section Profil (F5-A, SPEC § 2 et § 4.1) : titre et pastille, accroches, mission, intro, liens de
+// réseaux ; l'encadré « en ce moment / ce que je recherche » est passé à la section Statut (D56, SPEC v7
+// § 5). Contenu : `ProfileView` et `LinksView` de `CvView` (jamais le contrat). Le `h2` de la section est
+// celui de la coquille (`AppShell`) ; ici, seul le titre du profil (`titleTag`).
 //
 // Aucune hypothèse de hauteur : le contenu garde sa taille normale et la tuile défile si besoin (D41).
 // Les tailles de texte sont en `rem`, suivent le réglage de taille du texte et reprennent celles de la
 // section IA (D41) : texte courant 17 px sous 1024 px, 16 px au-delà.
 import { type LinksView, type ProfileView } from '../../data/cv-view.js';
 import ProfileTitle from './ProfileTitle.vue';
-import SituationCard from './SituationCard.vue';
 import SocialLinks from './SocialLinks.vue';
 
 withDefaults(
@@ -35,7 +34,6 @@ withDefaults(
     </div>
     <p class="profile__mission">{{ profile.mission }}</p>
     <p class="profile__intro">{{ profile.intro }}</p>
-    <SituationCard :currently="profile.currently" :looking-for="profile.lookingFor" />
     <SocialLinks :github="links.github" :linkedin="links.linkedin" />
   </div>
 </template>

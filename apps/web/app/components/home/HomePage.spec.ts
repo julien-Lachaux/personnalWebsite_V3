@@ -97,7 +97,8 @@ describe('page d’accueil (fixtures)', () => {
     expect(experience.text()).toContain('filtrer par techno');
     expect(experience.text()).toContain('OpenClassrooms');
     expect(wrapper.get('#section-recommendations').text()).toContain('Voir sur LinkedIn');
-    expect(wrapper.get('#section-ai').text()).toContain(cvFr.aiOverview?.title);
+    expect(wrapper.get('#section-ai').text()).toContain(cvFr.aiOverview!.tile.text);
+    expect(wrapper.get('#section-status').text()).toContain(cvFr.profile.seekingLocation);
   });
 
   it('en anglais : contenu de la fixture anglaise et libellés anglais', async () => {
@@ -114,7 +115,8 @@ describe('page d’accueil (fixtures)', () => {
     const experience = wrapper.get('#section-experience');
     expect(experience.get('[role="search"]').attributes('aria-label')).toBe('Filter experiences');
     expect(experience.text()).toContain('filter by tech');
-    expect(wrapper.get('#section-ai').text()).toContain(cvEn.aiOverview?.title);
+    expect(wrapper.get('#section-ai').text()).toContain(cvEn.aiOverview!.tile.text);
+    expect(wrapper.get('#section-status').text()).toContain(cvEn.profile.seekingLocation);
   });
 
   it('donne à la page le titre « prénom nom · titre du profil »', async () => {

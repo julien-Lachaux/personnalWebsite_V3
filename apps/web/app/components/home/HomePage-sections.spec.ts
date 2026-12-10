@@ -88,7 +88,8 @@ describe('page d’accueil : sections branchées (bureau)', () => {
     expect(wrapper.get('#section-recommendations').findAll('figure')).toHaveLength(
       cvFr.recommendations.length,
     );
-    expect(wrapper.get('#section-ai h3').text()).toBe(cvFr.aiOverview?.title);
+    const hook = cvFr.aiOverview!.tile.hook;
+    expect(wrapper.get('#section-ai h3').text()).toBe(`${hook.lead}${hook.emphasis}`);
   });
 
   it('en anglais : contenu de la fixture anglaise et libellés anglais', async () => {
@@ -100,7 +101,8 @@ describe('page d’accueil : sections branchées (bureau)', () => {
     const experience = wrapper.get('#section-experience');
     expect(experience.findAll('article')).toHaveLength(cvEn.experiences.length);
     expect(experience.get('.experience-section__filter').text()).toContain('filter by tech');
-    expect(wrapper.get('#section-ai h3').text()).toBe(cvEn.aiOverview?.title);
+    const hook = cvEn.aiOverview!.tile.hook;
+    expect(wrapper.get('#section-ai h3').text()).toBe(`${hook.lead}${hook.emphasis}`);
   });
 
   it('un seul h1 : celui de la coquille, masqué visuellement ; aucun contenu provisoire', async () => {
@@ -116,6 +118,9 @@ describe('page d’accueil : sections branchées (bureau)', () => {
     expect(paragraphs).not.toContain('8 expériences');
     expect(paragraphs).not.toContain('3 recommandations');
     expect(paragraphs).not.toContain(cvFr.aiOverview?.title);
+    // Ni le contenu provisoire du Statut (lot 100), remplacé par la section réelle (L105-01).
+    expect(wrapper.find('.status-placeholder').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('contenu à venir');
   });
 });
 
