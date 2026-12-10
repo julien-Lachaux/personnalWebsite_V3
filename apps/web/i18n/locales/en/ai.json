@@ -3,6 +3,9 @@
     "tagsLabel": "Keywords",
     "placeholder": {
       "text": "placeholder"
+    },
+    "page": {
+      "toc": "Contents of the AI page"
     }
   }
 }
