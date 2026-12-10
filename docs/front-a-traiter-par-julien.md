@@ -106,8 +106,6 @@ relevés au lot F7 (21 nov. 2026). Les libellés identiques dans les deux langue
 | shell | `shell.accessibility.reset` | Réinitialiser | Reset |
 | shell | `shell.accessibility.resetDone` | Réglages réinitialisés : le site suit de nouveau les préférences de votre système. | Settings reset: the site follows your system preferences again. |
 | shell | `shell.accessibility.declaration` | Déclaration d’accessibilité | Accessibility statement |
-| shell | `shell.accessibility.status` | Réglages mémorisés sur cet appareil. Conformité RGAA 4.1 : {pending}. | Settings are saved on this device. RGAA 4.1 conformance: {pending}. |
-| shell | `shell.accessibility.pending` | [à compléter après audit] | [to be completed after the audit] |
 | shell | `shell.headings.profile` | Profil | Profile |
 | shell | `shell.headings.experience` | Expérience | Experience |
 | shell | `shell.headings.recommendations` | Recommandations | Recommendations |

@@ -4,7 +4,7 @@
 // ou × ferment et rendent le focus au déclencheur). Réglages mémorisés par `usePreferences` : taille du
 // texte (groupe de boutons `aria-pressed`), cinq interrupteurs, Réinitialiser (supprime le réglage
 // enregistré, D11), lien vers la déclaration d'accessibilité (`declarationUrl`, déjà localisée) et
-// statut de conformité.
+// statut de conformité (« non conforme », site pas encore audité, comme la page `/accessibilite`).
 //
 // Position : sous la barre du haut, à droite ; sur mobile, sur toute la largeur moins les marges.
 // Nom accessible (D18) : « Réglages d'accessibilité » (`shell.accessibility.panelLabel`), le nom de
@@ -141,8 +141,10 @@ watch(open, () => {
       </div>
 
       <i18n-t keypath="shell.accessibility.status" tag="p" class="a11y-panel__status">
-        <template #pending>
-          <em>{{ t('shell.accessibility.pending') }}</em>
+        <template #conformance>
+          <strong class="a11y-panel__conformance">{{
+            t('shell.accessibility.conformance')
+          }}</strong>
         </template>
       </i18n-t>
       <p class="visually-hidden" role="status">{{ resetMessage }}</p>
@@ -208,7 +210,12 @@ watch(open, () => {
   gap: 0.625rem;
 }
 
+/* Cible de 44 px (`--touch-target`) à toutes les largeurs (RA-9, puis correction 6 de Julien du 9 déc.
+   2026, planche `C-mobile-390-a11y`) ; le texte reste centré verticalement dans la cible. */
 .a11y-panel__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
   color: var(--accent);
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-semibold);
@@ -216,20 +223,18 @@ watch(open, () => {
   text-underline-offset: 0.2em;
 }
 
-/* Sous 1024 px (écrans tactiles) : cible de 44 px (`--touch-target`), comme les autres commandes du panneau
-   (RA-9) ; le lien reste aligné sur sa ligne de texte. */
-@media (max-width: 1023px) {
-  .a11y-panel__link {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch-target);
-  }
-}
-
 .a11y-panel__status {
   margin: 0;
   color: var(--muted);
   font-size: var(--font-size-meta);
   line-height: 1.4;
+}
+
+/* État de conformité mis en valeur comme sur la planche `C-mobile-390-a11y` (correction 5 de Julien) :
+   graisse et couleur du texte principal, donc repérable sans la couleur seule ; même état que la page
+   `/accessibilite` (non conforme tant que le site n'est pas audité). */
+.a11y-panel__conformance {
+  color: var(--text);
+  font-weight: var(--font-weight-bold);
 }
 </style>
