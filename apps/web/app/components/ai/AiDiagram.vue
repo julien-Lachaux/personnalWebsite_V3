@@ -2,7 +2,8 @@
 // Petit schéma de la section IA (SPEC v7 § 6.1 et § 6.3) : un nœud qui distribue vers quatre agents,
 // flux en pointillés vers un dernier nœud qui pulse. Décoratif (`aria-hidden`), dessiné par la CSS
 // (couleurs de section, aucun attribut `style` : CSP stricte). Animations du handoff (flux 4/8 en
-// 1,4 s, pulsation), coupées par le réglage « réduire les animations » et `prefers-reduced-motion`.
+// `--dur-ia-flow`, 1,4 s ; pulsation `--dur-ia-pulse`, 2,2 s ; décalages des flux en fractions du cycle
+// de flux, soit -0,4 s, -0,8 s, -1,2 s et -0,6 s à 1,4 s), coupées par le réglage « réduire les animations » et `prefers-reduced-motion`.
 // La taille vient de la classe posée par le parent (104 × 56 par défaut).
 </script>
 
@@ -45,19 +46,19 @@
 
 .ai-diagram__flow {
   stroke-dasharray: 4 8;
-  animation: ai-diagram-flow 1.4s linear infinite;
+  animation: ai-diagram-flow var(--dur-ia-flow) linear infinite;
 }
 
 .ai-diagram__flow--2 {
-  animation-delay: -0.4s;
+  animation-delay: calc(var(--dur-ia-flow) * -2 / 7);
 }
 
 .ai-diagram__flow--3 {
-  animation-delay: -0.8s;
+  animation-delay: calc(var(--dur-ia-flow) * -4 / 7);
 }
 
 .ai-diagram__flow--4 {
-  animation-delay: -1.2s;
+  animation-delay: calc(var(--dur-ia-flow) * -6 / 7);
 }
 
 .ai-diagram__flow--out {
@@ -65,7 +66,7 @@
 }
 
 .ai-diagram__flow--5 {
-  animation-delay: -0.6s;
+  animation-delay: calc(var(--dur-ia-flow) * -3 / 7);
 }
 
 .ai-diagram__hub {
@@ -82,7 +83,7 @@
 .ai-diagram__end {
   transform-box: fill-box;
   transform-origin: center;
-  animation: ai-diagram-pulse 2.2s ease-out infinite;
+  animation: ai-diagram-pulse var(--dur-ia-pulse) ease-out infinite;
 }
 
 @keyframes ai-diagram-flow {

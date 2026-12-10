@@ -126,7 +126,7 @@ const emit = defineEmits<{ explore: [] }>();
 
 .ai-tile__arrow {
   display: inline-block;
-  animation: ai-tile-nudge 1.6s ease-in-out infinite;
+  animation: ai-tile-nudge var(--dur-ia-nudge) ease-in-out infinite;
 }
 
 @keyframes ai-tile-nudge {
