@@ -2,6 +2,15 @@
   "status": {
     "placeholder": {
       "text": "status: content coming soon"
+    },
+    "pill": "available · {availability}",
+    "seeking": {
+      "title": "what I’m looking for",
+      "format": "type",
+      "location": "location"
+    },
+    "now": {
+      "title": "right now"
     }
   }
 }
