@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Coquille de la page (F3-01, F3-03 ; SPEC § 2, § 3 ; notice du lot F3b) : en-têtes, contenu principal et
-// navigation selon le mode, un contenu par section en slot (`profile`, `experience`,
-// `recommendations`, `ai`). Composant partagé, réservé au lead-architecte.
+// navigation selon le mode, un contenu par section en slot (`profile`, `status`, `experience`, `ai`,
+// `recommendations`, SPEC v7). Composant partagé, réservé au lead-architecte.
 //
 // - Mobile et tablette (< 1024 px, mode `tabs`) : `MobileHeader`, `<main>` qui défile (une section à la
 //   fois, glissement de 64 px à chaque changement d'onglet, sens selon l'ordre des onglets), flèche
@@ -71,6 +71,7 @@ const ROOMY_TABS: readonly SectionId[] = ['recommendations', 'ai'];
 
 defineSlots<{
   profile(props: Record<string, never>): unknown;
+  status(props: Record<string, never>): unknown;
   experience(props: Record<string, never>): unknown;
   recommendations(props: Record<string, never>): unknown;
   ai(props: Record<string, never>): unknown;

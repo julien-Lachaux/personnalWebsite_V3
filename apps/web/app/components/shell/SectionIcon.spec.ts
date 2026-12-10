@@ -47,12 +47,22 @@ describe('SectionIcon', () => {
     expect(wrapper.get('path').attributes('d')).toContain('M10 10h4v4h-4z');
   });
 
-  it('dessine quatre icônes différentes', async () => {
+  it('dessine le statut : une horloge (planches v7)', async () => {
+    const wrapper = await mountSuspended(SectionIcon, { props: { id: 'status' } });
+
+    expect(wrapper.findAll('circle')).toHaveLength(1);
+    expect(wrapper.get('circle').attributes('r')).toBe('9');
+    expect(wrapper.findAll('path')).toHaveLength(1);
+    expect(wrapper.get('path').attributes('d')).toBe('M12 7v5l3 2');
+    expect(wrapper.find('rect').exists()).toBe(false);
+  });
+
+  it('dessine cinq icônes différentes', async () => {
     const markups = new Set<string>();
-    for (const id of ['profile', 'experience', 'recommendations', 'ai'] as const) {
+    for (const id of ['profile', 'status', 'experience', 'recommendations', 'ai'] as const) {
       markups.add((await mountSuspended(SectionIcon, { props: { id } })).html());
     }
 
-    expect(markups.size).toBe(4);
+    expect(markups.size).toBe(5);
   });
 });

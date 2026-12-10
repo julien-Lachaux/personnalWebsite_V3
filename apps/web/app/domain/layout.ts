@@ -3,8 +3,9 @@
 // rectangles et en visibilité. Elle ne connaît ni le DOM ni Vue : les mesures arrivent par
 // `contentHeight`, le résultat se lit en pixels, l'animation reste en CSS.
 //
-// Référence de la géométrie : `renderVals()` des maquettes desktop (3 colonnes) et portable
-// (2 colonnes) ; en cas d'écart, la SPEC gagne. Les tailles sont arrondies au pixel : les parts
+// Référence de la géométrie : SPEC v7 § 3.3 à § 4.4 et `renderVals()` des planches
+// `C-desktop-mosaique` (3 colonnes) et `C-portable-mosaique` (2 colonnes) ; en cas d'écart, la SPEC
+// gagne, et les décisions de docs/05 (D41, D42) priment sur les planches (règle provisoire D52). Les tailles sont arrondies au pixel : les parts
 // égales ou proportionnelles se répartissent sans trou ni recouvrement.
 import type {
   Layout,
@@ -18,8 +19,14 @@ import type {
   Zone,
 } from './layout-types.js';
 
-/** Ordre de lecture des tuiles ; la colonne latérale le suit (SPEC § 4.2). */
-export const TILE_ORDER: readonly TileId[] = ['profile', 'experience', 'recommendations', 'ai'];
+/** Ordre de lecture des tuiles : Profil, Statut, XP, IA, Recos (SPEC v7 § 2.1, D53) ; la colonne latérale le suit. */
+export const TILE_ORDER: readonly TileId[] = [
+  'profile',
+  'status',
+  'experience',
+  'ai',
+  'recommendations',
+];
 
 /** Marges de la zone et gouttières entre tuiles (px). */
 export const GAP = 12;
@@ -37,18 +44,29 @@ export const BREAKPOINTS = { tablet: 768, portable: 1024, desktop: 1200 } as con
 export const TILE_CHROME = { width: 3, height: 48 } as const;
 /** Hauteur d'une tuile repliée sur sa barre de titre : décor réel de 48,5 px, arrondi au pixel (D42). */
 export const FOLDED_HEIGHT = 49;
+/** Hauteur laissée au Statut sous le Profil, au moins (SPEC v7 § 4.1, `statusTileMin`). */
+export const STATUS_MIN_HEIGHT = 170;
+/** Hauteur laissée à Recos sous l'IA, au moins (SPEC v7 § 4.3). */
+export const RECOMMENDATIONS_MIN_HEIGHT = 240;
+/** Hauteur ajoutée à la hauteur naturelle de l'IA en mosaïque 3 colonnes (SPEC v7 § 4.3). */
+export const AI_EXTRA_HEIGHT = 72;
 
-/** Largeur du Profil en mosaïque, selon le nombre de colonnes (SPEC § 3.3 et § 3.4). */
+/** Largeur de la colonne du Profil et du Statut, selon le nombre de colonnes (SPEC v7 § 3.3 et § 3.4). */
 const PROFILE_WIDTH = { 2: 360, 3: 420 } as const;
 /** Colonne de droite de la mosaïque 3 colonnes : IA puis Recos (SPEC § 3.4). */
 const RIGHT_COLUMN_WIDTH = 380;
 /** Part de la hauteur de XP en mosaïque 2 colonnes ; IA et Recos prennent le reste (SPEC § 3.3). */
 const PORTABLE_EXPERIENCE_SHARE = 0.56;
 
-/** Tuiles qui peuvent se poser sous la tuile agrandie : Profil et IA entre elles (SPEC § 4.2). */
-function stackPartners(target: TileId): readonly TileId[] {
-  if (target === 'profile') return ['ai'];
-  return target === 'ai' ? ['profile'] : [];
+/** Tuile qui peut se poser sous la tuile agrandie : Profil et Statut forment la paire (SPEC v7 § 4.4). */
+function stackPartner(target: TileId): TileId | undefined {
+  if (target === 'profile') return 'status';
+  return target === 'status' ? 'profile' : undefined;
+}
+
+/** Tuiles agrandies sur toute la hauteur, quel que soit leur contenu : XP et IA (SPEC v7 § 4.4). */
+function fullHeight(target: TileId): boolean {
+  return target === 'experience' || target === 'ai';
 }
 
 /** Rang `index` d'une division de `total` en `count` parts égales, arrondies sans trou. */
@@ -60,9 +78,10 @@ function equalSlice(total: number, count: number, index: number): { offset: numb
 function tilesFrom(build: (id: TileId) => TileLayout): Record<TileId, TileLayout> {
   return {
     profile: build('profile'),
+    status: build('status'),
     experience: build('experience'),
-    recommendations: build('recommendations'),
     ai: build('ai'),
+    recommendations: build('recommendations'),
   };
 }
 
@@ -77,32 +96,49 @@ function tabsLayout(width: number): TabsLayout {
   };
 }
 
+/** Hauteurs de la mosaïque qui dépendent des contenus mesurés. */
+interface MosaicHeights {
+  profile: number;
+  status: number;
+  /** Hauteur de l'IA en 3 colonnes. */
+  ai: number;
+}
+
 /** Rectangles de la mosaïque (aucune tuile agrandie), dans le repère de la zone. */
-function mosaicRects(columns: 2 | 3, area: Rect, profileHeight: number): Record<TileId, Rect> {
+function mosaicRects(columns: 2 | 3, area: Rect, heights: MosaicHeights): Record<TileId, Rect> {
   const left = area.x + GAP;
   const right = area.x + area.width - GAP;
   const height = area.height - 2 * GAP;
   const profileWidth = PROFILE_WIDTH[columns];
   const middleX = left + profileWidth + GAP;
-  const profile = { x: left, y: GAP, width: profileWidth, height: profileHeight };
+  // Colonne gauche : le Profil en haut, le Statut 12 px dessous (SPEC v7 § 4.1 et § 4.2).
+  const profile = { x: left, y: GAP, width: profileWidth, height: heights.profile };
+  const status = {
+    x: left,
+    y: GAP + heights.profile + GAP,
+    width: profileWidth,
+    height: heights.status,
+  };
 
   if (columns === 3) {
+    // Colonne droite : l'IA en haut, Recos sur la hauteur restante (SPEC v7 § 4.3).
     const rightX = right - RIGHT_COLUMN_WIDTH;
-    const ai = equalSlice(height - GAP, 2, 0);
-    const recommendations = equalSlice(height - GAP, 2, 1);
+    const aiHeight = heights.ai;
     return {
       profile,
+      status,
       experience: { x: middleX, y: GAP, width: rightX - GAP - middleX, height },
-      ai: { x: rightX, y: GAP, width: RIGHT_COLUMN_WIDTH, height: ai.size },
+      ai: { x: rightX, y: GAP, width: RIGHT_COLUMN_WIDTH, height: aiHeight },
       recommendations: {
         x: rightX,
-        y: GAP + recommendations.offset + GAP,
+        y: GAP + aiHeight + GAP,
         width: RIGHT_COLUMN_WIDTH,
-        height: recommendations.size,
+        height: height - GAP - aiHeight,
       },
     };
   }
 
+  // 2 colonnes : XP en haut à droite, IA et Recos dessous, côte à côte (SPEC v7 § 3.3).
   const experienceHeight = Math.round((height - GAP) * PORTABLE_EXPERIENCE_SHARE);
   const lowerY = GAP + experienceHeight + GAP;
   const lowerHeight = height - GAP - experienceHeight;
@@ -111,6 +147,7 @@ function mosaicRects(columns: 2 | 3, area: Rect, profileHeight: number): Record<
   const recommendations = equalSlice(lowerWidth, 2, 1);
   return {
     profile,
+    status,
     experience: { x: middleX, y: GAP, width: right - middleX, height: experienceHeight },
     ai: { x: middleX, y: lowerY, width: ai.size, height: lowerHeight },
     recommendations: {
@@ -168,19 +205,18 @@ function expandedTiles(context: MosaicContext, target: TileId): Record<TileId, T
   const left = area.x + GAP;
   const x = hasSide ? left : left + Math.round((innerWidth - tileWidth) / 2);
 
-  // XP prend toute la hauteur ; les autres, la hauteur de leur contenu si elle tient.
-  const targetNatural = target === 'experience' ? Infinity : natural(target, tileWidth);
+  // XP et IA prennent toute la hauteur ; les autres, la hauteur de leur contenu si elle tient.
+  const targetNatural = fullHeight(target) ? Infinity : natural(target, tileWidth);
   const height = Math.min(innerHeight, targetNatural);
 
-  // Profil et IA se posent l'un sous l'autre quand les deux tiennent en entier (SPEC § 4.2).
+  // Profil et Statut se posent l'un sous l'autre quand les deux tiennent en entier (SPEC v7 § 4.4).
   const stackedPartner = (): { id: TileId; height: number } | undefined => {
-    for (const id of stackPartners(target)) {
-      const partnerNatural = natural(id, tileWidth);
-      if (targetNatural + GAP + partnerNatural <= innerHeight) {
-        return { id, height: partnerNatural };
-      }
-    }
-    return undefined;
+    const id = stackPartner(target);
+    if (id === undefined) return undefined;
+    const partnerNatural = natural(id, tileWidth);
+    return targetNatural + GAP + partnerNatural <= innerHeight
+      ? { id, height: partnerNatural }
+      : undefined;
   };
   const stacked = stackedPartner();
 
@@ -188,7 +224,7 @@ function expandedTiles(context: MosaicContext, target: TileId): Record<TileId, T
   const sideX = left + tileWidth + GAP;
   // D42 : une seule tuile reste ouverte en haut de la colonne latérale, sur toute la hauteur libérée :
   // XP, ou le Profil quand XP est elle-même agrandie. Les autres se replient en dessous, sur leur
-  // barre de titre.
+  // barre de titre, dans l'ordre des sections.
   const sideTop: TileId = target === 'experience' ? 'profile' : 'experience';
   const folded = others.filter((id) => id !== sideTop);
   const foldedBlock = folded.length * (FOLDED_HEIGHT + GAP);
@@ -251,11 +287,24 @@ function mosaicLayout(input: LayoutInput): MosaicLayout {
     return content === undefined ? Infinity : content + TILE_CHROME.height;
   };
 
-  // SPEC § 4.1 : le Profil s'arrête à la hauteur de son contenu sur écran haut (3 colonnes), sinon
-  // il prend toute la hauteur ; en 2 colonnes (SPEC § 3.3), toute la hauteur.
-  const profileNatural = columns === 3 ? natural('profile', PROFILE_WIDTH[3]) : Infinity;
-  const profileHeight = Math.min(innerHeight, profileNatural);
-  const mosaic = mosaicRects(columns, area, profileHeight);
+  // SPEC v7 § 4.1 et § 4.2, aux deux tailles de mosaïque : le Profil à la hauteur de son contenu,
+  // plafonnée pour laisser 170 px au Statut ; le Statut à la hauteur du sien, plafonnée à la place
+  // restante de la colonne. Sans mesure, chacun prend son plafond.
+  const columnWidth = PROFILE_WIDTH[columns];
+  const profileCap = Math.max(0, innerHeight - GAP - STATUS_MIN_HEIGHT);
+  const profileHeight = Math.min(profileCap, natural('profile', columnWidth));
+  const statusCap = Math.max(0, innerHeight - profileHeight - GAP);
+  const statusHeight = Math.min(statusCap, natural('status', columnWidth));
+  // SPEC v7 § 4.3 (3 colonnes) : l'IA à la hauteur de son contenu plus 72 px, plafonnée pour laisser
+  // 240 px à Recos ; sans mesure, son plafond (comme le Profil).
+  const aiNatural = columns === 3 ? natural('ai', RIGHT_COLUMN_WIDTH) : Infinity;
+  const aiCap = Math.max(0, innerHeight - GAP - RECOMMENDATIONS_MIN_HEIGHT);
+  const aiHeight = Math.min(aiCap, aiNatural + AI_EXTRA_HEIGHT);
+  const mosaic = mosaicRects(columns, area, {
+    profile: profileHeight,
+    status: statusHeight,
+    ai: aiHeight,
+  });
   const context: MosaicContext = { zone, area, innerWidth, innerHeight, mosaic, natural };
 
   const tiles =

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// Mosaïque des tuiles du bureau (lot F6, COMPOSANTS « TileGrid », SPEC § 3.3 à § 4.2) : les quatre
-// sections dans des `BaseTile` (`profil.cv`, `experience.log`, `recommandations.md`, `ia.md`), placées
-// en absolu dans la zone sous la barre du haut selon `computeLayout` (`useMosaic`). Composant partagé de
-// la coquille, réservé au lead-architecte ; `AppShell` le rend à partir de 1024 px.
+// Mosaïque des tuiles du bureau (lot F6, COMPOSANTS « TileGrid », SPEC v7 § 3.3 à § 4.4) : les cinq
+// sections dans des `BaseTile` (`profil.cv`, `statut.md`, `experience.log`, `ia.md`,
+// `recommandations.md`), placées en absolu dans la zone sous la barre du haut selon `computeLayout`
+// (`useMosaic`). Composant partagé de la coquille, réservé au lead-architecte ; `AppShell` le rend à partir de 1024 px.
 //
 // - Zone : la taille de la racine, posée sur tout son parent positionné (le `<main>` de la coquille :
 //   toute la largeur, la hauteur restante sous la barre du haut quelle que soit la hauteur réelle de
@@ -18,16 +18,21 @@
 // - XP : la tuile ne défile pas, la liste de la section défile seule (hauteur définie par la tuile).
 // - Tuile agrandie (D42) : les tuiles de la colonne latérale autres qu'XP (ou que le Profil quand XP est
 //   agrandie) se replient en bas sur leur
-//   barre de titre (`folded` : corps inerte, non lu, hors de la tabulation) ; XP prend la hauteur libérée.
+//   barre de titre (`folded` : corps inerte, non lu, hors de la tabulation) ; XP prend la hauteur libérée
+//   et y masque sa zone de filtre (SPEC v7 § 13.6 ; l'IA n'a pas encore de schéma à masquer).
+// - Statut et IA : barre de titre et ombre dans la couleur de leur section (SPEC v7 § 4.2 et § 4.3).
 // - Animation : position et taille ensemble (`--dur-tile`, `--ease-tile`) ; une tuile sortie devient
 //   `visibility: hidden` après `--dur-tile`, `inert` et `aria-hidden` tout de suite (`pushedOut`). Pas de
 //   transition au premier placement ni quand la zone ou les mesures changent (`instant`).
 // - Bouton de chaque tuile : demande `toggle` ; la tuile agrandie est celle de la coquille (`expanded`).
-// - Avant le premier placement (page générée, D49) : la coquille rend déjà la mosaïque ; sa CSS (grille,
-//   requêtes média) pose les tuiles aux places de la vue d'ensemble que `computeLayout` leur donnera
-//   (mêmes constantes en px : `GAP`, `PAGE_MAX_WIDTH`, `PROFILE_WIDTH`, `RIGHT_COLUMN_WIDTH`,
-//   `PORTABLE_EXPERIENCE_SHARE`, seuils ; accord vérifié par `TileGrid-premount.spec.ts`, qui évalue
-//   ces règles et les compare à `computeLayout`, et dans le navigateur par `test/hydration-shift.e2e.ts`).
+// - Avant le premier placement (page générée, D49) : la coquille rend déjà la mosaïque ; sa CSS (grille
+//   des groupes de colonnes, piles flexibles dans les groupes, requêtes média) pose les tuiles aux places
+//   de la vue d'ensemble que `computeLayout` leur donnera (mêmes constantes en px : `GAP`,
+//   `PAGE_MAX_WIDTH`, `PROFILE_WIDTH`, `RIGHT_COLUMN_WIDTH`, `PORTABLE_EXPERIENCE_SHARE`,
+//   `STATUS_MIN_HEIGHT`, `RECOMMENDATIONS_MIN_HEIGHT`, `AI_EXTRA_HEIGHT`, seuils ; accord vérifié par
+//   `TileGrid-premount.spec.ts`, qui évalue ces règles et les compare à `computeLayout`, et dans le
+//   navigateur par `test/hydration-shift.e2e.ts`). Les groupes (`tile-grid__group`) n'ont de boîte
+//   qu'avant le placement ; ensuite (`display: contents`), les tuiles se placent dans la racine.
 //   Le montage passe aux positions absolues calculées (`--placed`) sans déplacer de tuile. Sans
 //   JavaScript, chaque tuile défile seule. Sous 1024 px (avant que la coquille ne choisisse les onglets),
 //   seul le contenu du Profil est montré, sans décor de tuile, comme l'onglet Profil.
@@ -36,7 +41,6 @@ import { useI18n } from '#imports';
 
 import { SECTION_FILES } from '../../composables/shell/sections.js';
 import { useMosaic } from '../../composables/shell/useMosaic.js';
-import { TILE_ORDER } from '../../domain/layout.js';
 import type { TileId } from '../../domain/layout-types.js';
 import BaseTile from '../base/Tile.vue';
 
@@ -49,13 +53,23 @@ const emit = defineEmits<{ toggle: [id: TileId] }>();
 
 defineSlots<{
   profile(props: Record<string, never>): unknown;
+  status(props: Record<string, never>): unknown;
   experience(props: Record<string, never>): unknown;
   recommendations(props: Record<string, never>): unknown;
   ai(props: Record<string, never>): unknown;
 }>();
 
 /** Tuiles dont la hauteur de contenu compte dans la mise en page (XP prend toujours sa place). */
-const MEASURED: readonly TileId[] = ['profile', 'recommendations', 'ai'];
+const MEASURED: readonly TileId[] = ['profile', 'status', 'recommendations', 'ai'];
+/**
+ * Colonnes de la vue d'ensemble, dans l'ordre des sections (`TILE_ORDER`, ordre de tabulation) : Profil
+ * et Statut à gauche, XP au milieu, IA et Recos à droite.
+ */
+const GROUPS: readonly { name: string; tiles: readonly TileId[] }[] = [
+  { name: 'left', tiles: ['profile', 'status'] },
+  { name: 'middle', tiles: ['experience'] },
+  { name: 'right', tiles: ['ai', 'recommendations'] },
+];
 /** Réglages de `<html>` qui changent la composition du texte. */
 const TEXT_ATTRIBUTES = ['data-text-size', 'data-font', 'data-spacing'];
 
@@ -116,6 +130,10 @@ function isFolded(id: TileId): boolean {
   return layout.value?.tiles[id].placement === 'folded';
 }
 
+function isSide(id: TileId): boolean {
+  return layout.value?.tiles[id].placement === 'side';
+}
+
 function isOut(id: TileId): boolean {
   return layout.value?.tiles[id].visible === false;
 }
@@ -169,35 +187,43 @@ onBeforeUnmount(() => {
     class="tile-grid"
     :class="{ 'tile-grid--instant': instant, 'tile-grid--placed': layout !== null }"
   >
-    <BaseTile
-      v-for="id in TILE_ORDER"
-      :key="id"
-      class="tile-grid__tile"
-      :class="{
-        'tile-grid__tile--expanded': expanded === id,
-        'tile-grid__tile--out': isOut(id),
-      }"
-      v-bind="placement(id)"
-      :data-tile="id"
-      :title="SECTION_FILES[id]"
-      :label="t(`shell.headings.${id}`)"
-      :expanded="expanded === id"
-      :expand-label="t('common.expand', { name: t(`shell.headings.${id}`) })"
-      :collapse-label="t('common.collapse', { name: t(`shell.headings.${id}`) })"
-      :pushed-out="isOut(id)"
-      :folded="isFolded(id)"
-      :scrollable="scrollable(id)"
-      @toggle="emit('toggle', id)"
+    <div
+      v-for="group in GROUPS"
+      :key="group.name"
+      class="tile-grid__group"
+      :class="`tile-grid__group--${group.name}`"
     >
-      <div
-        :ref="(element) => setContent(id, element)"
-        class="tile-grid__content"
-        :class="`tile-grid__content--${id}`"
+      <BaseTile
+        v-for="id in group.tiles"
+        :key="id"
+        class="tile-grid__tile"
+        :class="{
+          'tile-grid__tile--expanded': expanded === id,
+          'tile-grid__tile--out': isOut(id),
+          'tile-grid__tile--side': isSide(id),
+        }"
+        v-bind="placement(id)"
+        :data-tile="id"
+        :title="SECTION_FILES[id]"
+        :label="t(`shell.headings.${id}`)"
+        :expanded="expanded === id"
+        :expand-label="t('common.expand', { name: t(`shell.headings.${id}`) })"
+        :collapse-label="t('common.collapse', { name: t(`shell.headings.${id}`) })"
+        :pushed-out="isOut(id)"
+        :folded="isFolded(id)"
+        :scrollable="scrollable(id)"
+        @toggle="emit('toggle', id)"
       >
-        <slot :name="id" />
-        <div v-if="id !== 'experience'" class="tile-grid__fade" aria-hidden="true"></div>
-      </div>
-    </BaseTile>
+        <div
+          :ref="(element) => setContent(id, element)"
+          class="tile-grid__content"
+          :class="`tile-grid__content--${id}`"
+        >
+          <slot :name="id" />
+          <div v-if="id !== 'experience'" class="tile-grid__fade" aria-hidden="true"></div>
+        </div>
+      </BaseTile>
+    </div>
   </div>
 </template>
 
@@ -233,11 +259,62 @@ onBeforeUnmount(() => {
   transition-delay: 0s, 0s, 0s, 0s, var(--dur-tile);
 }
 
-/* Avant le premier placement (D49), bureau : la vue d'ensemble de `computeLayout` en grille. Zone de
+/* Groupes de colonnes : aucune boîte une fois les tuiles placées, ni sous 1024 px (les tuiles se placent
+   dans la racine ou suivent le flux). */
+.tile-grid__group {
+  display: contents;
+}
+
+/* Statut et IA : barre de titre et ombre dans la couleur de leur section (SPEC v7 § 4.2 et § 4.3) ; le
+   texte de la barre est dans la couleur de la section sur le fond de barre de la section, jamais sur
+   `--bar`. Les ombres ne valent qu'au bureau : sous 1024 px, la page générée montre les sections sans
+   décor de tuile. */
+@media (min-width: 1024px) {
+  .tile-grid .tile-grid__tile[data-tile='status'] {
+    box-shadow: var(--hl-sh);
+  }
+
+  .tile-grid .tile-grid__tile[data-tile='ai'] {
+    box-shadow: var(--ia-sh);
+  }
+}
+
+.tile-grid .tile-grid__tile[data-tile='status'] :deep(.tile__bar) {
+  border-bottom-color: var(--hl-line);
+  background-color: var(--hl-bar);
+}
+
+.tile-grid .tile-grid__tile[data-tile='status'] :deep(.tile__prompt) {
+  color: var(--hl);
+}
+
+.tile-grid .tile-grid__tile[data-tile='status'] :deep(.tile__title) {
+  color: var(--hl-title);
+}
+
+.tile-grid .tile-grid__tile[data-tile='ai'] :deep(.tile__bar) {
+  border-bottom-color: var(--ia-line);
+  background-color: var(--ia-bar);
+}
+
+.tile-grid .tile-grid__tile[data-tile='ai'] :deep(.tile__prompt),
+.tile-grid .tile-grid__tile[data-tile='ai'] :deep(.tile__title) {
+  color: var(--ia);
+}
+
+/* XP dans la colonne latérale (SPEC v7 § 13.6) : sans sa zone de filtre, qui y serait coupée ; la liste
+   commence par le dernier poste. */
+.tile-grid .tile-grid__tile--side :deep(.experience-section__filter) {
+  display: none;
+}
+
+/* Avant le premier placement (D49), bureau : la vue d'ensemble de `computeLayout` sans mesure. Zone de
    1440 px au plus, centrée (décalage arrondi au pixel), marges et gouttières de 12 px (`GAP`) ; en px et
    non en rem : la mise en page calcule en px, quelle que soit la taille du texte. `round()` reproduit
    les arrondis de `computeLayout` ; la grille sans `round()` qui la précède est le repli d'un
-   navigateur qui ne le connaît pas (écart d'un demi-pixel au plus). */
+   navigateur qui ne le connaît pas (écart d'un demi-pixel au plus). Les groupes de colonnes empilent
+   leurs tuiles (gouttière de 12 px) : une tuile à hauteur de contenu (`flex: 0 0 auto`) est plafonnée
+   par `max-height`, la tuile flexible prend la place restante. */
 @media (min-width: 1024px) {
   .tile-grid:not(.tile-grid--placed) {
     display: grid;
@@ -251,10 +328,40 @@ onBeforeUnmount(() => {
     min-width: 0;
     min-height: 0;
   }
+
+  /* Colonne gauche (SPEC v7 § 4.1 et § 4.2) : le Profil à la hauteur de son contenu, plafonnée pour
+     laisser 170 px au Statut (`STATUS_MIN_HEIGHT` et une gouttière) ; le Statut 12 px dessous, à la
+     hauteur du sien, plafonnée à la place restante. */
+  .tile-grid:not(.tile-grid--placed) .tile-grid__group--left {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .tile-grid:not(.tile-grid--placed) [data-tile='profile'] {
+    flex: 0 0 auto;
+    max-height: calc(100% - 182px);
+  }
+
+  .tile-grid:not(.tile-grid--placed) [data-tile='status'] {
+    flex: 0 1 auto;
+  }
+
+  /* Hauteur du contenu (le corps d'une tuile prend sinon la place restante, `flex: 1`) ; il rétrécit et
+     défile quand la tuile atteint son plafond. Seul écart avec le placement monté : `computeLayout`
+     arrondit la hauteur mesurée au pixel supérieur et compte 48 px de décor ; le bas d'une tuile à
+     hauteur de contenu (et le haut du Statut, sous le Profil) bouge donc de moins de 3 px au montage
+     (rien ne bouge dedans). */
+  .tile-grid:not(.tile-grid--placed) [data-tile='profile'] :deep(.tile__body),
+  .tile-grid:not(.tile-grid--placed) [data-tile='status'] :deep(.tile__body) {
+    flex: 0 1 auto;
+  }
 }
 
-/* 2 colonnes (1024 à 1199 px) : Profil de 360 px sur toute la hauteur ; XP en haut sur 56 % de la hauteur
-   (gouttière déduite), IA et Recos dessous, à parts égales. */
+/* 2 colonnes (1024 à 1199 px, SPEC v7 § 3.3) : Profil et Statut dans la colonne de 360 px ; XP en haut sur
+   56 % de la hauteur (gouttière déduite), IA et Recos dessous, à parts égales. */
 @media (min-width: 1024px) and (max-width: 1199px) {
   .tile-grid:not(.tile-grid--placed) {
     grid-template-rows: 56fr 44fr;
@@ -263,7 +370,7 @@ onBeforeUnmount(() => {
     grid-template-columns: 360px round((100% - 384px) / 2, 1px) 1fr;
   }
 
-  .tile-grid:not(.tile-grid--placed) [data-tile='profile'] {
+  .tile-grid:not(.tile-grid--placed) .tile-grid__group--left {
     grid-area: 1 / 1 / 3 / 2;
   }
 
@@ -280,46 +387,52 @@ onBeforeUnmount(() => {
   }
 }
 
-/* 3 colonnes (≥ 1200 px) : Profil de 420 px à la hauteur de son contenu (toute la hauteur au plus), XP
-   au milieu, colonne de droite de 380 px (IA puis Recos, à parts égales). */
+/* 3 colonnes (≥ 1200 px, SPEC v7 § 4) : Profil et Statut dans la colonne de 420 px, XP au milieu,
+   colonne de droite de 380 px : l'IA à la hauteur de son contenu plus 72 px (`AI_EXTRA_HEIGHT`, en marge
+   basse), plafonnée pour laisser 240 px à Recos (`RECOMMENDATIONS_MIN_HEIGHT` et une gouttière), Recos
+   dessous sur la place restante. */
 @media (min-width: 1200px) {
   .tile-grid:not(.tile-grid--placed) {
-    grid-template-rows: 1fr 1fr;
-    grid-template-rows: round((100% - 12px) / 2, 1px) 1fr;
+    grid-template-rows: 1fr;
     grid-template-columns: 420px 1fr 380px;
     padding-inline: max(12px, (100% - 1440px) / 2 + 12px);
     padding-inline: calc(max(0px, round((100% - 1440px) / 2, 1px)) + 12px)
       calc(max(0px, 100% - 1440px - round((100% - 1440px) / 2, 1px)) + 12px);
   }
 
-  .tile-grid:not(.tile-grid--placed) [data-tile='profile'] {
-    grid-area: 1 / 1 / 3 / 2;
-    align-self: start;
-    max-height: 100%;
-  }
-
-  /* Hauteur du contenu (le corps d'une tuile prend sinon la place restante, `flex: 1`, et rognerait
-     1,5 px) ; il rétrécit et défile quand le Profil atteint toute la hauteur. Seul écart avec le
-     placement monté : `computeLayout` arrondit la hauteur mesurée au pixel supérieur et compte 48 px
-     de décor ; le bas du Profil descend donc de moins de 3 px au montage (rien ne bouge dedans). */
-  .tile-grid:not(.tile-grid--placed) [data-tile='profile'] :deep(.tile__body) {
-    flex: 0 1 auto;
+  .tile-grid:not(.tile-grid--placed) .tile-grid__group--left {
+    grid-area: 1 / 1 / 2 / 2;
   }
 
   .tile-grid:not(.tile-grid--placed) [data-tile='experience'] {
-    grid-area: 1 / 2 / 3 / 3;
+    grid-area: 1 / 2 / 2 / 3;
   }
 
-  .tile-grid:not(.tile-grid--placed) [data-tile='ai'] {
+  .tile-grid:not(.tile-grid--placed) .tile-grid__group--right {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    min-height: 0;
     grid-area: 1 / 3 / 2 / 4;
   }
 
+  .tile-grid:not(.tile-grid--placed) [data-tile='ai'] {
+    flex: 0 0 auto;
+    max-height: calc(100% - 252px);
+    padding-bottom: 72px;
+  }
+
+  .tile-grid:not(.tile-grid--placed) [data-tile='ai'] :deep(.tile__body) {
+    flex: 0 1 auto;
+  }
+
   .tile-grid:not(.tile-grid--placed) [data-tile='recommendations'] {
-    grid-area: 2 / 3 / 3 / 4;
+    flex: 1 1 0;
   }
 }
 
-/* Avant le montage, sous 1024 px (la coquille n'a pas encore choisi les onglets) : les quatre sections
+/* Avant le montage, sous 1024 px (la coquille n'a pas encore choisi les onglets) : les cinq sections
    l'une sous l'autre (Profil en haut, à la place de l'onglet Profil), sans décor ni défilement propre,
    dans le flux de <main>. */
 @media (max-width: 1023px) {
@@ -338,7 +451,7 @@ onBeforeUnmount(() => {
     box-shadow: none;
   }
 
-  /* Les trois autres sections suivent le Profil dans le flux : sans JavaScript, la navigation du bas
+  /* Les quatre autres sections suivent le Profil dans le flux : sans JavaScript, la navigation du bas
      ne fonctionne pas et tout le contenu doit rester lisible. Le montage les retire. */
   .tile-grid .tile-grid__tile:not([data-tile='profile']) {
     margin-top: var(--tile-padding);

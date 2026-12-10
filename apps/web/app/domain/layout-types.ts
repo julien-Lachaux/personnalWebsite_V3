@@ -1,7 +1,7 @@
 // Types de la mise en page des tuiles (`layout.ts`). Types seuls : aucun code exécutable.
 
-/** Les quatre sections, dans l'ordre de la colonne latérale (SPEC § 4.2). */
-export type TileId = 'profile' | 'experience' | 'recommendations' | 'ai';
+/** Les cinq sections (SPEC v7 § 2.1, D53). */
+export type TileId = 'profile' | 'status' | 'experience' | 'ai' | 'recommendations';
 
 /** Rectangle en pixels, dans le repère de la zone des tuiles (origine en haut à gauche). */
 export interface Rect {
@@ -34,7 +34,7 @@ export interface LayoutInput {
 /**
  * - `mosaic` : place de la mosaïque ;
  * - `expanded` : tuile agrandie ;
- * - `stacked` : Profil ou IA posé sous l'autre, à la même largeur ;
+ * - `stacked` : Profil ou Statut posé sous l'autre, à la même largeur (SPEC v7 § 4.4) ;
  * - `side` : colonne latérale à droite de la tuile agrandie (XP, ou le Profil quand XP est agrandie, qui prend la hauteur libérée) ;
  * - `folded` : tuile de la colonne latérale repliée en bas sur sa seule barre de titre (D42) ;
  * - `pushed` : sortie de la zone (invisible, non focalisable).

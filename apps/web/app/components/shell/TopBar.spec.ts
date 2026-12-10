@@ -38,21 +38,34 @@ describe('TopBar : structure', () => {
     expect(brand.text()).toBe('>_ julien-lachaux');
   });
 
-  it('contient la navigation « Sections » : vue d’ensemble puis Profil, XP, Recos, IA', async () => {
+  it('contient la navigation « Sections » : vue d’ensemble puis Profil, Statut, XP, IA, Recos', async () => {
     const wrapper = await mountBar(null);
 
     const nav = wrapper.get('nav');
     expect(nav.attributes('aria-label')).toBe('Sections');
     const buttons = nav.findAll('button');
-    expect(buttons).toHaveLength(5);
+    expect(buttons).toHaveLength(6);
     expect(buttons[0]!.attributes('aria-label')).toBe('Vue d’ensemble');
     expect(buttons.slice(1).map((button) => button.text())).toEqual([
       'Profil',
+      'Statut',
       'XP',
-      'Recos',
       'IA',
+      'Recos',
     ]);
     expect(buttons.every((button) => button.attributes('type') === 'button')).toBe(true);
+  });
+
+  it('nomme la section de chaque onglet (couleur de section de l’onglet actif)', async () => {
+    const wrapper = await mountBar('ai');
+
+    expect(
+      wrapper
+        .findAll('nav button')
+        .slice(1)
+        .map((button) => button.attributes('data-section')),
+    ).toEqual(['profile', 'status', 'experience', 'ai', 'recommendations']);
+    expect(wrapper.get('nav button').attributes('data-section')).toBeUndefined();
   });
 
   it('a une icône décorative pour la vue d’ensemble, nommée par le bouton', async () => {
@@ -125,9 +138,10 @@ describe('TopBar : section courante', () => {
 
   it.each([
     ['profile', 'Profil'],
+    ['status', 'Statut'],
     ['experience', 'XP'],
-    ['recommendations', 'Recos'],
     ['ai', 'IA'],
+    ['recommendations', 'Recos'],
   ] as const)('marque l’onglet %s et lui seul', async (id, label) => {
     const wrapper = await mountBar(id);
 
@@ -146,9 +160,10 @@ describe('TopBar : événements', () => {
 
     expect(wrapper.emitted('select')).toEqual([
       ['profile'],
+      ['status'],
       ['experience'],
-      ['recommendations'],
       ['ai'],
+      ['recommendations'],
     ]);
     expect(wrapper.emitted('overview')).toBeUndefined();
   });
@@ -174,7 +189,7 @@ describe('TopBar : anglais', () => {
         .findAll('nav button')
         .slice(1)
         .map((button) => button.text()),
-    ).toEqual(['Profile', 'XP', 'Recs', 'AI']);
+    ).toEqual(['Profile', 'Status', 'XP', 'AI', 'Recs']);
     expect(
       wrapper
         .get('.top-bar__actions')

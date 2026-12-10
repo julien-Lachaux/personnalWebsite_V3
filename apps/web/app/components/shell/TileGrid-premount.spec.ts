@@ -15,7 +15,8 @@ import TileGrid from './TileGrid.vue';
 // Mosaïque avant le montage (D49, F11-02) : la CSS de `TileGrid` dessine la vue d'ensemble avant que
 // `computeLayout` ne place les tuiles ; le montage ne doit rien déplacer. Garde-fou côté Vitest : les
 // règles de la page générée (grille, requêtes média) sont lues dans le bloc <style> livré, évaluées
-// pour un balayage de zones (pistes de la grille, `round()`, `max()`, pourcentages), et chaque
+// pour un balayage de zones (pistes de la grille, piles flexibles des groupes de colonnes, `round()`,
+// `max()`, pourcentages), et chaque
 // rectangle obtenu est comparé à celui de `computeLayout`. Le repli sans `round()` reste à moins d'un
 // demi-pixel. Le parcours `test/hydration-shift.e2e.ts` refait la comparaison dans le navigateur.
 
@@ -167,6 +168,46 @@ function span(sizes: number[], gap: number, start: number, end: number): [number
   return [before, inside + gap * (end - start - 1)];
 }
 
+/** Groupes de colonnes de `TileGrid`, dans l'ordre des sections (lot 100, cinq sections). */
+const GROUPS: readonly { name: string; tiles: readonly TileId[] }[] = [
+  { name: 'left', tiles: ['profile', 'status'] },
+  { name: 'middle', tiles: ['experience'] },
+  { name: 'right', tiles: ['ai', 'recommendations'] },
+];
+
+/**
+ * Pile flexible d'un groupe (`display: flex`, colonne) de hauteur `height` : contenus plus hauts que toute
+ * place (vue sans mesure, comme `computeLayout` sans hauteur de contenu). Une tuile à hauteur de contenu
+ * (`flex: 0 0 auto`) prend donc son plafond `max-height` (un `calc()` négatif vaut 0, comme en CSS), la
+ * seule tuile flexible (`0 1 auto` ou `1 1 0`) la place restante.
+ */
+function stack(
+  tiles: readonly TileId[],
+  height: number,
+  gap: number,
+  width: number,
+  pick: 'last' | 'first',
+): { y: number; height: number }[] {
+  const flexOf = (id: TileId) => declarations(`${PREMOUNT} [data-tile='${id}']`, width, pick);
+  const fixed = tiles.map((id) => {
+    const tile = flexOf(id);
+    if (tile['flex'] === '0 0 auto') return Math.max(0, evaluate(tile['max-height']!, height));
+    if (tile['flex'] === '0 1 auto' || tile['flex'] === '1 1 0') return null;
+    throw new Error(`flex non lu pour ${id} à ${width} px : ${tile['flex']}`);
+  });
+  const flexible = fixed.filter((value) => value === null).length;
+  if (flexible !== 1) throw new Error(`une seule tuile flexible attendue à ${width} px`);
+  const used = fixed.reduce<number>((total, value) => total + (value ?? 0), 0);
+  const rest = Math.max(0, height - gap * (tiles.length - 1) - used);
+  let y = 0;
+  return fixed.map((value) => {
+    const size = value ?? rest;
+    const placed = { y, height: size };
+    y += size + gap;
+    return placed;
+  });
+}
+
 /** Rectangles des tuiles que la CSS de la page générée dessine dans `zone`, ou `null` (pas de grille). */
 function cssRects(zone: Zone, pick: 'last' | 'first' = 'last'): Record<TileId, Rect> | null {
   const grid = declarations(PREMOUNT, zone.width, pick);
@@ -178,10 +219,9 @@ function cssRects(zone: Zone, pick: 'last' | 'first' = 'last'): Record<TileId, R
   const right = evaluate(inline[1] ?? inline[0]!, zone.width);
   const columns = tracks(grid['grid-template-columns']!, zone.width - left - right, gap);
   const rows = tracks(grid['grid-template-rows']!, zone.height - 2 * padding, gap);
-  const rects = {} as Record<TileId, Rect>;
-  for (const id of TILE_ORDER) {
-    const area = declarations(`${PREMOUNT} [data-tile='${id}']`, zone.width, pick)['grid-area'];
-    if (area === undefined) throw new Error(`grid-area absente pour ${id} à ${zone.width} px`);
+  const cell = (selector: string, label: string): Rect => {
+    const area = declarations(selector, zone.width, pick)['grid-area'];
+    if (area === undefined) throw new Error(`grid-area absente pour ${label} à ${zone.width} px`);
     const [rowStart, columnStart, rowEnd, columnEnd] = area.split('/').map(Number) as [
       number,
       number,
@@ -190,12 +230,29 @@ function cssRects(zone: Zone, pick: 'last' | 'first' = 'last'): Record<TileId, R
     ];
     const [x, width] = span(columns, gap, columnStart, columnEnd);
     const [y, height] = span(rows, gap, rowStart, rowEnd);
-    rects[id] = { x: left + x, y: padding + y, width, height };
+    return { x: left + x, y: padding + y, width, height };
+  };
+  const rects = {} as Record<TileId, Rect>;
+  for (const group of GROUPS) {
+    const selector = `${PREMOUNT} .tile-grid__group--${group.name}`;
+    const box = declarations(selector, zone.width, pick);
+    if (box['display'] !== 'flex') {
+      // Groupe sans boîte (`display: contents`) : chaque tuile est une case de la grille.
+      for (const id of group.tiles) rects[id] = cell(`${PREMOUNT} [data-tile='${id}']`, id);
+      continue;
+    }
+    expect(box['flex-direction'], `${group.name} à ${zone.width} px`).toBe('column');
+    const area = cell(selector, group.name);
+    const slices = stack(group.tiles, area.height, evaluate(box['gap']!, 0), zone.width, pick);
+    group.tiles.forEach((id, index) => {
+      const slice = slices[index]!;
+      rects[id] = { x: area.x, y: area.y + slice.y, width: area.width, height: slice.height };
+    });
   }
   return rects;
 }
 
-/** Vue d'ensemble de `computeLayout`, hauteurs de contenu inconnues (Profil sur toute la hauteur). */
+/** Vue d'ensemble de `computeLayout`, hauteurs de contenu inconnues (chaque tuile à son plafond). */
 function layoutRects(zone: Zone): Record<TileId, Rect> {
   const layout = computeLayout({ zone, expanded: null, contentHeight: () => undefined });
   if (layout.mode !== 'mosaic') throw new Error(`mosaïque attendue à ${zone.width} px`);
@@ -239,7 +296,7 @@ describe('TileGrid avant le montage : CSS de la page générée et computeLayout
     });
   }
 
-  it('sous 1024 px, aucune grille : la page générée montre les quatre sections dans le flux', () => {
+  it('sous 1024 px, aucune grille : la page générée montre les cinq sections dans le flux', () => {
     expect(cssRects({ width: BREAKPOINTS.portable - 1, height: 800 })).toBeNull();
     const tile = '.tile-grid .tile-grid__tile';
     expect(declarations(tile, BREAKPOINTS.portable - 1)['display']).toBe('block');
@@ -258,13 +315,42 @@ describe('TileGrid avant le montage : CSS de la page générée et computeLayout
     });
   });
 
-  it('3 colonnes : le Profil s’arrête à la hauteur de son contenu, toute la hauteur au plus (SPEC § 4.1)', () => {
-    const profile = `${PREMOUNT} [data-tile='profile']`;
-    expect(declarations(profile, BREAKPOINTS.desktop)).toMatchObject({
-      'align-self': 'start',
-      'max-height': '100%',
+  it('les groupes de colonnes suivent l’ordre des sections (ordre de tabulation)', () => {
+    expect(GROUPS.flatMap((group) => group.tiles)).toEqual(TILE_ORDER);
+  });
+
+  it('Profil et Statut à la hauteur de leur contenu, plafonnée (SPEC v7 § 4.1 et § 4.2), aux deux tailles', () => {
+    for (const width of [BREAKPOINTS.portable, BREAKPOINTS.desktop]) {
+      const tile = (id: TileId) => declarations(`${PREMOUNT} [data-tile='${id}']`, width);
+      expect(tile('profile'), `${width}`).toMatchObject({
+        flex: '0 0 auto',
+        'max-height': 'calc(100% - 182px)',
+      });
+      expect(tile('status')['flex'], `${width}`).toBe('0 1 auto');
+      const body = `${PREMOUNT} [data-tile='status'] :deep(.tile__body)`;
+      expect(declarations(body, width)['flex'], `${width}`).toBe('0 1 auto');
+    }
+  });
+
+  it('3 colonnes : l’IA à la hauteur de son contenu plus 72 px, plafonnée pour laisser 240 px à Recos (SPEC v7 § 4.3)', () => {
+    const ai = `${PREMOUNT} [data-tile='ai']`;
+    expect(declarations(ai, BREAKPOINTS.desktop)).toMatchObject({
+      flex: '0 0 auto',
+      'max-height': 'calc(100% - 252px)',
+      'padding-bottom': '72px',
     });
-    expect(declarations(profile, BREAKPOINTS.desktop - 1)['align-self']).toBeUndefined();
+    expect(declarations(`${ai} :deep(.tile__body)`, BREAKPOINTS.desktop)['flex']).toBe('0 1 auto');
+    // 2 colonnes : IA et Recos côte à côte, chacune dans sa case (SPEC v7 § 3.3).
+    expect(declarations(ai, BREAKPOINTS.desktop - 1)['flex']).toBeUndefined();
+    expect(declarations(ai, BREAKPOINTS.desktop - 1)['padding-bottom']).toBeUndefined();
+  });
+
+  it('les groupes n’ont de boîte qu’avant le placement, au bureau', () => {
+    expect(declarations('.tile-grid__group', BREAKPOINTS.portable)['display']).toBe('contents');
+    expect(declarations('.tile-grid__group', BREAKPOINTS.portable - 1)['display']).toBe('contents');
+    const left = `${PREMOUNT} .tile-grid__group--left`;
+    expect(declarations(left, BREAKPOINTS.portable)['display']).toBe('flex');
+    expect(declarations(left, BREAKPOINTS.portable - 1)['display']).toBeUndefined();
   });
 });
 
