@@ -237,7 +237,7 @@ dossier, sous sshd ou après `su` vers le compte de l'appli.
 bash <dépôt>/scripts/deploy/wip.sh on       # WIP_MODE=on écrit, Caddy recréé, mode effectif vérifié
 bash <dépôt>/scripts/deploy/wip.sh off      # idem, WIP_MODE=off
 bash <dépôt>/scripts/deploy/wip.sh status   # mode écrit et mode effectif ; écart signalé (code 1)
-DRY_RUN=1 bash <dépôt>/scripts/deploy/wip.sh on   # valide et affiche le plan, ne modifie rien
+DRY_RUN=1 bash <dépôt>/scripts/deploy/wip.sh on   # valide et affiche le plan, sans écrire ni appeler le moteur
 # Contrôle : curl -sI https://<domaine>/ doit donner 302 (actif) ou 200 (éteint).
 ```
 
@@ -256,11 +256,13 @@ DRY_RUN=1 bash <dépôt>/scripts/deploy/wip.sh on   # valide et affiche le plan,
   éteint par défaut, et un fichier de secrets créé par un script aurait des droits devinés) ; lien symbolique ;
   dossier `DEPLOY_DIR/site` absent ; configuration que Caddy refuserait au démarrage (`docker/caddy-start.sh
   --check`, mêmes règles : pour `on`, `WIP_KEY` de 32 caractères au moins parmi `A-Za-z0-9._~-`) ; moteur
-  injoignable. Usage invalide : code 2.
+  injoignable ; `.env.prod` ou `DEPLOY_DIR` non inscriptible par le compte ; propriétaire du fichier impossible à
+  garder. Usage invalide : code 2. **Commentaire en fin de ligne** : `WIP_KEY=<clé> # note` est lu par compose
+  (la clé seule) mais refusé par `on`, qui lit la ligne entière : mettre le commentaire sur sa propre ligne.
 - **Après l'édition** : `up -d caddy` (seul Caddy recréé), puis contrôle que le conteneur tourne avec le mode
   demandé (`printenv WIP_MODE` dans le conteneur, `CADDY_WAIT` secondes au plus, 20 par défaut). Échec : code 1,
   le message dit ce qui est écrit, l'état de Caddy (arrêté, mode actif ou éteint) et la commande à relancer.
-- **`status`** : ne modifie rien ; code 1 si le mode écrit et le mode effectif diffèrent (cas du 9 déc. 2026 :
+- **`status`** : ne modifie rien, mais interroge le moteur (`version`, `ps`, `exec`), même avec `DRY_RUN=1` ; code 1 si le mode écrit et le mode effectif diffèrent (cas du 9 déc. 2026 :
   fichier modifié sans recréer Caddy) ou si Caddy est arrêté. `wip.sh <mode écrit>` applique le fichier.
 
 Commande manuelle (secours ; les variables de Caddy sont fixées à la création du conteneur, un `caddy reload` ne

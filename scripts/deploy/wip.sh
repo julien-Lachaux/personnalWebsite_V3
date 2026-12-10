@@ -22,7 +22,8 @@
 #                               s'il existe (le fichier des variables du serveur, lot 76)
 #   DOCKER_HOST                 posé s'il manque sur le socket Podman de l'utilisateur, sous sshd ou non (`su`)
 #   CADDY_WAIT                  secondes d'attente de Caddy après sa recréation (défaut 20)
-#   DRY_RUN=1                   valide et affiche le plan ; ni écriture ni appel au moteur
+#   DRY_RUN=1                   on, off : valide et affiche le plan, ni écriture ni appel au moteur ; sans
+#                               effet sur status, qui interroge le moteur (version, ps, exec) sans rien modifier
 # Codes de sortie : 0 terminé (status : aucun écart) ; 1 erreur, ou écart signalé par status ; 2 usage.
 set -euo pipefail
 
