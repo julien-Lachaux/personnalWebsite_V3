@@ -5,7 +5,9 @@
 // qui s'efface dans la bande). Le parent doit être positionné (`position: relative`, juste au-dessus de la
 // barre d'actions). La bande ne capte pas le pointeur, seul le bouton le reçoit. Bande et flèche
 // s'affichent seulement si `visible` (du contenu reste caché, voir `useScrollHint`) ; un clic émet
-// `scroll`. La flèche oscille doucement, sauf si les animations sont réduites.
+// `scroll`. La flèche oscille doucement, sauf si les animations sont réduites. Hauteur de la bande :
+// `--scroll-hint-band`, posée par AppShell, qui en fait aussi la marge de défilement de la zone (focus
+// jamais caché sous la bande, WCAG 2.4.11).
 import { useI18n } from '#imports';
 
 defineProps<{ visible: boolean }>();
@@ -46,7 +48,7 @@ const { t } = useI18n();
   position: absolute;
   inset-inline: 0;
   bottom: 0;
-  height: 5.25rem;
+  height: var(--scroll-hint-band);
   background: linear-gradient(to bottom, transparent, var(--bg) 42%);
   pointer-events: none;
 }
