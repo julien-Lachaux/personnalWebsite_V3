@@ -62,7 +62,7 @@ for (const code of Object.keys(LOCALES) as (keyof typeof LOCALES)[]) {
       });
       await expect(band).toHaveCount(0);
       const last = await page.locator('main#contenu').evaluate((element) => {
-        const section = element.querySelector('section:not([hidden])')!;
+        const section = element.querySelector('.app-shell__section:not([hidden])')!;
         const texts = [...section.querySelectorAll('p, li, a, h3')].filter(
           (node) => node.getBoundingClientRect().height > 0,
         );
