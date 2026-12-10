@@ -25,6 +25,51 @@
   ],
   "components": {
     "schemas": {
+      "AiEntry": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Titre de l’élément, en gras.",
+            "examples": ["Cadrer"]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Texte qui suit le titre.",
+            "examples": ["Le besoin, le public, les contraintes."]
+          }
+        },
+        "required": ["title", "text"],
+        "additionalProperties": false,
+        "description": "Élément titré, rendu « titre » puis « texte »."
+      },
+      "AiHighlightedText": {
+        "type": "object",
+        "properties": {
+          "lead": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Début du texte, espaces compris.",
+            "examples": ["J’intègre l’IA dans les produits, "]
+          },
+          "emphasis": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Partie mise en relief, dans la couleur de la section.",
+            "examples": ["et je code avec une équipe d’agents."]
+          },
+          "tail": {
+            "type": "string",
+            "description": "Fin du texte, espaces compris ; peut être vide.",
+            "examples": [""]
+          }
+        },
+        "required": ["lead", "emphasis", "tail"],
+        "additionalProperties": false,
+        "description": "Texte dont une partie est mise en relief : `lead + emphasis + tail`, concaténés tels quels."
+      },
       "AiOverview": {
         "type": "object",
         "properties": {
@@ -63,7 +108,9 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/Skill" },
             "description": "Compétences liées (étiquettes), par ordre de tri."
-          }
+          },
+          "tile": { "$ref": "#/components/schemas/AiOverviewTile" },
+          "page": { "$ref": "#/components/schemas/AiOverviewPage" }
         },
         "required": [
           "title",
@@ -71,10 +118,555 @@
           "inProductItems",
           "dailyLabel",
           "dailyText",
-          "skills"
+          "skills",
+          "tile",
+          "page"
         ],
         "additionalProperties": false,
         "description": "Section « IA » du site, traduite selon `lang`, avec ses compétences liées."
+      },
+      "AiOverviewPage": {
+        "type": "object",
+        "properties": {
+          "title": { "$ref": "#/components/schemas/AiHighlightedText" },
+          "intro": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Chapeau de la page.",
+            "examples": ["J’intègre l’IA dans des produits."]
+          },
+          "method": {
+            "type": "object",
+            "properties": {
+              "navLabel": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Libellé de la pastille du sommaire.",
+                "examples": ["Ma méthode"]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Étiquette de la partie, sans numéro (il vient de la position).",
+                "examples": ["ma méthode"]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Titre de la partie (`<h3>`).",
+                "examples": ["Cinq étapes, et je garde la main"]
+              },
+              "steps": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/AiEntry" },
+                "minItems": 1,
+                "description": "Étapes de la méthode, dans l’ordre (au moins une)."
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Note en fin de partie.",
+                "examples": ["Une question nouvelle m’est posée avant d’être codée."]
+              }
+            },
+            "required": ["navLabel", "label", "title", "steps", "note"],
+            "additionalProperties": false,
+            "description": "Partie « ma méthode » : les étapes de travail."
+          },
+          "team": {
+            "type": "object",
+            "properties": {
+              "navLabel": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Libellé de la pastille du sommaire.",
+                "examples": ["Mon équipe d’agents"]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Étiquette de la partie, sans numéro (il vient de la position).",
+                "examples": ["mon équipe d’agents"]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Titre de la partie (`<h3>`).",
+                "examples": ["Quinze rôles"]
+              },
+              "diagramLabel": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Nom accessible du schéma de l’organisation.",
+                "examples": ["Schéma de mon équipe."]
+              },
+              "lead": { "$ref": "#/components/schemas/AiEntry" },
+              "coordinator": { "$ref": "#/components/schemas/AiEntry" },
+              "agents": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Titre du bloc des agents.",
+                    "examples": ["15 agents spécialisés"]
+                  },
+                  "families": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "Nom de la famille de rôles.",
+                          "examples": ["développer"]
+                        },
+                        "roles": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "Rôle.",
+                            "examples": ["API"]
+                          },
+                          "minItems": 1,
+                          "description": "Rôles de la famille (au moins un)."
+                        }
+                      },
+                      "required": ["name", "roles"],
+                      "additionalProperties": false,
+                      "description": "Famille de rôles et ses rôles."
+                    },
+                    "minItems": 1,
+                    "description": "Familles de rôles, dans l’ordre (au moins une)."
+                  }
+                },
+                "required": ["title", "families"],
+                "additionalProperties": false,
+                "description": "Agents spécialisés, regroupés par famille."
+              },
+              "checks": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Titre du bloc des contrôles.",
+                    "examples": ["avant chaque fusion"]
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Contrôle.",
+                      "examples": ["relecture par une autre IA"]
+                    },
+                    "minItems": 1,
+                    "description": "Contrôles avant chaque fusion (au moins un)."
+                  },
+                  "conclusion": { "$ref": "#/components/schemas/AiHighlightedText" }
+                },
+                "required": ["title", "items", "conclusion"],
+                "additionalProperties": false,
+                "description": "Contrôles faits avant chaque fusion, puis la conclusion."
+              },
+              "principles": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/AiEntry" },
+                "minItems": 1,
+                "description": "Principes de l’organisation (au moins un)."
+              }
+            },
+            "required": [
+              "navLabel",
+              "label",
+              "title",
+              "diagramLabel",
+              "lead",
+              "coordinator",
+              "agents",
+              "checks",
+              "principles"
+            ],
+            "additionalProperties": false,
+            "description": "Partie « mon équipe d’agents » : schéma, contrôles et principes."
+          },
+          "guardrails": {
+            "type": "object",
+            "properties": {
+              "navLabel": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Libellé de la pastille du sommaire.",
+                "examples": ["Garde-fous"]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Étiquette de la partie, sans numéro (il vient de la position).",
+                "examples": ["garde-fous"]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Titre de la partie (`<h3>`).",
+                "examples": ["Ce que l’IA ne fait pas sans moi"]
+              },
+              "items": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/AiEntry" },
+                "minItems": 1,
+                "description": "Garde-fous (au moins un)."
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Note en fin de partie.",
+                "examples": ["Le compte rendu d’un agent est une déclaration, pas une preuve."]
+              }
+            },
+            "required": ["navLabel", "label", "title", "items", "note"],
+            "additionalProperties": false,
+            "description": "Partie « garde-fous » : ce que l’IA ne fait pas sans moi."
+          },
+          "tools": {
+            "type": "object",
+            "properties": {
+              "navLabel": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Libellé de la pastille du sommaire.",
+                "examples": ["Outils"]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Étiquette de la partie, sans numéro (il vient de la position).",
+                "examples": ["outils"]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Titre de la partie (`<h3>`).",
+                "examples": ["Ce que j’utilise, et pour quoi"]
+              },
+              "groups": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Nom du groupe d’outils.",
+                      "examples": ["développer"]
+                    },
+                    "tools": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/AiEntry" },
+                      "minItems": 1,
+                      "description": "Outils du groupe (au moins un)."
+                    }
+                  },
+                  "required": ["name", "tools"],
+                  "additionalProperties": false,
+                  "description": "Groupe d’outils, par usage."
+                },
+                "minItems": 1,
+                "description": "Groupes d’outils, dans l’ordre (au moins un)."
+              }
+            },
+            "required": ["navLabel", "label", "title", "groups"],
+            "additionalProperties": false,
+            "description": "Partie « outils » : outils groupés par usage."
+          },
+          "example": {
+            "type": "object",
+            "properties": {
+              "navLabel": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Libellé de la pastille du sommaire.",
+                "examples": ["Exemple : ce site"]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Étiquette de la partie, sans numéro (il vient de la position).",
+                "examples": ["exemple concret"]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Titre de la partie (`<h3>`).",
+                "examples": ["Ce site, construit avec cette méthode"]
+              },
+              "figures": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Chiffre mis en avant, tel qu’affiché.",
+                      "examples": ["100 %"]
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Texte qui accompagne le chiffre (date comprise).",
+                      "examples": ["de couverture de tests"]
+                    }
+                  },
+                  "required": ["value", "text"],
+                  "additionalProperties": false,
+                  "description": "Chiffre clé et son texte."
+                },
+                "minItems": 1,
+                "description": "Chiffres clés, datés dans leur texte (au moins un)."
+              },
+              "highlights": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/AiEntry" },
+                "minItems": 1,
+                "description": "Points saillants (au moins un)."
+              },
+              "source": {
+                "type": "object",
+                "properties": {
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Source et date du relevé.",
+                    "examples": ["relevé du 30 nov. 2026 sur le dépôt public"]
+                  },
+                  "linkLabel": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Libellé du lien vers la source.",
+                    "examples": ["voir le dépôt sur GitHub"]
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Adresse de la source (http ou https).",
+                    "examples": ["https://github.com/example/site"]
+                  }
+                },
+                "required": ["note", "linkLabel", "url"],
+                "additionalProperties": false,
+                "description": "Source des chiffres."
+              }
+            },
+            "required": ["navLabel", "label", "title", "figures", "highlights", "source"],
+            "additionalProperties": false,
+            "description": "Partie « exemple concret » : ce site, chiffres à l’appui."
+          },
+          "level": {
+            "type": "object",
+            "properties": {
+              "navLabel": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Libellé de la pastille du sommaire.",
+                "examples": ["Où j’en suis"]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Étiquette de la partie, sans numéro (il vient de la position).",
+                "examples": ["où j’en suis"]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Titre de la partie (`<h3>`).",
+                "examples": ["Mon niveau aujourd’hui, et la suite"]
+              },
+              "scaleLabel": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Nom accessible de l’échelle.",
+                "examples": ["Cinq niveaux d’usage de l’IA"]
+              },
+              "levels": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/AiEntry" },
+                "minItems": 2,
+                "description": "Niveaux de l’échelle, du premier au dernier (au moins deux)."
+              },
+              "currentLevel": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Rang (à partir de 1) du niveau marqué ; au plus le nombre de niveaux.",
+                "examples": [4]
+              },
+              "currentLabel": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Marque du niveau actuel.",
+                "examples": ["j’en suis là"]
+              },
+              "nextLabel": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Marque du niveau suivant, absente du rendu si le niveau marqué est le dernier.",
+                "examples": ["la suite"]
+              },
+              "nextTitle": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Titre du bloc de la suite.",
+                "examples": ["ce que je mets en place ensuite"]
+              },
+              "nextSteps": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/AiEntry" },
+                "minItems": 1,
+                "description": "Prochaines étapes (au moins une)."
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Note en fin de partie.",
+                "examples": ["échelle personnelle, pour situer ma pratique"]
+              }
+            },
+            "required": [
+              "navLabel",
+              "label",
+              "title",
+              "scaleLabel",
+              "levels",
+              "currentLevel",
+              "currentLabel",
+              "nextLabel",
+              "nextTitle",
+              "nextSteps",
+              "note"
+            ],
+            "additionalProperties": false,
+            "description": "Partie « où j’en suis » : échelle, niveau marqué et suite."
+          },
+          "product": {
+            "type": "object",
+            "properties": {
+              "navLabel": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Libellé de la pastille du sommaire.",
+                "examples": ["Dans le produit"]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Étiquette de la partie, sans numéro (il vient de la position).",
+                "examples": ["dans le produit"]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Titre de la partie (`<h3>`).",
+                "examples": ["Ce que j’ai développé"]
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "meta": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Contexte de la réalisation (entreprise, année).",
+                      "examples": ["Entreprise · 2026"]
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Titre de la réalisation.",
+                      "examples": ["Déclarations fiscales pré-remplies"]
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Description de la réalisation.",
+                      "examples": ["Le remplissage automatique."]
+                    }
+                  },
+                  "required": ["meta", "title", "text"],
+                  "additionalProperties": false,
+                  "description": "Réalisation : contexte, titre et description."
+                },
+                "minItems": 1,
+                "description": "Réalisations, dans l’ordre (au moins une)."
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Note en fin de partie.",
+                "examples": ["De janvier à mai 2026."]
+              }
+            },
+            "required": ["navLabel", "label", "title", "items", "note"],
+            "additionalProperties": false,
+            "description": "Partie « dans le produit » : réalisations IA en entreprise."
+          },
+          "closingQuestion": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Appel final, avant le bouton de contact du front.",
+            "examples": ["Un projet où l’IA peut aider, sans perdre la main ?"]
+          }
+        },
+        "required": [
+          "title",
+          "intro",
+          "method",
+          "team",
+          "guardrails",
+          "tools",
+          "example",
+          "level",
+          "product",
+          "closingQuestion"
+        ],
+        "additionalProperties": false,
+        "description": "Page « IA » (bloc agrandi) : titre, chapeau, sept parties et appel final."
+      },
+      "AiOverviewTile": {
+        "type": "object",
+        "properties": {
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Ligne de l’étiquette.",
+              "examples": ["méthode · outils"]
+            },
+            "minItems": 1,
+            "description": "Lignes de l’étiquette de la tuile, dans l’ordre (au moins une)."
+          },
+          "hook": { "$ref": "#/components/schemas/AiHighlightedText" },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Phrase d’appui sous l’accroche.",
+            "examples": ["Ma méthode, mes garde-fous et un exemple concret."]
+          },
+          "button": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Libellé du bouton qui ouvre la page IA (la flèche est décorative, rendue par le front).",
+            "examples": ["Explorer ma méthode IA"]
+          }
+        },
+        "required": ["tags", "hook", "text", "button"],
+        "additionalProperties": false,
+        "description": "Tuile « IA » de la mosaïque : étiquette, accroche, phrase d’appui et bouton."
       },
       "CefrLevel": {
         "type": "string",
@@ -472,6 +1064,12 @@
             "description": "Format de poste recherché.",
             "examples": ["Temps partiel ou missions freelance"]
           },
+          "seekingFormatShort": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Format recherché, version courte de la tuile Statut.",
+            "examples": ["Temps partiel ou freelance court"]
+          },
           "seekingLocation": {
             "type": "string",
             "minLength": 1,
@@ -503,6 +1101,7 @@
           "mission",
           "currentActivity",
           "seekingFormat",
+          "seekingFormatShort",
           "seekingLocation",
           "seekingAvailability",
           "cvPath"

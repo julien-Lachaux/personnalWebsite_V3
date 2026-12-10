@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 import { SkillSchema } from '../skills/skills.js';
+import { AiOverviewPageSchema } from './ai-overview.page.js';
+import { AiOverviewTileSchema } from './ai-overview.tile.js';
 
 /** Texte affiché, jamais vide. */
 const text = (description: string, example: string) =>
@@ -13,6 +15,8 @@ const text = (description: string, example: string) =>
  * Réponse de `GET /ai-overview` : la section « IA » du site, une seule ligne (`ai_overview`, `id = 1`)
  * traduite selon `lang` (repli par ligne : tous les textes viennent de la même ligne de traduction),
  * avec ses compétences liées (étiquettes), triées par `ai_overview_skills.sort_order`.
+ * `tile` et `page` (handoff v7, BF-19) viennent de la même ligne de traduction ; les autres champs
+ * restent servis jusqu'au nettoyage BF-23.
  */
 export const AiOverviewSchema = z
   .strictObject({
@@ -30,6 +34,8 @@ export const AiOverviewSchema = z
     skills: z
       .array(SkillSchema)
       .meta({ description: 'Compétences liées (étiquettes), par ordre de tri.' }),
+    tile: AiOverviewTileSchema,
+    page: AiOverviewPageSchema,
   })
   .meta({
     id: 'AiOverview',

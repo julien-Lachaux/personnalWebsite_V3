@@ -28,6 +28,7 @@ export class DrizzleProfileRepository implements ProfileRepository {
         mission: translated(en, fr, 'mission'),
         currentActivity: translated(en, fr, 'currentActivity'),
         seekingFormat: translated(en, fr, 'seekingFormat'),
+        seekingFormatShort: translated(en, fr, 'seekingFormatShort'),
         seekingLocation: translated(en, fr, 'seekingLocation'),
         seekingAvailability: translated(en, fr, 'seekingAvailability'),
         cvPath: translated(en, fr, 'cvPath'),

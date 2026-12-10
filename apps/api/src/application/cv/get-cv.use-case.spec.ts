@@ -1,4 +1,10 @@
-import { type Cv, CvSchema, type Locale } from '@siteperso/contracts';
+import {
+  aiOverviewPageFrExample,
+  aiOverviewTileFrExample,
+  type Cv,
+  CvSchema,
+  type Locale,
+} from '@siteperso/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { GetCvUseCase, type LocalizedUseCase } from './get-cv.use-case.js';
@@ -27,6 +33,7 @@ const data: Omit<Cv, 'locale'> = {
     mission: 'Mission.',
     currentActivity: 'Activité du moment.',
     seekingFormat: 'Temps partiel',
+    seekingFormatShort: 'Temps partiel court',
     seekingLocation: 'Paris',
     seekingAvailability: 'Immédiate',
     cvPath: '/cv/cv-fr.pdf',
@@ -124,6 +131,8 @@ const data: Omit<Cv, 'locale'> = {
     dailyLabel: 'au quotidien',
     dailyText: 'Texte.',
     skills: [skill],
+    tile: aiOverviewTileFrExample,
+    page: aiOverviewPageFrExample,
   },
 };
 

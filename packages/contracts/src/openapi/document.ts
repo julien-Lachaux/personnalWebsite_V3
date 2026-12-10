@@ -8,6 +8,12 @@ import type { OpenAPIObject } from 'openapi3-ts/oas32';
 import { z } from 'zod';
 
 import { AiOverviewSchema } from '../ai-overview/ai-overview.js';
+import { AiOverviewPageSchema } from '../ai-overview/ai-overview.page.js';
+import {
+  AiEntrySchema,
+  AiHighlightedTextSchema,
+  AiOverviewTileSchema,
+} from '../ai-overview/ai-overview.tile.js';
 import { CertificationSchema } from '../certifications/certifications.js';
 import { IsoDateSchema } from '../common/date.js';
 import {
@@ -250,6 +256,10 @@ const namedSchemas = [
   EducationSchema,
   LanguageSchema,
   RecommendationSchema,
+  AiHighlightedTextSchema,
+  AiEntrySchema,
+  AiOverviewTileSchema,
+  AiOverviewPageSchema,
   AiOverviewSchema,
   CvSchema,
 ];

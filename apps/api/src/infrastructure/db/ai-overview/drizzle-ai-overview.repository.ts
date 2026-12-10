@@ -1,4 +1,4 @@
-import { type Locale } from '@siteperso/contracts';
+import { AiOverviewPagePartsSchema, type Locale } from '@siteperso/contracts';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 
 import { type AiOverviewRepository } from '../../../application/ai-overview/ports/ai-overview-repository.port.js';
@@ -13,7 +13,10 @@ const AI_OVERVIEW_ID = 1;
 
 /**
  * Implémentation Drizzle du dépôt de la section IA : deux requêtes indépendantes, lancées ensemble
- * (la ligne traduite, puis ses compétences publiées liées), pas de N+1.
+ * (la ligne traduite, puis ses compétences publiées liées), pas de N+1. Tuile, page et parties
+ * viennent de la même ligne de traduction (repli par ligne). `page_parts` (jsonb) est validé par
+ * `AiOverviewPagePartsSchema` à chaque lecture : invalide, la lecture échoue (500 générique), jamais
+ * de partie servie à moitié.
  */
 export class DrizzleAiOverviewRepository implements AiOverviewRepository {
   constructor(private readonly client: DrizzleDatabaseClient) {}
@@ -28,6 +31,18 @@ export class DrizzleAiOverviewRepository implements AiOverviewRepository {
         inProductItems: translated(en, fr, 'inProductItems'),
         dailyLabel: translated(en, fr, 'dailyLabel'),
         dailyText: translated(en, fr, 'dailyText'),
+        tileTags: translated(en, fr, 'tileTags'),
+        tileHookLead: translated(en, fr, 'tileHookLead'),
+        tileHookEmphasis: translated(en, fr, 'tileHookEmphasis'),
+        tileHookTail: translated(en, fr, 'tileHookTail'),
+        tileText: translated(en, fr, 'tileText'),
+        tileButton: translated(en, fr, 'tileButton'),
+        pageTitleLead: translated(en, fr, 'pageTitleLead'),
+        pageTitleEmphasis: translated(en, fr, 'pageTitleEmphasis'),
+        pageTitleTail: translated(en, fr, 'pageTitleTail'),
+        pageIntro: translated(en, fr, 'pageIntro'),
+        pageParts: translated(en, fr, 'pageParts'),
+        pageClosingQuestion: translated(en, fr, 'pageClosingQuestion'),
       })
       .from(aiOverview)
       .innerJoin(fr, and(eq(fr.aiOverviewId, aiOverview.id), eq(fr.locale, 'fr')))
@@ -45,8 +60,34 @@ export class DrizzleAiOverviewRepository implements AiOverviewRepository {
       .innerJoin(aiOverviewSkills, eq(aiOverviewSkills.skillId, skills.id))
       .orderBy(asc(aiOverviewSkills.sortOrder), asc(skills.id));
 
-    const [[overview], skillRows] = await Promise.all([overviewQuery, skillsQuery]);
+    const [[row], skillRows] = await Promise.all([overviewQuery, skillsQuery]);
+    if (row === undefined) {
+      return null;
+    }
 
-    return overview === undefined ? null : { ...overview, skills: skillRows };
+    return {
+      title: row.title,
+      inProductLabel: row.inProductLabel,
+      inProductItems: row.inProductItems,
+      dailyLabel: row.dailyLabel,
+      dailyText: row.dailyText,
+      skills: skillRows,
+      tile: {
+        tags: row.tileTags,
+        hook: { lead: row.tileHookLead, emphasis: row.tileHookEmphasis, tail: row.tileHookTail },
+        text: row.tileText,
+        button: row.tileButton,
+      },
+      page: {
+        title: {
+          lead: row.pageTitleLead,
+          emphasis: row.pageTitleEmphasis,
+          tail: row.pageTitleTail,
+        },
+        intro: row.pageIntro,
+        parts: AiOverviewPagePartsSchema.parse(row.pageParts),
+        closingQuestion: row.pageClosingQuestion,
+      },
+    };
   }
 }

@@ -23,6 +23,7 @@ export const cvEn: Cv = {
     currentActivity:
       'Volunteering two days a week: I am developing a tool that supports care pathways in psychiatric settings',
     seekingFormat: 'Part-time (3 days a week) or short freelance assignments',
+    seekingFormatShort: 'Part-time or short freelance',
     seekingLocation: 'Paris, Île-de-France · hybrid or remote',
     seekingAvailability: 'Immediate',
     cvPath: '/cv/cv-en.pdf',
@@ -1117,5 +1118,361 @@ export const cvEn: Cv = {
         mainStackOrder: null,
       },
     ],
+    tile: {
+      tags: ['method · tools', 'multi-agent orchestration'],
+      hook: {
+        lead: 'I integrate AI into products, ',
+        emphasis: 'and I code with a team of agents.',
+        tail: '',
+      },
+      text: 'My method, my guardrails and a concrete example: this site, built with a team of agents.',
+      button: 'Explore my AI method',
+    },
+    page: {
+      title: {
+        lead: 'AI, ',
+        emphasis: 'in the product',
+        tail: ' and day to day',
+      },
+      intro:
+        'I integrate AI into products, and I develop day to day with a team of AI agents: I frame, I delegate, I verify. AI speeds things up; I decide, and I remain accountable for what goes to production.',
+      method: {
+        navLabel: 'My method',
+        label: 'my method',
+        title: 'Five steps, and I stay in control',
+        steps: [
+          {
+            title: 'Frame',
+            text: 'The need, the audience, the constraints. Every decision is numbered and dated.',
+          },
+          {
+            title: 'Specify',
+            text: 'Approved mockups, API contract, verifiable criteria for each batch.',
+          },
+          {
+            title: 'Delegate',
+            text: 'One batch, one specialized agent, one isolated working folder.',
+          },
+          {
+            title: 'Verify',
+            text: 'Tests, automated checks, review by another AI, acceptance testing.',
+          },
+          {
+            title: 'Decide',
+            text: 'Merge when everything is green. Release to production on my approval.',
+          },
+        ],
+        note: 'A new question is put to me before it is coded, not after.',
+      },
+      team: {
+        navLabel: 'My team of agents',
+        label: 'my team of agents',
+        title: 'Fifteen roles, one session that coordinates, and me who decides',
+        diagramLabel:
+          'Diagram of my organization: I frame, I settle and I give approval; the main session launches the batches and the agents, and manages the merge requests; fifteen specialized agents design, develop, test, review and fix; before each merge, automated checks, a review by another AI and acceptance testing; release to production waits for my approval.',
+        lead: {
+          title: 'me',
+          text: 'I frame, I settle, I give approval',
+        },
+        coordinator: {
+          title: 'main session',
+          text: 'launches the batches and the agents, manages the merge requests',
+        },
+        agents: {
+          title: '15 specialized agents',
+          families: [
+            {
+              name: 'design and steer',
+              roles: ['architect', 'project manager'],
+            },
+            {
+              name: 'develop',
+              roles: ['database', 'API contracts', 'API', 'interface', 'operations'],
+            },
+            {
+              name: 'test',
+              roles: ['tests', 'interface tests'],
+            },
+            {
+              name: 'review',
+              roles: ['code', 'security', 'accessibility', 'every merge request'],
+            },
+            {
+              name: 'triage and fix',
+              roles: ['findings triage', 'fixer'],
+            },
+          ],
+        },
+        checks: {
+          title: 'before each merge',
+          items: [
+            'tests and automated checks',
+            'review by another AI',
+            'acceptance testing against the criteria',
+          ],
+          conclusion: {
+            lead: 'Then the merge. Release to production waits for ',
+            emphasis: 'my approval',
+            tail: '.',
+          },
+        },
+        principles: [
+          {
+            title: 'Each role is a versioned file:',
+            text: 'its mission, what it is allowed to write, its model.',
+          },
+          {
+            title: 'The model scales with the judgment required:',
+            text: 'fast for developing and testing, more powerful for architecture and reviews.',
+          },
+          {
+            title: 'Each agent works in a tab I can see:',
+            text: 'I can read it, write to it or take over.',
+          },
+          {
+            title: 'Reviews are independent:',
+            text: 'code, security, accessibility. Every defect is reproduced before being reported.',
+          },
+        ],
+      },
+      guardrails: {
+        navLabel: 'Guardrails',
+        label: 'guardrails',
+        title: 'What AI does not do without me',
+        items: [
+          {
+            title: 'Release to production',
+            text: 'Only after my explicit approval. No agent deploys.',
+          },
+          {
+            title: 'Publish code',
+            text: 'Only the session I steer pushes to GitHub. The agents, never.',
+          },
+          {
+            title: 'Fudge the tests',
+            text: 'An agent does not modify an existing test to make it pass. Automated checks block it.',
+          },
+          {
+            title: 'Guess',
+            text: 'Faced with an impossible instruction or a test that seems wrong, the agent stops and reports it. That is a normal outcome.',
+          },
+          {
+            title: 'Open a security hole',
+            text: 'No API key, no password, no personal data in the code. An independent security review hunts down secrets and vulnerabilities.',
+          },
+          {
+            title: 'Waste tokens',
+            text: 'I optimize token consumption, the units of text that AI bills for: each role has the model suited to its task, and I track usage before each launch.',
+          },
+        ],
+        note: 'An agent’s report is a statement, not a proof: what counts is the tests and the code.',
+      },
+      tools: {
+        navLabel: 'Tools',
+        label: 'tools',
+        title: 'What I use, and what for',
+        groups: [
+          {
+            name: 'frame and design',
+            tools: [
+              {
+                title: 'Claude, in projects',
+                text: 'scoping, mockups, audits, briefs',
+              },
+            ],
+          },
+          {
+            name: 'develop',
+            tools: [
+              {
+                title: 'Claude Code',
+                text: 'the coordinating session and the role-based agents',
+              },
+              {
+                title: 'OpenCode',
+                text: 'small, well-bounded tasks',
+              },
+              {
+                title: 'herdr',
+                text: 'one visible tab per agent',
+              },
+              {
+                title: 'Git worktrees',
+                text: 'one isolated folder per batch',
+              },
+            ],
+          },
+          {
+            name: 'check',
+            tools: [
+              {
+                title: 'GitHub Actions',
+                text: 'tests and automated review on every merge request',
+              },
+              {
+                title: 'Vitest, Playwright, axe',
+                text: 'tests, user journeys, accessibility',
+              },
+              {
+                title: 'Stryker',
+                text: 'mutation testing: the code is broken on purpose to check that the tests notice',
+              },
+            ],
+          },
+          {
+            name: 'track',
+            tools: [
+              {
+                title: 'Trello',
+                text: 'one card per task: finding, expected result, criteria',
+              },
+              {
+                title: 'GitHub',
+                text: 'one merge request per batch',
+              },
+            ],
+          },
+          {
+            name: 'models',
+            tools: [
+              {
+                title: 'Claude Sonnet',
+                text: 'developing and testing',
+              },
+              {
+                title: 'Claude Opus and Fable',
+                text: 'architecture, reviews, coordination',
+              },
+              {
+                title: 'Open source models',
+                text: 'Mistral, DeepSeek or a local model for simple tasks, without depending on a single provider',
+              },
+            ],
+          },
+          {
+            name: 'in the product',
+            tools: [
+              {
+                title: 'Mastra',
+                text: 'agents in TypeScript',
+              },
+              {
+                title: 'OCR',
+                text: 'automatic document reading',
+              },
+            ],
+          },
+        ],
+      },
+      example: {
+        navLabel: 'Example: this site',
+        label: 'concrete example',
+        title: 'This site, built with this method',
+        figures: [
+          {
+            value: '13',
+            text: 'days, from the first commit to Nov 30, 2026; version 3.0.0 released on day 8',
+          },
+          {
+            value: '941',
+            text: 'commits, nearly all co-signed by the agent that wrote them',
+          },
+          {
+            value: '43',
+            text: 'merge requests, each tested and reviewed before being accepted',
+          },
+          {
+            value: '100%',
+            text: 'test coverage required, on the API as well as on the interface',
+          },
+        ],
+        highlights: [
+          {
+            title: '51 decisions',
+            text: 'numbered and dated for the interface: we know why each choice was made.',
+          },
+          {
+            title: 'Accessibility:',
+            text: 'every page is checked automatically at 7 screen widths, in light and dark themes, in high contrast, in French and in English.',
+          },
+        ],
+        source: {
+          note: 'figures as of Nov 30, 2026, from the public repository',
+          linkLabel: 'see the repository on GitHub',
+          url: 'https://github.com/example/personnalWebsite_V3',
+        },
+      },
+      level: {
+        navLabel: 'Where I stand',
+        label: 'where I stand',
+        title: 'My level today, and what comes next',
+        scaleLabel: 'Five levels of AI use in software development',
+        levels: [
+          {
+            title: 'Asking questions',
+            text: 'AI answers, I sort out what helps me.',
+          },
+          {
+            title: 'Coding with an assistant',
+            text: 'AI completes my code in the editor.',
+          },
+          {
+            title: 'Handing a task to an agent',
+            text: 'An agent carries out the whole task, I review it.',
+          },
+          {
+            title: 'Leading a team of agents',
+            text: 'Several specialized agents in parallel, with rules, checks and reviews.',
+          },
+          {
+            title: 'Running a continuous pipeline',
+            text: 'Agents at work even when I am not at the screen, with measured cost and quality.',
+          },
+        ],
+        currentLevel: 4,
+        currentLabel: 'this is where I am',
+        nextLabel: 'next',
+        nextTitle: 'what I am setting up next',
+        nextSteps: [
+          {
+            title: 'Optimizing the feedback loop:',
+            text: 'each batch teaches me what worked or got stuck, and I turn it into a rule for the next one.',
+          },
+          {
+            title: 'Regularly revisiting the instructions:',
+            text: 'I rewrite the prompts of Claude and of the agents based on what I observe.',
+          },
+          {
+            title: 'Improving the pipeline continuously:',
+            text: 'each improvement to my agent “factory” lets it work with more autonomy.',
+          },
+        ],
+        note: 'a personal scale, to situate my practice: it is not a standard',
+      },
+      product: {
+        navLabel: 'In the product',
+        label: 'in the product',
+        title: 'What I built at Nopillo',
+        items: [
+          {
+            meta: 'Nopillo · 2026',
+            title: 'Automatic reading of receipts and invoices',
+            text: 'An OCR (text recognition) system for receipts and invoices.',
+          },
+          {
+            meta: 'Nopillo · 2026',
+            title: 'Pre-filled tax returns',
+            text: 'Automatic filling of tax returns.',
+          },
+          {
+            meta: 'Nopillo · 2026',
+            title: 'Tax recommendation agent',
+            text: 'Contribution to the scoping and first developments of an agentic AI: it chains several steps by itself to propose a recommendation.',
+          },
+        ],
+        note: 'From January to May 2026. In the stack: TypeScript and Mastra, a tool for building agents.',
+      },
+      closingQuestion: 'A project where AI can help, without losing control?',
+    },
   },
 };

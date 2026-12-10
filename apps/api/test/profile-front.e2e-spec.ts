@@ -50,7 +50,7 @@ describe('GET /api/v1/profile : champs du design v6 (BF-1)', () => {
           'NestJS, Vue.js — données, ETL et analytics',
           'Développement assisté par IA et agentique',
         ],
-        seekingAvailability: 'Immédiate',
+        seekingAvailability: 'immédiatement',
         cvPath: '/cv/cv-fr.pdf',
       });
       expect(fr.intro).toMatch(/^Depuis 2017/);
@@ -68,7 +68,7 @@ describe('GET /api/v1/profile : champs du design v6 (BF-1)', () => {
       const en = await profile('en');
 
       expect(en.cvPath).toBe('/cv/cv-en.pdf');
-      expect(en.seekingAvailability).toBe('Immediate');
+      expect(en.seekingAvailability).toBe('immediately');
       expect(en.taglines).toHaveLength(2);
       expect(en.taglines).not.toEqual(fr.taglines);
       for (const key of ['intro', 'mission', 'currentActivity', 'seekingFormat'] as const) {

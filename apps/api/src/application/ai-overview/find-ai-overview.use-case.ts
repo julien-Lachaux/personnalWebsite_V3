@@ -29,6 +29,19 @@ export class FindAiOverviewUseCase {
         groupSlug: skill.groupSlug,
         mainStackOrder: skill.mainStackOrder,
       })),
+      tile: {
+        tags: [...overview.tile.tags],
+        hook: { ...overview.tile.hook },
+        text: overview.tile.text,
+        button: overview.tile.button,
+      },
+      page: {
+        title: { ...overview.page.title },
+        intro: overview.page.intro,
+        // Les sept parties, validées par le dépôt, servies sans transformation (copie profonde).
+        ...structuredClone(overview.page.parts),
+        closingQuestion: overview.page.closingQuestion,
+      },
     };
   }
 }

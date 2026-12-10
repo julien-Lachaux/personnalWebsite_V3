@@ -12,7 +12,7 @@ on conflict (id) do update set
 insert into profile_translations (
   profile_id, locale, title, picture_alt,
   title_badge, taglines, intro, mission, current_activity,
-  seeking_format, seeking_location, seeking_availability, cv_path
+  seeking_format, seeking_format_short, seeking_location, seeking_availability, cv_path
 )
 values (
   1,
@@ -26,10 +26,11 @@ values (
   ],
   'Depuis 2017, je conçois des API, des interfaces et des flux de données fiables. Mon fil rouge : faire circuler la donnée entre des systèmes qui ne se parlent pas.',
   'Je souhaite mettre ce savoir-faire au service de structures utiles : associations, ONG, économie sociale et solidaire, écologie, service public.',
-  'Bénévole 2 jours par semaine : je développe un outil d’aide au parcours de soins en milieu psychiatrique',
+  'Bénévole 2 jours par semaine : je développe un outil d’aide au parcours de soins en milieu psychiatrique.',
   'Temps partiel (3 jours par semaine) ou missions freelance courtes',
+  'Temps partiel ou freelance court',
   'Paris, Île-de-France · hybride ou à distance',
-  'Immédiate',
+  'immédiatement',
   '/cv/cv-fr.pdf'
 )
 on conflict (profile_id, locale) do update set
@@ -41,6 +42,7 @@ on conflict (profile_id, locale) do update set
   mission = excluded.mission,
   current_activity = excluded.current_activity,
   seeking_format = excluded.seeking_format,
+  seeking_format_short = excluded.seeking_format_short,
   seeking_location = excluded.seeking_location,
   seeking_availability = excluded.seeking_availability,
   cv_path = excluded.cv_path;
@@ -48,7 +50,7 @@ on conflict (profile_id, locale) do update set
 insert into profile_translations (
   profile_id, locale, title, picture_alt,
   title_badge, taglines, intro, mission, current_activity,
-  seeking_format, seeking_location, seeking_availability, cv_path
+  seeking_format, seeking_format_short, seeking_location, seeking_availability, cv_path
 )
 values (
   1,
@@ -69,13 +71,15 @@ values (
   -- EN : à relire
   'I want to put this expertise at the service of useful organizations: non-profits, NGOs, the social and solidarity economy, ecology, public service.',
   -- EN : à relire
-  'Volunteering two days a week: I am developing a tool that supports care pathways in psychiatric settings',
+  'Volunteering two days a week: I am developing a tool that supports care pathways in psychiatric settings.',
   -- EN : à relire
   'Part-time (3 days a week) or short freelance assignments',
   -- EN : à relire
+  'Part-time or short freelance',
+  -- EN : à relire
   'Paris, Île-de-France · hybrid or remote',
   -- EN : à relire
-  'Immediate',
+  'immediately',
   '/cv/cv-en.pdf'
 )
 on conflict (profile_id, locale) do update set
@@ -87,6 +91,7 @@ on conflict (profile_id, locale) do update set
   mission = excluded.mission,
   current_activity = excluded.current_activity,
   seeking_format = excluded.seeking_format,
+  seeking_format_short = excluded.seeking_format_short,
   seeking_location = excluded.seeking_location,
   seeking_availability = excluded.seeking_availability,
   cv_path = excluded.cv_path;

@@ -9,6 +9,7 @@ export interface AiOverviewRepository {
   /**
    * Section IA traduite (repli par ligne `en` → `fr`) avec ses compétences publiées liées, ou `null`
    * si la ligne n'existe pas, est marquée supprimée ou n'a pas de traduction `fr`. Deux requêtes.
+   * Tuile, page et parties viennent de la même ligne ; des parties invalides font échouer la lecture.
    */
   findAiOverview(locale: Locale): Promise<AiOverview | null>;
 }

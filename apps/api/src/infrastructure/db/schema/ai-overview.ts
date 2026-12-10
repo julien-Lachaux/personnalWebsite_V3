@@ -1,6 +1,7 @@
 import {
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   smallint,
@@ -30,6 +31,22 @@ export const aiOverviewTranslations = pgTable(
     inProductItems: text('in_product_items').array().notNull(),
     dailyLabel: text('daily_label').notNull(),
     dailyText: text('daily_text').notNull(),
+    // Handoff v7 (BF-20) : tuile et page. Déclarées ici, servies par le dépôt avec BF-21.
+    tileTags: text('tile_tags').array().notNull(),
+    tileHookLead: text('tile_hook_lead').notNull(),
+    tileHookEmphasis: text('tile_hook_emphasis').notNull(),
+    // Fin de l'accroche, vide permis.
+    tileHookTail: text('tile_hook_tail').notNull(),
+    tileText: text('tile_text').notNull(),
+    tileButton: text('tile_button').notNull(),
+    pageTitleLead: text('page_title_lead').notNull(),
+    pageTitleEmphasis: text('page_title_emphasis').notNull(),
+    // Fin du titre, vide permis.
+    pageTitleTail: text('page_title_tail').notNull(),
+    pageIntro: text('page_intro').notNull(),
+    pageClosingQuestion: text('page_closing_question').notNull(),
+    // Les sept parties de la page, forme `AiOverviewPagePartsSchema`, validée par le dépôt à la lecture.
+    pageParts: jsonb('page_parts').notNull(),
   },
   (table) => [primaryKey({ columns: [table.aiOverviewId, table.locale] })],
 );

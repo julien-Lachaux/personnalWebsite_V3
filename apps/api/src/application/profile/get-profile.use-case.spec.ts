@@ -19,6 +19,7 @@ const profile: Profile = {
   mission: 'Mission',
   currentActivity: 'Activité du moment',
   seekingFormat: 'Temps partiel',
+  seekingFormatShort: 'Temps partiel court',
   seekingLocation: 'Paris',
   seekingAvailability: 'Immédiate',
   cvPath: '/cv/cv-fr.pdf',

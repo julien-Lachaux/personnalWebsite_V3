@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { aiOverviewPageFrExample, aiOverviewTileFrExample } from '@siteperso/contracts';
 import { describe, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
 
@@ -12,6 +13,8 @@ const overview = {
   dailyLabel: 'Quotidien',
   dailyText: 'Texte',
   skills: [],
+  tile: aiOverviewTileFrExample,
+  page: aiOverviewPageFrExample,
 };
 
 function controllerWith(result: unknown) {
