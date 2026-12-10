@@ -6,6 +6,7 @@
     },
     "sections": {
       "profile": "Profil",
+      "status": "Statut",
       "experience": "XP",
       "recommendations": "Recos",
       "ai": "IA"
@@ -66,6 +67,7 @@
     },
     "headings": {
       "profile": "Profil",
+      "status": "Statut",
       "experience": "Expérience",
       "recommendations": "Recommandations",
       "ai": "IA"

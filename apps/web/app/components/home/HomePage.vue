@@ -10,6 +10,7 @@
 // - Expérience : la section a sa propre zone qui défile (la liste sous le filtre) ; elle est donnée à la
 //   coquille (`scrollers`) pour la barre d'actions et la flèche, et la section remplit l'onglet XP.
 //   Marges et fondu du bas suivent la mise en page de l'onglet (variables de la section).
+// - Statut : contenu provisoire (`StatusPlaceholder`, lot 100) en attendant la section réelle.
 // - IA : le placeholder terminal (D27) quand l'API ne sert pas de section IA (`view.ai` nul), jamais une
 //   tuile ou un onglet vide.
 import { computed, useTemplateRef } from 'vue';
@@ -25,6 +26,7 @@ import ExperienceSection from '../experience/ExperienceSection.vue';
 import ProfileSection from '../profile/ProfileSection.vue';
 import RecommendationsSection from '../recommendations/RecommendationsSection.vue';
 import AppShell from '../shell/AppShell.vue';
+import StatusPlaceholder from '../status/StatusPlaceholder.vue';
 
 const { locale, t } = useI18n();
 const localePath = useLocalePath();
@@ -68,6 +70,9 @@ usePageSeo(() => ({
   >
     <template #profile>
       <ProfileSection :profile="view.profile" :links="view.links" />
+    </template>
+    <template #status>
+      <StatusPlaceholder />
     </template>
     <template #experience>
       <ExperienceSection

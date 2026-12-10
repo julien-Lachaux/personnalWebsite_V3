@@ -13,7 +13,7 @@ import AppShell from './AppShell.vue';
 // (`<main>` ou la zone propre de l'onglet) et part avec la bande.
 
 const PLACEHOLDER = 'contact@example.org';
-const SECTIONS = ['profile', 'experience', 'recommendations', 'ai'] as const;
+const SECTIONS = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
 const ATTRIBUTE = 'data-scroll-hint';
 
 let original = '';
@@ -109,7 +109,7 @@ describe('AppShell : marge de défilement sous la bande de la flèche', () => {
     await scroll(main, 0);
     expect(main.hasAttribute(ATTRIBUTE)).toBe(true);
 
-    await wrapper.findAll('.bottom-nav button')[1]!.trigger('click');
+    await wrapper.findAll('.bottom-nav button')[2]!.trigger('click');
     await scroll(list, 0);
     expect(main.hasAttribute(ATTRIBUTE)).toBe(false);
     expect(list.hasAttribute(ATTRIBUTE)).toBe(true);
@@ -137,7 +137,7 @@ describe('AppShell : marge de défilement sous la bande de la flèche', () => {
     width(false);
     const list = zone();
     const wrapper = await mountShell(list);
-    await wrapper.findAll('.bottom-nav button')[1]!.trigger('click');
+    await wrapper.findAll('.bottom-nav button')[2]!.trigger('click');
     await scroll(list, 0);
     expect(list.hasAttribute(ATTRIBUTE)).toBe(true);
 

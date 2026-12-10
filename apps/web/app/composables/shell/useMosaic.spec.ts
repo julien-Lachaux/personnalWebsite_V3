@@ -104,7 +104,7 @@ describe('useMosaic : zone', () => {
 });
 
 describe('useMosaic : aucun recalcul visible', () => {
-  for (const tile of ['profile', 'experience', 'recommendations', 'ai'] as const) {
+  for (const tile of ['profile', 'status', 'experience', 'ai', 'recommendations'] as const) {
     it(`agrandir ${tile} : tout est déjà mesuré, la géométrie finale est celle du domaine`, () => {
       const measure = content(200_000);
       const { mosaic, spy, expanded } = setup(measure);
@@ -126,21 +126,29 @@ describe('useMosaic : aucun recalcul visible', () => {
     const widths = spy.mock.calls
       .filter(([tile]) => tile !== 'profile')
       .map(([tile, width]) => `${tile}@${width}`);
-    // Tuile agrandie de 868 px (865 de contenu, plafonné à 820) ; XP n'est jamais mesurée.
-    expect(widths.toSorted()).toEqual(['ai@820', 'recommendations@820']);
+    // Mosaïque : Statut dans la colonne de 420 px (417 de contenu), IA dans celle de 380 (377). Tuile
+    // agrandie de 868 px (865 de contenu, plafonné à 820) : Statut et Recos ; XP et IA agrandies
+    // prennent toute la hauteur, sans mesure (SPEC v7 § 4.4) ; XP n'est jamais mesurée.
+    expect(widths.toSorted()).toEqual([
+      'ai@377',
+      'recommendations@820',
+      'status@417',
+      'status@820',
+    ]);
   });
 });
 
 describe('useMosaic : Profil sans réduction (D41)', () => {
-  it('Profil plus long que la zone : tuile pleine hauteur, le contenu garde sa taille et défile', () => {
+  it('Profil plus long que la zone : tuile plafonnée pour laisser 170 px au Statut, le contenu garde sa taille et défile', () => {
     const { mosaic } = setup(content(600_000));
 
     mosaic.setZone(DESKTOP);
 
-    expect(mosaic.layout.value?.tiles.profile.rect.height).toBe(764);
+    // SPEC v7 § 4.1 : 764 − 12 − 170.
+    expect(mosaic.layout.value?.tiles.profile.rect.height).toBe(582);
   });
 
-  it('XP agrandie : le Profil prend la colonne latérale (D42), Recos et IA se replient', () => {
+  it('XP agrandie : le Profil prend la colonne latérale (D42), Statut, IA et Recos se replient', () => {
     const { mosaic, expanded } = setup(content(600_000));
     mosaic.setZone(DESKTOP);
 
@@ -148,6 +156,7 @@ describe('useMosaic : Profil sans réduction (D41)', () => {
 
     const { tiles } = mosaic.layout.value!;
     expect(tiles.profile.placement).toBe('side');
+    expect(tiles.status.placement).toBe('folded');
     expect(tiles.recommendations.placement).toBe('folded');
     expect(tiles.ai.placement).toBe('folded');
   });

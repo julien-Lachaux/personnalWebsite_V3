@@ -1,6 +1,6 @@
 /*
- * Design tokens du front V3 (ticket F1-01), repris du handoff v6 : `design/handoff-v6/tokens.css` et
- * `design-tokens.json`. Fichier partagé, réservé au lead-architecte. Les couleurs sont celles du
+ * Design tokens du front V3 (ticket F1-01), repris du handoff v7 depuis le lot 100 :
+ * `design/handoff-v7/tokens.css` et `design-tokens.json`. Fichier partagé, réservé au lead-architecte. Les couleurs sont celles du
  * handoff, à l'identique (vérifié par tokens.spec.ts, avec les contrastes) ; on ne les retouche pas
  * ici sans décision.
  *
@@ -9,7 +9,9 @@
  * (accent 170,1°, néon 160,7°, violet 293,2°, LinkedIn 252,3°) ; l'ombre portée suit l'accent clair
  * (#215d4b) dans les deux thèmes ; s'ajoutent les couleurs des sections Statut (`--hl`, `--hl-title`,
  * `--hl-line`, `--hl-bar`, 349,7°) et IA (`--ia`, `--ia-line`, `--ia-bar`, `--ia-on`, 60,8°), inchangées
- * en contraste renforcé. Écarts au handoff listés et vérifiés par tokens.spec.ts (`V7_PALETTES`).
+ * en contraste renforcé, avec leurs fonds légers, halo et ombres (`--hl-bg`, `--hl-glow`, `--hl-sh`,
+ * `--ia-bg`, `--ia-sh`, `--ia-btn-sh`, lot 100). Le handoff v7 porte ces valeurs ; leurs écarts au v6
+ * listés et vérifiés par tokens.spec.ts (`V7_PALETTES`).
  *
  * INTERFACE PRÉFÉRENCES → CSS : les attributs de la racine <html>, et eux seuls.
  * Le code (script de thème sans flash D5, composable `preferences` F2b, panneau F3) pose ces
@@ -63,6 +65,16 @@
   --font-size-h1-portable: 2.5rem; /* 40 px */
   --font-size-h1-mobile: 2.875rem; /* 46 px */
   --font-size-h1-tablet: 3.75rem; /* 60 px */
+  /* Handoff v7 : en-tête mobile, section Statut, section IA. */
+  --font-size-mobile-header-file: 0.75rem; /* 12 px */
+  --font-size-status-pill: 0.875rem; /* 14 px */
+  --font-size-status-tile-line: 0.9375rem; /* 15 px */
+  --font-size-status-format: 1.1875rem; /* 19 px */
+  --font-size-status-place: 1rem; /* 16 px */
+  --font-size-ai-tile-tag: 0.8125rem; /* 13 px */
+  --font-size-ai-tile-title: 1.25rem; /* 20 px */
+  --font-size-ai-page-title: 2.25rem; /* 36 px */
+  --font-size-ai-page-part: 1.375rem; /* 22 px */
   /* Ajout du lot F5c, hors design-tokens.json : titre d'une tuile du bureau (titre de l'IA, 22 px des
      maquettes desktop). */
   --font-size-h3-tile: 1.375rem; /* 22 px */
@@ -90,6 +102,7 @@
   --tile-max-expanded: 868px;
   --page-max: 1440px;
   --side-column-min: 340px;
+  --status-tile-min: 170px;
 
   /* Tailles des éléments d'interface. */
   --touch-target: 44px;
@@ -99,6 +112,14 @@
   --mobile-nav: 64px;
   --mobile-cta-bar: 66px;
   --tile-title-bar: 44px;
+  --profile-column-desktop: 420px;
+  --profile-column-portable: 360px;
+  --right-column-desktop: 380px;
+  --scroll-band: 84px;
+  --scroll-band-opaque-from: 42%;
+  --scroll-arrow: 44px;
+  --scroll-arrow-bottom: 2px;
+  --status-pulse-dot: 9px;
 
   /* Mouvement (ticket F1-06) : durées réduites plus bas, distance du glissement entre onglets. */
   --ease-tile: cubic-bezier(0.4, 0, 0.15, 1);
@@ -204,6 +225,12 @@
   --ia-line: #8f4f00;
   --ia-bar: #fae2cf;
   --ia-on: #ffffff;
+  --hl-bg: rgba(178, 22, 119, 0.07);
+  --hl-glow: rgba(178, 22, 119, 0.4);
+  --hl-sh: 4px 4px 0 #b21677;
+  --ia-bg: rgba(143, 79, 0, 0.07);
+  --ia-sh: 4px 4px 0 #8f4f00;
+  --ia-btn-sh: none;
 }
 
 /* Thème sombre. Le bloc de repli (système en sombre, sans attribut) qui suit en est la copie
@@ -249,6 +276,12 @@
   --ia-line: rgba(255, 165, 82, 0.45);
   --ia-bar: #3c2b1b;
   --ia-on: #101a21;
+  --hl-bg: rgba(255, 140, 198, 0.1);
+  --hl-glow: rgba(255, 140, 198, 0.55);
+  --hl-sh: 4px 4px 0 #752e54;
+  --ia-bg: rgba(255, 165, 82, 0.1);
+  --ia-sh: 4px 4px 0 #734b27;
+  --ia-btn-sh: none;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -292,6 +325,12 @@
     --ia-line: rgba(255, 165, 82, 0.45);
     --ia-bar: #3c2b1b;
     --ia-on: #101a21;
+    --hl-bg: rgba(255, 140, 198, 0.1);
+    --hl-glow: rgba(255, 140, 198, 0.55);
+    --hl-sh: 4px 4px 0 #752e54;
+    --ia-bg: rgba(255, 165, 82, 0.1);
+    --ia-sh: 4px 4px 0 #734b27;
+    --ia-btn-sh: none;
   }
 }
 

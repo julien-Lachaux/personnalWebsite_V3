@@ -98,3 +98,6 @@ Libellés d'interface modifiés après le lot F7 (la liste d'origine est dans
 |---|---|---|---|
 | shell | `shell.accessibility.status` | Réglages mémorisés sur cet appareil. Conformité RGAA 4.1 : {conformance} (site pas encore audité). | Settings are saved on this device. RGAA 4.1 conformance: {conformance} (site not yet audited). |
 | shell | `shell.accessibility.conformance` | non conforme | non-compliant |
+| shell | `shell.sections.status` | Statut | Status |
+| shell | `shell.headings.status` | Statut | Status |
+| status | `status.placeholder.text` | statut : contenu à venir | status: content coming soon |

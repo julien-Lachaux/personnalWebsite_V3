@@ -14,14 +14,14 @@ const LOCALES = {
   fr: {
     path: '/',
     nav: 'Sections',
-    tabs: ['Profil', 'XP', 'Recos', 'IA'],
+    tabs: ['Profil', 'Statut', 'XP', 'IA', 'Recos'],
     expand: /^Agrandir /,
     collapse: /^Réduire /,
   },
   en: {
     path: '/en',
     nav: 'Sections',
-    tabs: ['Profile', 'XP', 'Recs', 'AI'],
+    tabs: ['Profile', 'Status', 'XP', 'AI', 'Recs'],
     expand: /^Expand /,
     collapse: /^Collapse /,
   },
@@ -36,53 +36,60 @@ const PALETTES = [
   { name: 'sombre renforcé', theme: 'sombre', highContrast: true },
 ] as const;
 
-const TILES = ['profile', 'experience', 'recommendations', 'ai'] as const;
-const SECTIONS = ['profile', 'experience', 'recommendations', 'ai'] as const;
+const TILES = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
+const SECTIONS = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
 
 for (const code of Object.keys(LOCALES) as LocaleCode[]) {
   const locale = LOCALES[code];
 
   for (const palette of PALETTES) {
     for (const textSize of [100, 130] as const) {
-      test(`matrice ${code}, ${palette.name}, texte ${textSize} % : axe de chaque section`, async ({
-        page,
-      }) => {
-        // Sous 1024 px, shell.e2e.ts couvre déjà le texte à 100 % dans les quatre palettes.
-        if (tabsMode(page) && textSize === 100) return;
+      // Une vérification par vue (lot 100) : avec cinq sections, la mosaïque et ses cinq tuiles agrandies
+      // ne tiennent plus dans le délai d'un seul test ; chaque vue garde son analyse axe.
+      for (const view of [null, ...TILES]) {
+        const label = view === null ? 'chaque section' : `tuile ${view} agrandie`;
+        test(`matrice ${code}, ${palette.name}, texte ${textSize} % : axe, ${label}`, async ({
+          page,
+        }) => {
+          // Sous 1024 px, shell.e2e.ts couvre déjà le texte à 100 % dans les quatre palettes ; les
+          // onglets se parcourent tous dans la vue d'ensemble.
+          if (tabsMode(page) && (textSize === 100 || view !== null)) return;
 
-        await page.emulateMedia({ colorScheme: palette.theme === 'sombre' ? 'dark' : 'light' });
-        await storePreferences(page, {
-          theme: palette.theme,
-          highContrast: palette.highContrast,
-          textSize,
-        });
-        await gotoMounted(page, locale.path);
-        const html = page.locator('html');
-        await expect(html).toHaveAttribute('data-theme', palette.theme);
-        await expect(html).toHaveAttribute('data-text-size', String(textSize));
-        if (palette.highContrast) await expect(html).toHaveAttribute('data-contrast', 'renforce');
+          await page.emulateMedia({ colorScheme: palette.theme === 'sombre' ? 'dark' : 'light' });
+          await storePreferences(page, {
+            theme: palette.theme,
+            highContrast: palette.highContrast,
+            textSize,
+          });
+          await gotoMounted(page, locale.path);
+          const html = page.locator('html');
+          await expect(html).toHaveAttribute('data-theme', palette.theme);
+          await expect(html).toHaveAttribute('data-text-size', String(textSize));
+          if (palette.highContrast) await expect(html).toHaveAttribute('data-contrast', 'renforce');
 
-        if (tabsMode(page)) {
-          const nav = page.getByRole('navigation', { name: locale.nav });
-          for (const [index, name] of locale.tabs.entries()) {
-            await nav.getByRole('button', { name, exact: true }).click();
-            await expect(page.locator(`#section-${SECTIONS[index]}`)).toBeVisible();
-            await expectAxeClean(page, `onglet ${name}`);
+          if (tabsMode(page)) {
+            const nav = page.getByRole('navigation', { name: locale.nav });
+            for (const [index, name] of locale.tabs.entries()) {
+              await nav.getByRole('button', { name, exact: true }).click();
+              await expect(page.locator(`#section-${SECTIONS[index]}`)).toBeVisible();
+              await expectAxeClean(page, `onglet ${name}`);
+            }
+            return;
           }
-          return;
-        }
 
-        await expect(page.locator('.tile-grid:not(.tile-grid--instant)')).toHaveCount(1);
-        await expectAxeClean(page, 'mosaïque');
-        for (const id of TILES) {
-          const tile = page.locator(`[data-tile="${id}"]`);
+          await expect(page.locator('.tile-grid:not(.tile-grid--instant)')).toHaveCount(1);
+          if (view === null) {
+            await expectAxeClean(page, 'mosaïque');
+            return;
+          }
+          const tile = page.locator(`[data-tile="${view}"]`);
           await tile.getByRole('button', { name: locale.expand }).click();
           await expect(tile).toHaveClass(/tile-grid__tile--expanded/);
-          await expectAxeClean(page, `tuile ${id} agrandie`);
+          await expectAxeClean(page, `tuile ${view} agrandie`);
           await tile.getByRole('button', { name: locale.collapse }).click();
           await expect(page.locator('.tile-grid__tile--expanded')).toHaveCount(0);
-        }
-      });
+        });
+      }
     }
   }
 }

@@ -11,7 +11,7 @@ import TileGrid from './TileGrid.vue';
 // S, tuiles sorties inertes, nouvelles mesures (ResizeObserver, réglages de <html>, polices). Le DOM de
 // test ne calcule aucune mise en page : tailles de la zone et des clones simulées.
 
-const TILES = ['profile', 'experience', 'recommendations', 'ai'] as const;
+const TILES = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
 
 /** Taille de la zone (racine de la mosaïque). */
 let zone: Zone = { width: 1280, height: 788 };
@@ -161,25 +161,27 @@ function expectedRect(id: TileId, expanded: TileId | null) {
 }
 
 describe('TileGrid : tuiles', () => {
-  it('rend les quatre sections dans des tuiles nommées, fichier en titre, contenu en slot', async () => {
+  it('rend les cinq sections dans des tuiles nommées, fichier en titre, contenu en slot', async () => {
     const wrapper = await mountGrid();
 
     expect(
       wrapper.findAll('section.tile').map((section) => section.attributes('aria-label')),
-    ).toEqual(['Profil', 'Expérience', 'Recommandations', 'IA']);
+    ).toEqual(['Profil', 'Statut', 'Expérience', 'IA', 'Recommandations']);
     expect(wrapper.findAll('.tile__title').map((title) => title.text())).toEqual([
       'profil.cv',
+      'statut.md',
       'experience.log',
-      'recommandations.md',
       'ia.md',
+      'recommandations.md',
     ]);
     expect(
       wrapper.findAll('.tile__toggle').map((button) => button.attributes('aria-label')),
     ).toEqual([
       'Agrandir Profil',
+      'Agrandir Statut',
       'Agrandir Expérience',
-      'Agrandir Recommandations',
       'Agrandir IA',
+      'Agrandir Recommandations',
     ]);
     for (const id of TILES) expect(tile(wrapper, id).text()).toContain(`contenu ${id}`);
   });
@@ -217,9 +219,9 @@ describe('TileGrid : tuiles', () => {
     const wrapper = await mountGrid('experience');
 
     expect(TILES.map((id) => tile(wrapper, id).classes().includes('tile-grid__tile--out'))).toEqual(
-      [true, false, true, true],
+      [true, true, false, true, true],
     );
-    for (const id of ['profile', 'recommendations', 'ai'] as const) {
+    for (const id of ['profile', 'status', 'ai', 'recommendations'] as const) {
       expect(tile(wrapper, id).attributes('inert')).toBeDefined();
       expect(tile(wrapper, id).attributes('aria-hidden')).toBe('true');
     }
@@ -258,14 +260,14 @@ describe('TileGrid : Profil', () => {
 });
 
 describe('TileGrid : tuiles repliées (D42)', () => {
-  it('XP agrandie : Profil ouvert et défilant en colonne latérale, Recos et IA repliées (corps inerte, non lu, hors tabulation)', async () => {
+  it('XP agrandie : Profil ouvert et défilant en colonne latérale, Statut, IA et Recos repliées (corps inerte, non lu, hors tabulation)', async () => {
     const wrapper = await mountGrid('experience');
 
     const profile = tile(wrapper, 'profile').get('.tile__body');
     expect(profile.attributes('inert')).toBeUndefined();
     expect(profile.attributes('aria-hidden')).toBeUndefined();
     expect(profile.attributes('tabindex')).toBe('0');
-    for (const id of ['recommendations', 'ai'] as const) {
+    for (const id of ['status', 'ai', 'recommendations'] as const) {
       const body = tile(wrapper, id).get('.tile__body');
       expect(body.attributes('inert')).toBeDefined();
       expect(body.attributes('aria-hidden')).toBe('true');
@@ -277,13 +279,23 @@ describe('TileGrid : tuiles repliées (D42)', () => {
     expect(body.attributes('aria-hidden')).toBeUndefined();
   });
 
-  it('Recos agrandie : XP reste ouverte dans la colonne latérale, Profil et IA se replient', async () => {
+  it('Recos agrandie : XP reste ouverte dans la colonne latérale, Profil, Statut et IA se replient', async () => {
     const wrapper = await mountGrid('recommendations');
 
     expect(tile(wrapper, 'experience').get('.tile__body').attributes('inert')).toBeUndefined();
     expect(tile(wrapper, 'profile').get('.tile__body').attributes('inert')).toBeDefined();
+    expect(tile(wrapper, 'status').get('.tile__body').attributes('inert')).toBeDefined();
     expect(tile(wrapper, 'ai').get('.tile__body').attributes('inert')).toBeDefined();
     expect(tile(wrapper, 'recommendations').get('.tile__body').attributes('inert')).toBeUndefined();
+  });
+
+  it('colonne latérale : seule la tuile ouverte en haut porte la marque (XP sans filtre, SPEC v7 § 13.6)', async () => {
+    const side = (wrapper: VueWrapper) =>
+      TILES.filter((id) => tile(wrapper, id).classes().includes('tile-grid__tile--side'));
+
+    expect(side(await mountGrid())).toEqual([]);
+    expect(side(await mountGrid('recommendations'))).toEqual(['experience']);
+    expect(side(await mountGrid('experience'))).toEqual(['profile']);
   });
 
   it('le bouton d’une tuile repliée demande son agrandissement', async () => {
@@ -316,7 +328,8 @@ describe('TileGrid : mesures', () => {
         transform: 'none',
       });
     }
-    expect(wrapper.get('.tile-grid').element.children).toHaveLength(4);
+    // Trois groupes de colonnes (Profil et Statut, XP, IA et Recos), aucun clone resté.
+    expect(wrapper.get('.tile-grid').element.children).toHaveLength(3);
     expect(wrapper.find('#contenu-profile').exists()).toBe(true);
   });
 
@@ -328,6 +341,7 @@ describe('TileGrid : mesures', () => {
     expect(observer.observed).toEqual([
       wrapper.get('.tile-grid').element,
       wrapper.get('.tile-grid__content--profile').element,
+      wrapper.get('.tile-grid__content--status').element,
       wrapper.get('.tile-grid__content--recommendations').element,
       wrapper.get('.tile-grid__content--ai').element,
     ]);

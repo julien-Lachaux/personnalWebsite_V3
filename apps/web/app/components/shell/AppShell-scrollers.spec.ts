@@ -14,7 +14,7 @@ import AppShell from './AppShell.vue';
 
 // Adresse de test : un placeholder, jamais une vraie adresse (SPEC § 11).
 const PLACEHOLDER = 'contact@example.org';
-const SECTIONS = ['profile', 'experience', 'recommendations', 'ai'] as const;
+const SECTIONS = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
 
 type Scrollers = Partial<Record<(typeof SECTIONS)[number], HTMLElement | null>>;
 
@@ -122,7 +122,7 @@ describe('AppShell : section à défilement propre (onglets)', () => {
     const wrapper = await mountShell({ experience: list });
     const main = wrapper.get('main');
 
-    await selectTab(wrapper, 1);
+    await selectTab(wrapper, 2);
 
     expect(main.classes()).toContain('app-shell__main--self-scrolling');
     expect(main.attributes('tabindex')).toBe('-1');
@@ -140,7 +140,7 @@ describe('AppShell : section à défilement propre (onglets)', () => {
     const scrollBy = vi.fn();
     list.scrollBy = scrollBy;
     const wrapper = await mountShell({ experience: list });
-    await selectTab(wrapper, 1);
+    await selectTab(wrapper, 2);
 
     await scroll(list, 0);
     await wrapper.get('.scroll-hint').trigger('click');
@@ -153,7 +153,7 @@ describe('AppShell : section à défilement propre (onglets)', () => {
     const list = zone();
     const wrapper = await mountShell({ experience: list });
     const main = wrapper.get('main');
-    await selectTab(wrapper, 1);
+    await selectTab(wrapper, 2);
     await selectTab(wrapper, 0);
 
     expect(main.classes()).not.toContain('app-shell__main--self-scrolling');
@@ -170,7 +170,7 @@ describe('AppShell : section à défilement propre (onglets)', () => {
     const main = wrapper.get('main').element;
     Object.defineProperty(main, 'scrollHeight', { configurable: true, value: 2000 });
     Object.defineProperty(main, 'clientHeight', { configurable: true, value: 500 });
-    await selectTab(wrapper, 1);
+    await selectTab(wrapper, 2);
 
     expect(wrapper.get('main').classes()).toContain('app-shell__main--self-scrolling');
     await scroll(main, 0);
@@ -196,16 +196,16 @@ describe('AppShell : section à défilement propre (onglets)', () => {
 });
 
 describe('AppShell : marge haute des onglets (maquette mobile)', () => {
-  it('28 px pour Recos et IA, 20 px pour Profil et XP', async () => {
+  it('28 px pour IA et Recos, 20 px pour Profil, Statut et XP', async () => {
     width(false);
     const wrapper = await mountShell();
     const roomy: boolean[] = [];
 
-    for (const index of [0, 1, 2, 3]) {
+    for (const index of [0, 1, 2, 3, 4]) {
       await selectTab(wrapper, index);
       roomy.push(wrapper.get('main').classes().includes('app-shell__main--roomy'));
     }
 
-    expect(roomy).toEqual([false, false, true, true]);
+    expect(roomy).toEqual([false, false, false, true, true]);
   });
 });
