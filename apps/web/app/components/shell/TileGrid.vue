@@ -19,12 +19,14 @@
 // - Tuile agrandie (D42) : les tuiles de la colonne latérale autres qu'XP (ou que le Profil quand XP est
 //   agrandie) se replient en bas sur leur
 //   barre de titre (`folded` : corps inerte, non lu, hors de la tabulation) ; XP prend la hauteur libérée
-//   et y masque sa zone de filtre (SPEC v7 § 13.6 ; l'IA n'a pas encore de schéma à masquer).
+//   et y masque sa zone de filtre (SPEC v7 § 13.6 ; la tuile IA y masque son schéma, `side`).
 // - Statut et IA : barre de titre et ombre dans la couleur de leur section (SPEC v7 § 4.2 et § 4.3).
 // - Animation : position et taille ensemble (`--dur-tile`, `--ease-tile`) ; une tuile sortie devient
 //   `visibility: hidden` après `--dur-tile`, `inert` et `aria-hidden` tout de suite (`pushedOut`). Pas de
 //   transition au premier placement ni quand la zone ou les mesures changent (`instant`).
 // - Bouton de chaque tuile : demande `toggle` ; la tuile agrandie est celle de la coquille (`expanded`).
+// - Slot de chaque tuile : reçoit `expanded` (tuile agrandie) et `side` (colonne latérale) ; le clone
+//   mesuré reprend le contenu rendu dans cet état.
 // - Avant le premier placement (page générée, D49) : la coquille rend déjà la mosaïque ; sa CSS (grille
 //   des groupes de colonnes, piles flexibles dans les groupes, requêtes média) pose les tuiles aux places
 //   de la vue d'ensemble que `computeLayout` leur donnera (mêmes constantes en px : `GAP`,
@@ -39,7 +41,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, type CSSProperties } from 'vue';
 import { useI18n } from '#imports';
 
-import { SECTION_FILES } from '../../composables/shell/sections.js';
+import { SECTION_FILES, type SectionSlotProps } from '../../composables/shell/sections.js';
 import { useMosaic } from '../../composables/shell/useMosaic.js';
 import type { TileId } from '../../domain/layout-types.js';
 import BaseTile from '../base/Tile.vue';
@@ -51,12 +53,15 @@ const props = defineProps<{
 
 const emit = defineEmits<{ toggle: [id: TileId] }>();
 
+/** État de la tuile passé à son contenu : agrandie, ou dans la colonne latérale. */
+type TileSlotProps = Pick<SectionSlotProps, 'expanded' | 'side'>;
+
 defineSlots<{
-  profile(props: Record<string, never>): unknown;
-  status(props: Record<string, never>): unknown;
-  experience(props: Record<string, never>): unknown;
-  recommendations(props: Record<string, never>): unknown;
-  ai(props: Record<string, never>): unknown;
+  profile(props: TileSlotProps): unknown;
+  status(props: TileSlotProps): unknown;
+  experience(props: TileSlotProps): unknown;
+  recommendations(props: TileSlotProps): unknown;
+  ai(props: TileSlotProps): unknown;
 }>();
 
 /** Tuiles dont la hauteur de contenu compte dans la mise en page (XP prend toujours sa place). */
@@ -219,7 +224,7 @@ onBeforeUnmount(() => {
           class="tile-grid__content"
           :class="`tile-grid__content--${id}`"
         >
-          <slot :name="id" />
+          <slot :name="id" :expanded="expanded === id" :side="isSide(id)" />
           <div v-if="id !== 'experience'" class="tile-grid__fade" aria-hidden="true"></div>
         </div>
       </BaseTile>

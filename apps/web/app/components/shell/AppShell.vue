@@ -26,7 +26,12 @@
 //   lot F5c) : le grand titre visible est celui de la section Profil (`ProfileTitle`, sans balise de
 //   titre), la page n'a qu'un `h1`. La classe `--other-tab` marque l'onglet courant hors Profil (état
 //   seulement, sans style). Un `h2` par section, masqué visuellement sur mobile et tablette
-//   (SPEC § 3.1). Le lien d'évitement (app.vue) vise `#contenu`.
+//   (SPEC § 3.1), sauf ceux des onglets Statut et IA, visibles (SPEC v7 § 3.1 ; ces sections titrent
+//   leurs groupes en `h3`). Le lien d'évitement (app.vue) vise `#contenu`.
+// - Slot de chaque section (`SectionSlotProps`) : `expanded` (tuile agrandie, ou onglet : version
+//   complète ; mosaïque et page générée : version courte), `side` (tuile de la colonne latérale) et
+//   `open` (agrandit la tuile et y met le focus comme un onglet de la barre du haut, ou active l'onglet),
+//   que le bouton « Explorer » de la tuile IA appelle (SPEC v7 § 6.1).
 // - Section à défilement propre (`scrollers`, lot F5c) : une section qui fournit sa zone qui défile
 //   (Expérience : la liste sous le filtre) remplit `<main>` pendant son onglet ; `<main>` ne défile plus
 //   et perd ses marges (la section gère les siennes), la barre d'actions et la flèche lisent sa zone.
@@ -37,7 +42,11 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from '#imports';
 
-import { SECTION_IDS, type SectionId } from '../../composables/shell/sections.js';
+import {
+  SECTION_IDS,
+  type SectionId,
+  type SectionSlotProps,
+} from '../../composables/shell/sections.js';
 import { useActionBar } from '../../composables/shell/useActionBar.js';
 import { useContactLink } from '../../composables/shell/useContactLink.js';
 import { useScrollHint } from '../../composables/shell/useScrollHint.js';
@@ -69,12 +78,15 @@ const props = withDefaults(
 /** Onglets qui laissent 28 px au-dessus du contenu (maquette mobile), au lieu de 20. */
 const ROOMY_TABS: readonly SectionId[] = ['recommendations', 'ai'];
 
+/** Onglets dont le `h2` reste visible sur mobile et tablette (SPEC v7 § 3.1, planches Statut et IA). */
+const VISIBLE_HEADINGS: readonly SectionId[] = ['status', 'ai'];
+
 defineSlots<{
-  profile(props: Record<string, never>): unknown;
-  status(props: Record<string, never>): unknown;
-  experience(props: Record<string, never>): unknown;
-  recommendations(props: Record<string, never>): unknown;
-  ai(props: Record<string, never>): unknown;
+  profile(props: SectionSlotProps): unknown;
+  status(props: SectionSlotProps): unknown;
+  experience(props: SectionSlotProps): unknown;
+  recommendations(props: SectionSlotProps): unknown;
+  ai(props: SectionSlotProps): unknown;
 }>();
 
 const { t } = useI18n();
@@ -190,7 +202,7 @@ function sectionClass(id: SectionId): Record<string, boolean> {
           {{ heading }}
         </h1>
         <TileGrid v-if="mode !== 'tabs'" :expanded="active" @toggle="toggleTile">
-          <template v-for="id in SECTION_IDS" :key="id" #[id]>
+          <template v-for="id in SECTION_IDS" :key="id" #[id]="{ expanded, side }">
             <div
               :id="`section-${id}`"
               :ref="(element) => setSection(id, element)"
@@ -201,7 +213,7 @@ function sectionClass(id: SectionId): Record<string, boolean> {
               <h2 :id="`titre-${id}`" class="visually-hidden">
                 {{ t(`shell.headings.${id}`) }}
               </h2>
-              <slot :name="id" />
+              <slot :name="id" :expanded="expanded" :side="side" :open="() => selectSection(id)" />
             </div>
           </template>
         </TileGrid>
@@ -217,10 +229,14 @@ function sectionClass(id: SectionId): Record<string, boolean> {
             :hidden="id !== tab ? true : undefined"
             tabindex="-1"
           >
-            <h2 :id="`titre-${id}`" class="app-shell__section-heading">
+            <h2
+              :id="`titre-${id}`"
+              class="app-shell__section-heading"
+              :class="{ 'app-shell__section-heading--visible': VISIBLE_HEADINGS.includes(id) }"
+            >
               {{ t(`shell.headings.${id}`) }}
             </h2>
-            <slot :name="id" />
+            <slot :name="id" :expanded="true" :side="false" :open="() => selectTab(id)" />
           </section>
         </div>
       </main>
@@ -339,8 +355,9 @@ function sectionClass(id: SectionId): Record<string, boolean> {
     animation: slide-in-left var(--dur-slide) var(--ease-slide) both;
   }
 
-  /* Titres de section masqués visuellement (gardés pour les lecteurs d'écran), comme `.visually-hidden`. */
-  .app-shell__section-heading {
+  /* Titres de section masqués visuellement (gardés pour les lecteurs d'écran), comme `.visually-hidden`,
+     sauf ceux des onglets Statut et IA (SPEC v7 § 3.1 : `h2` visible de 30 px, planches mobiles). */
+  .app-shell__section-heading:not(.app-shell__section-heading--visible) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -350,6 +367,14 @@ function sectionClass(id: SectionId): Record<string, boolean> {
     clip-path: inset(50%);
     white-space: nowrap;
     border: 0;
+  }
+
+  .app-shell__section-heading--visible {
+    margin: 0 0 1.25rem;
+    font-size: var(--font-size-h2-section);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
   }
 }
 
