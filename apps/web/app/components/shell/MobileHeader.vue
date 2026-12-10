@@ -1,6 +1,8 @@
 <script setup lang="ts">
-// En-tête du mobile et de la tablette, sous 1024 px (F3-02, SPEC § 3.1) : `>_ julien-lachaux/<fichier de
-// l'onglet>` (préfixe gris, fichier en gras, ellipse si trop long), puis accessibilité, langue, thème.
+// En-tête du mobile et de la tablette, sous 1024 px (F3-02, SPEC § 3.1) : `>_ <fichier de l'onglet>`
+// (fichier en gras, ellipse si trop long), puis accessibilité, langue, thème. Le préfixe `julien-lachaux/`
+// n'est plus affiché (correction 4 de la review du 9 déc. 2026, planches C-mobile-390-*) mais reste lu :
+// le titre lu garde le nom complet `julien-lachaux/<fichier>`.
 // Hauteur 52,5 px bordure comprise (`--mobile-header`) ; les boutons font 44 px.
 import { SECTION_FILES, SITE_HANDLE, type SectionId } from '../../composables/shell/sections.js';
 import HeaderControls from './HeaderControls.vue';
@@ -17,7 +19,7 @@ defineProps<{
   <header class="mobile-header">
     <p class="mobile-header__title">
       <span aria-hidden="true" class="mobile-header__prompt">&gt;_</span>{{ ' '
-      }}<span class="mobile-header__handle">{{ SITE_HANDLE }}/</span
+      }}<span class="mobile-header__handle visually-hidden">{{ SITE_HANDLE }}/</span
       ><span>{{ SECTION_FILES[active] }}</span>
     </p>
     <HeaderControls :declaration-url="declarationUrl" />
@@ -49,10 +51,5 @@ defineProps<{
 
 .mobile-header__prompt {
   color: var(--accent);
-}
-
-.mobile-header__handle {
-  color: var(--muted);
-  font-weight: var(--font-weight-medium);
 }
 </style>
