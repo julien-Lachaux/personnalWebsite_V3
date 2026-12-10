@@ -7,9 +7,12 @@ paths:
 
 Nuxt 4 (`@siteperso/web`), TypeScript strict (options de `tsconfig.base.json` reportées dans
 `nuxt.config.ts`), génération statique (`nuxt generate` → `.output/public`) : aucun serveur Node du
-front en production. Référence du design : `apps/web/design/handoff-v6/` (copie versionnée du
-handoff v6, D7 ; `SPEC.md` fait foi, captures de `design/reference/` = oracles de régression
-visuelle ; exclu de Prettier et d'ESLint).
+front en production. Référence du design : `apps/web/design/handoff-v7/` (D52 : cinq sections
+Profil · Statut · XP · IA · Recos, couleurs de section, page IA, corrections du 9 déc. 2026 ;
+`SPEC.md` v7 fait foi pour ce qu'elle décrit, planches `.dc.html` de `design/reference/`, sans
+capture), puis `apps/web/design/handoff-v6/` pour le reste (copie versionnée du handoff v6, D7 ;
+captures de `design/reference/` = oracles de régression visuelle) ; les décisions de docs/05
+priment sur les deux ; dossiers exclus de Prettier et d'ESLint.
 
 ```
 apps/web/
@@ -30,7 +33,8 @@ apps/web/
     data/                 port CvSource, ApiCvSource, FixtureCvSource, mapping contrat → vue
                           (docs/04) ; n'importe aucun composant ni aucune page
     components/base/      éléments de base (partagés, lead-architecte)
-    components/<section>/ un dossier par section : profile, experience, recommendations, ai, shell
+    components/<section>/ un dossier par section : profile, status (Statut, D53), experience,
+                          recommendations, ai, shell
     components/shell/AppShell.vue   coquille de la page : en-têtes selon le mode, <main id="contenu">,
                           onglets et glissement, un slot par section (partagé, lead)
     components/home/      HomePage : CV lu au build (useCv), mapCv, sections dans AppShell (partagé)
@@ -51,7 +55,7 @@ apps/web/
                           durées hors handoff --dur-slide, --dur-egg-line, --dur-egg-bar, réduites
                           avec les autres) ; fichiers partagés
   i18n/locales/<langue>/  libellés d'interface, fr/ et en/ : common.json (partagé) et un fichier
-                          par section (shell, profile, experience, recommendations, ai) qui ne
+                          par section (shell, profile, status, experience, recommendations, ai) qui ne
                           porte que son espace de clés ; mêmes clés dans les deux langues
                           (app/i18n-messages.spec.ts)
   public/                 fonts/<police>/ (woff2 + OFL.txt, D6), cv/cv-<langue>.pdf (D22), favicon

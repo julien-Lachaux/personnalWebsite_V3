@@ -100,6 +100,27 @@ Le `[À COMPLÉTER : outils, méthode, exemples]` n'est pas seedé : le contenu 
 lignes de l'easter egg, réglages d'accessibilité (`accessibility.*`), libellés du `mailto:`, lien et
 statut de la déclaration d'accessibilité, adresse e-mail (configuration, jamais commitée).
 
+## Handoff v7 (9 déc. 2026, D52 à D62 de docs/05)
+
+Effet des maquettes v7 (`apps/web/design/handoff-v7/SPEC.md`) sur les données. Ce qui suit
+complète les tableaux ci-dessus sans les réécrire ; en cas d'écart, cette section prime.
+
+| Affiché | Avant (v6) | v7 |
+|---|---|---|
+| section Statut (`statut.md`) | — | nouvelle section, cinquième entrée de navigation (D53) |
+| pastille « disponible · … » | « ce que je recherche » du Profil | Statut ; `profile.seekingAvailability`, champ existant, précédé du libellé « disponible · » du front (la planche écrit « immédiatement », le handoff v6 « Immédiate » : écart de texte à aligner selon « les textes du handoff font foi », section Profil) |
+| « ce que je recherche » : format, lieu | Profil (`seekingFormat`, `seekingLocation`) | Statut, bloc agrandi et onglet ; mêmes champs |
+| « en ce moment » | Profil (`currentActivity`) | Statut, bloc agrandi et onglet ; même champ |
+| ligne courte de la tuile Statut (format court · lieu) | — | **source non tranchée** (point ouvert 3 du handoff v7) : aucun champ du contrat ne porte le format court aujourd'hui |
+| encadré du Profil | `currentActivity`, `seeking*` | supprimé (D56) : le Profil ne lit plus ces champs |
+| tuile IA (accroche) | `aiOverview.title`, `inProduct*`, `daily*` | accroche et page IA en sept parties (méthode, équipe d'agents, garde-fous, outils, exemple, niveau, Nopillo) ; **source non tranchée** (point ouvert 2) |
+| page IA, partie 07 « dans le produit » | `aiOverview.inProductLabel`, `inProductItems` | même contenu, en dernière partie ; résultat Nopillo à fournir (point ouvert 4) |
+| page IA, partie 05 (chiffres du site) | — | **source et mise à jour non tranchées** (point ouvert 5) |
+| noms de fichiers, libellés des cinq onglets, « Explorer ma méthode IA », mention de conformité | front | front (i18n), fr et en |
+
+Aucun changement de contrat n'est décidé ici : les points ouverts 2, 3 et 5 diront s'il faut un
+brief au back (`docs/briefs/`).
+
 ## Hors design v6 (rien à faire)
 
 `projects`, `tools`, `resources`, `certifications`, `education`, `languages` restent servis par
