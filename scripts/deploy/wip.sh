@@ -164,7 +164,8 @@ setup_docker_host always
 check_engine
 
 # --- édition atomique -----------------------------------------------------------------------------
-tmp="$(mktemp "${DEPLOY_DIR}/.env.prod.XXXXXX")"
+tmp="$(mktemp "${DEPLOY_DIR}/.env.prod.XXXXXX" 2>/dev/null)" \
+  || die "${DEPLOY_DIR} non inscriptible par $(id -un) (fichier temporaire voisin de .env.prod) : rien n'a été modifié"
 trap 'rm -f "${tmp}"' EXIT
 awk -v mode="${action}" '
   /^[[:space:]]*WIP_MODE=/ { print "WIP_MODE=" mode; found = 1; next }

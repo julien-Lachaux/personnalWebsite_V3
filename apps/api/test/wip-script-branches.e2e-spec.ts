@@ -209,6 +209,25 @@ describe('wip.sh : refus avant toute modification (suite)', () => {
     expect(ups()).toBe(0);
   });
 
+  it('DEPLOY_DIR non inscriptible : message du script, rien de modifié', () => {
+    const content = `WIP_MODE=off\nWIP_KEY=${KEY}\n`;
+    writeFileSync(envFile(), content);
+    chmodSync(deployDir, 0o555);
+    try {
+      const result = wip(['on']);
+
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('[deploy] ERREUR');
+      expect(result.stderr).toContain(`${deployDir} non inscriptible`);
+      expect(result.stderr).toContain("rien n'a été modifié");
+      expect(result.stderr).not.toContain('mktemp:');
+      expect(readFileSync(envFile(), 'utf8')).toBe(content);
+      expect(ups()).toBe(0);
+    } finally {
+      chmodSync(deployDir, 0o755);
+    }
+  });
+
   it('clé suivie d’un commentaire en fin de ligne : refusée par prudence (compose l’accepterait)', () => {
     const content = `WIP_KEY=${KEY} # commentaire\n`;
     writeFileSync(envFile(), content);
