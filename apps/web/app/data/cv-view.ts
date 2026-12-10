@@ -226,17 +226,6 @@ export interface AiOverviewView {
   readonly page: AiPageView;
 }
 
-/**
- * Ancienne section IA (handoff v6), lue par `AiSection` seul, qui n'est plus montée : retirée avec ce
- * composant (L105-01, point ouvert).
- */
-export interface AiView {
-  readonly title: string;
-  readonly inProduct: { readonly label: string; readonly items: readonly string[] };
-  readonly daily: { readonly label: string; readonly text: string };
-  readonly tags: readonly { readonly slug: string; readonly name: string }[];
-}
-
 /** Tout ce que la page affiche, pour une langue. */
 export interface CvView {
   readonly locale: Locale;

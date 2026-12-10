@@ -164,4 +164,3 @@ relevés au lot F7 (21 nov. 2026). Les libellés identiques dans les deux langue
 | experience | `experience.easterEgg.done` | Terminé. 0 vulnérabilité (sauf le dos). | Done. 0 vulnerabilities (except the back). |
 | recommendations | `recommendations.seeOnLinkedIn` | Voir sur LinkedIn | See on LinkedIn |
 | recommendations | `recommendations.empty` | Aucune recommandation publiée pour le moment. | No recommendation published yet. |
-| ai | `ai.tagsLabel` | Mots-clés | Keywords |
