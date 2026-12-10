@@ -2,6 +2,9 @@
 # Point d'entrée du conteneur Caddy (docker/compose.prod.yml) : valide le mode travaux (docker/wip.caddy),
 # prépare l'empreinte du cookie d'accès, puis lance Caddy. Une configuration invalide arrête le conteneur
 # avec un message clair : la pile ne démarre pas à moitié protégée.
+#
+# `caddy-start.sh --check` (scripts/deploy/wip.sh, sur l'hôte) : mêmes validations, puis sortie 0 sans rien
+# écrire ni lancer Caddy. Aucun message n'affiche la clé.
 set -eu
 
 mode="${WIP_MODE:-off}"
@@ -19,10 +22,6 @@ on)
     exit 1
     ;;
   esac
-  # Empreinte, jamais la clé, dans le cookie d'accès ; relue par {file./tmp/wip.token} à chaque
-  # chargement de la configuration (démarrage et `caddy reload`, qui voit le même /tmp).
-  token="$(printf 'wip:%s' "${key}" | sha256sum | cut -d ' ' -f 1)"
-  printf '%s' "${token}" >/tmp/wip.token
   ;;
 *)
   echo "ERREUR : WIP_MODE vaut « ${mode} » : attendu on ou off." >&2
@@ -54,5 +53,16 @@ case "${WIP_RETRY_AFTER:-3600}" in
   exit 1
   ;;
 esac
+
+if [ "${1:-}" = "--check" ]; then
+  exit 0
+fi
+
+if [ "${mode}" = "on" ]; then
+  # Empreinte, jamais la clé, dans le cookie d'accès ; relue par {file./tmp/wip.token} à chaque
+  # chargement de la configuration (démarrage et `caddy reload`, qui voit le même /tmp).
+  token="$(printf 'wip:%s' "${key}" | sha256sum | cut -d ' ' -f 1)"
+  printf '%s' "${token}" >/tmp/wip.token
+fi
 
 exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
