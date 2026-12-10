@@ -1,0 +1,317 @@
+{
+  "$description": "Design tokens du site perso V3 (option B Mosaïque, handoff v7 : maquettes validées du 1er déc. 2026 et corrections du 9 déc. 2026). Valeurs relevées dans le bloc <style> de tête de design/reference/C-desktop-mosaique.dc.html (identique pour toutes les planches C-desktop-* et C-portable-*), cascade résolue : quand une variable est déclarée plusieurs fois pour le même thème, la dernière déclaration l'emporte et seule elle figure ici. Les teintes de la section IA sont celles de data-ia=\"mandarine\", la variante retenue.",
+  "color": {
+    "themes": {
+      "sombre": {
+        "bar": "#2A2547",
+        "top": "#1B2A34",
+        "bg": "#101A21",
+        "card": "#17242D",
+        "line": "#3A4B57",
+        "text": "#E9EEE8",
+        "muted": "#A9B6BE",
+        "accent": "#7FD1B5",
+        "on": "#101A21",
+        "violet": "#BDB0F2",
+        "hair": "#24343F",
+        "field": "#101A21",
+        "neon": "#4DFFB4",
+        "neon-bg": "rgba(77,255,180,0.08)",
+        "neon-glow": "rgba(77,255,180,0.5)",
+        "neon-in": "rgba(77,255,180,0.18)",
+        "neon-txt": "rgba(77,255,180,0.6)",
+        "violet-bg": "rgba(189,176,242,0.08)",
+        "accent-bg": "rgba(127,209,181,0.12)",
+        "press": "rgba(255,255,255,.14)",
+        "scrim": "rgba(6,11,15,0.66)",
+        "shadow": "4px 4px 0 #215D4B",
+        "hov": "brightness(1.15)",
+        "hov-a": "brightness(.9)",
+        "li": "#79B8FF",
+        "li-bg": "rgba(121,184,255,0.1)",
+        "sen-fg": "var(--neon)",
+        "sen-bg": "var(--neon-bg)",
+        "sen-sh": "0 0 14px var(--neon-glow),inset 0 0 8px var(--neon-in)",
+        "hl": "#FF8CC6",
+        "hl-title": "#FF8CC6",
+        "hl-bar": "#3F1F2F",
+        "hl-line": "rgba(255,140,198,0.45)",
+        "hl-bg": "rgba(255,140,198,0.1)",
+        "hl-glow": "rgba(255,140,198,0.55)",
+        "hl-sh": "4px 4px 0 #752E54",
+        "ia": "#FFA552",
+        "ia-on": "#101A21",
+        "ia-bar": "#3C2B1B",
+        "ia-line": "rgba(255,165,82,0.45)",
+        "ia-bg": "rgba(255,165,82,0.10)",
+        "ia-sh": "4px 4px 0 #734B27",
+        "ia-btn-sh": "none"
+      },
+      "clair": {
+        "bg": "#E6EBE5",
+        "card": "#FFFFFF",
+        "line": "#14262B",
+        "text": "#14262B",
+        "muted": "#4F5B5E",
+        "bar": "#DAD2EE",
+        "top": "#F3F6F1",
+        "accent": "#215D4B",
+        "on": "#FFFFFF",
+        "violet": "#6342AE",
+        "hair": "#DDE3DA",
+        "field": "#FFFFFF",
+        "neon": "#295B43",
+        "neon-bg": "rgba(41,91,67,0.10)",
+        "neon-glow": "rgba(24,109,74,0.0)",
+        "neon-in": "rgba(24,109,74,0.0)",
+        "neon-txt": "rgba(24,109,74,0.0)",
+        "violet-bg": "rgba(99,66,174,0.08)",
+        "accent-bg": "rgba(33,93,75,0.16)",
+        "press": "rgba(20,38,43,.12)",
+        "scrim": "rgba(20,38,43,0.45)",
+        "shadow": "4px 4px 0 #215D4B",
+        "hov": "brightness(.94)",
+        "hov-a": "brightness(.86)",
+        "li": "#0D5DA6",
+        "li-bg": "rgba(13,93,166,0.08)",
+        "sen-fg": "#FFFFFF",
+        "sen-bg": "#295B43",
+        "sen-sh": "2px 2px 0 #14262B",
+        "hl": "#B21677",
+        "hl-title": "#B21677",
+        "hl-bar": "#FBDBE9",
+        "hl-line": "#B21677",
+        "hl-bg": "rgba(178,22,119,0.07)",
+        "hl-glow": "rgba(178,22,119,0.4)",
+        "hl-sh": "4px 4px 0 #B21677",
+        "ia": "#8F4F00",
+        "ia-on": "#FFFFFF",
+        "ia-bar": "#FAE2CF",
+        "ia-line": "#8F4F00",
+        "ia-bg": "rgba(143,79,0,0.07)",
+        "ia-sh": "4px 4px 0 #8F4F00",
+        "ia-btn-sh": "none"
+      }
+    },
+    "highContrast": {
+      "$note": "Contraste renforcé (data-contrast=\"on\" dans les planches) : seules ces variables changent. Les planches ne redéfinissent ni hl-* ni ia-* en contraste renforcé : voir DECISIONS-OUVERTES.md.",
+      "sombre": {
+        "bg": "#0A1116",
+        "card": "#0E181F",
+        "top": "#14212A",
+        "bar": "#2E2852",
+        "text": "#FFFFFF",
+        "muted": "#E9EEE8",
+        "line": "#A9BCC7",
+        "hair": "#6E8390",
+        "accent": "#9AEDD0",
+        "violet": "#DAD2FF",
+        "li": "#A8CFFC"
+      },
+      "clair": {
+        "bg": "#FFFFFF",
+        "card": "#FFFFFF",
+        "top": "#FFFFFF",
+        "text": "#000000",
+        "muted": "#14262B",
+        "line": "#000000",
+        "hair": "#14262B",
+        "accent": "#123E31",
+        "violet": "#4C2195",
+        "li": "#0A4780"
+      }
+    },
+    "mobileOverrides": {
+      "$note": "Écarts du bloc <style> des planches C-mobile-390-* par rapport aux planches de bureau, relevés tels quels (la planche mobile prime à < 768 px si la spec ne dit rien d'autre ; à confirmer, DECISIONS-OUVERTES.md).",
+      "sombre": { "field": "#17242D" },
+      "clair": { "accent-bg": "rgba(33,93,75,0.12)" }
+    },
+    "hues": {
+      "$note": "Correction 1 du 9 déc. 2026 : le thème clair garde la teinte OKLCH du sombre, seule la luminosité baisse.",
+      "statut": { "hueOklch": "349.7", "sombre": "#FF8CC6", "clair": "#B21677" },
+      "ia": { "hueOklch": "60.8", "sombre": "#FFA552", "clair": "#8F4F00" },
+      "accent": { "hueOklch": "170.1", "clair": "#215D4B" },
+      "neon": { "hueOklch": "160.7", "clair": "#295B43" },
+      "violet": { "hueOklch": "293.2", "clair": "#6342AE" },
+      "li": { "hueOklch": "252.3", "clair": "#0D5DA6" }
+    },
+    "roles": {
+      "bg": "fond de page",
+      "card": "fond des tuiles et fenêtres",
+      "top": "barre du haut (desktop), navigation et barre d'actions (mobile)",
+      "bar": "barre de titre des tuiles (lilas, rappel du CV)",
+      "line": "bordures et traits forts",
+      "hair": "séparateurs fins",
+      "text": "texte principal",
+      "muted": "texte secondaire",
+      "accent": "actions, liens, état actif (Profil, XP, Recos)",
+      "on": "texte sur fond accent",
+      "violet": "méta : dates, sous-titres de blocs, labels",
+      "field": "fond des champs",
+      "neon": "pastille senior, survol des puces, filtres actifs",
+      "neon-bg": "fond néon",
+      "neon-glow": "halo néon (sombre uniquement)",
+      "neon-in": "halo intérieur néon",
+      "neon-txt": "halo du texte néon",
+      "sen-fg": "texte de la pastille senior",
+      "sen-bg": "fond de la pastille senior",
+      "sen-sh": "ombre de la pastille senior",
+      "violet-bg": "fond violet léger",
+      "accent-bg": "fond accent léger (onglet actif)",
+      "press": "fond au clic",
+      "scrim": "voile derrière les fenêtres",
+      "shadow": "ombre décalée des tuiles (rappel du CV)",
+      "hov": "filtre au survol",
+      "hov-a": "filtre au clic",
+      "li": "bleu LinkedIn",
+      "li-bg": "fond bleu LinkedIn",
+      "hl": "couleur de la section Statut (rose) : pastille, préfixe >_, titres de blocs, entrée active du menu",
+      "hl-title": "nom de fichier statut.md dans la barre de titre",
+      "hl-bar": "fond de la barre de titre de la tuile Statut",
+      "hl-line": "trait sous la barre de titre de la tuile Statut",
+      "hl-bg": "fond léger rose (pastille, entrée active du menu du haut)",
+      "hl-glow": "halo de la pulsation de la pastille « disponible »",
+      "hl-sh": "ombre décalée de la tuile Statut",
+      "ia": "couleur de la section IA (mandarine) : titre, préfixe >_, accents de la page IA, entrée active du menu",
+      "ia-on": "texte sur fond ia (bouton plein de la section IA)",
+      "ia-bar": "fond de la barre de titre de la tuile IA",
+      "ia-line": "trait sous la barre de titre de la tuile IA, contours de la page IA",
+      "ia-bg": "fond léger mandarine",
+      "ia-sh": "ombre décalée de la tuile IA",
+      "ia-btn-sh": "halo du bouton de la section IA (aucun en mandarine)"
+    }
+  },
+  "font": {
+    "family": {
+      "sans": "'Space Grotesk', sans-serif",
+      "mono": "'JetBrains Mono', monospace",
+      "readable": "'Atkinson Hyperlegible', Verdana, sans-serif"
+    },
+    "weight": {
+      "regular": 400,
+      "medium": 500,
+      "semibold": 600,
+      "bold": 700
+    },
+    "size": {
+      "meta": "13px",
+      "small": "14px",
+      "body": "15px",
+      "bodyMobile": "16px",
+      "lead": "17px",
+      "leadMobile": "18px",
+      "h2Section": "30px",
+      "h1Desktop": "50px",
+      "h1Portable": "40px",
+      "h1Mobile": "46px",
+      "h1Tablet": "60px",
+      "mobileHeaderFile": "12px",
+      "statusPill": "14px",
+      "statusTileLine": "15px",
+      "statusFormat": "19px",
+      "statusPlace": "16px",
+      "aiTileTag": "13px",
+      "aiTileTitle": "20px",
+      "aiPageTitle": "36px",
+      "aiPagePart": "22px"
+    },
+    "note": "Passer en rem dans le code (1rem = 16px) pour respecter l'agrandissement du texte. Les tailles du Profil et d'Expérience suivent D41 et D45 (docs/05), pas la maquette."
+  },
+  "radius": {
+    "chip": "6px",
+    "control": "8px",
+    "button": "10px",
+    "window": "12px",
+    "pill": "999px"
+  },
+  "border": {
+    "strong": "1.5px solid var(--line)",
+    "thin": "1.5px solid var(--hair)",
+    "dashed": "1.5px dashed var(--line)"
+  },
+  "space": {
+    "tileGap": "12px",
+    "tilePadding": "24px",
+    "mobileGutter": "20px",
+    "tabletColumn": "640px",
+    "contentMax": "820px",
+    "tileMaxExpanded": "868px",
+    "pageMax": "1440px",
+    "sideColumnMin": "340px",
+    "statusTileMin": "170px"
+  },
+  "size": {
+    "touchTarget": "44px",
+    "desktopControl": "40px",
+    "mobileHeader": "52.5px",
+    "desktopHeader": "56px",
+    "mobileNav": "64px",
+    "mobileCtaBar": "66px",
+    "tileTitleBar": "44px",
+    "profileColumnDesktop": "420px",
+    "profileColumnPortable": "360px",
+    "rightColumnDesktop": "380px",
+    "scrollBand": "84px",
+    "scrollBandOpaqueFrom": "42%",
+    "scrollArrow": "44px",
+    "scrollArrowBottom": "2px",
+    "statusPulseDot": "9px"
+  },
+  "motion": {
+    "tile": {
+      "duration": "550ms",
+      "easing": "cubic-bezier(.4, 0, .15, 1)"
+    },
+    "accordion": {
+      "duration": "320ms",
+      "easing": "cubic-bezier(.4, 0, .2, 1)"
+    },
+    "drawer": {
+      "duration": "280ms",
+      "easing": "cubic-bezier(.4, 0, .2, 1)"
+    },
+    "ctaBar": {
+      "duration": "260ms",
+      "easing": "cubic-bezier(.4, 0, .2, 1)"
+    },
+    "press": {
+      "duration": "160ms",
+      "easing": "cubic-bezier(.3, .7, .4, 1)"
+    },
+    "slide": {
+      "distance": "64px"
+    },
+    "statusPulse": {
+      "duration": "2.2s",
+      "easing": "ease-out (bureau), ease-in-out (planches mobiles)",
+      "iteration": "infinite",
+      "spread": "8px"
+    },
+    "aiFlow": {
+      "duration": "1.4s",
+      "easing": "linear",
+      "iteration": "infinite",
+      "dash": "4 8"
+    },
+    "aiNudge": {
+      "duration": "1.6s",
+      "easing": "ease-in-out",
+      "iteration": "infinite",
+      "distance": "4px"
+    },
+    "scrollBounce": {
+      "duration": "1.4s",
+      "easing": "ease-in-out",
+      "iteration": "infinite",
+      "range": "-2px à 3px"
+    },
+    "reducedMotion": "toutes les transitions et animations coupées si prefers-reduced-motion ou réglage « Réduire les animations », pulsation, flux et rebond compris"
+  },
+  "breakpoints": {
+    "mobile": "< 768px : une section à la fois, navigation en bas (5 onglets)",
+    "tablet": "768–1023px : colonne unique centrée (640px), navigation en bas (5 onglets)",
+    "portable": "1024–1199px : mosaïque, Profil et Statut à gauche (360px), XP en haut à droite, IA et Recos dessous",
+    "desktop": "≥ 1200px : mosaïque 3 colonnes, Profil et Statut à gauche (420px), XP au centre, IA puis Recos à droite (380px)",
+    "capped": "> 1440px : zone limitée à 1440px, marges qui s'étirent"
+  }
+}
