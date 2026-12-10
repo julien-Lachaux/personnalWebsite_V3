@@ -8,11 +8,13 @@ reprendre.
 
 Portée. Cette spec décrit les évolutions de la v7 et reprend tout ce qu'elles touchent. Ce qu'elle
 ne cite pas reste régi par la spec v6 (`../handoff-v6/SPEC.md`), en particulier le filtre XP (§ 5),
-la carte d'expérience (§ 6), les fenêtres (§ 8), la sécurité (§ 11). Les décisions D9 à D51 de
+la carte d'expérience (§ 6), les fenêtres (§ 8), la sécurité (§ 11). **Règle provisoire, en
+attendant la réponse de Julien** (`DECISIONS-OUVERTES.md`, point 11) : les décisions D9 à D51 de
 `docs/05-front-organisation.md` (écarts voulus au handoff v6 : Profil non réduit D41, tuiles
-repliées D42, contrôles de l'en-tête D43, menu du CV D44, tailles D45…) continuent de primer sur
-les planches ; les décisions D52 à D62 portent les évolutions de cette spec. Une contradiction
-entre spec et planches remonte à Julien (`DECISIONS-OUVERTES.md`).
+repliées D42, contrôles de l'en-tête D43, menu du CV D44, tailles D45…) sont appliquées de
+préférence aux planches. **Exception** : D60 (correction 4, validée) remplace D29 pour le texte de
+l'en-tête mobile (§ 3.1, § 13.4). Les décisions D52 à D62 portent les évolutions de cette spec. Une
+contradiction entre spec et planches remonte à Julien (`DECISIONS-OUVERTES.md`).
 
 Chaque paragraphe numéroté (§ 2.1, § 5.2…) est citable par une carte ou un commit. La table du § 14
 relie les cartes de la série aux paragraphes.
@@ -97,7 +99,8 @@ confirmé par `V-grand-1440`, `V-fullhd-1920`, `V-ultra-3440`).
 ### 4.1 Profil
 Hauteur : celle de son contenu à la largeur de la colonne, plafonnée pour laisser au Statut au
 moins 170 px (`AH - 12 - 170`, `AH` = hauteur utile de la zone moins les marges). Lisible sans
-réduction (D41, qui prime sur la réduction `S` encore dessinée dans les planches) ; défile si son
+réduction (D41, appliquée de préférence à la réduction `S` encore dessinée dans les planches,
+règle provisoire, point ouvert 11) ; défile si son
 contenu dépasse.
 
 ### 4.2 Statut, sous le Profil

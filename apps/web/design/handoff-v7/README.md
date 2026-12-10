@@ -27,8 +27,10 @@ ouvert.
 Le bilan IA du 30 nov. 2026, présent dans le canvas, n'est pas versé : il ne fait pas partie du site.
 
 Ordre de lecture conseillé : `SPEC.md`, puis `design/reference/LISEZMOI.md` et les planches `C-*`,
-puis `COMPOSANTS.md` et `DECISIONS-OUVERTES.md`. Les décisions de `docs/05-front-organisation.md`
-(D9 à D51, et D52 à D62 pour cette version) priment sur les planches.
+puis `COMPOSANTS.md` et `DECISIONS-OUVERTES.md`. Les décisions D52 à D62 de
+`docs/05-front-organisation.md` portent cette version. Que les décisions D9 à D51 priment sur les
+planches est une **règle provisoire** en attendant Julien (`DECISIONS-OUVERTES.md`, point 11),
+avec une exception : D60 remplace D29 pour l'en-tête mobile.
 
 Données personnelles : planches vérifiées avant versement, aucune adresse e-mail, aucun numéro de
 téléphone, aucun lien `mailto:` ou `tel:` ; seuls des liens publics (profil LinkedIn, dépôt GitHub)

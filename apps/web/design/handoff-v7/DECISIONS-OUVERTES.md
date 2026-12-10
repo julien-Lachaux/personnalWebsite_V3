@@ -26,6 +26,12 @@ d'actualité sont dans `../handoff-v6/DECISIONS-OUVERTES.md`.
 | 9 | Réduction `S` du Profil | Les planches réduisent encore le Profil (facteur `S`) | D41 : pas de réduction |
 | 10 | Placeholder IA (D27, D28) | Les planches montrent une page IA rédigée | le placeholder reste tant que l'API ne sert pas de section IA ; à revoir avec le point 2 |
 
+## Question fermée pour Julien
+
+| # | Question | Règle provisoire d'ici la réponse |
+|---|---|---|
+| 11 | **Les décisions D9 à D51 priment-elles sur les planches validées le 1er déc. ?** (oui / non) | oui, D9 à D51 sont appliquées de préférence aux planches (points 6 et 9), **sauf D29** : D60 (correction 4, validée le 9 déc.) remplace D29 pour le texte de l'en-tête mobile |
+
 ## Contenu provisoire à remplacer
 
 | Élément | Valeur actuelle | Où |
