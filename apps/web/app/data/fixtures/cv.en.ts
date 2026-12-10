@@ -23,6 +23,7 @@ export const cvEn: Cv = {
     currentActivity:
       'Volunteering two days a week: I am developing a tool that supports care pathways in psychiatric settings',
     seekingFormat: 'Part-time (3 days a week) or short freelance assignments',
+    seekingFormatShort: 'Part-time or short freelance',
     seekingLocation: 'Paris, Île-de-France · hybrid or remote',
     seekingAvailability: 'Immediate',
     cvPath: '/cv/cv-en.pdf',

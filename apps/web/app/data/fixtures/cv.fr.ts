@@ -26,6 +26,7 @@ export const cvFr: Cv = {
     currentActivity:
       'Bénévole 2 jours par semaine : je développe un outil d’aide au parcours de soins en milieu psychiatrique',
     seekingFormat: 'Temps partiel (3 jours par semaine) ou missions freelance courtes',
+    seekingFormatShort: 'Temps partiel ou freelance court',
     seekingLocation: 'Paris, Île-de-France · hybride ou à distance',
     seekingAvailability: 'Immédiate',
     cvPath: '/cv/cv-fr.pdf',

@@ -56,6 +56,10 @@ export const ProfileSchema = z
     mission: text('Mission recherchée (texte brut).', 'Mettre ce savoir-faire au service…'),
     currentActivity: text('Activité du moment (« en ce moment »).', 'Bénévolat'),
     seekingFormat: text('Format de poste recherché.', 'Temps partiel ou missions freelance'),
+    seekingFormatShort: text(
+      'Format recherché, version courte de la tuile Statut.',
+      'Temps partiel ou freelance court',
+    ),
     seekingLocation: text('Lieu de travail recherché.', 'Paris · hybride ou à distance'),
     seekingAvailability: text('Disponibilité.', 'Immédiate'),
     cvPath: z
