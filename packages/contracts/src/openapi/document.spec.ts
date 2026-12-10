@@ -129,7 +129,11 @@ describe('createOpenApiDocument', () => {
 
   it('publie tous les composants nommés', () => {
     expect(Object.keys(document.components?.schemas ?? {}).sort()).toEqual([
+      'AiEntry',
+      'AiHighlightedText',
       'AiOverview',
+      'AiOverviewPage',
+      'AiOverviewTile',
       'CefrLevel',
       'Certification',
       'ContractType',
