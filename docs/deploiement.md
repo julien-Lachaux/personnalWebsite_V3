@@ -229,14 +229,49 @@ cookies. Le paramètre `acces` est retiré de l'URI de chaque entrée du journal
 l'adresse avant la pile et journalise son URI : y appliquer le même filtre (bloc ci-dessous), sinon la clé s'écrit
 dans le journal de l'hôte.
 
-Procédure (compte de l'appli, dans `DEPLOY_DIR`) :
+Procédure (compte de l'appli, production tout statique, lot 99) : `scripts/deploy/wip.sh`, depuis n'importe quel
+dossier, sous sshd ou après `su` vers le compte de l'appli.
 
 ```sh
-# Activer : éditer .env.prod (WIP_MODE=on et WIP_KEY=$(openssl rand -hex 24)), puis recréer le seul Caddy.
-# Les variables de Caddy sont fixées à la création du conteneur : un `caddy reload` ne les relit pas.
+# Une fois : WIP_KEY=$(openssl rand -hex 24) dans DEPLOY_DIR/.env.prod (jamais affichée par le script).
+bash <dépôt>/scripts/deploy/wip.sh on       # WIP_MODE=on écrit, Caddy recréé, mode effectif vérifié
+bash <dépôt>/scripts/deploy/wip.sh off      # idem, WIP_MODE=off
+bash <dépôt>/scripts/deploy/wip.sh status   # mode écrit et mode effectif ; écart signalé (code 1)
+DRY_RUN=1 bash <dépôt>/scripts/deploy/wip.sh on   # valide et affiche le plan, ne modifie rien
+# Contrôle : curl -sI https://<domaine>/ doit donner 302 (actif) ou 200 (éteint).
+```
+
+- **Pile** : `docker/compose.vps-static.yml`, la seule de la production depuis le lot 33, résolue depuis
+  l'emplacement du script (pas besoin de connaître le chemin du clone). La pile complète (`compose.prod.yml`,
+  `compose.vps.yml`) n'est plus déployée : elle garde la commande manuelle ci-dessous.
+- **Variables** : `DEPLOY_DIR` et `DEPLOY_COMPOSE` de l'environnement ; absentes, lues dans
+  `~/.config/siteperso-deploy.env` (« Déploiement automatique »). `DOCKER_HOST` est posé s'il manque sur le socket
+  Podman de l'utilisateur, **aussi hors sshd** (`XDG_RUNTIME_DIR` ignoré s'il n'appartient pas au compte, cas d'un
+  `su` : `/run/user/<uid>`), puis vérifié (socket présent et inscriptible, moteur qui répond à `version` et `ps`).
+  Les variables `WIP_*` du shell appelant sont ignorées : compose les ferait passer avant le fichier.
+- **Édition** : la ligne `WIP_MODE` est remplacée (toutes, s'il y en a plusieurs) ou ajoutée ; les autres lignes,
+  les droits et le propriétaire de `.env.prod` sont gardés ; fichier temporaire voisin puis renommage (atomique).
+  Fichier déjà à jour : pas réécrit (`on` deux fois ne change rien, Caddy est seulement vérifié).
+- **Refus sans rien modifier** (code 1) : `.env.prod` absent, **même pour `off`** (sans fichier le mode est déjà
+  éteint par défaut, et un fichier de secrets créé par un script aurait des droits devinés) ; lien symbolique ;
+  dossier `DEPLOY_DIR/site` absent ; configuration que Caddy refuserait au démarrage (`docker/caddy-start.sh
+  --check`, mêmes règles : pour `on`, `WIP_KEY` de 32 caractères au moins parmi `A-Za-z0-9._~-`) ; moteur
+  injoignable. Usage invalide : code 2.
+- **Après l'édition** : `up -d caddy` (seul Caddy recréé), puis contrôle que le conteneur tourne avec le mode
+  demandé (`printenv WIP_MODE` dans le conteneur, `CADDY_WAIT` secondes au plus, 20 par défaut). Échec : code 1,
+  le message dit ce qui est écrit, l'état de Caddy (arrêté, mode actif ou éteint) et la commande à relancer.
+- **`status`** : ne modifie rien ; code 1 si le mode écrit et le mode effectif diffèrent (cas du 9 déc. 2026 :
+  fichier modifié sans recréer Caddy) ou si Caddy est arrêté. `wip.sh <mode écrit>` applique le fichier.
+
+Commande manuelle (secours ; les variables de Caddy sont fixées à la création du conteneur, un `caddy reload` ne
+les relit pas) :
+
+```sh
+# Production tout statique, dans le clone, DOCKER_HOST posé (unix:///run/user/<uid>/podman/podman.sock) :
+STATIC_SITE_DIR=$DEPLOY_DIR/site docker-compose -f docker/compose.vps-static.yml --env-file $DEPLOY_DIR/.env.prod up -d caddy
+# Pile complète (locale ou ancienne production) :
 docker-compose -f docker/compose.prod.yml -f docker/compose.vps.yml --env-file .env.prod up -d caddy
 # Désactiver : WIP_MODE=off (ou retirer la ligne), même commande. Changer la clé : nouvelle WIP_KEY, même commande.
-# Contrôle : curl -sI https://<domaine>/ doit donner 302 (actif) ou 200 (éteint).
 ```
 
 Le site n'est pas régénéré (le volume `web_site` ne change pas) ; la recréation de Caddy dure quelques secondes.
@@ -552,9 +587,9 @@ Pré-requis déjà en place (lot 29) : Caddy de l'hôte qui relaie vers `/run/pr
 - **Retour arrière** : `bash scripts/deploy/deploy-static.sh --rollback` réactive la plus récente des versions
   strictement plus anciennes que l'active (répété, remonte d'une version à chaque fois) ; `--rollback X.Y.Z`
   réactive une version précise encore présente (trois gardées). Même rechargement et mêmes pages de secours.
-- **Mode travaux** : inchangé (voir « Mode travaux (lot 32) »). Variables `WIP_*` dans `DEPLOY_DIR/.env.prod`, puis
-  `STATIC_SITE_DIR=$DEPLOY_DIR/site docker-compose -f docker/compose.vps-static.yml --env-file
-  $DEPLOY_DIR/.env.prod up -d caddy` (recrée le seul Caddy ; ses variables sont lues à la création).
+- **Mode travaux** : `bash scripts/deploy/wip.sh on|off|status` (voir « Mode travaux (lot 32) », procédure) : édite
+  `WIP_MODE` dans `DEPLOY_DIR/.env.prod`, recrée le seul Caddy et vérifie le mode effectif. Commande manuelle de
+  secours dans la même section.
 - **`/api/*`** répond 410 (Gone) en `application/problem+json`, quelle que soit la méthode, sans amont : l'API a
   existé et est retirée volontairement (404 ferait croire à une adresse mal écrite, 405 à une méthode à changer).
   Avec `WIP_API=closed`, le mode travaux répond encore 503 avant (sans cookie d'accès).
@@ -662,7 +697,9 @@ ligne. Clé compromise : retirer sa ligne d'abord. Si la clé d'hôte du serveur
 
 ### Ce qui reste à relever sur le serveur réel
 
-Vérifier `podman inspect` et un `exec` (`oom_score_adj`, voir lot 29), la présence de `curl`, `tar`, `sha256sum`
+Vérifier `podman inspect` et un `exec` (`oom_score_adj`, voir lot 29 ; `wip.sh` lit le mode effectif par
+`exec … printenv WIP_MODE` et `ps --status running`, à rejouer une fois : `wip.sh status`, puis `off` sur un site
+déjà éteint), la présence de `curl`, `tar`, `sha256sum`
 sur le compte de l'appli, les droits du dossier de secours, et qu'aucun conteneur de l'ancienne pile ne tient plus le
 socket.
 
