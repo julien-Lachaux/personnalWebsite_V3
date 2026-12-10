@@ -2,7 +2,8 @@
 
 Traductions anglaises proposées par l'agent base de données (lot 1) dans `db/seeds/`. Chaque ligne
 correspond à un commentaire `-- EN : à relire` du seed indiqué (une ligne par champ, une par
-élément pour les listes `achievements`). Les textes identiques en français et en anglais (noms
+élément pour les listes `achievements` ; tableaux SQL numérotés à partir de 1, chemins JSON
+`page_parts.…` à partir de 0). Les textes identiques en français et en anglais (noms
 propres, noms de technologies, villes) ne sont pas listés. Julien relit, corrige dans le seed
 puis retire la ligne et le commentaire correspondants. Aucune traduction n'est définitive avant.
 
@@ -89,6 +90,161 @@ puis retire la ligne et le commentaire correspondants. Aucune traduction n'est d
 | 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | in_product_items[3] | Cadrage et premiers développements d’une IA agentique de recommandation fiscale | Scoping and first developments of an agentic AI for tax recommendations |
 | 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | daily_label | au quotidien | day to day |
 | 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | daily_text | Usage quotidien de l’IA dans ma pratique de développement, développement agentique avec Mastra, veille technique active. | Daily use of AI in my development practice, agentic development with Mastra, active technology watch. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | tile_tags[1] | méthode · outils | method · tools |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | tile_tags[2] | orchestration multi-agents | multi-agent orchestration |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | tile_hook_lead | J’intègre l’IA dans les produits,  | I integrate AI into products,  |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | tile_hook_emphasis | et je code avec une équipe d’agents. | and I code with a team of agents. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | tile_text | Ma méthode, mes garde-fous et un exemple concret : ce site, construit avec une équipe d’agents. | My method, my guardrails and a concrete example: this site, built with a team of agents. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | tile_button | Explorer ma méthode IA | Explore my AI method |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_title_lead | L’IA,  | AI,  |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_title_emphasis | dans le produit | in the product |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_title_tail |  et au quotidien |  and day to day |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_intro | J’intègre l’IA dans des produits, et je développe au quotidien avec une équipe d’agents IA : je cadre, je délègue, je vérifie. L’IA accélère ; je décide, et je reste responsable de ce qui part en production. | I integrate AI into products, and I develop day to day with a team of AI agents: I frame, I delegate, I verify. AI speeds things up; I decide, and I remain accountable for what goes to production. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_closing_question | Un projet où l’IA peut aider, sans perdre la main ? | A project where AI can help, without losing control? |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.method.navLabel | Ma méthode | My method |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.method.label | ma méthode | my method |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.method.title | Cinq étapes, et je garde la main | Five steps, and I stay in control |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.method.steps[0].title | Cadrer | Frame |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.method.steps[0].text | Le besoin, le public, les contraintes. Chaque décision est numérotée et datée. | The need, the audience, the constraints. Every decision is numbered and dated. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.method.steps[1].title | Spécifier | Specify |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.method.steps[1].text | Maquettes validées, contrat d’API, critères vérifiables pour chaque lot. | Approved mockups, API contract, verifiable criteria for each batch. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.method.steps[2].title | Déléguer | Delegate |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.method.steps[2].text | Un lot, un agent spécialisé, un dossier de travail isolé. | One batch, one specialized agent, one isolated working folder. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.method.steps[3].title | Vérifier | Verify |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.method.steps[3].text | Tests, contrôles automatiques, relecture par une autre IA, recette. | Tests, automated checks, review by another AI, acceptance testing. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.method.steps[4].title | Décider | Decide |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.method.steps[4].text | Fusion quand tout est vert. Mise en production sur mon accord. | Merge when everything is green. Release to production on my approval. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.method.note | Une question nouvelle m’est posée avant d’être codée, pas après. | A new question is put to me before it is coded, not after. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.navLabel | Mon équipe d’agents | My team of agents |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.label | mon équipe d’agents | my team of agents |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.title | Quinze rôles, une session qui coordonne, et moi qui décide | Fifteen roles, one session that coordinates, and me who decides |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.diagramLabel | Schéma de mon organisation : je cadre, je tranche et je donne l’accord ; la session principale lance les lots et les agents, et gère les demandes de fusion ; quinze agents spécialisés conçoivent, développent, testent, relisent et corrigent ; avant chaque fusion, des contrôles automatiques, une relecture par une autre IA et une recette ; la mise en production attend mon accord. | Diagram of my organization: I frame, I settle and I give approval; the main session launches the batches and the agents, and manages the merge requests; fifteen specialized agents design, develop, test, review and fix; before each merge, automated checks, a review by another AI and acceptance testing; release to production waits for my approval. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.lead.title | moi | me |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.lead.text | je cadre, je tranche, je donne l’accord | I frame, I settle, I give approval |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.coordinator.title | session principale | main session |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.coordinator.text | lance les lots et les agents, gère les demandes de fusion | launches the batches and the agents, manages the merge requests |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.agents.title | 15 agents spécialisés | 15 specialized agents |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.agents.families[0].name | concevoir et piloter | design and steer |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.agents.families[0].roles[0] | architecte | architect |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.agents.families[0].roles[1] | chef de projet | project manager |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.agents.families[1].name | développer | develop |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.agents.families[1].roles[0] | base de données | database |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.agents.families[1].roles[1] | contrats d’API | API contracts |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.agents.families[1].roles[4] | exploitation | operations |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.agents.families[2].name | tester | test |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.agents.families[2].roles[1] | tests de l’interface | interface tests |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.agents.families[3].name | relire | review |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.agents.families[3].roles[1] | sécurité | security |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.agents.families[3].roles[2] | accessibilité | accessibility |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.agents.families[3].roles[3] | chaque demande de fusion | every merge request |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.agents.families[4].name | trier et corriger | triage and fix |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.agents.families[4].roles[0] | tri des constats | findings triage |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.agents.families[4].roles[1] | correcteur | fixer |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.checks.title | avant chaque fusion | before each merge |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.checks.items[0] | tests et contrôles automatiques | tests and automated checks |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.checks.items[1] | relecture par une autre IA | review by another AI |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.checks.items[2] | recette sur les critères | acceptance testing against the criteria |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.checks.conclusion.lead | Puis la fusion. La mise en production attend  | Then the merge. Release to production waits for  |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.checks.conclusion.emphasis | mon accord | my approval |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.principles[0].title | Chaque rôle est un fichier versionné : | Each role is a versioned file: |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.principles[0].text | sa mission, ce qu’il a le droit d’écrire, son modèle. | its mission, what it is allowed to write, its model. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.principles[1].title | Le modèle monte avec le jugement demandé : | The model scales with the judgment required: |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.principles[1].text | rapide pour développer et tester, plus puissant pour l’architecture et les revues. | fast for developing and testing, more powerful for architecture and reviews. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.principles[2].title | Chaque agent travaille dans un onglet que je vois : | Each agent works in a tab I can see: |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.principles[2].text | je peux le lire, lui écrire ou reprendre la main. | I can read it, write to it or take over. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.principles[3].title | Les revues sont indépendantes : | Reviews are independent: |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.team.principles[3].text | code, sécurité, accessibilité. Chaque défaut est reproduit avant d’être signalé. | code, security, accessibility. Every defect is reproduced before being reported. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.guardrails.navLabel | Garde-fous | Guardrails |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.guardrails.label | garde-fous | guardrails |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.guardrails.title | Ce que l’IA ne fait pas sans moi | What AI does not do without me |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.guardrails.items[0].title | Mettre en production | Release to production |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.guardrails.items[0].text | Seulement après mon accord explicite. Aucun agent ne déploie. | Only after my explicit approval. No agent deploys. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.guardrails.items[1].title | Publier du code | Publish code |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.guardrails.items[1].text | Seule la session que je pilote pousse vers GitHub. Les agents, jamais. | Only the session I steer pushes to GitHub. The agents, never. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.guardrails.items[2].title | Arranger les tests | Fudge the tests |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.guardrails.items[2].text | Un agent ne modifie pas un test existant pour le faire passer. Des contrôles automatiques le bloquent. | An agent does not modify an existing test to make it pass. Automated checks block it. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.guardrails.items[3].title | Deviner | Guess |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.guardrails.items[3].text | Devant une consigne impossible ou un test qui semble faux, l’agent s’arrête et le signale. C’est une issue normale. | Faced with an impossible instruction or a test that seems wrong, the agent stops and reports it. That is a normal outcome. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.guardrails.items[4].title | Ouvrir une faille de sécurité | Open a security hole |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.guardrails.items[4].text | Aucune clé d’API, aucun mot de passe, aucune donnée personnelle dans le code. Une revue de sécurité indépendante traque les secrets et les failles. | No API key, no password, no personal data in the code. An independent security review hunts down secrets and vulnerabilities. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.guardrails.items[5].title | Gaspiller des tokens | Waste tokens |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.guardrails.items[5].text | J’optimise la consommation de tokens, les unités de texte que l’IA facture : chaque rôle a le modèle adapté à sa tâche, et je suis l’usage avant chaque lancement. | I optimize token consumption, the units of text that AI bills for: each role has the model suited to its task, and I track usage before each launch. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.guardrails.note | Le compte rendu d’un agent est une déclaration, pas une preuve : ce qui compte, ce sont les tests et le code. | An agent’s report is a statement, not a proof: what counts is the tests and the code. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.navLabel | Outils | Tools |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.label | outils | tools |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.title | Ce que j’utilise, et pour quoi | What I use, and what for |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[0].name | cadrer et concevoir | frame and design |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[0].tools[0].title | Claude, en projets | Claude, in projects |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[0].tools[0].text | cadrage, maquettes, audits, briefs | scoping, mockups, audits, briefs |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[1].name | développer | develop |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[1].tools[0].text | la session qui coordonne et les agents par rôle | the coordinating session and the role-based agents |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[1].tools[1].text | les petites tâches bien bornées | small, well-bounded tasks |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[1].tools[2].text | un onglet visible par agent | one visible tab per agent |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[1].tools[3].text | un dossier isolé par lot | one isolated folder per batch |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[2].name | contrôler | check |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[2].tools[0].text | tests et revue automatique à chaque demande de fusion | tests and automated review on every merge request |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[2].tools[1].text | tests, parcours, accessibilité | tests, user journeys, accessibility |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[2].tools[2].text | test par mutation : le code est abîmé exprès pour vérifier que les tests le voient | mutation testing: the code is broken on purpose to check that the tests notice |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[3].name | suivre | track |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[3].tools[0].text | une carte par tâche : constat, attendu, critères | one card per task: finding, expected result, criteria |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[3].tools[1].text | une demande de fusion par lot | one merge request per batch |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[4].name | modèles | models |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[4].tools[0].text | développer et tester | developing and testing |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[4].tools[1].title | Claude Opus et Fable | Claude Opus and Fable |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[4].tools[1].text | architecture, revues, coordination | architecture, reviews, coordination |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[4].tools[2].title | Modèles open source | Open source models |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[4].tools[2].text | Mistral, DeepSeek ou un modèle local pour les tâches simples, sans dépendre d’un seul fournisseur | Mistral, DeepSeek or a local model for simple tasks, without depending on a single provider |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[5].name | dans le produit | in the product |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[5].tools[0].text | des agents en TypeScript | agents in TypeScript |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.tools.groups[5].tools[1].text | la lecture automatique de documents | automatic document reading |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.example.navLabel | Exemple : ce site | Example: this site |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.example.label | exemple concret | concrete example |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.example.title | Ce site, construit avec cette méthode | This site, built with this method |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.example.figures[0].text | jours, du premier commit au 30 nov. 2026 ; version 3.0.0 publiée le 8e jour | days, from the first commit to Nov 30, 2026; version 3.0.0 released on day 8 |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.example.figures[1].text | commits, presque tous co-signés par l’agent qui les a écrits | commits, nearly all co-signed by the agent that wrote them |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.example.figures[2].text | demandes de fusion, chacune testée et relue avant d’être acceptée | merge requests, each tested and reviewed before being accepted |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.example.figures[3].value | 100 % | 100% |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.example.figures[3].text | de couverture de tests exigée, sur l’API comme sur l’interface | test coverage required, on the API as well as on the interface |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.example.highlights[0].title | 51 décisions | 51 decisions |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.example.highlights[0].text | numérotées et datées pour l’interface : on sait pourquoi chaque choix a été fait. | numbered and dated for the interface: we know why each choice was made. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.example.highlights[1].title | Accessibilité : | Accessibility: |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.example.highlights[1].text | chaque page est contrôlée automatiquement à 7 largeurs d’écran, en thème clair et sombre, en contraste renforcé, en français et en anglais. | every page is checked automatically at 7 screen widths, in light and dark themes, in high contrast, in French and in English. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.example.source.note | relevé du 30 nov. 2026 sur le dépôt public | figures as of Nov 30, 2026, from the public repository |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.example.source.linkLabel | voir le dépôt sur GitHub | see the repository on GitHub |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.navLabel | Où j’en suis | Where I stand |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.label | où j’en suis | where I stand |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.title | Mon niveau aujourd’hui, et la suite | My level today, and what comes next |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.scaleLabel | Cinq niveaux d’usage de l’IA en développement | Five levels of AI use in software development |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.levels[0].title | Poser des questions | Asking questions |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.levels[0].text | L’IA répond, je trie ce qui m’aide. | AI answers, I sort out what helps me. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.levels[1].title | Coder avec un assistant | Coding with an assistant |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.levels[1].text | L’IA complète mon code dans l’éditeur. | AI completes my code in the editor. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.levels[2].title | Confier une tâche à un agent | Handing a task to an agent |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.levels[2].text | Un agent réalise la tâche entière, je relis. | An agent carries out the whole task, I review it. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.levels[3].title | Diriger une équipe d’agents | Leading a team of agents |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.levels[3].text | Plusieurs agents spécialisés en parallèle, avec des règles, des contrôles et des revues. | Several specialized agents in parallel, with rules, checks and reviews. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.levels[4].title | Faire tourner une chaîne en continu | Running a continuous pipeline |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.levels[4].text | Des agents au travail aussi sans moi devant l’écran, avec un coût et une qualité mesurés. | Agents at work even when I am not at the screen, with measured cost and quality. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.currentLabel | j’en suis là | this is where I am |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.nextLabel | la suite | next |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.nextTitle | ce que je mets en place ensuite | what I am setting up next |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.nextSteps[0].title | Optimiser la boucle de rétroaction : | Optimizing the feedback loop: |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.nextSteps[0].text | chaque lot m’apprend ce qui a marché ou coincé, et j’en tire une règle pour le suivant. | each batch teaches me what worked or got stuck, and I turn it into a rule for the next one. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.nextSteps[1].title | Reprendre régulièrement les consignes : | Regularly revisiting the instructions: |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.nextSteps[1].text | je réécris les prompts de Claude et des agents à partir de ce que j’observe. | I rewrite the prompts of Claude and of the agents based on what I observe. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.nextSteps[2].title | Améliorer la chaîne en continu : | Improving the pipeline continuously: |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.nextSteps[2].text | chaque amélioration de ma « factory » d’agents lui permet de travailler avec plus d’autonomie. | each improvement to my agent “factory” lets it work with more autonomy. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.level.note | échelle personnelle, pour situer ma pratique : ce n’est pas une norme | a personal scale, to situate my practice: it is not a standard |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.product.navLabel | Dans le produit | In the product |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.product.label | dans le produit | in the product |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.product.title | Ce que j’ai développé chez Nopillo | What I built at Nopillo |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.product.items[0].title | Lecture automatique des tickets et factures | Automatic reading of receipts and invoices |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.product.items[0].text | Un système d’OCR (reconnaissance de texte) pour les tickets de caisse et les factures. | An OCR (text recognition) system for receipts and invoices. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.product.items[1].title | Déclarations fiscales pré-remplies | Pre-filled tax returns |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.product.items[1].text | Le remplissage automatique des déclarations fiscales. | Automatic filling of tax returns. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.product.items[2].title | Agent de recommandation fiscale | Tax recommendation agent |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.product.items[2].text | Participation au cadrage et aux premiers développements d’une IA agentique : elle enchaîne elle-même plusieurs étapes pour proposer une recommandation. | Contribution to the scoping and first developments of an agentic AI: it chains several steps by itself to propose a recommendation. |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | page_parts.product.note | De janvier à mai 2026. Dans la stack : TypeScript et Mastra, un outil pour construire des agents. | From January to May 2026. In the stack: TypeScript and Mastra, a tool for building agents. |
 
 ## Interface (libellés `apps/web/i18n/locales/{fr,en}/`)
 
