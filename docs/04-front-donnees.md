@@ -108,18 +108,53 @@ complète les tableaux ci-dessus sans les réécrire ; en cas d'écart, cette se
 | Affiché | Avant (v6) | v7 |
 |---|---|---|
 | section Statut (`statut.md`) | — | nouvelle section, cinquième entrée de navigation (D53) |
-| pastille « disponible · … » | « ce que je recherche » du Profil | Statut ; `profile.seekingAvailability`, champ existant, précédé du libellé « disponible · » du front (la planche écrit « immédiatement », le handoff v6 « Immédiate » : écart de texte à aligner selon « les textes du handoff font foi », section Profil) |
-| « ce que je recherche » : format, lieu | Profil (`seekingFormat`, `seekingLocation`) | Statut, bloc agrandi et onglet ; mêmes champs |
-| « en ce moment » | Profil (`currentActivity`) | Statut, bloc agrandi et onglet ; même champ |
-| ligne courte de la tuile Statut (format court · lieu) | — | **source non tranchée** (point ouvert 3 du handoff v7) : aucun champ du contrat ne porte le format court aujourd'hui |
+| pastille « disponible · … » | « ce que je recherche » du Profil | Statut (tableau « Statut » ci-dessous) |
+| « ce que je recherche », « en ce moment » | Profil (`seekingFormat`, `seekingLocation`, `currentActivity`) | Statut, bloc agrandi et onglet ; mêmes champs |
+| ligne courte de la tuile Statut | — | `profile.seekingFormatShort` (nouveau, BF-18) et `seekingLocation` (tranché le 10 déc. 2026) |
 | encadré du Profil | `currentActivity`, `seeking*` | supprimé (D56) : le Profil ne lit plus ces champs |
-| tuile IA (accroche) | `aiOverview.title`, `inProduct*`, `daily*` | accroche et page IA en sept parties (méthode, équipe d'agents, garde-fous, outils, exemple, niveau, Nopillo) ; **source non tranchée** (point ouvert 2) |
-| page IA, partie 07 « dans le produit » | `aiOverview.inProductLabel`, `inProductItems` | même contenu, en dernière partie ; résultat Nopillo à fournir (point ouvert 4) |
-| page IA, partie 05 (chiffres du site) | — | **source et mise à jour non tranchées** (point ouvert 5) |
-| noms de fichiers, libellés des cinq onglets, « Explorer ma méthode IA », mention de conformité | front | front (i18n), fr et en |
+| tuile et page IA | `aiOverview.title`, `inProduct*`, `daily*`, `skills` | `aiOverview.tile` et `aiOverview.page` (tableau « IA, v7 » ci-dessous, tranché le 10 déc. 2026) ; les anciens champs ne sont plus lus |
+| noms de fichiers, libellés des cinq onglets, numéros des parties, sommaire, mention de conformité | front | front (i18n), fr et en |
 
-Aucun changement de contrat n'est décidé ici : les points ouverts 2, 3 et 5 diront s'il faut un
-brief au back (`docs/briefs/`).
+Décisions de Julien du 10 déc. 2026 (points 2 à 5 de `handoff-v7/DECISIONS-OUVERTES.md`), demandées
+au back par `docs/briefs/back-007-statut-ia.md` (BF-18 à BF-23) : contenu de la page IA dans l'API,
+ligne courte du Statut servie par un nouveau champ, pas de résultat Nopillo, chiffres de la partie 05
+gardés tels quels et datés du 30 nov. 2026. Les textes des planches v7 font foi sur ceux des seeds.
+
+### Statut (BF-18)
+
+| Affiché | Source API |
+|---|---|
+| pastille « disponible · immédiatement » | libellé « disponible · » du front + `profile.seekingAvailability` (seed aligné sur la planche : « immédiatement ») |
+| tuile : « Temps partiel ou freelance court » (gras) | `profile.seekingFormatShort` (nouveau) |
+| tuile : « · Paris, Île-de-France · hybride ou à distance » | « · » du front + `profile.seekingLocation` (même texte que le bloc « lieu ») |
+| bloc agrandi : `format` | `profile.seekingFormat` ; la précision « (3 jours par semaine) », en `--muted` sur la planche, n'a pas de champ propre : point ouvert du brief back-007 (« Questions ») |
+| bloc agrandi : `lieu` | `profile.seekingLocation` |
+| bloc agrandi : « en ce moment » | `profile.currentActivity` |
+| titres « ce que je recherche », « en ce moment », étiquettes `format`, `lieu`, titre d'onglet « Statut » | front (i18n) |
+
+### IA, v7 (BF-19 à BF-21)
+
+| Affiché | Source API |
+|---|---|
+| tuile : étiquette « méthode · outils / orchestration multi-agents » | `aiOverview.tile.tags[]`, une ligne par élément |
+| tuile : accroche, seconde moitié en couleur | `tile.hook` : `lead + emphasis + tail` concaténés tels quels, `emphasis` en `--ia` |
+| tuile : phrase en `--muted` | `tile.text` |
+| tuile : bouton « Explorer ma méthode IA » | `tile.button` ; flèche décorative du front |
+| page : titre « L'IA, *dans le produit* et au quotidien » | `page.title` (même règle que `tile.hook`) |
+| page : chapeau | `page.intro` |
+| sommaire : sept pastilles | `page.<partie>.navLabel`, dans l'ordre fixe method, team, guardrails, tools, example, level, product ; numéro et nom du sommaire : front |
+| partie : étiquette « 01 · ma méthode », titre `<h3>` | numéro du front + `label` ; `title` |
+| 01 méthode | `method.steps[]` (`title`, `text` ; numéro = position), `method.note` |
+| 02 équipe d'agents | `team.diagramLabel` (nom accessible du schéma), `lead`, `coordinator`, `agents.title`, `agents.families[]` (`name`, `roles[]`), `checks.title`, `checks.items[]`, `checks.conclusion` (texte en relief), `principles[]` |
+| 03 garde-fous | `guardrails.items[]`, `guardrails.note` |
+| 04 outils | `tools.groups[]` (`name`, `tools[]` : `title`, `text`) |
+| 05 exemple concret | `example.figures[]` (`value`, `text`), `example.highlights[]`, `example.source` (`note`, `linkLabel`, `url` du dépôt) ; relevé du 30 nov. 2026, dans les textes, sans mise à jour automatique |
+| 06 niveau | `level.scaleLabel` (nom de la liste), `levels[]`, `currentLevel` (rang marqué, `aria-current`), `currentLabel`, `nextLabel` (niveau suivant), `nextTitle`, `nextSteps[]`, `note` |
+| 07 dans le produit | `product.items[]` (`meta`, `title`, `text`), `product.note` ; aucun résultat Nopillo (décision 3) |
+| appel final | `page.closingQuestion` ; bouton « Lancer l'entretien » et `mailto:` : front |
+
+Un `AiEntry` (`title`, `text`) se rend « **titre** texte ». `aiOverview: null` garde l'état prévu par
+le front quand la section est absente (placeholder D27, D28).
 
 ## Hors design v6 (rien à faire)
 

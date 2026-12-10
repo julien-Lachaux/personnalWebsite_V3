@@ -29,6 +29,9 @@ dès le départ. Accessibilité complète : toute image a un texte alternatif tr
 - Images : chemins relatifs vers des fichiers statiques servis par le front (`/images/...`),
   jamais de binaire en base. Le texte alternatif est traduit.
 - Pas de HTML en base. Texte brut ou Markdown léger (à trancher au moment du design), rendu par le front.
+- Contenu structuré lu d'un bloc par une seule page (page IA, brief back-007, 10 déc. 2026) : une colonne
+  `jsonb` de la ligne de traduction, dont la forme est un schéma du contrat (clés camelCase), validée par
+  l'API à chaque lecture (500 sinon) et par un e2e sur les seeds ; texte brut, jamais de JSON libre.
 
 ## Tables
 
@@ -44,7 +47,9 @@ profile_translations : profile_id, locale, title (« Développeur full-stack »)
 du design v6 (brief back-001, BF-1, 20 nov. 2026), tous `not null` et non vides : title_badge, taglines `text[]`
 (au moins une accroche, aucune vide), intro, mission, current_activity, seeking_format, seeking_location,
 seeking_availability, cv_path (chemin relatif à la racine du site, ex. `/cv/cv-fr.pdf`). Les anciennes colonnes
-headline, bio et availability sont supprimées (migration 0016).
+headline, bio et availability sont supprimées (migration 0016). seeking_format_short (BF-18, brief back-007,
+`not null`, non vide) : format recherché en version courte, ligne de la tuile Statut (« Temps partiel ou
+freelance court ») ; le lieu de cette ligne est seeking_location, sans colonne propre.
 
 ### social_links
 id, slug, kind (`github`, `linkedin`, `website`, …), url, sort_order, published.
@@ -119,6 +124,15 @@ ai_overview_translations : title, in_product_label, in_product_items `text[]` (a
 daily_label, daily_text, tous non vides.
 ai_overview_skills : ai_overview_id, skill_id, sort_order (PK composite).
 
+Handoff v7 (brief back-007, BF-20, 10 déc. 2026), colonnes ajoutées à ai_overview_translations, toutes
+`not null` : tile_tags `text[]` (au moins un élément, aucun vide), tile_hook_lead, tile_hook_emphasis,
+tile_text, tile_button, page_title_lead, page_title_emphasis, page_intro, page_closing_question (non vides),
+tile_hook_tail et page_title_tail (vides permis : les trois morceaux d'un texte mis en relief se
+concatènent tels quels), page_parts `jsonb` (objet des sept parties de la page IA : method, team,
+guardrails, tools, example, level, product ; forme = `AiOverviewPagePartsSchema` du contrat). Pas de
+nouvelle table : soft delete de `ai_overview`, repli par ligne entier (tuile, page et parties). title,
+in_product_*, daily_* et ai_overview_skills restent servis jusqu'au nettoyage BF-23, qui les supprime.
+
 ## Ce qui disparaît de la V2
 panels, color_themes (présentation), colonnes github/linkedin/freelance_website du profil
 (remplacées par social_links), `description` HTML des expériences (remplacée par summary + achievements).
@@ -132,6 +146,9 @@ panels, color_themes (présentation), colonnes github/linkedin/freelance_website
   compétences d'une expérience portent en plus `shownInStack` (schéma `ExperienceSkill`).
 - `GET /cv` : agrégat de tout ce qui précède en un appel (pour la génération statique du front), dont
   `recommendations` et `aiOverview` (`null` si la section est absente)
+- `Profile.seekingFormatShort` (BF-18) ; `AiOverview.tile` (étiquettes, accroche en relief, phrase d'appui,
+  bouton) et `AiOverview.page` (titre en relief, chapeau, sept parties, appel final), BF-19 ; schémas
+  détaillés dans `docs/briefs/back-007-statut-ia.md`. `info.version` reste 1.0.0.
 - Pas d'endpoint de contact : le `mailto:` et le lien LinkedIn sont gérés dans le front
   (l'e-mail est une constante de configuration du front, jamais en base).
 - `GET /health`

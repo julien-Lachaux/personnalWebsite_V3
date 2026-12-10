@@ -490,3 +490,8 @@ jour automatique des chiffres, aucun changement sur les autres ressources. Aucun
 ## Questions
 
 À Julien, qui tranche ; une réponse technique se note dans le compte rendu du lot avec le numéro BF.
+
+Point ouvert, hors des décisions du 10 déc. : dans le bloc agrandi du Statut, la planche met la
+précision « (3 jours par semaine) » de `seekingFormat` en `--muted`. Aucun champ ne la sépare
+aujourd'hui ; ce brief n'en ajoute pas (texte servi entier, sans mise en relief) tant que Julien n'a
+pas choisi entre un champ `seekingFormatDetail` et un rendu uniforme.
