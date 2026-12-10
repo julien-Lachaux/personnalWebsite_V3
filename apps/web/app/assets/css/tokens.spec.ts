@@ -5,11 +5,13 @@ import { join, relative, resolve } from 'node:path';
 import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
 
-// Design tokens (ticket F1-01) : fidélité au handoff v6 et contrastes WCAG 2.2 AA calculés depuis la
-// CSS livrée, dans les quatre palettes (sombre, clair, et leur contraste renforcé).
-// - Les couleurs et constantes de `tokens.css` sont celles de `design/handoff-v6/` à l'identique,
-//   sauf la correction V7 décidée par Julien (`V7_PALETTES`, `V7_HIGH_CONTRAST` plus bas) : une
-//   valeur qui échoue à un contraste ne se corrige pas ici (sortie honorable).
+// Design tokens (ticket F1-01, handoff v7 au lot 100) : fidélité au handoff v7 et contrastes WCAG 2.2
+// AA calculés depuis la CSS livrée, dans les quatre palettes (sombre, clair, et leur contraste
+// renforcé).
+// - Les couleurs et constantes de `tokens.css` sont celles de `design/handoff-v7/` à l'identique (la
+//   correction V7 décidée par Julien y est intégrée ; ses écarts au handoff v6 se relisent dans les
+//   deux `design-tokens.json`, `V7_TOKENS` plus bas) : une valeur qui échoue à un contraste ne se
+//   corrige pas ici (sortie honorable).
 // - Chaque couple texte/fond des rôles du handoff atteint 4,5:1 (1.4.3) ; chaque indicateur
 //   d'interface (contour de focus, état actif) atteint 3:1 sur les fonds où il apparaît (1.4.11).
 //   Les bordures `line` et séparateurs `hair` ne sont pas dans cette liste : voir le compte rendu du
@@ -17,7 +19,9 @@ import { describe, expect, it } from 'vitest';
 
 const cssDir = import.meta.dirname;
 const appDir = resolve(cssDir, '../..');
-const handoffDir = resolve(appDir, '../design/handoff-v6');
+const handoffDir = resolve(appDir, '../design/handoff-v7');
+/** Handoff précédent : référence des écarts de la correction V7 (`V7_TOKENS`). */
+const previousHandoffDir = resolve(appDir, '../design/handoff-v6');
 
 type Block = Record<string, string>;
 
@@ -52,6 +56,9 @@ const handoff = JSON.parse(readFileSync(join(handoffDir, 'design-tokens.json'), 
   space: Record<string, string>;
   size: Record<string, string>;
 };
+const previousHandoff = JSON.parse(
+  readFileSync(join(previousHandoffDir, 'design-tokens.json'), 'utf8'),
+) as { color: { themes: Record<Theme, Block>; highContrast: Record<Theme, Block> } };
 
 type Theme = 'sombre' | 'clair';
 
@@ -75,6 +82,10 @@ function customProperties(source: Block): Block {
 // violet 293,2°, LinkedIn 252,3°) ; mêmes teintes en contraste renforcé ; l'ombre portée suit
 // l'accent clair dans les deux thèmes. S'y ajoutent les couleurs des sections Statut (`--hl…`,
 // 349,7°) et IA (`--ia…`, 60,8°), absentes du handoff v6. Le reste reste le handoff à l'identique.
+// Au lot 100, la référence devient le handoff v7, qui porte ces valeurs : elles restent écrites ici
+// pour vérifier que le handoff v7 les donne bien (et diffère du v6), avec les six tokens de planche
+// que le lot 96 n'avait pas repris (`--hl-bg`, `--hl-glow`, `--hl-sh`, `--ia-bg`, `--ia-sh`,
+// `--ia-btn-sh`).
 const V7_PALETTES: Record<Theme, Block> = {
   sombre: {
     '--shadow': '4px 4px 0 #215D4B',
@@ -82,10 +93,16 @@ const V7_PALETTES: Record<Theme, Block> = {
     '--hl-title': '#FF8CC6',
     '--hl-line': 'rgba(255,140,198,0.45)',
     '--hl-bar': '#3F1F2F',
+    '--hl-bg': 'rgba(255,140,198,0.1)',
+    '--hl-glow': 'rgba(255,140,198,0.55)',
+    '--hl-sh': '4px 4px 0 #752E54',
     '--ia': '#FFA552',
     '--ia-line': 'rgba(255,165,82,0.45)',
     '--ia-bar': '#3C2B1B',
     '--ia-on': '#101A21',
+    '--ia-bg': 'rgba(255,165,82,0.10)',
+    '--ia-sh': '4px 4px 0 #734B27',
+    '--ia-btn-sh': 'none',
   },
   clair: {
     '--accent': '#215D4B',
@@ -105,10 +122,16 @@ const V7_PALETTES: Record<Theme, Block> = {
     '--hl-title': '#B21677',
     '--hl-line': '#B21677',
     '--hl-bar': '#FBDBE9',
+    '--hl-bg': 'rgba(178,22,119,0.07)',
+    '--hl-glow': 'rgba(178,22,119,0.4)',
+    '--hl-sh': '4px 4px 0 #B21677',
     '--ia': '#8F4F00',
     '--ia-line': '#8F4F00',
     '--ia-bar': '#FAE2CF',
     '--ia-on': '#FFFFFF',
+    '--ia-bg': 'rgba(143,79,0,0.07)',
+    '--ia-sh': '4px 4px 0 #8F4F00',
+    '--ia-btn-sh': 'none',
   },
 };
 
@@ -242,6 +265,12 @@ const TEXT_COUPLES: readonly Couple[] = [
   { fg: 'ia', bg: 'ia-bar' },
   ...BACKGROUNDS.filter((bg) => bg !== 'bar').map((bg) => ({ fg: 'ia', bg })),
   { fg: 'ia-on', bg: 'ia' },
+  // Entrée active du menu du haut (SPEC v7 § 2.2) : couleur de section sur son fond léger, posé sur la
+  // barre du haut ; pastille Statut et fonds légers sur les tuiles.
+  { fg: 'hl', bg: 'hl-bg', under: 'top' },
+  { fg: 'hl', bg: 'hl-bg', under: 'card' },
+  { fg: 'ia', bg: 'ia-bg', under: 'top' },
+  { fg: 'ia', bg: 'ia-bg', under: 'card' },
 ];
 
 /** Seuil des couples texte/fond touchés par la correction V7 (critère du lot 96). */
@@ -318,7 +347,7 @@ describe('calcul des contrastes (témoins)', () => {
   });
 });
 
-describe('tokens.css reprend le handoff v6 à l’identique, correction V7 comprise', () => {
+describe('tokens.css reprend le handoff v7 à l’identique, correction V7 comprise', () => {
   /** Rôles du JSON (`bg`, `text`…) en noms de variables (`--bg`, `--text`…). */
   const asVariables = (roles: Block): Block =>
     Object.fromEntries(Object.entries(roles).map(([role, value]) => [`--${role}`, value]));
@@ -326,23 +355,33 @@ describe('tokens.css reprend le handoff v6 à l’identique, correction V7 compr
   for (const theme of ['sombre', 'clair'] as const) {
     it(`palette ${theme}`, () => {
       expect(canonicalBlock(palette(theme, false))).toEqual(
-        canonicalBlock({ ...asVariables(handoff.color.themes[theme]), ...V7_PALETTES[theme] }),
+        canonicalBlock(asVariables(handoff.color.themes[theme])),
       );
     });
 
     it(`contraste renforcé ${theme}`, () => {
       expect(canonicalBlock(customProperties(block(tokens, CONTRAST[theme])))).toEqual(
-        canonicalBlock({
-          ...asVariables(handoff.color.highContrast[theme]),
-          ...V7_HIGH_CONTRAST[theme],
-        }),
+        canonicalBlock(asVariables(handoff.color.highContrast[theme])),
       );
     });
 
-    it(`la correction V7 ${theme} change des valeurs du handoff ou ajoute des tokens absents`, () => {
+    it(`le handoff v7 ${theme} porte les valeurs de la correction V7`, () => {
       const pairs = [
         [V7_PALETTES[theme], asVariables(handoff.color.themes[theme])],
         [V7_HIGH_CONTRAST[theme], asVariables(handoff.color.highContrast[theme])],
+      ] as const;
+      for (const [corrected, reference] of pairs) {
+        expect(Object.keys(corrected).length).toBeGreaterThan(0);
+        for (const [name, value] of Object.entries(corrected)) {
+          expect(canonical(reference[name] ?? ''), name).toBe(canonical(value));
+        }
+      }
+    });
+
+    it(`la correction V7 ${theme} change des valeurs du handoff v6 ou ajoute des tokens absents`, () => {
+      const pairs = [
+        [V7_PALETTES[theme], asVariables(previousHandoff.color.themes[theme])],
+        [V7_HIGH_CONTRAST[theme], asVariables(previousHandoff.color.highContrast[theme])],
       ] as const;
       for (const [corrected, original] of pairs) {
         for (const [name, value] of Object.entries(corrected)) {
@@ -356,6 +395,24 @@ describe('tokens.css reprend le handoff v6 à l’identique, correction V7 compr
     expect(block(tokens, SOMBRE_SYSTEM)).toEqual(block(tokens, SOMBRE));
     expect(block(tokens, SOMBRE)['color-scheme']).toBe('dark');
     expect(block(tokens, CLAIR)['color-scheme']).toBe('light');
+  });
+
+  it('chaque écart du handoff v7 au handoff v6 est une valeur de la correction V7', () => {
+    const changed = (current: Block, previous: Block): string[] =>
+      Object.keys(current)
+        .filter((role) => canonical(current[role] ?? '') !== canonical(previous[role] ?? ''))
+        .map((role) => `--${role}`)
+        .sort();
+    for (const theme of ['sombre', 'clair'] as const) {
+      expect(
+        changed(handoff.color.themes[theme], previousHandoff.color.themes[theme]),
+        theme,
+      ).toEqual(Object.keys(V7_PALETTES[theme]).sort());
+      expect(
+        changed(handoff.color.highContrast[theme], previousHandoff.color.highContrast[theme]),
+        `${theme}, contraste renforcé`,
+      ).toEqual(Object.keys(V7_HIGH_CONTRAST[theme]).sort());
+    }
   });
 
   it('constantes de tokens.css du handoff (polices, rayons, largeurs, mouvement)', () => {
@@ -379,6 +436,16 @@ describe('tokens.css reprend le handoff v6 à l’identique, correction V7 compr
       h1Portable: 'h1-portable',
       h1Mobile: 'h1-mobile',
       h1Tablet: 'h1-tablet',
+      // Handoff v7 : en-tête mobile, section Statut, section IA.
+      mobileHeaderFile: 'mobile-header-file',
+      statusPill: 'status-pill',
+      statusTileLine: 'status-tile-line',
+      statusFormat: 'status-format',
+      statusPlace: 'status-place',
+      aiTileTag: 'ai-tile-tag',
+      aiTileTitle: 'ai-tile-title',
+      aiPageTitle: 'ai-page-title',
+      aiPagePart: 'ai-page-part',
     };
     expect(Object.keys(names).sort()).toEqual(Object.keys(handoff.font.size).sort());
     for (const [key, px] of Object.entries(handoff.font.size)) {
