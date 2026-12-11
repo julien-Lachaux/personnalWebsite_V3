@@ -58,8 +58,6 @@ const profile: ProfileView = {
   taglines: ['NestJS, Vue.js : données et analytics', 'Développement assisté par IA'],
   intro: 'Depuis 2017, je conçois des API et des flux de données fiables.',
   mission: 'Je souhaite servir des structures utiles.',
-  currently: 'Bénévole deux jours par semaine',
-  lookingFor: { format: 'Temps partiel', location: 'Ville, Région', availability: 'Immédiate' },
   cvPath: '/cv/cv-fr.pdf',
 };
 const links: LinksView = {

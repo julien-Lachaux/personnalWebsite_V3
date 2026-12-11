@@ -20,7 +20,7 @@ import {
   type Locale,
 } from '../domain/format.js';
 import {
-  type AiView,
+  type AiOverviewView,
   type CvLabels,
   type CvView,
   type ExperienceView,
@@ -29,6 +29,7 @@ import {
   type ProfileView,
   type RecommendationView,
   type StackChipView,
+  type StatusView,
   type TechsView,
 } from './cv-view.js';
 
@@ -48,7 +49,7 @@ export function mapName(profile: Pick<Profile, 'firstName' | 'lastName'>): strin
   return `${profile.firstName} ${profile.lastName}`;
 }
 
-/** Profil. */
+/** Profil, sans l'encadré « en ce moment » (passé au Statut, D56). */
 export function mapProfile(profile: Profile): ProfileView {
   const lines = TITLE_LINES.exec(profile.title);
   return {
@@ -58,13 +59,18 @@ export function mapProfile(profile: Profile): ProfileView {
     taglines: profile.taglines,
     intro: profile.intro,
     mission: profile.mission,
-    currently: profile.currentActivity,
-    lookingFor: {
-      format: profile.seekingFormat,
-      location: profile.seekingLocation,
-      availability: profile.seekingAvailability,
-    },
     cvPath: profile.cvPath,
+  };
+}
+
+/** Statut (docs/04, « Statut (BF-18) ») : champs « seeking* » et activité en cours du profil. */
+export function mapStatus(profile: Profile): StatusView {
+  return {
+    availability: profile.seekingAvailability,
+    formatShort: profile.seekingFormatShort,
+    format: profile.seekingFormat,
+    location: profile.seekingLocation,
+    currently: profile.currentActivity,
   };
 }
 
@@ -170,15 +176,13 @@ export function mapRecommendations(
   }));
 }
 
-/** Section IA ; `null` quand l'API ne la sert pas. */
-export function mapAi(aiOverview: AiOverview | null): AiView | null {
+/**
+ * Section IA (docs/04, « IA, v7 ») : tuile et page servies telles quelles ; `null` quand l'API ne la sert
+ * pas (placeholder D27). Les anciens champs (`title`, `inProduct*`, `daily*`, `skills`) ne sont plus lus.
+ */
+export function mapAi(aiOverview: AiOverview | null): AiOverviewView | null {
   if (aiOverview === null) return null;
-  return {
-    title: aiOverview.title,
-    inProduct: { label: aiOverview.inProductLabel, items: aiOverview.inProductItems },
-    daily: { label: aiOverview.dailyLabel, text: aiOverview.dailyText },
-    tags: aiOverview.skills.map((skill) => ({ slug: skill.slug, name: skill.name })),
-  };
+  return { tile: aiOverview.tile, page: aiOverview.page };
 }
 
 /** Le CV complet vu par la page, dans la langue servie par l'API (`cv.locale`). */
@@ -191,6 +195,7 @@ export function mapCv(cv: Cv, labels: CvLabels): CvView {
     experiences: mapExperiences(cv.experiences, cv.locale, labels),
     techs: mapTechs(cv.skillGroups),
     recommendations: mapRecommendations(cv.recommendations),
+    status: mapStatus(cv.profile),
     ai: mapAi(cv.aiOverview),
   };
 }

@@ -29,6 +29,12 @@
  * Curseur de l'encart « IA » vide (lot F6b) : un cycle de clignotement en `--dur-cursor-blink` (1,1 s,
  * placeholder D27, absent du handoff). Sous mouvement réduit, 0,01 ms comme les autres : le curseur
  * reste affiché, fixe.
+ *
+ * Sections Statut et IA (handoff v7, `design-tokens.json`, `motion`) : pulsation de la pastille du
+ * Statut `--dur-status-pulse` (2,2 s), flux du schéma IA `--dur-ia-flow` (1,4 s), flèche du bouton
+ * « Explorer » `--dur-ia-nudge` (1,6 s), pulsation du schéma IA `--dur-ia-pulse` (2,2 s, même cycle que
+ * celle du Statut). Sous mouvement réduit, 0,01 ms comme les autres (les composants coupent en plus ces
+ * animations infinies).
  */
 :root {
   --dur-slide: 340ms;
@@ -36,6 +42,10 @@
   --dur-egg-line: 350ms;
   --dur-egg-bar: 1400ms;
   --dur-cursor-blink: 1100ms;
+  --dur-status-pulse: 2200ms;
+  --dur-ia-flow: 1400ms;
+  --dur-ia-nudge: 1600ms;
+  --dur-ia-pulse: 2200ms;
 }
 
 /* Mouvement réduit : mêmes sélecteurs que les durées de tokens.css. */
@@ -44,6 +54,10 @@
   --dur-egg-line: 0.01ms;
   --dur-egg-bar: 0.01ms;
   --dur-cursor-blink: 0.01ms;
+  --dur-status-pulse: 0.01ms;
+  --dur-ia-flow: 0.01ms;
+  --dur-ia-nudge: 0.01ms;
+  --dur-ia-pulse: 0.01ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -52,5 +66,9 @@
     --dur-egg-line: 0.01ms;
     --dur-egg-bar: 0.01ms;
     --dur-cursor-blink: 0.01ms;
+    --dur-status-pulse: 0.01ms;
+    --dur-ia-flow: 0.01ms;
+    --dur-ia-nudge: 0.01ms;
+    --dur-ia-pulse: 0.01ms;
   }
 }

@@ -102,9 +102,12 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       }
       await expect(page.locator('#section-recommendations a[target="_blank"]')).toHaveCount(2);
       await expect(page.locator('#section-profile a[target="_blank"]')).toHaveCount(1);
-      // Les fixtures n'ont pas de lien GitHub : aucun bouton GitHub.
-      await expect(page.getByRole('link', { name: /github/i })).toHaveCount(0);
-      await expect(page.locator('a[href*="github"]')).toHaveCount(0);
+      // Les fixtures n'ont pas de lien GitHub dans les liens du profil : aucun bouton GitHub. La page
+      // IA (BF-21, montée depuis L105-01) cite sa source, le dépôt sur GitHub : lien de contenu, hors
+      // du Profil.
+      const profile = page.locator('#section-profile');
+      await expect(profile.getByRole('link', { name: /github/i })).toHaveCount(0);
+      await expect(profile.locator('a[href*="github"]')).toHaveCount(0);
     });
 
     test('sélecteur de langue : le filtre ?tech= suit le changement de langue', async ({

@@ -20,3 +20,16 @@ export const SECTION_FILES: Record<SectionId, string> = {
 
 /** Nom du site dans les barres du haut (`>_ julien-lachaux`). */
 export const SITE_HANDLE = 'julien-lachaux';
+
+/**
+ * Ce que la coquille passe au slot de chaque section (`AppShell`, `TileGrid`) : la section choisit sa
+ * version courte (tuile de la mosaïque) ou complète (tuile agrandie, onglet).
+ */
+export interface SectionSlotProps {
+  /** Tuile agrandie (bureau) ou onglet (mobile, tablette) : version complète. */
+  readonly expanded: boolean;
+  /** Tuile dans la colonne latérale (une autre est agrandie). */
+  readonly side: boolean;
+  /** Ouvre la section : agrandit sa tuile (bureau) ou active son onglet (mobile, tablette). */
+  readonly open: () => void;
+}

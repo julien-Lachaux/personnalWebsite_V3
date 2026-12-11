@@ -2,8 +2,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // D41 : les textes du Profil reprennent les tokens de taille de la section IA, à chaque point de rupture
-// (texte courant ↔ texte courant, méta ↔ méta). Lecture du CSS des composants : jsdom ne calcule pas
-// les feuilles `scoped`.
+// (texte courant ↔ texte courant). Référence : les listes de la page IA (`AiEntryList`, SPEC v7 § 6),
+// qui gardent les tokens de l'ancien texte courant de la section IA (lead sous 1024 px, body-mobile
+// au-delà). L'encart « en ce moment / ce que je recherche » est passé au Statut (D56) : ses tailles
+// sont celles de la section Statut. Lecture du CSS des composants : jsdom ne calcule pas les feuilles
+// `scoped`.
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -20,30 +23,21 @@ const fontSize = (source: string, selector: string, desktop: boolean): string =>
   return sizes.at(-1) ?? 'absent';
 };
 
-const ai = read('../ai/AiSection.vue');
+const ai = read('../ai/AiEntryList.vue');
 const profile = read('./ProfileSection.vue');
-const situation = read('./SituationCard.vue');
 
 describe('tailles de texte du Profil (D41)', () => {
-  it.each([false, true])(
+  it.each([
+    [false, '--font-size-lead'],
+    [true, '--font-size-body-mobile'],
+  ])(
     'texte courant du Profil = texte courant de la section IA (bureau : %s)',
-    (desktop) => {
-      const reference = fontSize(ai, '.ai__text', desktop);
-      expect(reference).not.toBe('absent');
+    (desktop, expected) => {
+      const reference = fontSize(ai, '.ai-entry-list', desktop);
+      expect(reference).toBe(expected);
       for (const selector of ['.profile__mission', '.profile__intro', '.profile__taglines']) {
         expect(fontSize(profile, selector, desktop), selector).toBe(reference);
       }
-      for (const selector of ['.situation__now', '.situation__value']) {
-        expect(fontSize(situation, selector, desktop), selector).toBe(reference);
-      }
     },
   );
-
-  it("méta de l'encart = étiquette de la section IA, à toutes les largeurs", () => {
-    const reference = fontSize(ai, '.ai__label', false);
-    expect(reference).toBe('--font-size-small');
-    for (const selector of ['.situation__title', '.situation__term']) {
-      expect(fontSize(situation, selector, false), selector).toBe(reference);
-    }
-  });
 });

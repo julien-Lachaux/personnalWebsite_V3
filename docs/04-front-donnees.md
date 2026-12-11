@@ -83,7 +83,10 @@ Les citations ne sont pas traduites : en `/en`, le repli par ligne sert la ligne
 pose `lang="fr"` grâce au champ `locale`. Seedées en `published = false` tant que l'accord des
 auteurs n'est pas obtenu : la section Recos affiche alors un état vide prévu par le front.
 
-## IA (BF-5)
+## IA (BF-5, remplacé par « IA, v7 » plus bas)
+
+Tableau du handoff v6, conservé pour l'historique : depuis L105-01, la vue (`mapAi`) ne lit plus ces
+champs.
 
 | Affiché | Source |
 |---|---|
@@ -155,6 +158,20 @@ gardés tels quels et datés du 30 nov. 2026. Les textes des planches v7 font fo
 
 Un `AiEntry` (`title`, `text`) se rend « **titre** texte ». `aiOverview: null` garde l'état prévu par
 le front quand la section est absente (placeholder D27, D28).
+
+### Vue du front (L105-01)
+
+`mapCv` (`apps/web/app/data/map-cv.ts`) produit `CvView` ; types dans `data/cv-view.ts`, repris par
+`components/status/status-view.ts` et `composables/ai/ai-view.ts` pour les composants (D37).
+
+| Vue | Mapping | Monté par `HomePage` |
+|---|---|---|
+| `profile: ProfileView` | `mapProfile` : titre, accroches, mission, intro, `cvPath` ; plus de `currently` ni de `lookingFor` (D56) | `ProfileSection` |
+| `status: StatusView` | `mapStatus(profile)` : `availability` ← `seekingAvailability`, `formatShort` ← `seekingFormatShort`, `format` ← `seekingFormat`, `location` ← `seekingLocation`, `currently` ← `currentActivity` | `StatusSection`, `short` dans la tuile de la mosaïque et sur la page générée, `full` dans la tuile agrandie et l'onglet |
+| `ai: AiOverviewView \| null` | `mapAi` : `{ tile, page }` de `aiOverview`, servis tels quels ; `null` si `aiOverview` est nul | `AiTile` dans la tuile (schéma masqué en colonne latérale), `AiPage` dans la tuile agrandie et l'onglet ; « Explorer » agrandit la tuile ou active l'onglet IA ; `null` : `AiPlaceholder` (D27, D28) dans la tuile et l'onglet, jamais vide |
+
+Le choix entre version courte et complète vient du slot de la coquille (`SectionSlotProps` :
+`expanded`, `side`, `open`), y compris avant le montage et dans le clone mesuré par `TileGrid`.
 
 ## Hors design v6 (rien à faire)
 

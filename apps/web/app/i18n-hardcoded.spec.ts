@@ -109,7 +109,7 @@ const SAME_IN_BOTH = new Map<string, string>([
   ['experience.easterEgg.install', 'npm install huile-de-coude'],
   ['experience.easterEgg.muscles', 'muscles'],
   ['experience.easterEgg.patience', 'patience'],
-  ['profile.situation.format', 'format'],
+  ['status.seeking.format', 'format'],
   ['shell.nav.label', 'Sections'],
   ['shell.sections.experience', 'XP'],
   ['shell.actions.cv', 'CV PDF'],

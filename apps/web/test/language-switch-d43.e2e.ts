@@ -70,7 +70,14 @@ test.describe('tailles de texte du Profil et de l’IA (D41)', () => {
 
     const intro = await size('.profile__intro');
     expect(await size('.profile__mission')).toBe(intro);
-    expect(await size('.ai__text')).toBe(intro);
-    expect(await size('.ai__list')).toBe(intro);
+    // Texte courant de la section IA (v7) : listes de la page, affichée dans la tuile agrandie par
+    // « Explorer » (la phrase de la tuile, `--font-size-body`, est une accroche de la SPEC v7 § 6.1).
+    await page.locator('.ai-tile__button').click();
+    await expect(page.locator('.ai-page')).toHaveCount(1);
+    const lists = page.locator('.ai-entry-list');
+    expect(await lists.count()).toBeGreaterThan(0);
+    for (const list of await lists.all()) {
+      expect(await list.evaluate((element) => getComputedStyle(element).fontSize)).toBe(intro);
+    }
   });
 });

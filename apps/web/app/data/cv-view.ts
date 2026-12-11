@@ -12,7 +12,7 @@ export interface LinkView {
   readonly label: string;
 }
 
-/** Section « profil » : titre, accroches, texte et « ce que je recherche ». */
+/** Section « profil » : titre, accroches, textes (l'encadré « en ce moment » est passé au Statut, D56). */
 export interface ProfileView {
   /** Titre complet (« Développeur full-stack »). */
   readonly title: string;
@@ -23,13 +23,6 @@ export interface ProfileView {
   readonly taglines: readonly string[];
   readonly intro: string;
   readonly mission: string;
-  /** « En ce moment ». */
-  readonly currently: string;
-  readonly lookingFor: {
-    readonly format: string;
-    readonly location: string;
-    readonly availability: string;
-  };
   /** Chemin du CV en PDF, propre à la langue (fichier statique du front). */
   readonly cvPath: string;
 }
@@ -99,12 +92,138 @@ export interface RecommendationView {
   readonly lang: Locale;
 }
 
-/** Section IA. */
-export interface AiView {
+/**
+ * Section Statut (SPEC v7 § 5, docs/04 « Statut (BF-18) ») : pastille, ligne courte de la tuile, bloc
+ * agrandi et onglet. Les libellés (« disponible · », « ce que je recherche », `format`, `lieu`,
+ * « en ce moment ») sont ceux du front (`status.json`).
+ */
+export interface StatusView {
+  /** Disponibilité de la pastille, après « disponible · » (`profile.seekingAvailability`). */
+  readonly availability: string;
+  /** Format court, en gras dans la ligne de la tuile (`profile.seekingFormatShort`). */
+  readonly formatShort: string;
+  /** Format complet du bloc agrandi et de l'onglet, servi entier (`profile.seekingFormat`). */
+  readonly format: string;
+  /** Lieu : fin de la ligne de la tuile et ligne `lieu` du bloc agrandi (`profile.seekingLocation`). */
+  readonly location: string;
+  /** Activité en cours, groupe « en ce moment » (`profile.currentActivity`). */
+  readonly currently: string;
+}
+
+// Section IA (SPEC v7 § 6, docs/04 « IA, v7 ») : tuile et page, calquées sur `AiOverviewTile` et
+// `AiOverviewPage` du contrat (BF-19), en lecture seule.
+
+/** Texte dont une partie est mise en relief : `lead + emphasis + tail`, concaténés tels quels. */
+export interface AiHighlightedTextView {
+  readonly lead: string;
+  readonly emphasis: string;
+  /** Peut être vide. */
+  readonly tail: string;
+}
+
+/** Élément titré, rendu « titre » (gras) puis « texte ». */
+export interface AiEntryView {
   readonly title: string;
-  readonly inProduct: { readonly label: string; readonly items: readonly string[] };
-  readonly daily: { readonly label: string; readonly text: string };
-  readonly tags: readonly { readonly slug: string; readonly name: string }[];
+  readonly text: string;
+}
+
+/** Tuile de la mosaïque (SPEC v7 § 6.1). */
+export interface AiTileView {
+  /** Lignes de l'étiquette, dans l'ordre. */
+  readonly tags: readonly string[];
+  readonly hook: AiHighlightedTextView;
+  readonly text: string;
+  /** Libellé du bouton, sans la flèche (décorative, rendue par la tuile). */
+  readonly button: string;
+}
+
+/** En-tête commun aux sept parties : pastille du sommaire, étiquette (sans numéro), titre. */
+export interface AiPartHeaderView {
+  readonly navLabel: string;
+  readonly label: string;
+  readonly title: string;
+}
+
+export interface AiMethodView extends AiPartHeaderView {
+  readonly steps: readonly AiEntryView[];
+  readonly note: string;
+}
+
+export interface AiTeamView extends AiPartHeaderView {
+  /** Nom accessible du schéma de l'organisation. */
+  readonly diagramLabel: string;
+  readonly lead: AiEntryView;
+  readonly coordinator: AiEntryView;
+  readonly agents: {
+    readonly title: string;
+    readonly families: readonly { readonly name: string; readonly roles: readonly string[] }[];
+  };
+  readonly checks: {
+    readonly title: string;
+    readonly items: readonly string[];
+    readonly conclusion: AiHighlightedTextView;
+  };
+  readonly principles: readonly AiEntryView[];
+}
+
+export interface AiGuardrailsView extends AiPartHeaderView {
+  readonly items: readonly AiEntryView[];
+  readonly note: string;
+}
+
+export interface AiToolsView extends AiPartHeaderView {
+  readonly groups: readonly { readonly name: string; readonly tools: readonly AiEntryView[] }[];
+}
+
+export interface AiExampleView extends AiPartHeaderView {
+  readonly figures: readonly { readonly value: string; readonly text: string }[];
+  readonly highlights: readonly AiEntryView[];
+  readonly source: { readonly note: string; readonly linkLabel: string; readonly url: string };
+}
+
+export interface AiLevelView extends AiPartHeaderView {
+  /** Nom accessible de l'échelle. */
+  readonly scaleLabel: string;
+  /** Niveaux, du premier au dernier (au moins deux). */
+  readonly levels: readonly AiEntryView[];
+  /** Rang (à partir de 1) du niveau marqué, au plus le nombre de niveaux. */
+  readonly currentLevel: number;
+  readonly currentLabel: string;
+  /** Marque du niveau suivant, absente du rendu quand le niveau marqué est le dernier. */
+  readonly nextLabel: string;
+  readonly nextTitle: string;
+  readonly nextSteps: readonly AiEntryView[];
+  readonly note: string;
+}
+
+export interface AiProductView extends AiPartHeaderView {
+  readonly items: readonly {
+    readonly meta: string;
+    readonly title: string;
+    readonly text: string;
+  }[];
+  readonly note: string;
+}
+
+/** Page IA : bloc agrandi au bureau, onglet IA sur mobile et tablette (SPEC v7 § 6.2). */
+export interface AiPageView {
+  readonly title: AiHighlightedTextView;
+  readonly intro: string;
+  readonly method: AiMethodView;
+  readonly team: AiTeamView;
+  readonly guardrails: AiGuardrailsView;
+  readonly tools: AiToolsView;
+  readonly example: AiExampleView;
+  readonly level: AiLevelView;
+  readonly product: AiProductView;
+  /** Appel final, avant le bouton « Lancer l'entretien » (libellé et lien du front). */
+  readonly closingQuestion: string;
+}
+
+/** Section IA servie : tuile de la mosaïque et page (bloc agrandi, onglet). */
+export interface AiOverviewView {
+  readonly tile: AiTileView;
+  readonly page: AiPageView;
 }
 
 /** Tout ce que la page affiche, pour une langue. */
@@ -121,8 +240,9 @@ export interface CvView {
   readonly techs: TechsView;
   /** Vide si aucune recommandation n'est publiée (état vide prévu par la section). */
   readonly recommendations: readonly RecommendationView[];
-  /** `null` si la section IA est absente ou supprimée. */
-  readonly ai: AiView | null;
+  readonly status: StatusView;
+  /** `null` si la section IA est absente ou supprimée (placeholder D27). */
+  readonly ai: AiOverviewView | null;
 }
 
 /** Libellés d'interface injectés par l'appelant (i18n) : `data/` n'en porte aucun. */

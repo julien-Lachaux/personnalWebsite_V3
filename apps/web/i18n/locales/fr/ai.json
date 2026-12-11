@@ -1,8 +1,10 @@
 {
   "ai": {
-    "tagsLabel": "Mots-clés",
     "placeholder": {
       "text": "placeholder"
+    },
+    "page": {
+      "toc": "Sommaire de la page IA"
     }
   }
 }
