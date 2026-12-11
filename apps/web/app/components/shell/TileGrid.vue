@@ -299,9 +299,11 @@ onBeforeUnmount(() => {
     visibility 0s linear 0s;
 }
 
+/* Tuile agrandie : au-dessus des autres, avec la bordure `--line` et l'ombre de toutes les tuiles, sans
+   liseré d'accent (L106-07, carte 145, décision de Julien du 11 déc. 2026) ; le focus clavier reste
+   visible par les contours `:focus-visible` du bouton et du corps (WCAG 2.4.7). */
 .tile-grid .tile-grid__tile--expanded {
   z-index: 2;
-  border-color: var(--accent);
 }
 
 /* Sortie de la zone : invisible une fois l'animation finie (SPEC § 4.2). */
