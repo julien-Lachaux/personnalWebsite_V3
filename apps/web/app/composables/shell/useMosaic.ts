@@ -10,6 +10,12 @@
 // - `instant` coupe les transitions pendant deux images quand la mise en page change pour une autre raison
 //   qu'un agrandissement (premier placement, redimensionnement, polices chargées, texte agrandi) : seuls
 //   l'agrandissement et la réduction s'animent.
+// - Forme du contenu : une tuile agrandie peut rendre un autre contenu (page IA à la place de la tuile IA,
+//   L107-01 ; Statut complet à la place du court, RC106-1). Pour les tuiles déclarées ainsi (`variants`),
+//   la hauteur de la tuile agrandie elle-même (`expanded` de `ContentHeight`) est rangée à part, et
+//   `measure` reçoit la forme demandée : un contenu qui n'est pas rendu dans cette forme n'est pas mesuré
+//   (`undefined`) ni mis en cache. Il l'est au changement suivant de la tuile agrandie (`sync`), dans
+//   l'image même de l'agrandissement ou de la réduction, donc sans couper les transitions.
 import { computed, ref, shallowRef, type ComputedRef, type Ref } from 'vue';
 
 import { computeLayout, TILE_ORDER } from '../../domain/layout.js';
@@ -28,6 +34,16 @@ export const CONTENT_MAX_WIDTH = 820;
 /** Hauteur (px) du contenu de `tile` composé à `width` px, sans mise à l'échelle. */
 export type MeasureContent = (tile: TileId, width: number) => number;
 
+/**
+ * Mesure de la forme demandée (`expanded` : contenu de la tuile agrandie elle-même), qui peut ne rien
+ * rendre (`undefined`) quand le contenu n'est pas rendu dans cette forme : rien n'est alors mis en cache.
+ */
+export type MeasureRenderedContent = (
+  tile: TileId,
+  width: number,
+  expanded: boolean,
+) => number | undefined;
+
 export interface UseMosaic {
   /** Mise en page courante ; `null` tant que la zone n'est pas connue (ou sous 1024 px). */
   layout: ComputedRef<MosaicLayout | null>;
@@ -37,6 +53,11 @@ export interface UseMosaic {
   setZone: (zone: Zone) => void;
   /** Le contenu a changé (polices, réglages, langue) : toutes les mesures sont refaites. */
   remeasure: () => void;
+  /**
+   * La tuile agrandie a changé et son nouveau contenu est rendu : mesure ce qui manque, sans couper les
+   * transitions (la géométrie corrigée part dans la même image que l'animation).
+   */
+  sync: () => void;
 }
 
 /** Tuile agrandie de chaque état possible : la mosaïque, puis chacune des quatre. */
@@ -44,7 +65,9 @@ const STATES: readonly (TileId | null)[] = [null, ...TILE_ORDER];
 
 export function useMosaic(
   expanded: Readonly<Ref<TileId | null>>,
-  measure: MeasureContent,
+  measure: MeasureRenderedContent,
+  /** Tuiles dont le contenu change de forme quand elles sont agrandies. */
+  variants: readonly TileId[] = [],
 ): UseMosaic {
   const zone = shallowRef<Zone | null>(null);
   const version = ref(0);
@@ -54,11 +77,16 @@ export function useMosaic(
   /** Valeurs mesurées au dernier calcul (`prefetch`) ; `null` : à recalculer (nouvelle zone). */
   let signature: string | null = null;
 
-  const known: ContentHeight = (tile, innerWidth) => heights.get(`${tile}@${innerWidth}`);
-  const measuring: ContentHeight = (tile, innerWidth) => {
-    const key = `${tile}@${innerWidth}`;
+  /** Clé d'une hauteur : tuile, forme (agrandie, pour une tuile variable) et largeur intérieure. */
+  const keyOf = (tile: TileId, innerWidth: number, expandedForm: boolean): string =>
+    `${tile}${expandedForm && variants.includes(tile) ? ':expanded' : ''}@${innerWidth}`;
+  const known: ContentHeight = (tile, innerWidth, expandedForm) =>
+    heights.get(keyOf(tile, innerWidth, expandedForm));
+  const measuring: ContentHeight = (tile, innerWidth, expandedForm) => {
+    const key = keyOf(tile, innerWidth, expandedForm);
     if (!heights.has(key)) {
-      const height = measure(tile, Math.min(innerWidth, CONTENT_MAX_WIDTH));
+      const height = measure(tile, Math.min(innerWidth, CONTENT_MAX_WIDTH), expandedForm);
+      if (height === undefined) return undefined;
       heights.set(key, Math.ceil(height + CHROME_EXTRA));
     }
     return heights.get(key);
@@ -84,8 +112,8 @@ export function useMosaic(
    */
   function prefetch(current: Zone): string {
     const values: (number | undefined)[] = [];
-    const recording: ContentHeight = (tile, innerWidth) => {
-      const height = measuring(tile, innerWidth);
+    const recording: ContentHeight = (tile, innerWidth, expandedForm) => {
+      const height = measuring(tile, innerWidth, expandedForm);
       values.push(height);
       return height;
     };
@@ -106,15 +134,18 @@ export function useMosaic(
     });
   }
 
-  /** Mesure pour la zone courante ; ne touche à rien si les valeurs n'ont pas changé. */
-  function refresh(): void {
+  /**
+   * Mesure pour la zone courante ; ne touche à rien si les valeurs n'ont pas changé. Une nouvelle
+   * géométrie coupe les transitions (`settle`), sauf quand elle accompagne un agrandissement (`animate`).
+   */
+  function refresh(animate = false): void {
     const current = zone.value;
     if (current === null) return;
     const next = prefetch(current);
     if (next === signature) return;
     signature = next;
     version.value += 1;
-    settle();
+    if (!animate) settle();
   }
 
   function setZone(next: Zone): void {
@@ -130,11 +161,15 @@ export function useMosaic(
     refresh();
   }
 
+  function sync(): void {
+    refresh(true);
+  }
+
   const layout = computed(() => {
     void version.value;
     const current = zone.value;
     return current === null ? null : mosaicFor(current, expanded.value, known);
   });
 
-  return { layout, instant, setZone, remeasure };
+  return { layout, instant, setZone, remeasure, sync };
 }
