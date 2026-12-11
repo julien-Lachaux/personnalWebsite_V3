@@ -17,21 +17,45 @@
  * `--target-min` : taille minimale d'une cible de pointeur plus petite que les 44 px tactiles
  * (WCAG 2.2, 2.5.8 : 24 × 24 px CSS), en px car le critère ne suit pas la taille du texte. Les puces
  * de techno gardent la hauteur de la maquette sur mobile et tablette (décision D17).
+ *
+ * Barres de titre de Profil, XP et Recos (L106-08, carte 144, décision de Julien du 11 déc. 2026) :
+ * en thème sombre seulement, même mécanique que Statut et IA (`--hl-bar`, `--ia-bar`…) : fond
+ * `--file-bar` #2D2750, trait inférieur `--file-line`, invite `>_` et nom de fichier en `--violet`
+ * (7,0:1 sur le fond en sombre, 9,6:1 en sombre renforcé). Thème clair inchangé : barre `--bar`, trait
+ * `--line`, invite `--accent`, titre `--text`. Hors de tokens.css, qui reste le handoff à l'identique
+ * (tokens.spec.ts compare chaque palette au handoff).
+ *
+ *   palette                     --file-bar  --file-line                  --file-prompt  --file-title
+ *   clair, et renforcé          var(--bar)  var(--line)                  var(--accent)  var(--text)
+ *   sombre (posé ou système),   #2d2750     rgba(189, 176, 242, 0.45)    var(--violet)  var(--violet)
+ *   et renforcé
  */
 
 :root {
   --line-control: var(--line);
   --border-control: var(--border-width) solid var(--line-control);
   --target-min: 24px;
+  --file-bar: var(--bar);
+  --file-line: var(--line);
+  --file-prompt: var(--accent);
+  --file-title: var(--text);
 }
 
 :root[data-theme='sombre'] {
   --line-control: #66798a;
+  --file-bar: #2d2750;
+  --file-line: rgba(189, 176, 242, 0.45);
+  --file-prompt: var(--violet);
+  --file-title: var(--violet);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     --line-control: #66798a;
+    --file-bar: #2d2750;
+    --file-line: rgba(189, 176, 242, 0.45);
+    --file-prompt: var(--violet);
+    --file-title: var(--violet);
   }
 }
 

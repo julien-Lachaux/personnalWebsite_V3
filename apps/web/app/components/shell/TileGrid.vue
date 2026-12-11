@@ -332,6 +332,27 @@ onBeforeUnmount(() => {
   }
 }
 
+/* Profil, XP et Recos (L106-08, carte 144) : même mécanique, tokens `--file-*` de control-tokens.css,
+   violets en thème sombre, barre lilas du handoff en clair. */
+.tile-grid .tile-grid__tile[data-tile='profile'] :deep(.tile__bar),
+.tile-grid .tile-grid__tile[data-tile='experience'] :deep(.tile__bar),
+.tile-grid .tile-grid__tile[data-tile='recommendations'] :deep(.tile__bar) {
+  border-bottom-color: var(--file-line);
+  background-color: var(--file-bar);
+}
+
+.tile-grid .tile-grid__tile[data-tile='profile'] :deep(.tile__prompt),
+.tile-grid .tile-grid__tile[data-tile='experience'] :deep(.tile__prompt),
+.tile-grid .tile-grid__tile[data-tile='recommendations'] :deep(.tile__prompt) {
+  color: var(--file-prompt);
+}
+
+.tile-grid .tile-grid__tile[data-tile='profile'] :deep(.tile__title),
+.tile-grid .tile-grid__tile[data-tile='experience'] :deep(.tile__title),
+.tile-grid .tile-grid__tile[data-tile='recommendations'] :deep(.tile__title) {
+  color: var(--file-title);
+}
+
 .tile-grid .tile-grid__tile[data-tile='status'] :deep(.tile__bar) {
   border-bottom-color: var(--hl-line);
   background-color: var(--hl-bar);
