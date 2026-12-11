@@ -149,13 +149,21 @@ defineProps<{ team: AiTeamView }>();
   list-style: none;
 }
 
-/* Bordure décorative (`--line`) : un rôle n'est pas un contrôle (D12). */
+/* Bordure décorative (`--line`) : un rôle n'est pas un contrôle (D12). Sous 1024 px, 16 px et retrait
+   7 px 10 px (planches `C-mobile-390-ia-clair`, `V-tablette-834-ia`, BUG-F1) ; 14 px au bureau. */
 .ai-team__role {
-  padding: 0.3125rem 0.5625rem;
+  padding: 0.4375rem 0.625rem;
   border: var(--border-strong);
   border-radius: var(--radius-chip);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-body-mobile);
   font-weight: var(--font-weight-medium);
+}
+
+@media (min-width: 1024px) {
+  .ai-team__role {
+    padding: 0.3125rem 0.5625rem;
+    font-size: var(--font-size-small);
+  }
 }
 
 /* Flèches : vers le bas en colonne (rotation des flèches horizontales). */

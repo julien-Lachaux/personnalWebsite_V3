@@ -125,14 +125,19 @@ function partId(key: string): string {
   font-weight: var(--font-weight-bold);
 }
 
+/* Le schéma passe sous le titre quand le mot le plus long du titre et lui ne tiennent plus sur une ligne
+   (320 px, texte agrandi, espacement 1.4.12 : RA-3, WCAG 1.4.10) : le titre part d'une base nulle,
+   bornée par son contenu minimal, puis prend la place libre. */
 .ai-page__heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
 }
 
 .ai-page__title {
+  flex: 1 1 0;
   margin: 0;
   font-size: var(--font-size-h2-section);
   font-weight: var(--font-weight-bold);
@@ -164,7 +169,9 @@ function partId(key: string): string {
 }
 
 /* Pastilles-liens : 44 px sur mobile et tablette, 36 px au bureau (au-dessus des 24 px de WCAG 2.5.8).
-   Le contour `--ia-line` identifie le lien comme contrôle. */
+   Le contour identifie le lien comme contrôle : `--ia` plein, au moins 3:1 contre le fond de la
+   pastille et contre la carte dans les quatre palettes (D12, RA-1 ; `--ia-line` translucide n'atteint
+   que 2,5 à 2,8:1 en sombre). */
 .ai-page__toc-link {
   display: inline-flex;
   align-items: center;
@@ -172,7 +179,7 @@ function partId(key: string): string {
   box-sizing: border-box;
   min-height: var(--touch-target);
   padding: 0 0.875rem;
-  border: var(--border-width) solid var(--ia-line);
+  border: var(--border-width) solid var(--ia);
   border-radius: var(--radius-pill);
   background-color: var(--ia-bg);
   color: var(--text);
@@ -205,11 +212,14 @@ function partId(key: string): string {
   line-height: 1.35;
 }
 
-/* Bouton aux couleurs de la section : sélecteur plus fort que celui de l'élément de base. */
+/* Bouton aux couleurs de la section : sélecteur plus fort que celui de l'élément de base. Son libellé
+   passe à la ligne plutôt que de déborder de l'encadré (320 px, texte agrandi : RA-3). */
 .ai-page__closing .ai-page__contact.base-button--solid {
+  max-width: 100%;
   border-color: var(--ia);
   background-color: var(--ia);
   color: var(--ia-on);
+  white-space: normal;
 }
 
 @media (min-width: 1024px) {
