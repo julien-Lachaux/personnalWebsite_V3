@@ -311,15 +311,18 @@ onBeforeUnmount(() => {
   color: var(--ia);
 }
 
-/* Mosaïque 3 colonnes (SPEC v7 § 4.3, planche `C-desktop-mosaique`) : le bouton « Explorer » de AiTile
-   occupe le pied de la tuile IA, bande de 72 px (`AI_EXTRA_HEIGHT`) réservée en marge basse, hors du
-   corps qui défile : 10 px au-dessus, 46 px de bouton, 16 px dessous. Positionné sur la tuile, il ne
-   compte pas dans la hauteur du contenu : la règle vaut aussi pour le clone mesuré (même classe de
-   contenu, dans la grille, positionné), sinon la bande s'ajouterait à sa propre hauteur. Elle ne dépend
-   d'aucun état : agrandir une autre tuile ne change pas la taille du contenu (pas de nouvelle mesure,
-   l'animation reste). Bande réservée en vue d'ensemble (aucune tuile agrandie ; avant le montage aussi)
-   et dans la colonne latérale ; tuile repliée (D42) : sur sa barre de titre, bouton masqué. */
-@media (min-width: 1200px) {
+/* Mosaïque, 2 et 3 colonnes (SPEC v7 § 4.3 et § 6.1, planches `C-portable-mosaique` et
+   `C-desktop-mosaique`, L105-03) : le bouton « Explorer » de AiTile occupe le pied de la tuile IA, bande
+   de 72 px réservée en marge basse, hors du corps qui défile : 10 px au-dessus, 46 px de bouton, 16 px
+   dessous, sur toute la largeur de la tuile (20 px de marge). À 3 colonnes, cette bande est
+   `AI_EXTRA_HEIGHT`, ajoutée à la hauteur mesurée ; à 2 colonnes, la hauteur de la tuile est fixée
+   (§ 3.3) et le corps défile au-dessus du pied. Positionné sur la tuile, le bouton ne compte pas dans la
+   hauteur du contenu : la règle vaut aussi pour le clone mesuré (même classe de contenu, dans la grille,
+   positionné), sinon la bande s'ajouterait à sa propre hauteur. Elle ne dépend d'aucun état : agrandir
+   une autre tuile ne change pas la taille du contenu (pas de nouvelle mesure, l'animation reste). Bande
+   réservée en vue d'ensemble (aucune tuile agrandie ; avant le montage aussi) et dans la colonne
+   latérale ; tuile repliée (D42) : sur sa barre de titre, bouton masqué. */
+@media (min-width: 1024px) {
   .tile-grid .tile-grid__content--ai :deep(.ai-tile__button) {
     position: absolute;
     right: 20px;
