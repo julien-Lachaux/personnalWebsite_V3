@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Tuile IA de la mosaïque (L104-01, SPEC v7 § 4.3 et § 6.1 ; planche `C-desktop-mosaique`) : étiquette
-// en lignes, petit schéma décoratif (masqué dans la colonne latérale, § 13.6 : `side`), accroche
+// en lignes, petit schéma décoratif (visible dans tous les états, colonne latérale comprise, docs/05 D63), accroche
 // `lead + emphasis + tail` concaténés tels quels (`emphasis` en couleur de section), phrase d'appui,
 // bouton plein « Explorer ma méthode IA → » (flèche décorative qui oscille).
 //
@@ -13,7 +13,7 @@ import AiDiagram from './AiDiagram.vue';
 withDefaults(
   defineProps<{
     tile: AiTileView;
-    /** Tuile dans la colonne latérale (une autre tuile est agrandie) : sans schéma, qui y serait coupé. */
+    /** Tuile dans la colonne latérale (une autre tuile est agrandie) ; le schéma y reste (D63). */
     side?: boolean;
   }>(),
   { side: false },
@@ -30,7 +30,7 @@ const emit = defineEmits<{ explore: [] }>();
           <br v-if="index > 0" />{{ tag }}
         </template>
       </p>
-      <AiDiagram v-if="!side" class="ai-tile__diagram" />
+      <AiDiagram class="ai-tile__diagram" />
     </div>
     <h3 class="ai-tile__hook">
       {{ tile.hook.lead }}<span class="ai-tile__emphasis">{{ tile.hook.emphasis }}</span
