@@ -369,7 +369,8 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         await expect(links.nth(index)).toBeFocused();
       }
 
-      // Chaque lien mène à sa partie : étiquette numérotée et titre h3 de 22 px.
+      // Chaque lien mène à sa partie : étiquette numérotée et titre h3 de 24 px sous 1024 px, 22 px au
+      // bureau (planches, décision de Julien du 11 déc. 2026, L106-09).
       const parts: string[] = [];
       for (let index = 0; index < 7; index += 1) {
         const link = links.nth(index);
@@ -382,7 +383,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         await expect(target).toBeInViewport();
         await expect(target).toContainText(new RegExp(`^\\s*0${index + 1} · `));
         const title = target.getByRole('heading', { level: 3 }).first();
-        await expect(title).toHaveCSS('font-size', '22px');
+        await expect(title).toHaveCSS('font-size', tabsMode(page) ? '24px' : '22px');
         parts.push(href);
       }
       // Nopillo, « dans le produit », en dernier.
