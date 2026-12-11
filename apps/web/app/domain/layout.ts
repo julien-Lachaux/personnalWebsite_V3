@@ -48,8 +48,15 @@ export const FOLDED_HEIGHT = 49;
 export const STATUS_MIN_HEIGHT = 170;
 /** Hauteur laissée à Recos sous l'IA, au moins (SPEC v7 § 4.3). */
 export const RECOMMENDATIONS_MIN_HEIGHT = 240;
-/** Hauteur ajoutée à la hauteur naturelle de l'IA en mosaïque 3 colonnes (SPEC v7 § 4.3). */
-export const AI_EXTRA_HEIGHT = 72;
+/** Hauteur du bouton « Explorer » sur une ligne, au pied de la tuile IA (SPEC v7 § 4.3). */
+export const AI_BUTTON_HEIGHT = 46;
+/** Marges du pied de la tuile IA autour du bouton : 10 px au-dessus, 16 px dessous (SPEC v7 § 4.3). */
+export const AI_FOOTER_SPACE = 26;
+/**
+ * Hauteur ajoutée à la hauteur naturelle de l'IA en mosaïque 3 colonnes avec un bouton sur une ligne
+ * (SPEC v7 § 4.3) ; un bouton mesuré plus haut l'agrandit d'autant (L113-01).
+ */
+export const AI_EXTRA_HEIGHT = AI_BUTTON_HEIGHT + AI_FOOTER_SPACE;
 
 /** Largeur de la colonne du Profil et du Statut, selon le nombre de colonnes (SPEC v7 § 3.3 et § 3.4). */
 const PROFILE_WIDTH = { 2: 360, 3: 420 } as const;
@@ -271,7 +278,7 @@ function expandedTiles(context: MosaicContext, target: TileId): Record<TileId, T
 }
 
 function mosaicLayout(input: LayoutInput): MosaicLayout {
-  const { zone, expanded, contentHeight } = input;
+  const { zone, expanded, contentHeight, aiButtonHeight } = input;
   const columns = zone.width >= BREAKPOINTS.desktop ? 3 : 2;
   const areaWidth = Math.min(zone.width, PAGE_MAX_WIDTH);
   const area: Rect = {
@@ -295,11 +302,17 @@ function mosaicLayout(input: LayoutInput): MosaicLayout {
   const profileHeight = Math.min(profileCap, natural('profile', columnWidth, false));
   const statusCap = Math.max(0, innerHeight - profileHeight - GAP);
   const statusHeight = Math.min(statusCap, natural('status', columnWidth, false));
-  // SPEC v7 § 4.3 (3 colonnes) : l'IA à la hauteur de son contenu plus 72 px, plafonnée pour laisser
-  // 240 px à Recos ; sans mesure, son plafond (comme le Profil).
+  // SPEC v7 § 4.3 (3 colonnes) : l'IA à la hauteur de son contenu plus le pied du bouton « Explorer »
+  // (72 px sur une ligne ; sa hauteur mesurée plus 26 px, L113-01), arrondie au pixel supérieur et
+  // plafonnée pour laisser 240 px à Recos ; sans mesure du contenu, son plafond (comme le Profil).
   const aiNatural = columns === 3 ? natural('ai', RIGHT_COLUMN_WIDTH, false) : Infinity;
   const aiCap = Math.max(0, innerHeight - GAP - RECOMMENDATIONS_MIN_HEIGHT);
-  const aiHeight = Math.min(aiCap, aiNatural + AI_EXTRA_HEIGHT);
+  const aiButton = (): number =>
+    aiButtonHeight?.(RIGHT_COLUMN_WIDTH - TILE_CHROME.width) ?? AI_BUTTON_HEIGHT;
+  const aiHeight =
+    aiNatural === Infinity
+      ? aiCap
+      : Math.min(aiCap, Math.ceil(aiNatural + aiButton() + AI_FOOTER_SPACE));
   const mosaic = mosaicRects(columns, area, {
     profile: profileHeight,
     status: statusHeight,
