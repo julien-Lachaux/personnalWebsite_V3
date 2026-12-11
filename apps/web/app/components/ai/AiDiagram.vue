@@ -86,6 +86,21 @@
   animation: ai-diagram-pulse var(--dur-ia-pulse) ease-out infinite;
 }
 
+/* Néon (L109-02) : en thème sombre seulement, double halo court aux couleurs de la section (`--ia` à
+   90 % puis 45 %) ; thème choisi, ou suivi du système sans attribut (repli sans JS). Rien en clair.
+   Le halo est fixe : « réduire les animations » n'a rien à couper ici. */
+:root[data-theme='sombre'] .ai-diagram {
+  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--ia) 90%, transparent))
+    drop-shadow(0 0 4px color-mix(in srgb, var(--ia) 45%, transparent));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .ai-diagram {
+    filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--ia) 90%, transparent))
+      drop-shadow(0 0 4px color-mix(in srgb, var(--ia) 45%, transparent));
+  }
+}
+
 @keyframes ai-diagram-flow {
   to {
     stroke-dashoffset: -24;
