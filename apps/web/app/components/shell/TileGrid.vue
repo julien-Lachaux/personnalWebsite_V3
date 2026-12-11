@@ -24,6 +24,12 @@
 // - Animation : position et taille ensemble (`--dur-tile`, `--ease-tile`) ; une tuile sortie devient
 //   `visibility: hidden` après `--dur-tile`, `inert` et `aria-hidden` tout de suite (`pushedOut`). Pas de
 //   transition au premier placement ni quand la zone ou les mesures changent (`instant`).
+// - Contenus qui changent avec l'agrandissement (`HomePage` : page IA à la place de la tuile IA, L107-01 ;
+//   Statut complet à la place du court, RC106-1) : ce changement n'est pas une nouvelle mesure. À chaque
+//   changement de tuile agrandie, les hauteurs observées des contenus repartent de zéro (le
+//   `ResizeObserver` suivant ne compare rien) et ce qui manque est mesuré dans la même image (`sync`),
+//   sans couper l'animation. Une de ces tuiles n'est mesurée que dans la forme rendue : sa hauteur
+//   agrandie quand elle est agrandie, sa hauteur courte sinon.
 // - Bouton de chaque tuile : demande `toggle` ; la tuile agrandie est celle de la coquille (`expanded`).
 // - Slot de chaque tuile : reçoit `expanded` (tuile agrandie) et `side` (colonne latérale) ; le clone
 //   mesuré reprend le contenu rendu dans cet état.
@@ -88,6 +94,8 @@ const { t } = useI18n();
 
 const root = ref<HTMLElement | null>(null);
 const contents: Partial<Record<TileId, HTMLElement>> = {};
+/** Tuiles dont le contenu change quand elles sont agrandies (slots de `HomePage`). */
+const VARIANT: readonly TileId[] = ['status', 'ai'];
 /** Bouton « Explorer » de la tuile IA (classe de AiTile, comme la CSS du pied) et sa hauteur. */
 const AI_BUTTON = '.ai-tile__button';
 let aiButton: Element | null = null;
@@ -101,8 +109,12 @@ const rootStyle = computed<{ style?: CSSProperties }>(() =>
   aiFooter.value === null ? {} : { style: { '--ai-footer': `${aiFooter.value}px` } },
 );
 
-/** Hauteur du contenu de `tile` composé à `width` px, mesurée sur un clone hors écran. */
-function measure(tile: TileId, width: number): number {
+/**
+ * Hauteur du contenu de `tile` composé à `width` px, mesurée sur un clone hors écran ; rien quand le
+ * contenu rendu n'est pas dans la forme demandée (`expanded` : celle de la tuile agrandie).
+ */
+function measure(tile: TileId, width: number, expanded: boolean): number | undefined {
+  if (VARIANT.includes(tile) && expanded !== (props.expanded === tile)) return undefined;
   const clone = contents[tile]!.cloneNode(true) as HTMLElement;
   clone.removeAttribute('id');
   for (const element of clone.querySelectorAll('[id]')) element.removeAttribute('id');
@@ -124,9 +136,10 @@ function measure(tile: TileId, width: number): number {
   return height;
 }
 
-const { layout, instant, setZone, remeasure } = useMosaic(
+const { layout, instant, setZone, remeasure, sync } = useMosaic(
   computed(() => props.expanded),
   measure,
+  VARIANT,
 );
 
 function setContent(id: TileId, element: unknown): void {
@@ -164,6 +177,8 @@ function isOut(id: TileId): boolean {
 let observer: ResizeObserver | null = null;
 let attributes: MutationObserver | null = null;
 let alive = true;
+/** Dernière taille observée de chaque contenu, pour ne remesurer qu'un changement de hauteur. */
+let seen = new WeakMap<Element, { width: number; height: number }>();
 
 /** Observe le bouton du pied actuellement rendu dans la tuile IA (aucun : page IA, contenu de repli). */
 function followAiButton(): void {
@@ -175,13 +190,22 @@ function followAiButton(): void {
   else observer!.observe(button, { box: 'border-box' });
 }
 
-// Après le rendu : la tuile agrandie change le contenu de la tuile IA (montée, l'observateur existe).
-watch(() => props.expanded, followAiButton, { flush: 'post' });
+// Après le rendu, avant l'image suivante : la tuile agrandie change le contenu de la tuile IA (montée,
+// l'observateur existe). Nouveau contenu, nouvelles tailles de référence ; mesures manquantes sans couper
+// l'animation.
+watch(
+  () => props.expanded,
+  () => {
+    seen = new WeakMap();
+    followAiButton();
+    sync();
+  },
+  { flush: 'post' },
+);
 
 onMounted(() => {
   const element = root.value!;
   const zone = (): void => setZone({ width: element.clientWidth, height: element.clientHeight });
-  const seen = new WeakMap<Element, { width: number; height: number }>();
 
   zone();
   observer = new ResizeObserver((entries) => {

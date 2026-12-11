@@ -20,9 +20,15 @@ export interface Zone {
 /**
  * Hauteur (px) du contenu d'une tuile, hors barre de titre et bordures, composé à la largeur
  * intérieure donnée ; `undefined` tant que la mesure n'est pas faite (la tuile prend alors toute la
- * hauteur et l'empilement est écarté).
+ * hauteur et l'empilement est écarté). `expanded` : hauteur de la tuile agrandie elle-même, dont le
+ * contenu peut changer de forme (Statut complet, L107-01 et RC106-1) ; faux partout ailleurs (vue
+ * d'ensemble, tuile empilée dessous).
  */
-export type ContentHeight = (tile: TileId, innerWidth: number) => number | undefined;
+export type ContentHeight = (
+  tile: TileId,
+  innerWidth: number,
+  expanded: boolean,
+) => number | undefined;
 
 export interface LayoutInput {
   zone: Zone;

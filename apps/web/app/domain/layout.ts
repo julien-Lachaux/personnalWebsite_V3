@@ -193,7 +193,7 @@ interface MosaicContext {
    * `Infinity` tant que le contenu n'est pas mesuré : la tuile prend alors toute la hauteur et
    * ne tient jamais dans une pile.
    */
-  natural: (tile: TileId, tileWidth: number) => number;
+  natural: (tile: TileId, tileWidth: number, expanded: boolean) => number;
 }
 
 /** Tuile agrandie, tuile empilée dessous, colonne latérale ou tuiles poussées hors zone. */
@@ -206,14 +206,14 @@ function expandedTiles(context: MosaicContext, target: TileId): Record<TileId, T
   const x = hasSide ? left : left + Math.round((innerWidth - tileWidth) / 2);
 
   // XP et IA prennent toute la hauteur ; les autres, la hauteur de leur contenu si elle tient.
-  const targetNatural = fullHeight(target) ? Infinity : natural(target, tileWidth);
+  const targetNatural = fullHeight(target) ? Infinity : natural(target, tileWidth, true);
   const height = Math.min(innerHeight, targetNatural);
 
   // Profil et Statut se posent l'un sous l'autre quand les deux tiennent en entier (SPEC v7 § 4.4).
   const stackedPartner = (): { id: TileId; height: number } | undefined => {
     const id = stackPartner(target);
     if (id === undefined) return undefined;
-    const partnerNatural = natural(id, tileWidth);
+    const partnerNatural = natural(id, tileWidth, false);
     return targetNatural + GAP + partnerNatural <= innerHeight
       ? { id, height: partnerNatural }
       : undefined;
@@ -282,8 +282,8 @@ function mosaicLayout(input: LayoutInput): MosaicLayout {
   };
   const innerWidth = areaWidth - 2 * GAP;
   const innerHeight = zone.height - 2 * GAP;
-  const natural = (tile: TileId, tileWidth: number): number => {
-    const content = contentHeight(tile, tileWidth - TILE_CHROME.width);
+  const natural = (tile: TileId, tileWidth: number, expanded: boolean): number => {
+    const content = contentHeight(tile, tileWidth - TILE_CHROME.width, expanded);
     return content === undefined ? Infinity : content + TILE_CHROME.height;
   };
 
@@ -292,12 +292,12 @@ function mosaicLayout(input: LayoutInput): MosaicLayout {
   // restante de la colonne. Sans mesure, chacun prend son plafond.
   const columnWidth = PROFILE_WIDTH[columns];
   const profileCap = Math.max(0, innerHeight - GAP - STATUS_MIN_HEIGHT);
-  const profileHeight = Math.min(profileCap, natural('profile', columnWidth));
+  const profileHeight = Math.min(profileCap, natural('profile', columnWidth, false));
   const statusCap = Math.max(0, innerHeight - profileHeight - GAP);
-  const statusHeight = Math.min(statusCap, natural('status', columnWidth));
+  const statusHeight = Math.min(statusCap, natural('status', columnWidth, false));
   // SPEC v7 § 4.3 (3 colonnes) : l'IA à la hauteur de son contenu plus 72 px, plafonnée pour laisser
   // 240 px à Recos ; sans mesure, son plafond (comme le Profil).
-  const aiNatural = columns === 3 ? natural('ai', RIGHT_COLUMN_WIDTH) : Infinity;
+  const aiNatural = columns === 3 ? natural('ai', RIGHT_COLUMN_WIDTH, false) : Infinity;
   const aiCap = Math.max(0, innerHeight - GAP - RECOMMENDATIONS_MIN_HEIGHT);
   const aiHeight = Math.min(aiCap, aiNatural + AI_EXTRA_HEIGHT);
   const mosaic = mosaicRects(columns, area, {
