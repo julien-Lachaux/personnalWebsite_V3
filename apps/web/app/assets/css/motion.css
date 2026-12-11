@@ -35,6 +35,9 @@
  * « Explorer » `--dur-ia-nudge` (1,6 s), pulsation du schéma IA `--dur-ia-pulse` (2,2 s, même cycle que
  * celle du Statut). Sous mouvement réduit, 0,01 ms comme les autres (les composants coupent en plus ces
  * animations infinies).
+ *
+ * Flèche « faire défiler » (handoff v7, `motion.scrollBounce`, RC106-2) : un rebond en
+ * `--dur-scroll-bounce` (1,4 s), réduit et coupé de même.
  */
 :root {
   --dur-slide: 340ms;
@@ -46,6 +49,7 @@
   --dur-ia-flow: 1400ms;
   --dur-ia-nudge: 1600ms;
   --dur-ia-pulse: 2200ms;
+  --dur-scroll-bounce: 1400ms;
 }
 
 /* Mouvement réduit : mêmes sélecteurs que les durées de tokens.css. */
@@ -58,6 +62,7 @@
   --dur-ia-flow: 0.01ms;
   --dur-ia-nudge: 0.01ms;
   --dur-ia-pulse: 0.01ms;
+  --dur-scroll-bounce: 0.01ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -70,5 +75,6 @@
     --dur-ia-flow: 0.01ms;
     --dur-ia-nudge: 0.01ms;
     --dur-ia-pulse: 0.01ms;
+    --dur-scroll-bounce: 0.01ms;
   }
 }

@@ -39,9 +39,16 @@ defineProps<{
 
 .ai-part__title {
   margin: -0.375rem 0 0;
-  font-size: var(--font-size-ai-page-part);
+  /* 24 px sous 1024 px (planches mobile et tablette, L106-09), 22 px au bureau. */
+  font-size: var(--font-size-ai-page-part-mobile);
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.01em;
   line-height: 1.25;
+}
+
+@media (min-width: 1024px) {
+  .ai-part__title {
+    font-size: var(--font-size-ai-page-part);
+  }
 }
 </style>

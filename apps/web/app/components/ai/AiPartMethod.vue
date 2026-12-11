@@ -90,8 +90,11 @@ defineProps<{ method: AiMethodView }>();
   padding-top: 0.1875rem;
 }
 
+/* Sous 1024 px, 18 px et interligne 1,3 (planches `C-mobile-390-ia-clair`, `V-tablette-834-ia`,
+   BUG-F2) ; 16 px au bureau, interligne hérité. */
 .ai-method__title {
-  font-size: var(--font-size-lead);
+  font-size: var(--font-size-lead-mobile);
+  line-height: 1.3;
 }
 
 .ai-method__text,
@@ -109,6 +112,7 @@ defineProps<{ method: AiMethodView }>();
 @media (min-width: 1024px) {
   .ai-method__title {
     font-size: var(--font-size-body-mobile);
+    line-height: inherit;
   }
 
   .ai-method__text,
