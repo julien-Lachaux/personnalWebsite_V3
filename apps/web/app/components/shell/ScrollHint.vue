@@ -72,7 +72,7 @@ const { t } = useI18n();
 }
 
 .scroll-hint__arrow {
-  animation: scroll-hint-nudge 1.4s ease-in-out infinite;
+  animation: scroll-hint-nudge var(--dur-scroll-bounce) ease-in-out infinite;
 }
 
 @keyframes scroll-hint-nudge {
