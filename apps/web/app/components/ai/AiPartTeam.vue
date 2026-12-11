@@ -180,7 +180,7 @@ defineProps<{ team: AiTeamView }>();
 
 .ai-team__flow {
   stroke-dasharray: 4 8;
-  animation: ai-team-flow 1.4s linear infinite;
+  animation: ai-team-flow var(--dur-ia-flow) linear infinite;
 }
 
 @keyframes ai-team-flow {
