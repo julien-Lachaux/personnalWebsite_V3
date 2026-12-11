@@ -38,7 +38,13 @@
 //   Le montage passe aux positions absolues calculées (`--placed`) sans déplacer de tuile. Sans
 //   JavaScript, chaque tuile défile seule. Sous 1024 px (avant que la coquille ne choisisse les onglets),
 //   seul le contenu du Profil est montré, sans décor de tuile, comme l'onglet Profil.
-import { computed, onBeforeUnmount, onMounted, ref, type CSSProperties } from 'vue';
+// - Pied de la tuile IA (L105-05, WCAG 1.4.4) : la bande réservée sous le corps suit la hauteur réelle du
+//   bouton « Explorer » (deux lignes aux grandes tailles de texte), observée par le même `ResizeObserver`
+//   (boîte de bordure, sans les transformations du survol) et passée à la CSS par `--ai-footer` sur la
+//   racine, après le montage seulement (page générée sans `style`, 46 px par défaut). Positionné sur la
+//   tuile, le bouton ne peut pas dimensionner le corps qui défile en CSS seule. Le bouton est cherché de
+//   nouveau quand la tuile agrandie change (AiTile remplacé par la page IA, puis remonté).
+import { computed, onBeforeUnmount, onMounted, ref, watch, type CSSProperties } from 'vue';
 import { useI18n } from '#imports';
 
 import { SECTION_FILES, type SectionSlotProps } from '../../composables/shell/sections.js';
@@ -82,6 +88,14 @@ const { t } = useI18n();
 
 const root = ref<HTMLElement | null>(null);
 const contents: Partial<Record<TileId, HTMLElement>> = {};
+/** Bouton « Explorer » de la tuile IA (classe de AiTile, comme la CSS du pied) et sa hauteur. */
+const AI_BUTTON = '.ai-tile__button';
+let aiButton: Element | null = null;
+const aiFooter = ref<number | null>(null);
+/** Hauteur du bouton du pied pour la CSS ; aucun attribut avant la première mesure (CSP). */
+const rootStyle = computed<CSSProperties | undefined>(() =>
+  aiFooter.value === null ? undefined : { '--ai-footer': `${aiFooter.value}px` },
+);
 
 /** Hauteur du contenu de `tile` composé à `width` px, mesurée sur un clone hors écran. */
 function measure(tile: TileId, width: number): number {
@@ -147,6 +161,19 @@ let observer: ResizeObserver | null = null;
 let attributes: MutationObserver | null = null;
 let alive = true;
 
+/** Observe le bouton du pied actuellement rendu dans la tuile IA (aucun : page IA, contenu de repli). */
+function followAiButton(): void {
+  const button = contents.ai!.querySelector(AI_BUTTON);
+  if (button === aiButton) return;
+  if (aiButton !== null) observer!.unobserve(aiButton);
+  aiButton = button;
+  if (button === null) aiFooter.value = null;
+  else observer!.observe(button, { box: 'border-box' });
+}
+
+// Après le rendu : la tuile agrandie change le contenu de la tuile IA (montée, l'observateur existe).
+watch(() => props.expanded, followAiButton, { flush: 'post' });
+
 onMounted(() => {
   const element = root.value!;
   const zone = (): void => setZone({ width: element.clientWidth, height: element.clientHeight });
@@ -160,6 +187,10 @@ onMounted(() => {
         zone();
         continue;
       }
+      if (entry.target === aiButton) {
+        aiFooter.value = entry.borderBoxSize[0]!.blockSize;
+        continue;
+      }
       const { width, height } = entry.contentRect;
       const last = seen.get(entry.target);
       seen.set(entry.target, { width, height });
@@ -169,6 +200,7 @@ onMounted(() => {
   });
   observer.observe(element);
   for (const id of MEASURED) observer.observe(contents[id]!);
+  followAiButton();
   attributes = new MutationObserver(remeasure);
   attributes.observe(document.documentElement, {
     attributes: true,
@@ -190,6 +222,7 @@ onBeforeUnmount(() => {
   <div
     ref="root"
     class="tile-grid"
+    :style="rootStyle"
     :class="{
       'tile-grid--instant': instant,
       'tile-grid--placed': layout !== null,
@@ -314,8 +347,10 @@ onBeforeUnmount(() => {
 /* Mosaïque, 2 et 3 colonnes (SPEC v7 § 4.3 et § 6.1, planches `C-portable-mosaique` et
    `C-desktop-mosaique`, L105-03) : le bouton « Explorer » de AiTile occupe le pied de la tuile IA, bande
    de 72 px réservée en marge basse, hors du corps qui défile : 10 px au-dessus, 46 px de bouton, 16 px
-   dessous, sur toute la largeur de la tuile (20 px de marge). À 3 colonnes, cette bande est
-   `AI_EXTRA_HEIGHT`, ajoutée à la hauteur mesurée ; à 2 colonnes, la hauteur de la tuile est fixée
+   dessous, sur toute la largeur de la tuile (20 px de marge). La bande suit la hauteur réelle du bouton
+   (`--ai-footer`, L105-05) : sur deux lignes aux grandes tailles de texte, elle grandit d'autant et le
+   bouton ne recouvre jamais le corps. À 3 colonnes, la bande de 72 px est `AI_EXTRA_HEIGHT`, ajoutée à la
+   hauteur mesurée (le bouton y tient sur une ligne jusqu'à 130 %) ; à 2 colonnes, la hauteur de la tuile est fixée
    (§ 3.3) et le corps défile au-dessus du pied. Positionné sur la tuile, le bouton ne compte pas dans la
    hauteur du contenu : la règle vaut aussi pour le clone mesuré (même classe de contenu, dans la grille,
    positionné), sinon la bande s'ajouterait à sa propre hauteur. Elle ne dépend d'aucun état : agrandir
@@ -334,7 +369,7 @@ onBeforeUnmount(() => {
 
   .tile-grid--overview .tile-grid__tile[data-tile='ai'],
   .tile-grid .tile-grid__tile--side[data-tile='ai'] {
-    padding-bottom: 72px;
+    padding-bottom: calc(var(--ai-footer, 46px) + 26px);
   }
 
   .tile-grid:not(.tile-grid--overview)
