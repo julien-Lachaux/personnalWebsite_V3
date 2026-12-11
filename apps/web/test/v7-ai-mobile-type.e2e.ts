@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.js';
 
-// Défauts de la recette V7 (lot 106, L106-05), tests en échec attendu : page IA sous 1024 px (onglet
+// Défauts de la recette V7 (lot 106, L106-05, corrigés en L106-06) : page IA sous 1024 px (onglet
 // IA), écarts mesurables aux planches mobile et tablette (`C-mobile-390-ia-clair`, `V-mobile-390-ia`,
 // `V-tablette-834-ia`), sur des points que la SPEC v7 ne fixe pas (la planche fait alors référence) :
 // - BUG-F1 : pastilles de rôle de la partie 02 (« architecte »…) : `font-size: 16px`,
@@ -43,7 +43,6 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
     page,
   }) => {
     if (!tabsMode(page)) return;
-    test.fail();
     const part = await openPart(page, code, 2);
     const roles = part.locator('.ai-team__role');
     expect(await roles.count()).toBeGreaterThan(0);
@@ -57,7 +56,6 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
     page,
   }) => {
     if (!tabsMode(page)) return;
-    test.fail();
     const part = await openPart(page, code, 1);
     const titles = part.locator('.ai-method__title');
     await expect(titles).toHaveCount(5);
