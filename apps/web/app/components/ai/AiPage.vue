@@ -164,7 +164,9 @@ function partId(key: string): string {
 }
 
 /* Pastilles-liens : 44 px sur mobile et tablette, 36 px au bureau (au-dessus des 24 px de WCAG 2.5.8).
-   Le contour `--ia-line` identifie le lien comme contrôle. */
+   Le contour identifie le lien comme contrôle : `--ia` plein, au moins 3:1 contre le fond de la
+   pastille et contre la carte dans les quatre palettes (D12, RA-1 ; `--ia-line` translucide n'atteint
+   que 2,5 à 2,8:1 en sombre). */
 .ai-page__toc-link {
   display: inline-flex;
   align-items: center;
@@ -172,7 +174,7 @@ function partId(key: string): string {
   box-sizing: border-box;
   min-height: var(--touch-target);
   padding: 0 0.875rem;
-  border: var(--border-width) solid var(--ia-line);
+  border: var(--border-width) solid var(--ia);
   border-radius: var(--radius-pill);
   background-color: var(--ia-bg);
   color: var(--text);
