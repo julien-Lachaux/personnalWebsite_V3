@@ -92,9 +92,13 @@ const contents: Partial<Record<TileId, HTMLElement>> = {};
 const AI_BUTTON = '.ai-tile__button';
 let aiButton: Element | null = null;
 const aiFooter = ref<number | null>(null);
-/** Hauteur du bouton du pied pour la CSS ; aucun attribut avant la première mesure (CSP). */
-const rootStyle = computed<CSSProperties | undefined>(() =>
-  aiFooter.value === null ? undefined : { '--ai-footer': `${aiFooter.value}px` },
+/**
+ * Hauteur du bouton du pied pour la CSS, liée par `v-bind` comme `placement()` : sans clé `style` avant la
+ * première mesure. Un `:style` explicite, même `undefined`, est rendu `style=""` par le SSR de Vue, que la
+ * CSP stricte refuse comme style en ligne (L105-06).
+ */
+const rootStyle = computed<{ style?: CSSProperties }>(() =>
+  aiFooter.value === null ? {} : { style: { '--ai-footer': `${aiFooter.value}px` } },
 );
 
 /** Hauteur du contenu de `tile` composé à `width` px, mesurée sur un clone hors écran. */
@@ -222,7 +226,7 @@ onBeforeUnmount(() => {
   <div
     ref="root"
     class="tile-grid"
-    :style="rootStyle"
+    v-bind="rootStyle"
     :class="{
       'tile-grid--instant': instant,
       'tile-grid--placed': layout !== null,
