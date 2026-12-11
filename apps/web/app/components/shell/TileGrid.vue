@@ -44,11 +44,15 @@
 //   racine, après le montage seulement (page générée sans `style`, 46 px par défaut). Positionné sur la
 //   tuile, le bouton ne peut pas dimensionner le corps qui défile en CSS seule. Le bouton est cherché de
 //   nouveau quand la tuile agrandie change (AiTile remplacé par la page IA, puis remonté).
+// - Ordre du focus, une tuile agrandie (RA-2, WCAG 2.4.3) : Tab et Maj+Tab suivent l'ordre visuel des
+//   tuiles (tuile agrandie, puis colonne latérale de haut en bas) aux frontières de tuile
+//   (`useTileFocusOrder`) ; l'ordre du document, donc des groupes et de la lecture (D53), ne change pas.
 import { computed, onBeforeUnmount, onMounted, ref, watch, type CSSProperties } from 'vue';
 import { useI18n } from '#imports';
 
 import { SECTION_FILES, type SectionSlotProps } from '../../composables/shell/sections.js';
 import { useMosaic } from '../../composables/shell/useMosaic.js';
+import { useTileFocusOrder } from '../../composables/shell/useTileFocusOrder.js';
 import type { TileId } from '../../domain/layout-types.js';
 import BaseTile from '../base/Tile.vue';
 
@@ -128,6 +132,7 @@ const { layout, instant, setZone, remeasure } = useMosaic(
   computed(() => props.expanded),
   measure,
 );
+useTileFocusOrder(root, layout);
 
 function setContent(id: TileId, element: unknown): void {
   if (element instanceof HTMLElement) contents[id] = element;
