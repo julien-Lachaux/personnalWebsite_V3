@@ -12,7 +12,7 @@ import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.j
 //   le même ordre de lecture au clavier (Tab) ; dans la mosaïque, l'ordre des tuiles au clavier ;
 // - la tuile Statut courte : pastille et ligne « format · lieu », tout le texte visible sans défiler
 //   (« rien de coupé », texte à 100 %) ;
-// - la paire Profil + Statut à l'agrandissement ; XP et IA agrandies sur toute la hauteur, Statut à la
+// - Profil ou Statut agrandi, l'autre dans la colonne latérale (L110-02) ; XP et IA agrandies sur toute la hauteur, Statut à la
 //   hauteur de son contenu ;
 // - la colonne latérale : XP montre d'abord le dernier poste, le schéma IA n'y est jamais visible ;
 // - la page IA au clavier : « Explorer » (Entrée) ouvre le bloc et y met le focus, sommaire de sept
@@ -191,39 +191,32 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       expect(clipped).toEqual([]);
     });
 
-    test('paire Profil + Statut : l’autre vient dessous, à la même largeur', async ({ page }) => {
-      if (!(await openMosaic(page, locale.path))) return;
-      const profileContent = await box(
-        tile(page, 'profile').locator('.tile-grid__content--profile'),
-      );
-
-      await expand(page, 'profile', locale.expand(locale.tileNames[0]));
-      const profile = await box(tile(page, 'profile'));
-      const statusBelow = await box(tile(page, 'status'));
-      await expect(tile(page, 'status')).toBeVisible();
-      await expect(tile(page, 'status')).not.toHaveAttribute('inert');
-      expect(Math.abs(statusBelow.left - profile.left)).toBeLessThanOrEqual(1);
-      expect(Math.abs(statusBelow.width - profile.width)).toBeLessThanOrEqual(1);
-      expect(Math.abs(statusBelow.top - profile.bottom - GAP)).toBeLessThanOrEqual(1);
-
-      await expand(page, 'status', locale.expand(locale.tileNames[1]));
-      const grid = await box(page.locator('.tile-grid'));
-      const status = await box(tile(page, 'status'));
-      const room = grid.bottom - GAP - (status.bottom + GAP);
-      if (room >= profileContent.height + 1) {
-        // Les deux tiennent l'un sous l'autre : le Profil vient sous le Statut.
-        const profileBelow = await box(tile(page, 'profile'));
-        await expect(tile(page, 'profile')).not.toHaveAttribute('inert');
-        expect(Math.abs(profileBelow.left - status.left)).toBeLessThanOrEqual(1);
-        expect(Math.abs(profileBelow.width - status.width)).toBeLessThanOrEqual(1);
-        expect(Math.abs(profileBelow.top - status.bottom - GAP)).toBeLessThanOrEqual(1);
-      } else {
-        // Sinon le Profil ne recouvre pas le Statut agrandi.
-        const other = await box(tile(page, 'profile'));
+    test('Profil ou Statut agrandi : l’autre reste dans la colonne latérale (L110-02)', async ({
+      page,
+    }) => {
+      for (const [target, other, name] of [
+        ['profile', 'status', locale.tileNames[0]],
+        ['status', 'profile', locale.tileNames[1]],
+      ] as const) {
+        if (!(await openMosaic(page, locale.path))) return;
+        await expand(page, target, locale.expand(name));
+        if (!(await hasSideColumn(page))) {
+          // Pas de colonne latérale : l'autre est poussée hors de la zone.
+          await expect(tile(page, other), `${target}/${other}`).toHaveAttribute('inert');
+          continue;
+        }
+        const expanded = await box(tile(page, target));
+        const side = await box(tile(page, other));
+        const xp = await box(tile(page, 'experience'));
+        await expect(tile(page, other)).toBeVisible();
+        await expect(tile(page, other)).not.toHaveAttribute('inert');
+        // À droite de la tuile agrandie, sans la recouvrir, sous XP.
+        expect(side.left, `${target}/${other}`).toBeGreaterThanOrEqual(expanded.right + GAP - 1);
         const overlap =
-          Math.max(0, Math.min(other.right, status.right) - Math.max(other.left, status.left)) *
-          Math.max(0, Math.min(other.bottom, status.bottom) - Math.max(other.top, status.top));
-        expect(overlap).toBe(0);
+          Math.max(0, Math.min(side.right, expanded.right) - Math.max(side.left, expanded.left)) *
+          Math.max(0, Math.min(side.bottom, expanded.bottom) - Math.max(side.top, expanded.top));
+        expect(overlap, `${target}/${other}`).toBe(0);
+        expect(side.top, `${target}/${other}`).toBeGreaterThan(xp.top);
       }
     });
 

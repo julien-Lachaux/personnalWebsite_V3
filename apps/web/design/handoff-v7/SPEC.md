@@ -121,9 +121,14 @@ Règles de la spec v6 § 4.2 (largeur `min(largeur dispo, 868 px)`, colonne lat�
 
 - **Hauteur de la tuile agrandie** : toute la hauteur pour **XP et IA** (la page IA est longue) ;
   la hauteur de son contenu pour Profil, Statut et Recos.
-- **Tuile partenaire** : Profil et **Statut** forment la paire (au lieu de Profil et IA en v6).
-  Quand l'un est agrandi et que les deux tiennent en entier l'un sous l'autre, l'autre vient
-  dessous, à la même largeur ; les autres tuiles passent dans la colonne latérale.
+  Statut agrandi (L110-01, décision de Julien du 11 déc. 2026, D65) : la hauteur de son contenu
+  rendu (`height: auto` en CSS, pas de mesure), plafonnée à la hauteur disponible
+  (`max-height: calc(100% - 24px)`) ; au-delà seulement, son contenu défile. Jamais étirée jusqu'en
+  bas, et l'animation d'agrandissement et de repli reste celle des autres tuiles.
+- **Pas de tuile partenaire** (L110-02, décision de Julien du 11 déc. 2026, D65) : rien ne se pose
+  sous la tuile agrandie. Profil agrandi, le Statut reste dans la colonne latérale avec XP, IA et
+  Recos (replié sur sa barre de titre, D42) ; Statut agrandi, de même pour le Profil. Sans colonne
+  latérale, l'autre est poussée hors de la zone comme les autres tuiles.
 - **Colonne latérale** : les planches répartissent la hauteur à parts égales entre les tuiles de la
   colonne. D42 (tuiles secondaires repliées sur leur barre de titre, XP prend la hauteur libérée)
   reste en vigueur tant que Julien n'en a pas décidé autrement (`DECISIONS-OUVERTES.md`, point 6).
