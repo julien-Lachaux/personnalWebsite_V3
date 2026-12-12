@@ -1,5 +1,9 @@
 # Avant chaque commit (husky lance ce fichier par `sh -e` : la première commande en échec arrête) :
 # 1. formatage Prettier des seuls fichiers indexés, contenu de l'index (L14-09, quelques secondes) ;
-# 2. lint, typecheck et tests unitaires (les e2e sont dans `pnpm check` et en CI).
+# 2. ESLint des seuls fichiers indexés, contenu de l'index (L114-02) : le lint complet reste dans
+#    `pnpm lint`, `pnpm check` et la CI ;
+# 3. typecheck et tests unitaires complets, sous le verrou des tests (les e2e sont dans `pnpm check`
+#    et en CI) : un changement peut casser un autre fichier.
 pnpm format:staged
-bash scripts/test-lock.sh pnpm turbo run lint typecheck test
+pnpm lint:staged
+bash scripts/test-lock.sh pnpm turbo run typecheck test
