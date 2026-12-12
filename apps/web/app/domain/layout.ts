@@ -335,6 +335,16 @@ function mosaicLayout(input: LayoutInput): MosaicLayout {
 }
 
 /**
+ * Vrai quand la tuile `id` prend la hauteur de son contenu rendu, en CSS, plafonnée à la hauteur
+ * disponible, au lieu de la hauteur de son rectangle : le Statut agrandi (L110-01, SPEC v7 § 4.4). Sa
+ * hauteur ne dépend ainsi d'aucune mesure (polices chargées après coup, contenu qui change) ; le
+ * rectangle calculé reste le point de départ et d'arrivée de l'animation.
+ */
+export function contentSized(layout: MosaicLayout, id: TileId): boolean {
+  return id === 'status' && layout.tiles[id].placement === 'expanded';
+}
+
+/**
  * Mise en page pour une zone et un état. En dessous de 1024 px : une section à la fois
  * (`tabs`, mobile < 768 px, tablette ensuite). À partir de 1024 px : mosaïque, 2 colonnes jusqu'à
  * 1199 px, 3 colonnes ensuite, zone plafonnée à 1440 px et centrée.
