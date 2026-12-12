@@ -39,6 +39,17 @@
   --file-line: var(--line);
   --file-prompt: var(--accent);
   --file-title: var(--text);
+  --hl-pill-fg: #ffffff;
+  --hl-pill-bg: var(--hl);
+  --hl-pill-dot: #ffffff;
+  --hl-pill-sh: 2px 2px 0 #14262b;
+  --ia-neon-fg: var(--ia-on);
+  --ia-neon-bg: var(--ia);
+  --ia-neon-sh: 2px 2px 0 #14262b;
+  --glow-spot-neon: #ffffff;
+  --glow-spot-hl: #ffffff;
+  --glow-spot-ia: #ffffff;
+  --glow-halo: 0.3;
 }
 
 :root[data-theme='sombre'] {
@@ -47,6 +58,17 @@
   --file-line: rgba(189, 176, 242, 0.45);
   --file-prompt: var(--violet);
   --file-title: var(--violet);
+  --hl-pill-fg: var(--hl);
+  --hl-pill-bg: var(--hl-bg);
+  --hl-pill-dot: var(--hl);
+  --hl-pill-sh: 0 0 14px rgba(255, 140, 198, 0.5), inset 0 0 8px rgba(255, 140, 198, 0.18);
+  --ia-neon-fg: var(--ia);
+  --ia-neon-bg: rgba(255, 165, 82, 0.1);
+  --ia-neon-sh: 0 0 4px rgba(255, 165, 82, 0.35), inset 0 0 4px rgba(255, 165, 82, 0.1);
+  --glow-spot-neon: #d9fff0;
+  --glow-spot-hl: #ffe3f1;
+  --glow-spot-ia: #ffc891;
+  --glow-halo: 0.5;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -56,6 +78,17 @@
     --file-line: rgba(189, 176, 242, 0.45);
     --file-prompt: var(--violet);
     --file-title: var(--violet);
+    --hl-pill-fg: var(--hl);
+    --hl-pill-bg: var(--hl-bg);
+    --hl-pill-dot: var(--hl);
+    --hl-pill-sh: 0 0 14px rgba(255, 140, 198, 0.5), inset 0 0 8px rgba(255, 140, 198, 0.18);
+    --ia-neon-fg: var(--ia);
+    --ia-neon-bg: rgba(255, 165, 82, 0.1);
+    --ia-neon-sh: 0 0 4px rgba(255, 165, 82, 0.35), inset 0 0 4px rgba(255, 165, 82, 0.1);
+    --glow-spot-neon: #d9fff0;
+    --glow-spot-hl: #ffe3f1;
+    --glow-spot-ia: #ffc891;
+    --glow-halo: 0.5;
   }
 }
 
