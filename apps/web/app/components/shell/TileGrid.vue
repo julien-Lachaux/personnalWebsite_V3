@@ -581,6 +581,22 @@ onBeforeUnmount(() => {
 
   .tile-grid:not(.tile-grid--placed) [data-tile='ai'] :deep(.tile__body) {
     flex: 0 1 auto;
+    margin-bottom: -72px;
+  }
+
+  /* Bande du pied à la hauteur réelle du bouton (L113-R1) : avant le placement, le bouton est dans le flux
+     au bas du corps, qui descend dans les 72 px de marge basse ; la tuile mesure donc contenu, bouton et
+     26 px, comme au montage (bouton sur deux lignes compris), sans style en ligne. Marges : 10 px au-dessus
+     du bouton (écart de la pile, `0.625rem`, déduit) ; dessous, 16 px jusqu'au bas de la tuile moins le
+     bas de AiTile (`1rem`) et le fondu (`0.375rem` et `1.5rem`) qui le suivent ; à 20 px des bords de la
+     tuile, comme positionné. Collé au bas du corps (`sticky`) quand la tuile est plafonnée, au-dessus du
+     fondu. */
+  .tile-grid:not(.tile-grid--placed) [data-tile='ai'] :deep(.ai-tile__button) {
+    position: sticky;
+    z-index: 1;
+    bottom: 16px;
+    width: auto;
+    margin: calc(10px + 2.25rem) calc(20px - var(--tile-padding) - 1.25rem) calc(16px - 2.875rem);
   }
 
   .tile-grid:not(.tile-grid--placed) [data-tile='recommendations'] {
