@@ -11,7 +11,7 @@
     "build": "tsc -p tsconfig.build.json",
     "dev": "node --watch --env-file-if-exists=.env --import @swc-node/register/esm-register src/main.ts",
     "start": "node --env-file-if-exists=.env dist/main.js",
-    "lint": "eslint .",
+    "lint": "eslint . --cache --cache-location node_modules/.cache/eslint/ --cache-strategy content",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --project unit",
     "test:e2e": "vitest run --project e2e",
