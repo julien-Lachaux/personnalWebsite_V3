@@ -20,9 +20,8 @@ export interface Zone {
 /**
  * Hauteur (px) du contenu d'une tuile, hors barre de titre et bordures, composé à la largeur
  * intérieure donnée ; `undefined` tant que la mesure n'est pas faite (la tuile prend alors toute la
- * hauteur et l'empilement est écarté). `expanded` : hauteur de la tuile agrandie elle-même, dont le
- * contenu peut changer de forme (Statut complet, L107-01 et RC106-1) ; faux partout ailleurs (vue
- * d'ensemble, tuile empilée dessous).
+ * hauteur). `expanded` : hauteur de la tuile agrandie elle-même, dont le contenu peut changer de forme
+ * (Statut complet, L107-01 et RC106-1) ; faux partout ailleurs (vue d'ensemble).
  */
 export type ContentHeight = (
   tile: TileId,
@@ -48,12 +47,11 @@ export interface LayoutInput {
 /**
  * - `mosaic` : place de la mosaïque ;
  * - `expanded` : tuile agrandie ;
- * - `stacked` : Profil ou Statut posé sous l'autre, à la même largeur (SPEC v7 § 4.4) ;
  * - `side` : colonne latérale à droite de la tuile agrandie (XP, ou le Profil quand XP est agrandie, qui prend la hauteur libérée) ;
  * - `folded` : tuile de la colonne latérale repliée en bas sur sa seule barre de titre (D42) ;
  * - `pushed` : sortie de la zone (invisible, non focalisable).
  */
-export type Placement = 'mosaic' | 'expanded' | 'stacked' | 'side' | 'folded' | 'pushed';
+export type Placement = 'mosaic' | 'expanded' | 'side' | 'folded' | 'pushed';
 
 /** Côté de la zone par lequel une tuile est poussée. */
 export type PushDirection = 'left' | 'right' | 'top' | 'bottom';
