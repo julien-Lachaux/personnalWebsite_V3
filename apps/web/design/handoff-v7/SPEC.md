@@ -181,7 +181,7 @@ tablette ; pas de route dédiée. Contenu (planches `C-desktop-ia-clair`, `C-mob
 2. **sommaire** (`<nav>` nommé « Sommaire de la page IA ») : sept pastilles-liens vers les parties
    (44 px de haut sur mobile et tablette, 36 px au bureau, au-dessus des 24 px de WCAG 2.5.8) ;
 3. sept parties numérotées, chacune avec une étiquette JetBrains Mono (« 01 · ma méthode ») et un
-   titre `<h3>` de 22 px : 01 méthode (cinq étapes), 02 équipe d'agents (schéma des rôles), 03
+   titre `<h3>` de 22 px au bureau, 24 px sous 1024 px (planches, décision de Julien du 11 déc. 2026) : 01 méthode (cinq étapes), 02 équipe d'agents (schéma des rôles), 03
    garde-fous, 04 outils, 05 exemple concret (ce site, chiffres relevés à une date), 06 niveau
    (échelle de 1 à 5, position marquée), 07 dans le produit (Nopillo, **en dernier**) ;
 4. appel final « Un projet où l'IA peut aider, sans perdre la main ? » et bouton « Lancer

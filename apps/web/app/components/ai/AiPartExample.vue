@@ -58,10 +58,13 @@ const { t } = useI18n();
   white-space: nowrap;
 }
 
+/* Un mot plus large que sa colonne (320 px, texte agrandi, espacement 1.4.12) se coupe au lieu de déborder
+   de la page (RA-3, WCAG 1.4.10). */
 .ai-example__text {
   color: var(--muted);
   font-size: var(--font-size-body);
   line-height: 1.45;
+  overflow-wrap: break-word;
 }
 
 .ai-example__source {
@@ -98,6 +101,14 @@ const { t } = useI18n();
   .ai-example__link {
     display: inline;
     min-height: 0;
+  }
+}
+
+/* Page très étroite au regard du texte (320 px, texte agrandi) : une colonne, sans quoi une valeur
+   insécable (« 100 % ») déborde de la page (RA-3, WCAG 1.4.10). */
+@container ai-page (max-width: 17rem) {
+  .ai-example__figures {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

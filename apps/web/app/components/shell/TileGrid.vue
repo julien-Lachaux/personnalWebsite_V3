@@ -50,11 +50,15 @@
 //   racine, après le montage seulement (page générée sans `style`, 46 px par défaut). Positionné sur la
 //   tuile, le bouton ne peut pas dimensionner le corps qui défile en CSS seule. Le bouton est cherché de
 //   nouveau quand la tuile agrandie change (AiTile remplacé par la page IA, puis remonté).
+// - Ordre du focus, une tuile agrandie (RA-2, WCAG 2.4.3) : Tab et Maj+Tab suivent l'ordre visuel des
+//   tuiles (tuile agrandie, puis colonne latérale de haut en bas) aux frontières de tuile
+//   (`useTileFocusOrder`) ; l'ordre du document, donc des groupes et de la lecture (D53), ne change pas.
 import { computed, onBeforeUnmount, onMounted, ref, watch, type CSSProperties } from 'vue';
 import { useI18n } from '#imports';
 
 import { SECTION_FILES, type SectionSlotProps } from '../../composables/shell/sections.js';
 import { useMosaic } from '../../composables/shell/useMosaic.js';
+import { useTileFocusOrder } from '../../composables/shell/useTileFocusOrder.js';
 import type { TileId } from '../../domain/layout-types.js';
 import BaseTile from '../base/Tile.vue';
 
@@ -141,6 +145,7 @@ const { layout, instant, setZone, remeasure, sync } = useMosaic(
   measure,
   VARIANT,
 );
+useTileFocusOrder(root, layout);
 
 function setContent(id: TileId, element: unknown): void {
   if (element instanceof HTMLElement) contents[id] = element;
@@ -318,9 +323,11 @@ onBeforeUnmount(() => {
     visibility 0s linear 0s;
 }
 
+/* Tuile agrandie : au-dessus des autres, avec la bordure `--line` et l'ombre de toutes les tuiles, sans
+   liseré d'accent (L106-07, carte 145, décision de Julien du 11 déc. 2026) ; le focus clavier reste
+   visible par les contours `:focus-visible` du bouton et du corps (WCAG 2.4.7). */
 .tile-grid .tile-grid__tile--expanded {
   z-index: 2;
-  border-color: var(--accent);
 }
 
 /* Sortie de la zone : invisible une fois l'animation finie (SPEC § 4.2). */
@@ -347,6 +354,27 @@ onBeforeUnmount(() => {
   .tile-grid .tile-grid__tile[data-tile='ai'] {
     box-shadow: var(--ia-sh);
   }
+}
+
+/* Profil, XP et Recos (L106-08, carte 144) : même mécanique, tokens `--file-*` de control-tokens.css,
+   violets en thème sombre, barre lilas du handoff en clair. */
+.tile-grid .tile-grid__tile[data-tile='profile'] :deep(.tile__bar),
+.tile-grid .tile-grid__tile[data-tile='experience'] :deep(.tile__bar),
+.tile-grid .tile-grid__tile[data-tile='recommendations'] :deep(.tile__bar) {
+  border-bottom-color: var(--file-line);
+  background-color: var(--file-bar);
+}
+
+.tile-grid .tile-grid__tile[data-tile='profile'] :deep(.tile__prompt),
+.tile-grid .tile-grid__tile[data-tile='experience'] :deep(.tile__prompt),
+.tile-grid .tile-grid__tile[data-tile='recommendations'] :deep(.tile__prompt) {
+  color: var(--file-prompt);
+}
+
+.tile-grid .tile-grid__tile[data-tile='profile'] :deep(.tile__title),
+.tile-grid .tile-grid__tile[data-tile='experience'] :deep(.tile__title),
+.tile-grid .tile-grid__tile[data-tile='recommendations'] :deep(.tile__title) {
+  color: var(--file-title);
 }
 
 .tile-grid .tile-grid__tile[data-tile='status'] :deep(.tile__bar) {

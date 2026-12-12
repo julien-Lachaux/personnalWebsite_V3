@@ -78,6 +78,9 @@
   /* Ajout du lot F5c, hors design-tokens.json : titre d'une tuile du bureau (titre de l'IA, 22 px des
      maquettes desktop). */
   --font-size-h3-tile: 1.375rem; /* 22 px */
+  /* Ajout du lot 106 (L106-09, décision de Julien du 11 déc. 2026), hors design-tokens.json : titre h3
+     d'une partie de la page IA sous 1024 px (24 px des planches mobile et tablette). */
+  --font-size-ai-page-part-mobile: 1.5rem; /* 24 px */
 
   /* Facteur de la taille racine (réglage « taille du texte », SPEC § 10.1), lu par base.css. */
   --text-scale: 1;
