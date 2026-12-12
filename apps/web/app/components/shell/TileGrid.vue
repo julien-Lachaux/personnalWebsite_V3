@@ -19,7 +19,8 @@
 // - Tuile agrandie (D42) : les tuiles de la colonne latérale autres qu'XP (ou que le Profil quand XP est
 //   agrandie) se replient en bas sur leur
 //   barre de titre (`folded` : corps inerte, non lu, hors de la tabulation) ; XP prend la hauteur libérée
-//   et y masque sa zone de filtre (SPEC v7 § 13.6). La tuile IA, repliée, n'y montre pas son schéma
+//   et y masque sa zone de filtre (SPEC v7 § 13.6). La tuile ouverte de la colonne latérale est un aperçu
+//   rogné, sans défilement ni barre (L111-01). La tuile IA, repliée, n'y montre pas son schéma
 //   (D63 : lot 111).
 // - Statut et IA : barre de titre et ombre dans la couleur de leur section (SPEC v7 § 4.2 et § 4.3).
 // - Animation : position et taille ensemble (`--dur-tile`, `--ease-tile`) ; une tuile sortie devient
@@ -463,6 +464,15 @@ onBeforeUnmount(() => {
    commence par le dernier poste. */
 .tile-grid .tile-grid__tile--side :deep(.experience-section__filter) {
   display: none;
+}
+
+/* Colonne latérale (L111-01, décision de Julien du 11 déc. 2026) : la tuile ouverte est un aperçu, rognée
+   sans défilement ni barre (corps de la tuile, liste d'XP) ; son bouton l'agrandit comme ailleurs. Le
+   fondu du bas marque la coupe. Rien ne change en mosaïque ni pour la tuile agrandie. */
+.tile-grid .tile-grid__tile--side :deep(.tile__body),
+.tile-grid .tile-grid__tile--side :deep(.experience-section__list) {
+  overflow: hidden;
+  scrollbar-width: none;
 }
 
 /* Avant le premier placement (D49), bureau : la vue d'ensemble de `computeLayout` sans mesure. Zone de
