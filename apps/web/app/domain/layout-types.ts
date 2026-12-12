@@ -30,11 +30,19 @@ export type ContentHeight = (
   expanded: boolean,
 ) => number | undefined;
 
+/**
+ * Hauteur (px, boîte de bordure) du bouton « Explorer » du pied de la tuile IA quand le contenu est
+ * composé à `innerWidth` px ; `undefined` : pas de bouton mesuré (L113-01).
+ */
+export type AiButtonHeight = (innerWidth: number) => number | undefined;
+
 export interface LayoutInput {
   zone: Zone;
   /** Tuile agrandie, ou `null` pour la mosaïque (ignoré hors mosaïque). */
   expanded: TileId | null;
   contentHeight: ContentHeight;
+  /** Bouton du pied de la tuile IA, en mosaïque 3 colonnes ; absent : une ligne (46 px). */
+  aiButtonHeight?: AiButtonHeight;
 }
 
 /**

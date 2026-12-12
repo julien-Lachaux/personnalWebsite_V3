@@ -112,6 +112,23 @@ async function snapshot(page: Page): Promise<Snapshot> {
     for (const id of measured) {
       const content = grid.querySelector<HTMLElement>(`.tile-grid__content--${id}`)!;
       natural[id] = content.getBoundingClientRect().height;
+      // Bouton « Explorer » de la tuile IA dans le flux (avant le placement, L113-R1) : l'application
+      // l'exclut de la hauteur de contenu et `computeLayout` ajoute sa bande ; on retire son emprise,
+      // écart de la pile flex qui le précède compris (s'il n'est pas le premier enfant).
+      const button = content.querySelector<HTMLElement>('.ai-tile__button');
+      if (button !== null && getComputedStyle(button).position !== 'absolute') {
+        const style = getComputedStyle(button);
+        const parent = button.parentElement!;
+        const gap =
+          parent.firstElementChild === button
+            ? 0
+            : Number.parseFloat(getComputedStyle(parent).rowGap) || 0;
+        natural[id] -=
+          gap +
+          button.getBoundingClientRect().height +
+          Number.parseFloat(style.marginTop) +
+          Number.parseFloat(style.marginBottom);
+      }
     }
     return {
       zone: { width: grid.clientWidth, height: grid.clientHeight },

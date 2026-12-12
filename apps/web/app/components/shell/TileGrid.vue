@@ -50,7 +50,9 @@
 //   (boîte de bordure, sans les transformations du survol) et passée à la CSS par `--ai-footer` sur la
 //   racine, après le montage seulement (page générée sans `style`, 46 px par défaut). Positionné sur la
 //   tuile, le bouton ne peut pas dimensionner le corps qui défile en CSS seule. Le bouton est cherché de
-//   nouveau quand la tuile agrandie change (AiTile remplacé par la page IA, puis remonté).
+//   nouveau quand la tuile agrandie change (AiTile remplacé par la page IA, puis remonté). À 3 colonnes,
+//   la hauteur de la tuile compte la même bande (L113-01) : le bouton est mesuré sur le clone hors écran
+//   du contenu (`measureAiButton`), comme les hauteurs de contenu, donc connu dès le premier placement.
 // - Ordre du focus, une tuile agrandie (RA-2, WCAG 2.4.3) : Tab et Maj+Tab suivent l'ordre visuel des
 //   tuiles (tuile agrandie, puis colonne latérale de haut en bas) aux frontières de tuile
 //   (`useTileFocusOrder`) ; l'ordre du document, donc des groupes et de la lecture (D53), ne change pas.
@@ -120,6 +122,26 @@ const rootStyle = computed<{ style?: CSSProperties }>(() =>
  */
 function measure(tile: TileId, width: number, expanded: boolean): number | undefined {
   if (VARIANT.includes(tile) && expanded !== (props.expanded === tile)) return undefined;
+  return offscreen(tile, width, (clone) => clone.getBoundingClientRect().height);
+}
+
+/**
+ * Hauteur (boîte de bordure) du bouton « Explorer » de la tuile IA, contenu composé à `width` px, sur le
+ * même clone hors écran (L113-01) : la mise en page la connaît avant le premier placement et pour toute
+ * la colonne de droite, sans suivre le bouton rendu (qui change de largeur pendant l'animation). Rien
+ * quand la tuile IA ne rend pas de bouton (page IA, contenu de repli).
+ */
+function measureAiButton(width: number): number | undefined {
+  if (contents.ai!.querySelector(AI_BUTTON) === null) return undefined;
+  return offscreen(
+    'ai',
+    width,
+    (clone) => clone.querySelector(AI_BUTTON)!.getBoundingClientRect().height,
+  );
+}
+
+/** Lit `read` sur un clone du contenu de `tile` composé à `width` px, hors écran et sans identifiant. */
+function offscreen(tile: TileId, width: number, read: (clone: HTMLElement) => number): number {
   const clone = contents[tile]!.cloneNode(true) as HTMLElement;
   clone.removeAttribute('id');
   for (const element of clone.querySelectorAll('[id]')) element.removeAttribute('id');
@@ -136,7 +158,7 @@ function measure(tile: TileId, width: number, expanded: boolean): number | undef
     transition: 'none',
   });
   root.value!.append(clone);
-  const height = clone.getBoundingClientRect().height;
+  const height = read(clone);
   clone.remove();
   return height;
 }
@@ -145,6 +167,7 @@ const { layout, instant, setZone, remeasure, sync } = useMosaic(
   computed(() => props.expanded),
   measure,
   VARIANT,
+  measureAiButton,
 );
 useTileFocusOrder(root, layout);
 
@@ -406,8 +429,8 @@ onBeforeUnmount(() => {
    de 72 px réservée en marge basse, hors du corps qui défile : 10 px au-dessus, 46 px de bouton, 16 px
    dessous, sur toute la largeur de la tuile (20 px de marge). La bande suit la hauteur réelle du bouton
    (`--ai-footer`, L105-05) : sur deux lignes aux grandes tailles de texte, elle grandit d'autant et le
-   bouton ne recouvre jamais le corps. À 3 colonnes, la bande de 72 px est `AI_EXTRA_HEIGHT`, ajoutée à la
-   hauteur mesurée (le bouton y tient sur une ligne jusqu'à 130 %) ; à 2 colonnes, la hauteur de la tuile est fixée
+   bouton ne recouvre jamais le corps. À 3 colonnes, la même bande (bouton mesuré sur le clone et 26 px,
+   72 px sur une ligne : `AI_EXTRA_HEIGHT`, L113-01) s'ajoute à la hauteur mesurée ; à 2 colonnes, la hauteur de la tuile est fixée
    (§ 3.3) et le corps défile au-dessus du pied. Positionné sur la tuile, le bouton ne compte pas dans la
    hauteur du contenu : la règle vaut aussi pour le clone mesuré (même classe de contenu, dans la grille,
    positionné), sinon la bande s'ajouterait à sa propre hauteur. Elle ne dépend d'aucun état : agrandir
@@ -559,6 +582,22 @@ onBeforeUnmount(() => {
 
   .tile-grid:not(.tile-grid--placed) [data-tile='ai'] :deep(.tile__body) {
     flex: 0 1 auto;
+    margin-bottom: -72px;
+  }
+
+  /* Bande du pied à la hauteur réelle du bouton (L113-R1) : avant le placement, le bouton est dans le flux
+     au bas du corps, qui descend dans les 72 px de marge basse ; la tuile mesure donc contenu, bouton et
+     26 px, comme au montage (bouton sur deux lignes compris), sans style en ligne. Marges : 10 px au-dessus
+     du bouton (écart de la pile, `0.625rem`, déduit) ; dessous, 16 px jusqu'au bas de la tuile moins le
+     bas de AiTile (`1rem`) et le fondu (`0.375rem` et `1.5rem`) qui le suivent ; à 20 px des bords de la
+     tuile, comme positionné. Collé au bas du corps (`sticky`) quand la tuile est plafonnée, au-dessus du
+     fondu. */
+  .tile-grid:not(.tile-grid--placed) [data-tile='ai'] :deep(.ai-tile__button) {
+    position: sticky;
+    z-index: 1;
+    bottom: 16px;
+    width: auto;
+    margin: calc(10px + 2.25rem) calc(20px - var(--tile-padding) - 1.25rem) calc(16px - 2.875rem);
   }
 
   .tile-grid:not(.tile-grid--placed) [data-tile='recommendations'] {

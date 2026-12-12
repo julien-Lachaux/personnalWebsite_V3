@@ -16,10 +16,20 @@
 //   `measure` reçoit la forme demandée : un contenu qui n'est pas rendu dans cette forme n'est pas mesuré
 //   (`undefined`) ni mis en cache. Il l'est au changement suivant de la tuile agrandie (`sync`), dans
 //   l'image même de l'agrandissement ou de la réduction, donc sans couper les transitions.
+// - Bouton du pied de la tuile IA (L113-01) : sa hauteur à la largeur de la colonne de droite est mesurée
+//   comme un contenu (`measureAiButton`, sur le même clone hors écran), mise en cache et comptée dans la
+//   signature : elle change avec les réglages du texte et les polices (`remeasure`), jamais avec
+//   l'animation (la largeur de la colonne de droite ne bouge pas).
 import { computed, ref, shallowRef, type ComputedRef, type Ref } from 'vue';
 
 import { computeLayout, TILE_ORDER } from '../../domain/layout.js';
-import type { ContentHeight, MosaicLayout, TileId, Zone } from '../../domain/layout-types.js';
+import type {
+  AiButtonHeight,
+  ContentHeight,
+  MosaicLayout,
+  TileId,
+  Zone,
+} from '../../domain/layout-types.js';
 
 /**
  * Écart entre le décor réel d'une tuile (44 px de barre + trois traits de 1,5 px = 48,5 px, `Tile.vue`) et
@@ -43,6 +53,12 @@ export type MeasureRenderedContent = (
   width: number,
   expanded: boolean,
 ) => number | undefined;
+
+/**
+ * Hauteur (boîte de bordure) du bouton du pied de la tuile IA, contenu composé à `width` px ;
+ * `undefined` quand aucun bouton n'est rendu : rien n'est alors mis en cache.
+ */
+export type MeasureAiButton = (width: number) => number | undefined;
 
 export interface UseMosaic {
   /** Mise en page courante ; `null` tant que la zone n'est pas connue (ou sous 1024 px). */
@@ -68,11 +84,15 @@ export function useMosaic(
   measure: MeasureRenderedContent,
   /** Tuiles dont le contenu change de forme quand elles sont agrandies. */
   variants: readonly TileId[] = [],
+  /** Bouton du pied de la tuile IA (L113-01) ; sans mesure, une ligne. */
+  measureAiButton: MeasureAiButton = () => undefined,
 ): UseMosaic {
   const zone = shallowRef<Zone | null>(null);
   const version = ref(0);
   const instant = ref(true);
   const heights = new Map<string, number>();
+  /** Hauteur du bouton du pied de la tuile IA, par largeur intérieure. */
+  const buttons = new Map<number, number>();
   let frame = 0;
   /** Valeurs mesurées au dernier calcul (`prefetch`) ; `null` : à recalculer (nouvelle zone). */
   let signature: string | null = null;
@@ -82,6 +102,15 @@ export function useMosaic(
     `${tile}${expandedForm && variants.includes(tile) ? ':expanded' : ''}@${innerWidth}`;
   const known: ContentHeight = (tile, innerWidth, expandedForm) =>
     heights.get(keyOf(tile, innerWidth, expandedForm));
+  const knownButton: AiButtonHeight = (innerWidth) => buttons.get(innerWidth);
+  const measuringButton: AiButtonHeight = (innerWidth) => {
+    if (!buttons.has(innerWidth)) {
+      const height = measureAiButton(innerWidth);
+      if (height === undefined) return undefined;
+      buttons.set(innerWidth, height);
+    }
+    return buttons.get(innerWidth);
+  };
   const measuring: ContentHeight = (tile, innerWidth, expandedForm) => {
     const key = keyOf(tile, innerWidth, expandedForm);
     if (!heights.has(key)) {
@@ -96,11 +125,13 @@ export function useMosaic(
     current: Zone,
     state: TileId | null,
     contentHeight: ContentHeight,
+    aiButtonHeight: AiButtonHeight,
   ): MosaicLayout | null {
     const layout = computeLayout({
       zone: current,
       expanded: state,
       contentHeight,
+      aiButtonHeight,
     });
     return layout.mode === 'mosaic' ? layout : null;
   }
@@ -117,8 +148,13 @@ export function useMosaic(
       values.push(height);
       return height;
     };
+    const recordingButton: AiButtonHeight = (innerWidth) => {
+      const height = measuringButton(innerWidth);
+      values.push(height);
+      return height;
+    };
     for (const state of STATES) {
-      mosaicFor(current, state, recording);
+      mosaicFor(current, state, recording, recordingButton);
     }
     return values.join(';');
   }
@@ -158,6 +194,7 @@ export function useMosaic(
 
   function remeasure(): void {
     heights.clear();
+    buttons.clear();
     refresh();
   }
 
@@ -168,7 +205,7 @@ export function useMosaic(
   const layout = computed(() => {
     void version.value;
     const current = zone.value;
-    return current === null ? null : mosaicFor(current, expanded.value, known);
+    return current === null ? null : mosaicFor(current, expanded.value, known, knownButton);
   });
 
   return { layout, instant, setZone, remeasure, sync };
