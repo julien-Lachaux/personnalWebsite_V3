@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Tuile IA de la mosaïque (L104-01, SPEC v7 § 4.3 et § 6.1 ; planche `C-desktop-mosaique`) : étiquette
-// en lignes, petit schéma décoratif (visible dans tous les états, colonne latérale comprise, docs/05 D63), accroche
-// `lead + emphasis + tail` concaténés tels quels (`emphasis` en couleur de section), phrase d'appui,
-// bouton plein « Explorer ma méthode IA → » (flèche décorative qui oscille).
+// en lignes, petit schéma décoratif (jamais masqué par la tuile, docs/05 D63 ; repliée en colonne
+// latérale, D42), accroche `lead + emphasis + tail` concaténés tels quels (`emphasis` en couleur de
+// section), phrase d'appui, bouton plein « Explorer ma méthode IA → » (flèche décorative qui oscille).
 //
 // Le bouton demande `explore` : la coquille agrandit alors le bloc IA, comme le bouton de la barre de
 // titre (§ 6.1). Sans JavaScript, il reste sans effet, comme ceux de la barre de titre (D49).
