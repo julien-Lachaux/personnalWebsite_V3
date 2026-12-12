@@ -89,8 +89,8 @@ pnpm stack:up | stack:ps | stack:logs | stack:down [--volumes]   # pile locale =
   fichiers touchés, mutation des seuls fichiers touchés
   (`bash scripts/test-lock.sh pnpm --filter <paquet> exec stryker run --mutate <fichiers>`, chemins
   relatifs au paquet), `pnpm integrity`, et `pnpm hooks:test` ou `pnpm integrity:test` si les
-  garde-fous sont touchés. Le pre-commit vérifie formatage, lint, typecheck et tests ; jamais
-  `--no-verify`.
+  garde-fous sont touchés. Le pre-commit vérifie formatage et lint des seuls fichiers indexés
+  (contenu de l'index), puis typecheck et tests complets ; jamais `--no-verify`.
 - Machine partagée : conteneurs isolés par worktree et arrêtés en fin de lot (`pnpm db:down`) ;
   sous Podman, ne jamais tuer un processus podman ni l'interrompre par `timeout`, une seule pile
   complète à la fois ; journaux de commandes nommés par lot (`check-<lot>.log`). Détail : skill

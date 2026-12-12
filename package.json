@@ -36,6 +36,7 @@
     "lint:workflows": "bash scripts/ci/static-analysis.sh workflows",
     "lint:shell": "bash scripts/ci/static-analysis.sh shell",
     "format:staged": "node .husky/check-staged-format.mjs",
+    "lint:staged": "node .husky/check-staged-lint.mjs",
     "db:up": "bash scripts/compose.sh up -d --wait postgres",
     "db:test:up": "bash scripts/compose.sh up -d --wait postgres-test",
     "e2e:browsers:up": "bash scripts/compose.sh up -d --wait playwright",
