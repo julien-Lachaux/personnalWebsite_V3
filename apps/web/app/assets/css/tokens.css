@@ -134,6 +134,14 @@
   --dur-cta-bar: 260ms;
   --dur-press: 160ms;
   --slide-distance: 64px;
+  /* Lueur tournante des pastilles néon (lot 108, décision de Julien du 11 déc. 2026, docs/05 D64),
+     hors handoff : un tour de « senior », de « disponible » et du bouton « Explorer ma méthode IA »,
+     et le décalage de départ des deux derniers (les trois arcs ne tournent pas ensemble). */
+  --dur-glow-senior: 4000ms;
+  --dur-glow-status: 4600ms;
+  --dur-glow-ia: 4200ms;
+  --delay-glow-status: -1500ms;
+  --delay-glow-ia: -3000ms;
 }
 
 /* Polices de repli ajustées au bureau seulement (docs/05, D51 (4), lot F11) : à partir de 1024 px
@@ -173,6 +181,9 @@
   --dur-drawer: 0.01ms;
   --dur-cta-bar: 0.01ms;
   --dur-press: 0.01ms;
+  --dur-glow-senior: 0.01ms;
+  --dur-glow-status: 0.01ms;
+  --dur-glow-ia: 0.01ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -182,6 +193,9 @@
     --dur-drawer: 0.01ms;
     --dur-cta-bar: 0.01ms;
     --dur-press: 0.01ms;
+    --dur-glow-senior: 0.01ms;
+    --dur-glow-status: 0.01ms;
+    --dur-glow-ia: 0.01ms;
   }
 }
 
