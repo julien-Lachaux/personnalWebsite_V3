@@ -75,10 +75,11 @@ describe('AiTile', () => {
     expect(diagram.attributes('aria-hidden')).toBe('true');
   });
 
-  it('masque le schéma dans la colonne latérale (SPEC v7 § 13.6)', async () => {
+  it('garde le schéma dans la colonne latérale (décision de Julien du 11 déc. 2026)', async () => {
     const wrapper = await mountSuspended(AiTile, { props: { tile, side: true } });
 
-    expect(wrapper.find('svg').exists()).toBe(false);
+    const diagram = wrapper.get('svg.ai-tile__diagram');
+    expect(diagram.attributes('aria-hidden')).toBe('true');
     expect(wrapper.get('button').text()).toBe('Explorer ma méthode IA →');
   });
 

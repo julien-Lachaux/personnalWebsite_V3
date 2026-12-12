@@ -166,7 +166,10 @@ Une accroche qui mène à la page IA :
 
 - étiquette JetBrains Mono 13 px en `--ia` : « méthode · outils / orchestration multi-agents » ;
 - à droite, un petit schéma animé (un nœud qui distribue vers quatre agents, flux en pointillés),
-  décoratif ; **masqué quand la tuile est dans la colonne latérale** (§ 13.6) ;
+  décoratif, 104 × 56 px ; **visible en mosaïque**, dans le bloc agrandi et dans l'onglet IA sous
+  1024 px (à côté du titre), avec un néon en thème sombre (§ 13.6) ; plus masqué par le composant en
+  colonne latérale, où la tuile IA reste repliée sur sa barre de titre (docs/05 D42), schéma non
+  visible : son affichage dans une colonne latérale ouverte est renvoyé au lot 111 ;
 - titre (20 px) « J'intègre l'IA dans les produits, *et je code avec une équipe d'agents.* »
   (seconde moitié en `--ia`) et une phrase en `--muted` ;
 - bouton plein « **Explorer ma méthode IA →** » (fond `--ia`, texte `--ia-on`, 46 px de haut,
@@ -284,7 +287,12 @@ audité) » (§ 10.1).
 ### 13.6 Cible, étiquette, colonne latérale
 Lien « Déclaration d'accessibilité » à 44 px (§ 10.1) ; l'étiquette `format` a le même style que
 `lieu` (§ 5.2) ; dans la colonne latérale, **XP masque sa zone de filtre et montre d'abord le
-dernier poste**, et **IA masque son schéma**, qui y serait coupé (§ 6.1).
+dernier poste** (§ 6.1). Schéma IA (décision de Julien du 11 déc. 2026, docs/05 D63) : **visible**
+en mosaïque (104 × 56 px, à droite de l'étiquette), dans le bloc agrandi et dans l'onglet IA sous
+1024 px (à côté du titre) ; plus masqué par le composant en colonne latérale, où la tuile IA reste
+repliée sur sa barre de titre (docs/05 D42) : son affichage dans une colonne latérale ouverte est
+renvoyé au lot 111 ; en thème sombre seulement, néon fixe (double halo court en
+`--ia`), gardé sous « réduire les animations ».
 
 ## 14. Cartes de la série et paragraphes
 | Carte `[Front]` | Paragraphes |
