@@ -27,6 +27,14 @@ const { t } = useI18n();
 </template>
 
 <style scoped>
+/* Angle de l'arc de la lueur tournante, animable une fois enregistré (L108-02). Sans `@property`,
+   l'angle ne s'anime pas : arc fixe, sans erreur. */
+@property --glow-a {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
 .status-pill {
   display: inline-flex;
   align-items: center;
@@ -50,9 +58,50 @@ const { t } = useI18n();
    thème sombre ; les tokens du thème (control-tokens.css) les remplacent : fond teinté et halo en
    sombre, pastille pleine à texte blanc et ombre franche en clair. Pas de lueur sur le texte. */
 .status-pill {
+  position: relative;
+  isolation: isolate;
   background: var(--hl-pill-bg);
   box-shadow: var(--hl-pill-sh);
   color: var(--hl-pill-fg);
+}
+
+/* Lueur tournante (L108-02, docs/05 D64) : celle de « senior » en rose, un tour en 4,6 s décalé de
+   −1,5 s. `::before` : arc sur le contour ; `::after` : halo hors de la pastille (jamais sous le
+   texte), opacité 0,35 de celle de « senior », débord de 2 px, flou de 5 px. */
+.status-pill::before,
+.status-pill::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--border-width));
+  padding: var(--border-width);
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--glow-a),
+    transparent 0turn 0.7turn,
+    var(--hl) 0.84turn,
+    var(--glow-spot-hl) 0.9turn,
+    var(--hl) 0.96turn,
+    transparent 1turn
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+  animation: status-pill-glow var(--dur-glow-status) linear infinite var(--delay-glow-status);
+}
+
+.status-pill::after {
+  z-index: -1;
+  inset: calc(-1 * (var(--border-width) + 2px));
+  padding: calc(var(--border-width) + 2px);
+  filter: blur(5px);
+  opacity: calc(var(--glow-halo) * 0.35);
+}
+
+@keyframes status-pill-glow {
+  to {
+    --glow-a: 1turn;
+  }
 }
 
 .status-pill__dot {
@@ -92,6 +141,19 @@ const { t } = useI18n();
 
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion='normal']) .status-pill__dot {
+    animation: none;
+  }
+}
+
+/* Mouvement réduit : la lueur tournante s'arrête aussi. */
+:root[data-motion='reduit'] .status-pill::before,
+:root[data-motion='reduit'] .status-pill::after {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='normal']) .status-pill::before,
+  :root:not([data-motion='normal']) .status-pill::after {
     animation: none;
   }
 }

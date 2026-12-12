@@ -45,6 +45,14 @@ const emit = defineEmits<{ explore: [] }>();
 </template>
 
 <style scoped>
+/* Angle de l'arc de la lueur tournante, animable une fois enregistré (L108-02). Sans `@property`,
+   l'angle ne s'anime pas : arc fixe, sans erreur. */
+@property --glow-a {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
 .ai-tile {
   display: flex;
   flex-direction: column;
@@ -91,6 +99,8 @@ const emit = defineEmits<{ explore: [] }>();
    serré en sombre, bouton plein à texte blanc et ombre franche en clair (tokens de control-tokens.css).
    Pas de lueur sur le texte. */
 .ai-tile__button {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -112,6 +122,46 @@ const emit = defineEmits<{ explore: [] }>();
   transition:
     transform var(--dur-press) var(--ease-press),
     filter var(--dur-press);
+}
+
+/* Lueur tournante (L108-02, docs/05 D64) : celle de « senior » en mandarine, un tour en 4,2 s décalé
+   de −3 s. `::before` : arc sur le contour ; `::after` : halo hors du bouton (jamais sous le texte),
+   opacité 0,25 de celle de « senior », sans débord, flou de 2 px ; point clair #ffc891 en sombre. La
+   mosaïque peut placer le bouton en `absolute` ou `sticky` : il reste le repère de ses pseudo-éléments. */
+.ai-tile__button::before,
+.ai-tile__button::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--border-width));
+  padding: var(--border-width);
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--glow-a),
+    transparent 0turn 0.7turn,
+    var(--ia) 0.84turn,
+    var(--glow-spot-ia) 0.9turn,
+    var(--ia) 0.96turn,
+    transparent 1turn
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+  animation: ai-tile-glow var(--dur-glow-ia) linear infinite var(--delay-glow-ia);
+}
+
+.ai-tile__button::after {
+  z-index: -1;
+  inset: calc(-1 * (var(--border-width) + 0px));
+  padding: calc(var(--border-width) + 0px);
+  filter: blur(2px);
+  opacity: calc(var(--glow-halo) * 0.25);
+}
+
+@keyframes ai-tile-glow {
+  to {
+    --glow-a: 1turn;
+  }
 }
 
 @media (hover: hover) {
@@ -160,6 +210,19 @@ const emit = defineEmits<{ explore: [] }>();
   :root:not([data-motion='normal']) .ai-tile__button:hover,
   :root:not([data-motion='normal']) .ai-tile__button:active {
     transform: none;
+  }
+}
+
+/* Mouvement réduit : la lueur tournante s'arrête aussi. */
+:root[data-motion='reduit'] .ai-tile__button::before,
+:root[data-motion='reduit'] .ai-tile__button::after {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='normal']) .ai-tile__button::before,
+  :root:not([data-motion='normal']) .ai-tile__button::after {
+    animation: none;
   }
 }
 </style>
