@@ -21,6 +21,10 @@
 //   barre de titre (`folded` : corps inerte, non lu, hors de la tabulation) ; XP prend la hauteur libérée
 //   et y masque sa zone de filtre (SPEC v7 § 13.6). La tuile IA, repliée, n'y montre pas son schéma
 //   (D63 : lot 111).
+// - Statut agrandi (L110-01) : à la hauteur de son contenu rendu, en CSS (`height: auto`), plafonnée à
+//   la hauteur disponible ; au-delà seulement, son corps défile. Aucune mesure ne la fixe : polices
+//   chargées après coup ou contenu qui change ne font plus apparaître de barre de défilement à tort. La
+//   hauteur calculée reste en attribut `style` (départ et arrivée de l'animation, `interpolate-size`).
 // - Statut et IA : barre de titre et ombre dans la couleur de leur section (SPEC v7 § 4.2 et § 4.3).
 // - Animation : position et taille ensemble (`--dur-tile`, `--ease-tile`) ; une tuile sortie devient
 //   `visibility: hidden` après `--dur-tile`, `inert` et `aria-hidden` tout de suite (`pushedOut`). Pas de
@@ -62,6 +66,7 @@ import { useI18n } from '#imports';
 import { SECTION_FILES, type SectionSlotProps } from '../../composables/shell/sections.js';
 import { useMosaic } from '../../composables/shell/useMosaic.js';
 import { useTileFocusOrder } from '../../composables/shell/useTileFocusOrder.js';
+import { contentSized } from '../../domain/layout.js';
 import type { TileId } from '../../domain/layout-types.js';
 import BaseTile from '../base/Tile.vue';
 
@@ -199,6 +204,15 @@ function isSide(id: TileId): boolean {
   return layout.value?.tiles[id].placement === 'side';
 }
 
+/**
+ * Hauteur de la tuile prise sur son contenu, en CSS (Statut agrandi, L110-01), tant qu'elle est la tuile
+ * agrandie demandée (`expanded`) et placée comme telle (`contentSized`).
+ */
+function isFit(id: TileId): boolean {
+  const current = layout.value;
+  return props.expanded === id && current !== null && contentSized(current, id);
+}
+
 function isOut(id: TileId): boolean {
   return layout.value?.tiles[id].visible === false;
 }
@@ -218,6 +232,26 @@ function followAiButton(): void {
   if (button === null) aiFooter.value = null;
   else observer!.observe(button, { box: 'border-box' });
 }
+
+// Avant le rendu d'un changement de tuile agrandie : une tuile à hauteur de contenu (Statut agrandi,
+// L110-01) quitte `height: auto`. Sans rien faire, la transition partirait de `auto` résolu sur le contenu
+// du nouveau rendu (forme courte) : la tuile se recroquevillerait d'un coup avant de partir. Sa hauteur
+// affichée est donc figée en px et la classe retirée, style recalculé sans transition (une transition
+// `auto` → px pas encore avancée serait reprise comme point de départ), avant que Vue ne pose la nouvelle
+// place : l'animation part de la hauteur réellement affichée.
+watch(
+  () => props.expanded,
+  () => {
+    const tile = root.value!.querySelector<HTMLElement>('.tile-grid__tile--fit');
+    if (tile === null) return;
+    tile.style.transition = 'none';
+    tile.style.height = `${tile.getBoundingClientRect().height}px`;
+    tile.classList.remove('tile-grid__tile--fit');
+    void tile.offsetHeight;
+    tile.style.removeProperty('transition');
+  },
+  { flush: 'pre' },
+);
 
 // Après le rendu, avant l'image suivante : la tuile agrandie change le contenu de la tuile IA (montée,
 // l'observateur existe). Nouveau contenu, nouvelles tailles de référence ; mesures manquantes sans couper
@@ -300,6 +334,7 @@ onBeforeUnmount(() => {
           'tile-grid__tile--expanded': expanded === id,
           'tile-grid__tile--out': isOut(id),
           'tile-grid__tile--side': isSide(id),
+          'tile-grid__tile--fit': isFit(id),
         }"
         v-bind="placement(id)"
         :data-tile="id"
@@ -332,6 +367,8 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  /* Hauteur animée jusqu'à `auto` et retour (Statut agrandi, L110-01). */
+  interpolate-size: allow-keywords;
 }
 
 .tile-grid .tile-grid__tile {
@@ -352,6 +389,21 @@ onBeforeUnmount(() => {
    visible par les contours `:focus-visible` du bouton et du corps (WCAG 2.4.7). */
 .tile-grid .tile-grid__tile--expanded {
   z-index: 2;
+}
+
+/* Statut agrandi (L110-01, SPEC v7 § 4.4) : la hauteur de son contenu rendu, plafonnée à la zone moins
+   ses deux marges de 12 px ; au-delà, le corps rétrécit et défile. `!important` l'emporte sur la hauteur
+   calculée de l'attribut `style`, gardée pour le reste du placement. `interpolate-size` laisse la hauteur
+   s'animer de la valeur calculée à `auto` (`--dur-tile`, réduit avec les autres durées) ; au repli, la
+   hauteur affichée est d'abord figée en px (observateur `flush: 'pre'` du script). Un navigateur qui ne
+   connaît pas `interpolate-size` anime la position et la largeur, la hauteur change d'un coup. */
+.tile-grid .tile-grid__tile--fit {
+  height: auto !important;
+  max-height: calc(100% - 24px);
+}
+
+.tile-grid .tile-grid__tile--fit :deep(.tile__body) {
+  flex: 0 1 auto;
 }
 
 /* Sortie de la zone : invisible une fois l'animation finie (SPEC § 4.2). */

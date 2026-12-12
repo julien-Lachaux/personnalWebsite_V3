@@ -111,11 +111,11 @@ describe('useMosaic : contenu non mesurable, puis sync', () => {
     const mosaic = useMosaic(expanded, spy, ['status']);
     mosaic.setZone(DESKTOP);
 
-    // Court dans la colonne (417) et sous le Profil agrandi (820) ; agrandi à 820.
+    // Court dans la colonne (417) ; agrandi à 820.
     const statusCalls = spy.mock.calls
       .filter(([tile]) => tile === 'status')
       .map(([, width, form]) => `${width}:${form ? 'agrandi' : 'court'}`);
-    expect(statusCalls.toSorted()).toEqual(['417:court', '820:agrandi', '820:court']);
+    expect(statusCalls.toSorted()).toEqual(['417:court', '820:agrandi']);
 
     expanded.value = 'status';
     const height = (content: number): number =>
