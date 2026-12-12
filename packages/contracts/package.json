@@ -22,7 +22,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json && pnpm openapi:export",
     "openapi:export": "tsx scripts/export-openapi.ts",
-    "lint": "eslint .",
+    "lint": "eslint . --cache --cache-location node_modules/.cache/eslint/ --cache-strategy content",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
