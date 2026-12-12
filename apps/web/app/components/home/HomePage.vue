@@ -13,7 +13,8 @@
 // - Statut et IA (L105-01) : version courte dans la tuile de la mosaïque (et sur la page générée), version
 //   complète dans la tuile agrandie et dans l'onglet (`expanded` du slot) : `StatusSection` `short` /
 //   `full`, `AiTile` / `AiPage`. Le bouton « Explorer » de la tuile IA ouvre la section (`open` du slot :
-//   tuile agrandie, ou onglet IA). La tuile IA dans la colonne latérale masque son schéma (`side`).
+//   tuile agrandie, ou onglet IA). La tuile IA ne masque plus son schéma en colonne latérale (D63),
+//   où elle reste repliée (D42) : schéma visible dans une colonne latérale ouverte renvoyé au lot 111.
 // - IA absente (`view.ai` nul, l'API ne sert pas de section IA) : le placeholder terminal (D27, D28), dans
 //   la tuile comme dans l'onglet, jamais une tuile ou un onglet vide.
 import { computed, useTemplateRef } from 'vue';
