@@ -116,6 +116,7 @@ const linkedMainStack = computed(() =>
    de suite. */
 .filter-drawer {
   display: grid;
+  min-height: 0;
   grid-template-rows: 0fr;
   opacity: 0;
   visibility: hidden;
@@ -136,15 +137,18 @@ const linkedMainStack = computed(() =>
 }
 
 .filter-drawer__clip {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
   overflow: hidden;
 }
 
-/* Hauteur bornée : au-delà, la liste défile (zone atteignable au clavier par les boutons qu'elle contient). */
+/* Hauteur bornée par la place libre de la section (ExperienceSection, L112-01) : au-delà, la liste défile
+   (zone atteignable au clavier par les boutons qu'elle contient). */
 .filter-drawer__scroll {
   display: flex;
   flex-direction: column;
-  max-height: min(22.5rem, 50vh);
+  min-height: 0;
   padding: 0.625rem 0.125rem 0.125rem;
   overflow-y: auto;
   scrollbar-width: thin;

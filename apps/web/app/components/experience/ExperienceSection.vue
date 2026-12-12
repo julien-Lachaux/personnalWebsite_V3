@@ -56,7 +56,7 @@ defineExpose({ scroller: list });
 <template>
   <div class="experience-section">
     <div class="experience-section__filter">
-      <div class="experience-section__inner">
+      <div class="experience-section__inner experience-section__inner--filter">
         <TechFilter
           ref="filter"
           v-model:selected="selected"
@@ -97,9 +97,15 @@ defineExpose({ scroller: list });
   min-height: 0;
 }
 
-/* Zone fixe : hors de la liste qui défile, aucun texte ne passe dessous. */
+/* Zone fixe : hors de la liste qui défile, aucun texte ne passe dessous. Elle peut rétrécir sous sa
+   hauteur de contenu (colonne flexible, `min-height: 0` jusqu'au panneau du filtre) : le panneau ouvert
+   prend toute la hauteur libre de la tuile, la liste des résultats rétrécit jusqu'à zéro, et seul le
+   panneau défile quand la tuile n'a plus la place (L112-01). */
 .experience-section__filter {
-  flex-shrink: 0;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
   padding: 0.75rem 0;
   border-bottom: var(--border-thin);
 }
@@ -130,6 +136,13 @@ defineExpose({ scroller: list });
   max-width: var(--content-max);
   margin-inline: auto;
   padding-inline: var(--experience-gutter, var(--tile-padding));
+}
+
+.experience-section__inner--filter {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
 }
 
 .experience-section__inner--list {
