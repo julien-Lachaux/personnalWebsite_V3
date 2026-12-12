@@ -25,7 +25,7 @@
     "test:coverage": "bash scripts/test-lock.sh turbo run test:coverage",
     "test:mutation": "bash scripts/test-lock.sh turbo run test:mutation --concurrency=1",
     "hooks:test": "bash scripts/test-lock.sh node --test \".claude/hooks/tests/*.test.mjs\"",
-    "husky:test": "bash scripts/test-lock.sh node --test \".husky/tests/*.test.mjs\"",
+    "husky:test": "bash scripts/test-lock.sh env TEST_LOCK_SLOTS=1 node --test \".husky/tests/*.test.mjs\"",
     "integrity": "bash scripts/ci/check-tests-integrity.sh",
     "release:next": "node scripts/ci/release.mjs next",
     "release:prepare": "node scripts/ci/release.mjs prepare",

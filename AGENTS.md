@@ -95,9 +95,10 @@ pnpm stack:up | stack:ps | stack:logs | stack:down [--volumes]   # pile locale =
   sous Podman, ne jamais tuer un processus podman ni l'interrompre par `timeout`, une seule pile
   complète à la fois ; journaux de commandes nommés par lot (`check-<lot>.log`). Détail : skill
   `worktree`.
-- Un seul jeu de tests à la fois par machine : les tests passent par les scripts racine
-  (`pnpm test`, `test:e2e`, `test:coverage`, `test:mutation`, `hooks:test`, `husky:test`, `check`,
-  et le pre-commit), qui prennent le verrou `scripts/test-lock.sh` commun à tous les worktrees ;
+- N jeux de tests au plus à la fois par machine (`TEST_LOCK_SLOTS`, défaut 2, environnement puis
+  `.env` racine du worktree) : les tests passent par les scripts racine (`pnpm test`, `test:e2e`,
+  `test:coverage`, `test:mutation`, `hooks:test`, `husky:test`, `check`, et le pre-commit), qui
+  prennent une place du verrou `scripts/test-lock.sh` commun à tous les worktrees ;
   jamais `vitest` ni `pnpm --filter … test` en direct. Un seul paquet :
   `pnpm test:coverage --filter=<paquet>` ; une autre commande de test :
   `bash scripts/test-lock.sh <commande…>`. Détail : skill `worktree`.
