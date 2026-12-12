@@ -2,7 +2,7 @@
 // Tuile IA de la mosaïque (L104-01, SPEC v7 § 4.3 et § 6.1 ; planche `C-desktop-mosaique`) : étiquette
 // en lignes, petit schéma décoratif (jamais masqué par la tuile, docs/05 D63 ; repliée en colonne
 // latérale, D42), accroche `lead + emphasis + tail` concaténés tels quels (`emphasis` en couleur de
-// section), phrase d'appui, bouton plein « Explorer ma méthode IA → » (flèche décorative qui oscille).
+// section), phrase d'appui, bouton néon « Explorer ma méthode IA → » (lot 108) (flèche décorative qui oscille).
 //
 // Le bouton demande `explore` : la coquille agrandit alors le bloc IA, comme le bouton de la barre de
 // titre (§ 6.1). Sans JavaScript, il reste sans effet, comme ceux de la barre de titre (D49).
@@ -87,7 +87,9 @@ const emit = defineEmits<{ explore: [] }>();
   line-height: 1.45;
 }
 
-/* Bouton plein aux couleurs de la section (fond `--ia`, texte `--ia-on`, 46 px). */
+/* Néon de « senior » en mandarine (L108-01, docs/05 D64), 46 px : contour `--ia`, fond teinté et halo
+   serré en sombre, bouton plein à texte blanc et ombre franche en clair (tokens de control-tokens.css).
+   Pas de lueur sur le texte. */
 .ai-tile__button {
   display: flex;
   align-items: center;
@@ -97,11 +99,11 @@ const emit = defineEmits<{ explore: [] }>();
   min-height: 46px;
   margin-top: 0.625rem;
   padding: 0.5rem 1rem;
-  border: 0;
+  border: var(--border-width) solid var(--ia);
   border-radius: var(--radius-button);
-  background-color: var(--ia);
-  box-shadow: var(--ia-btn-sh);
-  color: var(--ia-on);
+  background-color: var(--ia-neon-bg);
+  box-shadow: var(--ia-neon-sh);
+  color: var(--ia-neon-fg);
   font-family: var(--font-sans);
   font-size: var(--font-size-body-mobile);
   font-weight: var(--font-weight-bold);

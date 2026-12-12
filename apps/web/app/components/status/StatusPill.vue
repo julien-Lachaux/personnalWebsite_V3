@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Pastille « disponible · … » de la section Statut (COMPOSANTS « StatusPill », SPEC v7 § 5.1 et § 5.3) :
-// JetBrains Mono gras, texte et contour `--hl`, fond `--hl-bg`, coins ronds, point qui pulse.
+// JetBrains Mono gras, texte et contour `--hl`, fond `--hl-bg`, coins ronds, point qui pulse ; néon de
+// « senior » en rose (lot 108, docs/05 D64) : halo en sombre, pastille pleine en clair.
 //
 // - Le point est décoratif (`aria-hidden`) : l'information est dans le texte, jamais dans la couleur.
 // - Pulsation : halo `--hl-glow` de 0 à 8 px puis effacé, 2,2 s en boucle ; coupée par
@@ -45,12 +46,21 @@ const { t } = useI18n();
   line-height: 1.35;
 }
 
+/* Néon de « senior » en rose (L108-01, docs/05 D64) : les couleurs de section ci-dessus sont celles du
+   thème sombre ; les tokens du thème (control-tokens.css) les remplacent : fond teinté et halo en
+   sombre, pastille pleine à texte blanc et ombre franche en clair. Pas de lueur sur le texte. */
+.status-pill {
+  background: var(--hl-pill-bg);
+  box-shadow: var(--hl-pill-sh);
+  color: var(--hl-pill-fg);
+}
+
 .status-pill__dot {
   flex: none;
   width: var(--status-pulse-dot);
   height: var(--status-pulse-dot);
   border-radius: 50%;
-  background: var(--hl);
+  background: var(--hl-pill-dot);
 
   /* Durée du handoff (`motion.statusPulse`, 2,2 s) tant qu'aucun token `--dur-status-pulse` n'existe. */
   animation: status-pill-pulse var(--dur-status-pulse, 2.2s) ease-out infinite;
