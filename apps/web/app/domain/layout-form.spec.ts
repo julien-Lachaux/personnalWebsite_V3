@@ -4,8 +4,7 @@ import { computeLayout, TILE_CHROME } from './layout.js';
 import type { ContentHeight, MosaicLayout, TileId, Zone } from './layout-types.js';
 
 // Forme du contenu demandée à `contentHeight` (L107-01, RC106-1) : `expanded` n'est vrai que pour la
-// hauteur de la tuile agrandie elle-même ; la vue d'ensemble et la tuile empilée dessous lisent la forme
-// courte.
+// hauteur de la tuile agrandie elle-même ; la vue d'ensemble lit la forme courte.
 
 const DESKTOP: Zone = { width: 1280, height: 788 };
 
@@ -34,15 +33,5 @@ describe('computeLayout : forme du contenu', () => {
     const layout = mosaic('status', forms(300));
 
     expect(layout.tiles.status.rect.height).toBe(300 + TILE_CHROME.height);
-  });
-
-  it('Profil agrandi : le Statut empilé dessous à la hauteur de sa forme courte', () => {
-    // Profil de 200 px agrandi ; Statut de 100 px court, 5000 px agrandi (ne tiendrait pas).
-    const contentHeight: ContentHeight = (tile, _width, expanded) =>
-      tile === 'profile' ? 200 : expanded ? 5000 : 100;
-    const layout = mosaic('profile', contentHeight);
-
-    expect(layout.tiles.status.placement).toBe('stacked');
-    expect(layout.tiles.status.rect.height).toBe(100 + TILE_CHROME.height);
   });
 });

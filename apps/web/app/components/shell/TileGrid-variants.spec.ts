@@ -219,8 +219,8 @@ describe('TileGrid : contenu agrandi d’une autre forme (L107-01, RC106-1)', ()
   it('vue d’ensemble : la forme agrandie n’est jamais mesurée sur le contenu court', async () => {
     await mountGrid();
 
-    // Statut court dans sa colonne et sous le Profil agrandi ; IA dans sa colonne.
-    expect(measured.toSorted()).toEqual(['ai:short', 'status:short', 'status:short']);
+    // Statut court dans sa colonne ; IA dans sa colonne.
+    expect(measured.toSorted()).toEqual(['ai:short', 'status:short']);
   });
 
   it('du Statut agrandi à l’IA agrandie : chaque forme mesurée une fois rendue, sans couper l’animation', async () => {

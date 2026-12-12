@@ -65,12 +65,6 @@ const RIGHT_COLUMN_WIDTH = 380;
 /** Part de la hauteur de XP en mosaïque 2 colonnes ; IA et Recos prennent le reste (SPEC § 3.3). */
 const PORTABLE_EXPERIENCE_SHARE = 0.56;
 
-/** Tuile qui peut se poser sous la tuile agrandie : Profil et Statut forment la paire (SPEC v7 § 4.4). */
-function stackPartner(target: TileId): TileId | undefined {
-  if (target === 'profile') return 'status';
-  return target === 'status' ? 'profile' : undefined;
-}
-
 /** Tuiles agrandies sur toute la hauteur, quel que soit leur contenu : XP et IA (SPEC v7 § 4.4). */
 function fullHeight(target: TileId): boolean {
   return target === 'experience' || target === 'ai';
@@ -197,13 +191,15 @@ interface MosaicContext {
   mosaic: Record<TileId, Rect>;
   /**
    * Hauteur naturelle (contenu + barre de titre et bordures) à la largeur de tuile donnée ;
-   * `Infinity` tant que le contenu n'est pas mesuré : la tuile prend alors toute la hauteur et
-   * ne tient jamais dans une pile.
+   * `Infinity` tant que le contenu n'est pas mesuré : la tuile prend alors toute la hauteur.
    */
   natural: (tile: TileId, tileWidth: number, expanded: boolean) => number;
 }
 
-/** Tuile agrandie, tuile empilée dessous, colonne latérale ou tuiles poussées hors zone. */
+/**
+ * Tuile agrandie, colonne latérale ou tuiles poussées hors zone. Rien ne se pose sous la tuile
+ * agrandie : Profil et Statut restent dans la colonne latérale comme les autres (L110-02).
+ */
 function expandedTiles(context: MosaicContext, target: TileId): Record<TileId, TileLayout> {
   const { zone, area, innerWidth, innerHeight, mosaic, natural } = context;
   const tileWidth = Math.min(innerWidth, EXPANDED_MAX_WIDTH);
@@ -216,18 +212,7 @@ function expandedTiles(context: MosaicContext, target: TileId): Record<TileId, T
   const targetNatural = fullHeight(target) ? Infinity : natural(target, tileWidth, true);
   const height = Math.min(innerHeight, targetNatural);
 
-  // Profil et Statut se posent l'un sous l'autre quand les deux tiennent en entier (SPEC v7 § 4.4).
-  const stackedPartner = (): { id: TileId; height: number } | undefined => {
-    const id = stackPartner(target);
-    if (id === undefined) return undefined;
-    const partnerNatural = natural(id, tileWidth, false);
-    return targetNatural + GAP + partnerNatural <= innerHeight
-      ? { id, height: partnerNatural }
-      : undefined;
-  };
-  const stacked = stackedPartner();
-
-  const others = TILE_ORDER.filter((id) => id !== target && id !== stacked?.id);
+  const others = TILE_ORDER.filter((id) => id !== target);
   const sideX = left + tileWidth + GAP;
   // D42 : une seule tuile reste ouverte en haut de la colonne latérale, sur toute la hauteur libérée :
   // XP, ou le Profil quand XP est elle-même agrandie. Les autres se replient en dessous, sur leur
@@ -246,10 +231,6 @@ function expandedTiles(context: MosaicContext, target: TileId): Record<TileId, T
         placement: 'expanded',
         push: null,
       };
-    }
-    if (id === stacked?.id) {
-      const rect = { x, y: GAP + height + GAP, width: tileWidth, height: stacked.height };
-      return { id, rect, visible: true, placement: 'stacked', push: null };
     }
     if (hasSide) {
       if (id === sideTop) {

@@ -124,10 +124,24 @@ describe('visualTileOrder', () => {
     ]);
   });
 
-  it('bureau, Statut agrandi avec le Profil posé dessous (SPEC v7 § 4.4) : Statut d’abord', () => {
-    const order = visualTileOrder(mosaic(1440, 'status'));
-    expect(order.slice(0, 2)).toEqual(['status', 'profile']);
-    expect(order.slice(2)).toEqual(['experience', 'ai', 'recommendations']);
+  it('bureau, Statut agrandi : Statut, puis la colonne latérale de haut en bas (L110-02)', () => {
+    expect(visualTileOrder(mosaic(1440, 'status'))).toEqual([
+      'status',
+      'experience',
+      'profile',
+      'ai',
+      'recommendations',
+    ]);
+  });
+
+  it('bureau, Profil agrandi : Profil, puis la colonne latérale de haut en bas (L110-02)', () => {
+    expect(visualTileOrder(mosaic(1440, 'profile'))).toEqual([
+      'profile',
+      'experience',
+      'status',
+      'ai',
+      'recommendations',
+    ]);
   });
 });
 
