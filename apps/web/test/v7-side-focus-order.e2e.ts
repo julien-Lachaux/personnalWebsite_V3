@@ -4,8 +4,8 @@ import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.j
 
 // Défaut RA-2 de la revue d'accessibilité du lot 106 (WCAG 2.4.3, décision de Julien du 11 déc. 2026) :
 // au bureau, une tuile agrandie, l'ordre du focus au clavier suit l'ordre visuel des tuiles, colonne par
-// colonne de gauche à droite et de haut en bas dans chaque colonne : la tuile agrandie (et celle posée
-// dessous), puis la colonne latérale de haut en bas. Oracle tiré des boîtes affichées, pas du code :
+// colonne de gauche à droite et de haut en bas dans chaque colonne : la tuile agrandie, puis la
+// colonne latérale de haut en bas. Oracle tiré des boîtes affichées, pas du code :
 // depuis le dernier arrêt avant la mosaïque, Tab parcourt les tuiles visibles dans cet ordre puis sort ;
 // Maj+Tab les reparcourt à l'envers. L'ordre du document (ordre de lecture D53) ne change pas.
 
