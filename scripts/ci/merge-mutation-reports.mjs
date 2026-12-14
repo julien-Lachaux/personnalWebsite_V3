@@ -6,6 +6,11 @@
 // run unique : score = détectés / (détectés + non détectés), détectés = Killed + Timeout, non
 // détectés = Survived + NoCoverage ; CompileError, RuntimeError, Ignored et Pending sortent du compte.
 // Comparaison au score non arrondi, échec strictement sous `break` ; `break` null : pas de seuil.
+// MUTATION_IGNORE_STATIC=true (L118-04, PR dont la base n'est pas `main`, lancée avec
+// --ignoreStatic) : score « hors statiques ». Tout mutant `static`, pur ou mixte et quel que soit son
+// statut, sort du compte : Stryker rejoue un mixte sans recharger le module, sa partie statique n'est
+// jamais vérifiée. Le rapport écrit et le décompte par statut restent complets. Toute autre valeur,
+// ou l'absence : les statiques comptent.
 //   merge-mutation-reports.mjs <stryker.config.mjs> <sortie.json> <rapport.json>...
 // Sortie : rapport fusionné (fichiers des groupes réunis ; identifiants de mutants préfixés du rang
 // du rapport, « 2-17 », car chaque run numérote les siens depuis 0 ; `testFiles` omis, ses
@@ -32,8 +37,12 @@ if (!config || !output || reports.length === 0) {
 const DETECTED = new Set(['Killed', 'Timeout']);
 const UNDETECTED = new Set(['Survived', 'NoCoverage']);
 
+const ignoreStatic = process.env['MUTATION_IGNORE_STATIC'] === 'true';
 const merged = { files: {} };
 const counts = {};
+// Décompte des seuls mutants qui entrent dans le score.
+const scored = {};
+let discarded = 0;
 reports.forEach((path, index) => {
   let report;
   try {
@@ -50,7 +59,11 @@ reports.forEach((path, index) => {
   for (const [file, result] of Object.entries(report.files)) {
     if (file in merged.files) invalid(`${file} présent dans deux rapports (${path})`);
     const mutants = Array.isArray(result?.mutants) ? result.mutants : [];
-    for (const mutant of mutants) counts[mutant.status] = (counts[mutant.status] ?? 0) + 1;
+    for (const mutant of mutants) {
+      counts[mutant.status] = (counts[mutant.status] ?? 0) + 1;
+      if (ignoreStatic && mutant.static === true) discarded += 1;
+      else scored[mutant.status] = (scored[mutant.status] ?? 0) + 1;
+    }
     merged.files[file] = {
       ...result,
       mutants: mutants.map((mutant) => ({ ...mutant, id: `${index + 1}-${mutant.id}` })),
@@ -59,7 +72,7 @@ reports.forEach((path, index) => {
 });
 
 const count = (statuses) =>
-  Object.entries(counts).reduce((sum, [status, n]) => sum + (statuses.has(status) ? n : 0), 0);
+  Object.entries(scored).reduce((sum, [status, n]) => sum + (statuses.has(status) ? n : 0), 0);
 const detected = count(DETECTED);
 const valid = detected + count(UNDETECTED);
 if (valid === 0) invalid('aucun mutant valide (tué, timeout, survivant ou sans couverture)');
@@ -83,7 +96,8 @@ const summary = Object.keys(counts)
   .join(', ');
 process.stdout.write(
   `${reports.length} rapport(s), ${Object.keys(merged.files).length} fichiers : ${summary}\n` +
-    `Score total : ${score.toFixed(2)} % (${detected} détectés sur ${valid})\n`,
+    (ignoreStatic ? `Score hors statiques : ${discarded} mutants statiques écartés.\n` : '') +
+    `Score total${ignoreStatic ? ' hors statiques' : ''} : ${score.toFixed(2)} % (${detected} détectés sur ${valid})\n`,
 );
 if (threshold === null) {
   process.stdout.write('Pas de seuil de rupture (thresholds.break null).\n');

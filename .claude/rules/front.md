@@ -144,9 +144,10 @@ apps/web/
   (sans `/api/v1`) ; une API injoignable fait échouer `nuxt generate` avec sa cause, jamais de repli
   sur les fixtures. Liens externes en `rel="noopener noreferrer"`.
 - **CV PDF (D22)** : seule exception à la règle des données personnelles, décidée par Julien :
-  `apps/web/public/cv/cv-fr.pdf` est son CV tel quel, e-mail et téléphone visibles compris ; ce n'est
-  pas une fuite et aucune revue ne le signale comme telle. Ses métadonnées sont nettoyées
-  (`bash apps/web/scripts/clean-cv-pdf.sh <source> <destination>`, vérifié par `app/cv-pdf.spec.ts`).
+  `apps/web/public/cv/cv-fr.pdf` et `cv-en.pdf` sont ses CV tels quels, e-mail et téléphone visibles
+  compris ; ce n'est pas une fuite et aucune revue ne le signale comme telle. Seule la localisation est
+  retirée des métadonnées, titre, langue et balisage gardés (D67 ;
+  `bash apps/web/scripts/clean-cv-pdf.sh <source> <destination>`, vérifié par `app/cv-pdf.spec.ts`).
   Le bouton « CV PDF » est un menu des deux versions (D44) : une version absente de `public/cv/`
   (liste relevée au build, `runtimeConfig.public.cvFiles`) reste affichée, inactive, avec
   « (bientôt) » (`app/domain/cv-link.ts`, `useCvLink`).
