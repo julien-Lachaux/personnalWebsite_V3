@@ -680,6 +680,10 @@ jobs:
           pattern: mutation-json-api-*
           path: mutation-reports
       - name: Score total de l'API
+        # Même condition que IGNORE_STATIC du job mutation : score hors statiques sur les PR vers
+        # develop (L118-04), score complet la nuit et sur la PR vers main.
+        env:
+          MUTATION_IGNORE_STATIC: ${{ github.event_name == 'pull_request' && github.base_ref != 'main' }}
         run: |
           node scripts/ci/merge-mutation-reports.mjs apps/api/stryker.config.mjs mutation-api.json \
             mutation-reports/mutation-json-api-1/mutation.json \
