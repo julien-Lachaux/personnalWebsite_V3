@@ -34,6 +34,55 @@ env:
 # le job fautif passe en « annulé »). La mutation et la revue Claude sont annulées avec le reste.
 
 jobs:
+  # L118-01 : paquets que la mutation doit rejouer. Filtre sur les pull requests vers develop (diff du
+  # commit de fusion contre sa base) ; partout ailleurs (PR vers main, push sur main, workflow_dispatch),
+  # tout est concerné. Liste d'EXCLUSION : un chemin inconnu concerne tous les paquets. Sans effet sur
+  # la mutation d'aucun paquet : docs/, .claude/, les .md de la racine. L'API ignore en plus apps/web/
+  # (ses e2e n'en lisent que le script de thème, pile locale démarrée, sans rien importer de src), le
+  # front apps/api/ et db/, les contrats ces trois-là. Diff vide ou en échec : tout est concerné.
+  changements:
+    name: Paquets concernés par la mutation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      contrats: ${{ steps.paquets.outputs.contrats }}
+      api: ${{ steps.paquets.outputs.api }}
+      front: ${{ steps.paquets.outputs.front }}
+      un: ${{ steps.paquets.outputs.un }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Calculer les paquets concernés
+        id: paquets
+        env:
+          EVENEMENT: ${{ github.event_name }}
+          CIBLE: ${{ github.base_ref }}
+        shell: bash
+        run: |
+          base=''
+          if [ "$EVENEMENT" = pull_request ] && [ "$CIBLE" = develop ]; then base='HEAD^1'; fi
+          fichiers=''
+          if [ -n "$base" ]; then
+            fichiers="$(git -c core.quotePath=false diff --name-only --no-renames "$base" HEAD)" || fichiers=''
+          fi
+          # $1 : motif des chemins sans effet sur le paquet.
+          concerne() {
+            if [ -z "$fichiers" ] || grep -qvE "$1" <<<"$fichiers"; then echo true; else echo false; fi
+          }
+          neutres='docs/|\.claude/|[^/]*\.md$'
+          contrats="$(concerne "^(${neutres}|apps/web/|apps/api/|db/)")"
+          api="$(concerne "^(${neutres}|apps/web/)")"
+          front="$(concerne "^(${neutres}|apps/api/|db/)")"
+          un=false
+          case "$contrats $api $front" in *true*) un=true ;; esac
+          printf 'contrats=%s\napi=%s\nfront=%s\nun=%s\n' "$contrats" "$api" "$front" "$un" | tee -a "$GITHUB_OUTPUT"
+          printf '### Mutation : paquets concernés\n\ncontrats : %s, API : %s, front : %s\n' \
+            "$contrats" "$api" "$front" >>"$GITHUB_STEP_SUMMARY"
+
   qualite:
     name: Qualité (format, lint, typecheck, build, tests)
     runs-on: ubuntu-latest
@@ -372,7 +421,11 @@ jobs:
           done
 
   mutation:
-    name: Test par mutation (${{ matrix.name }})
+    name: Test par mutation (${{ matrix.name }}${{ needs.changements.outputs[matrix.paquet] == 'false' && ', sautée' || '' }})
+    # L118-01 : une entrée dont le paquet n'est pas concerné reste listée, nommée « sautée », et ne fait
+    # que l'écrire au résumé (un `if` de job ne lit pas `matrix`). Si `changements` échoue, tout tourne.
+    needs: changements
+    if: ${{ !cancelled() && needs.changements.outputs.un != 'false' }}
     runs-on: ubuntu-latest
     # Hors de `pnpm check` (trop long pour chaque commit), job dédié et INFORMATIF : il ne figure pas
     # dans les contrôles requis de la protection de develop (L20-04) et n'annule jamais le run.
@@ -418,16 +471,19 @@ jobs:
     env:
       # Run complet : pull request vers main uniquement.
       MUTATION_FULL: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
+      CONCERNE: ${{ needs.changements.outputs[matrix.paquet] != 'false' }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: contrats
+            paquet: contrats
             filter: '@siteperso/contracts'
             cache: contracts
             report: packages/contracts
             timeout: 30
           - name: API 1/3
+            paquet: api
             filter: '@siteperso/api'
             cache: api-1
             report: apps/api
@@ -435,6 +491,7 @@ jobs:
             group: 1/3
             mutate: 'src/infrastructure/db/sql-statements.ts,src/infrastructure/db/deleted-entities.ts,src/infrastructure/db/reset-database.ts,src/infrastructure/db/seeds-runner.ts,src/infrastructure/db/provision-api-role.ts'
           - name: API 2/3
+            paquet: api
             filter: '@siteperso/api'
             cache: api-2
             report: apps/api
@@ -442,6 +499,7 @@ jobs:
             group: 2/3
             mutate: 'src/infrastructure/db/schema/**/*.ts,src/infrastructure/db/migrations-runner.ts,!src/**/*.spec.ts'
           - name: API 3/3
+            paquet: api
             filter: '@siteperso/api'
             cache: api-3
             report: apps/api
@@ -449,20 +507,30 @@ jobs:
             group: 3/3
             mutate: 'src/**/*.ts,!src/infrastructure/db/sql-statements.ts,!src/infrastructure/db/deleted-entities.ts,!src/infrastructure/db/reset-database.ts,!src/infrastructure/db/seeds-runner.ts,!src/infrastructure/db/provision-api-role.ts,!src/infrastructure/db/schema/**/*.ts,!src/infrastructure/db/migrations-runner.ts,!src/**/*.spec.ts'
           - name: front
+            paquet: front
             filter: '@siteperso/web'
             cache: web
             report: apps/web
             timeout: 30
     steps:
+      - name: Mutation sautée
+        if: ${{ env.CONCERNE != 'true' }}
+        env:
+          NOM: ${{ matrix.name }}
+        run: echo "Mutation ${NOM} sautée, aucun fichier concerné." | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ env.CONCERNE == 'true' }}
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: ${{ env.CONCERNE == 'true' }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: ${{ env.CONCERNE == 'true' }}
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        if: ${{ env.CONCERNE == 'true' }}
       # L14-03 : hors run complet, mode incrémental de Stryker. Le fichier d'incrément de chaque paquet
       # (reports/stryker-incremental.json) est restauré depuis le cache du dernier run de la branche
       # (ou, pour une PR, de la branche de base) et réenregistré après le run, même en échec. Un mutant
@@ -471,7 +539,7 @@ jobs:
       # Depuis L22 aucun push sur develop ne l'alimente : le cache de base vient de la relance manuelle
       # (workflow_dispatch sur develop), les PR restaurent ensuite celui de leur base.
       - name: Restaurer l'incrément de Stryker
-        if: ${{ env.MUTATION_FULL != 'true' }}
+        if: ${{ env.CONCERNE == 'true' && env.MUTATION_FULL != 'true' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ matrix.report }}/reports/stryker-incremental.json
@@ -483,7 +551,7 @@ jobs:
       # moins un, pour laisser de l'air au processus principal (sinon des timeouts de mutants, comptés
       # détectés, font varier le score). `--mutate` seulement pour une entrée qui a des motifs.
       - name: Mutation incrémentale (hors PR vers main)
-        if: ${{ env.MUTATION_FULL != 'true' }}
+        if: ${{ env.CONCERNE == 'true' && env.MUTATION_FULL != 'true' }}
         env:
           MUTATION_GROUP: ${{ matrix.group }}
           MUTATE: ${{ matrix.mutate }}
@@ -494,7 +562,7 @@ jobs:
           pnpm exec turbo run test:mutation --filter='${{ matrix.filter }}' -- "$@"
       # Pull request vers main : run complet, sans incrément, seuils de rupture compris.
       - name: Mutation complète (PR vers main)
-        if: ${{ env.MUTATION_FULL == 'true' }}
+        if: ${{ env.CONCERNE == 'true' && env.MUTATION_FULL == 'true' }}
         env:
           MUTATION_GROUP: ${{ matrix.group }}
           MUTATE: ${{ matrix.mutate }}
@@ -504,14 +572,14 @@ jobs:
           if [ -n "$MUTATE" ]; then set -- "$@" --mutate "$MUTATE"; fi
           pnpm exec turbo run test:mutation --filter='${{ matrix.filter }}' -- "$@"
       - name: Enregistrer l'incrément de Stryker
-        if: ${{ always() && env.MUTATION_FULL != 'true' }}
+        if: ${{ always() && env.CONCERNE == 'true' && env.MUTATION_FULL != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ matrix.report }}/reports/stryker-incremental.json
           key: stryker-incremental-${{ matrix.cache }}-${{ github.run_id }}
       # Rapport HTML du paquet (mutants survivants, ignorés avec leur motif), même en échec.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: ${{ always() && env.CONCERNE == 'true' }}
         with:
           name: mutation-html-${{ matrix.cache }}
           path: ${{ matrix.report }}/reports/mutation/mutation.html
@@ -519,7 +587,7 @@ jobs:
           retention-days: 14
       # Rapport JSON, fusionné par le job de score pour les groupes de l'API.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: ${{ always() && env.CONCERNE == 'true' }}
         with:
           name: mutation-json-${{ matrix.cache }}
           path: ${{ matrix.report }}/reports/mutation/mutation.json
@@ -532,10 +600,11 @@ jobs:
   # l'API : `!cancelled()` le lance même si une entrée a échoué ; un rapport manquant (groupe arrêté
   # par son délai) le fait échouer, faute de score total. Nom préfixé « Test par mutation » : exclu
   # de la surveillance d'arret-premier-echec et des contrôles requis, comme la matrice.
+  # L118-01 : sauté quand l'API n'est pas concernée (aucun rapport à fusionner).
   mutation-api-score:
     name: Test par mutation (API, score)
-    needs: mutation
-    if: ${{ !cancelled() }}
+    needs: [changements, mutation]
+    if: ${{ !cancelled() && needs.changements.outputs.api != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
