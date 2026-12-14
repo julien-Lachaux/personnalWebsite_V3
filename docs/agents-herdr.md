@@ -69,8 +69,9 @@ herdr-app do tab.new '{
 }'
 ```
 
-Ce même lancement vaut pour un agent sur une machine distante (vps-dev-1), à l'accès GitHub près
-(« Accès GitHub des agents » ci-dessous).
+Sur vps-dev-1, même `argv` : `<fichier du jeton>` y est le fichier du jeton à grain fin de la
+machine, et `env -u SSH_AUTH_SOCK` reste (une session SSH avec transfert d'agent exposerait les
+clés du poste). Voir « Accès GitHub des agents » ci-dessous.
 
 La réponse donne `space`, `tab` et `terminal` (`tN`) : les garder pour la suite. L'onglet apparaît aussitôt
 et le panneau reconnaît l'agent (`agent: claude-code` dans `hc ls`).
@@ -88,8 +89,12 @@ et le panneau reconnaît l'agent (`agent: claude-code` dans `hc ls`).
     sans espace ni guillemet. Le jeton n'apparaît ainsi ni dans la commande de la session
     principale (journalisée, lue par les garde-fous : code fixe, chemin du fichier en clair), ni
     dans l'`argv` que montrent `hc ls` et `hc get`. Forme essayée le 14 déc. 2026 avec un faux
-    jeton : jeton exporté et `SSH_AUTH_SOCK` absente pour la commande ; fichier vide ou absent :
-    code 1, commande non lancée. Écarté : la session principale qui lirait le jeton pour l'écrire
+    jeton, **hors herdr** : jeton exporté et `SSH_AUTH_SOCK` absente pour la commande ; fichier
+    vide ou absent : code 1, commande non lancée. À sonder dans herdr au premier lancement (premier
+    mot de l'`argv` devenu `/bin/sh`) : `hc ls` montre `agent: claude-code`, la consigne (`task`)
+    arrive, `status.state` passe à `done` ; dans l'agent, `gh auth status` montre le jeton à grain
+    fin et `ssh-add -l` échoue. Si herdr ne reconnaît plus l'agent, revenir à `env` en tête et
+    trancher avec Julien. Écarté : la session principale qui lirait le jeton pour l'écrire
     dans l'`argv` (jeton en clair dans une commande journalisée et dans la liste des processus) ; un
     script lanceur hors dépôt (code que ni Julien ni les garde-fous ne voient dans la commande).
   - Effet de `SSH_AUTH_SOCK` vidé : plus d'agent SSH, donc ni push ni fetch par SSH depuis la session
@@ -99,9 +104,10 @@ et le panneau reconnaît l'agent (`agent: claude-code` dans `hc ls`).
     enregistrés de `gh` (trousseau ou `hosts.yml`) lui restent lisibles s'il retire `GH_TOKEN`. Les
     garde-fous (écritures `gh` et `git push` refusées aux agents) restent la barrière principale ; le
     jeton en lecture seule est une seconde ligne.
-  - vps-dev-1 : jeton `gh` à grain fin en lecture seule (le seul `gh` de la machine), git en HTTPS
-    (`origin` en `https://github.com/<propriétaire>/<dépôt>.git`, identifiants par
-    `gh auth setup-git`) : fetch possible, push refusé par GitHub. La livraison d'un lot du VPS se
+  - vps-dev-1 : jeton `gh` à grain fin en lecture seule, le seul de la machine (fichier 600, même
+    `argv` que sur le poste), git en HTTPS (`origin` en
+    `https://github.com/<propriétaire>/<dépôt>.git`, identifiants par `gh auth setup-git`, qui
+    reprend `GH_TOKEN`) : fetch possible, push refusé par GitHub. La livraison d'un lot du VPS se
     fait depuis le poste, par la session principale (`docs/trello.md`, « Cycle d'un lot », PR).
 - **`PATH=…` (dans `env`) est indispensable** : les terminaux de herdr héritent du PATH du serveur herdr, souvent sans
   node ni pnpm (installés par nvm, pnpm ou mise). Sans node, les hooks des garde-fous ne peuvent pas tourner
@@ -119,7 +125,7 @@ et le panneau reconnaît l'agent (`agent: claude-code` dans `hc ls`).
   clair, jamais `~` (`env` ne le développe pas) ni lien symbolique, dossier en droits 700, le même
   pour tous les agents de la machine ; Turbo ne lit pas le `.env` du worktree. Il l'emporte sur
   `cacheDir` de `turbo.json`, qui reste le repli par worktree. Le terminal de Julien et l'outil de
-  lancement des machines distantes (ex. `spillway-env`) posent la même variable. Détail, purge et
+  lancement des machines distantes (ex. `spillway-env`) doivent poser la même variable. Détail, purge et
   risques : skill `worktree`, « Cache Turborepo ».
 - **Journaux rejoués** : une tâche marquée `cache hit, replaying logs` n'a pas tourné, son
   résultat est repris d'une exécution sur le même contenu, peut-être dans un autre worktree ; les
