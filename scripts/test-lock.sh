@@ -2,8 +2,10 @@
 # Verrou des tests (lot 58, places multiples L114-03) : N jeux de tests au plus à la fois par machine,
 # tous worktrees confondus (sémaphore à N places, une place = un fichier verrouillé par flock).
 # Usage : scripts/test-lock.sh <commande…> ; rend le code de sortie de la commande.
-#   TEST_LOCK_SLOTS nombre de places, entier positif (défaut 2), lu dans l'environnement puis dans le
-#                   `.env` racine du worktree (comme TEST_MAX_WORKERS) ; valeur invalide : arrêt (code 2)
+#   TEST_LOCK_SLOTS nombre de places, entier positif (défaut 2) ou `auto`, lu dans l'environnement puis
+#                   dans le `.env` racine du worktree (comme TEST_MAX_WORKERS) ; valeur invalide : arrêt
+#                   (code 2). `auto` (lot 117) : min(cœurs / 4, Go de mémoire / 8), au moins 1 (cœurs :
+#                   `nproc`, mémoire : `getconf _PHYS_PAGES` × `PAGESIZE`) ; 16 cœurs et 31 Go : 3.
 #   TEST_LOCK_FILE  fichier de la place 1 (défaut ${XDG_RUNTIME_DIR:-/tmp}/siteperso-tests.lock, celui
 #                   de l'ancien verrou à une place : un worktree resté sur l'ancien script occupe la
 #                   place 1) ; place n > 1 : <fichier>.<n> ; le détenteur (worktree, pid, début) de
@@ -31,8 +33,21 @@ if [ -z "${TEST_LOCK_SLOTS+x}" ] && [ -f "$env_file" ]; then
   slots="${slots%[\"\']}"
 fi
 slots="${slots:-2}"
+if [ "$slots" = "auto" ]; then
+  # Un jeu de tests (TEST_MAX_WORKERS=2 processus Vitest, plus vue-tsc ou tsc et turbo) occupe environ
+  # 4 cœurs et jusqu'à 8 Go : la plus petite des deux bornes, au moins une place.
+  cores="$(nproc)"
+  memory_gb=$(($(getconf _PHYS_PAGES) * $(getconf PAGESIZE) / 1024 / 1024 / 1024))
+  slots=$((cores / 4))
+  if [ $((memory_gb / 8)) -lt "$slots" ]; then
+    slots=$((memory_gb / 8))
+  fi
+  if [ "$slots" -lt 1 ]; then
+    slots=1
+  fi
+fi
 if ! [[ "$slots" =~ ^[1-9][0-9]*$ ]]; then
-  echo "test-lock : TEST_LOCK_SLOTS invalide (« $slots ») : un entier positif, ex. 2." >&2
+  echo "test-lock : TEST_LOCK_SLOTS invalide (« $slots ») : un entier positif, ex. 2, ou auto." >&2
   exit 2
 fi
 
