@@ -92,7 +92,11 @@ lus dans `<fichier>.info`) ; un appel imbriqué (`check` → `hooks:test`) passe
   presque gratuit avec le cache commun quand rien n'a changé. E2e, couverture, lint complet :
   `pnpm check` (diagnostic) et la CI, filet complet.
 - Husky lance les fichiers de `core.hooksPath` : s'il désigne le `.husky/_` du checkout principal,
-  ce sont les hooks de la branche qui y est extraite (`develop`) qui tournent, pas ceux du worktree.
+  ce sont les hooks de la branche qui y est extraite (`develop`) qui tournent, pas ceux du worktree
+  (pour essayer ceux du worktree : `sh -e .husky/pre-commit`). Le pre-commit garde l'ancienne passe
+  complète dans un worktree sans `.husky/affected-checks.mjs`. `TEST_LOCK_SLOTS=auto` se pose
+  dans le `.env` d'un worktree à jour, jamais dans l'environnement global : un `test-lock.sh`
+  antérieur au lot 117 le refuserait (code 2).
 
 ## Cache Turborepo
 
@@ -111,8 +115,9 @@ Turbo 2.11.14 : un worktree neuf sur le même commit rejoue ses 7 tâches, `FULL
   est juste (l'empreinte couvre entrées, dépendances, environnement déclaré) : ne pas conclure à
   un mauvais dossier, ne pas citer ces durées. `test:coverage`, `test:e2e`, `test:mutation` sont en
   `cache: false`.
-- Sécurité : aucun `outputs` ne met en cache un `.env` ou un secret (`dist/**`, `.output/**` du
-  site statique avec ses seules `NUXT_PUBLIC_*`, `coverage/**` sans cache). Un artefact déposé par
+- Sécurité : aucun `outputs` ne met en cache un `.env` ou un secret (`dist/**` des paquets ;
+  `.output/**` du site statique, généré depuis `apps/web/.env`, qui ne porte aucun secret : source
+  et URL de l'API, adresse de contact en placeholder ; `coverage/**` sans cache). Un artefact déposé par
   un autre worktree, ou tout processus du même compte, est rejoué sans contrôle : filet, la CI, qui
   n'a pas de cache partagé.
 - Purge (proposition N = 14 jours, à trancher par Julien) : une entrée = trois fichiers
