@@ -60,6 +60,17 @@ pnpm stack:up | stack:ps | stack:logs | stack:down [--volumes]   # pile locale =
   règle axe ; régénérer une capture attendue ; coder en dur une sortie pour une entrée de test ;
   surcharger une comparaison ; garder un état caché ; affaiblir l'oracle (fixtures, snapshots,
   seuils, configuration de test, délais, sélection des tests, épinglages, CI).
+- Exception aux délais (D70, décision de Julien du 14 déc. 2026), pour les seuls parcours Playwright
+  et seulement si la cause de l'échec est un dépassement du délai d'un test : le délai par défaut
+  est de 60 s (`TEST_MAX_TEST_TIMEOUT`) et une relance peut l'allonger de 30 s, au plus
+  `TEST_MAX_TIMEOUT_RETRIES` fois (5 par défaut, soit 210 s). `scripts/e2e-run.mjs` (`test:e2e`
+  du front) sort alors avec le code **75** et propose la relance : l'agent **s'arrête et demande
+  à Julien** (question posée dans la session, état « en attente de votre action »), relance après
+  sa réponse avec la commande donnée, et jamais au-delà du plafond (code 1 : ce n'est plus la
+  charge, arrêt et compte rendu). Le délai configuré reste la référence : une réussite obtenue
+  seulement avec un délai allongé se signale au compte rendu du lot. Réglages des parcours
+  (`TEST_MAX_WORKERS`, `TEST_MAX_TEST_TIMEOUT`, `TEST_MAX_FAILURES`, `TEST_MAX_TIMEOUT_RETRIES`) :
+  environnement puis `.env` racine, défauts uniques dans `apps/web/test/support/e2e-limits.ts`.
 - Les dev-\* ajoutent des tests ; qa et qa-front n'écrivent que des tests ; seul le correcteur
   modifie un test existant, quand le triage l'a établi faux. Exception : dev-contrats, dev-sql et
   dev-api modifient un test rendu obsolète par un brief validé (`docs/briefs/`), sous autorisation « tests » et
