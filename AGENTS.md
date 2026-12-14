@@ -90,18 +90,24 @@ pnpm stack:up | stack:ps | stack:logs | stack:down [--volumes]   # pile locale =
   (`bash scripts/test-lock.sh pnpm --filter <paquet> exec stryker run --mutate <fichiers>`, chemins
   relatifs au paquet), `pnpm integrity`, et `pnpm hooks:test` ou `pnpm integrity:test` si les
   garde-fous sont touchés. Le pre-commit vérifie formatage et lint des seuls fichiers indexés
-  (contenu de l'index), puis typecheck et tests complets ; jamais `--no-verify`.
+  (contenu de l'index), puis typecheck et tests unitaires des paquets touchés et de leurs
+  dépendants (`.husky/affected-checks.mjs`, tout le monorepo pour un fichier racine global) ; le
+  pre-push, typecheck et tests unitaires de tout le monorepo ; jamais `--no-verify`.
 - Machine partagée : conteneurs isolés par worktree et arrêtés en fin de lot (`pnpm db:down`) ;
   sous Podman, ne jamais tuer un processus podman ni l'interrompre par `timeout`, une seule pile
   complète à la fois ; journaux de commandes nommés par lot (`check-<lot>.log`). Détail : skill
   `worktree`.
-- N jeux de tests au plus à la fois par machine (`TEST_LOCK_SLOTS`, défaut 2, environnement puis
-  `.env` racine du worktree) : les tests passent par les scripts racine (`pnpm test`, `test:e2e`,
-  `test:coverage`, `test:mutation`, `hooks:test`, `husky:test`, `check`, et le pre-commit), qui
+- N jeux de tests au plus à la fois par machine (`TEST_LOCK_SLOTS`, défaut 2 ou `auto`,
+  environnement puis `.env` racine du worktree) : les tests passent par les scripts racine
+  (`pnpm test`, `test:e2e`, `test:coverage`, `test:mutation`, `hooks:test`, `husky:test`, `check`,
+  le pre-commit et le pre-push), qui
   prennent une place du verrou `scripts/test-lock.sh` commun à tous les worktrees ;
   jamais `vitest` ni `pnpm --filter … test` en direct. Un seul paquet :
   `pnpm test:coverage --filter=<paquet>` ; une autre commande de test :
   `bash scripts/test-lock.sh <commande…>`. Détail : skill `worktree`.
+- Cache Turborepo commun aux worktrees (D69) : `TURBO_CACHE_DIR`, posée par le lanceur ; un
+  journal rejoué (`cache hit, replaying logs`) peut citer chemins et durées d'un autre worktree,
+  son résultat reste juste. Détail : skill `worktree`, « Cache Turborepo ».
 
 ## Données personnelles
 

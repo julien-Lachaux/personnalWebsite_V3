@@ -59,8 +59,9 @@ pnpm test:mutation   # test par mutation (Stryker) des unitaires : mesure, rappo
 pnpm db:down         # arrête les conteneurs
 ```
 
-Le hook pre-commit (husky) lance lint, typecheck et tests unitaires ; les e2e et la couverture
-tournent dans `pnpm check` et en CI. La couverture (lignes, branches, fonctions, instructions) de
+Le hook pre-commit (husky) vérifie formatage et lint des fichiers indexés, puis typecheck et tests
+unitaires des paquets touchés et de leurs dépendants ; le hook pre-push, typecheck et tests
+unitaires de tout le monorepo ; les e2e et la couverture tournent dans `pnpm check` et en CI. La couverture (lignes, branches, fonctions, instructions) de
 `apps/api/src` et `packages/contracts/src` doit être de 100 %, mesurée en une seule passe
 unitaires + e2e (`@vitest/coverage-v8`, rapports `text`, `lcov` et `json-summary` dans
 `coverage/`, gitignoré) ; aucun fichier de production n'est exclu et aucun commentaire d'ignore

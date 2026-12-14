@@ -52,6 +52,7 @@ herdr-app do tab.new '{
   "folder": "<chemin absolu du worktree : voir le skill worktree, .claude/skills/worktree/SKILL.md>",
   "argv": ["env",
            "PATH=<claude>:<pnpm>:<node>:/usr/local/bin:/usr/bin:/bin:<worktree>/node_modules/.bin",
+           "TURBO_CACHE_DIR=<dossier absolu du cache Turborepo commun>",
            "claude", "--agent", "<rôle>", "--permission-mode", "auto",
            "--settings", "<worktree>/.claude/role-settings/<fichier du rôle>.json"],
   "task": "Lis et applique le brief <chemin absolu du brief>",
@@ -73,6 +74,21 @@ et le panneau reconnaît l'agent (`agent: claude-code` dans `hc ls`).
   `typescript-lsp@claude-plugins-official` le serveur de langage `typescript-language-server`,
   devDependency racine : aucune installation globale (vérifier par
   `pnpm exec typescript-language-server --version` dans le worktree).
+- **`TURBO_CACHE_DIR=…`** : cache local de Turborepo commun à tous les worktrees de la machine (un
+  worktree neuf rejoue les tâches déjà faites ailleurs au lieu de tout relancer). Chemin absolu en
+  clair, jamais `~` (`env` ne le développe pas) ni lien symbolique, dossier en droits 700, le même
+  pour tous les agents de la machine ; Turbo ne lit pas le `.env` du worktree. Il l'emporte sur
+  `cacheDir` de `turbo.json`, qui reste le repli par worktree. Le terminal de Julien et l'outil de
+  lancement des machines distantes (ex. `spillway-env`) posent la même variable. Détail, purge et
+  risques : skill `worktree`, « Cache Turborepo ».
+- **Journaux rejoués** : une tâche marquée `cache hit, replaying logs` n'a pas tourné, son
+  résultat est repris d'une exécution sur le même contenu, peut-être dans un autre worktree ; les
+  chemins, durées et heures de son journal peuvent donc être ceux de cet autre worktree. Le résultat
+  est juste (l'empreinte couvre entrées, dépendances et environnement déclaré) : un agent ne conclut
+  pas qu'il s'est trompé de dossier et ne cite pas ces durées comme les siennes. `test:coverage` est
+  en `cache: false` (de même `test:e2e`, `test:mutation`) : sa mesure est toujours fraîche. Le
+  pre-commit et le pre-push n'affichent que les journaux des tâches en échec
+  (`--output-logs=errors-only`), complets (un échec n'est jamais en cache).
 - **`--agent <rôle>`** : le rôle est le `name` du frontmatter de `.claude/agents/<rôle>.md`. Claude Code le
   transmet aux hooks (`agent_type`) : les garde-fous appliquent les droits de ce rôle, pas ceux de la session
   principale. Vérifié par une sonde : un `correcteur` sans autorisation reçoit « Aucune autorisation « tests »
@@ -205,7 +221,8 @@ Playwright en même temps. Donc :
   commande refusée, autre syntaxe, autre agent) : c'est refusé, et à juste titre. L'agent s'arrête (sortie
   honorable), l'orchestrateur décide ou demande à Julien.
 - Lancer plusieurs agents lourds en même temps dans le même worktree : leurs commits passent le hook
-  pre-commit sur l'arbre de travail des autres.
+  pre-commit (typecheck et tests des paquets touchés, sur l'arbre de travail) sur les fichiers des
+  autres.
 
 ## Pilotage de l'usage
 
