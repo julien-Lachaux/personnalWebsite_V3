@@ -17,7 +17,8 @@
 // Lance `bash scripts/test-lock.sh pnpm turbo run typecheck test` avec un `--filter=<paquet>` par
 // paquet retenu (aucun filtre pour tout le monorepo) et rend son code de sortie : un échec bloque
 // le commit. Aucun paquet retenu : le dit et sort en 0. La suite complète tourne au pre-push et en
-// CI. `--dry-run` : affiche la commande (JSON) sans la lancer (tests).
+// CI. `--dry-run` : affiche la commande (JSON) sans la lancer (tests). Les autres arguments sont
+// des options de turbo, ajoutées en fin de commande (pre-commit : `--output-logs=errors-only`).
 import { spawnSync, execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -124,13 +125,14 @@ function affectedPackages(root, files) {
   return [...selected].sort();
 }
 
-/** Commande à lancer, ou `null` si aucun paquet n'est touché. */
-function commandFor(selection) {
+/** Commande à lancer (options de turbo en fin), ou `null` si aucun paquet n'est touché. */
+function commandFor(selection, options) {
   if (selection !== ALL && selection.length === 0) {
     return null;
   }
   const filters = selection === ALL ? [] : selection.map((name) => `--filter=${name}`);
-  return ['bash', 'scripts/test-lock.sh', 'pnpm', 'turbo', 'run', 'typecheck', 'test', ...filters];
+  const turbo = ['pnpm', 'turbo', 'run', 'typecheck', 'test', ...filters, ...options];
+  return ['bash', 'scripts/test-lock.sh', ...turbo];
 }
 
 function main() {
@@ -142,7 +144,8 @@ function main() {
   });
   const files = raw.split('\0').filter((file) => file !== '');
   const selection = affectedPackages(root, files);
-  const command = commandFor(selection);
+  const options = process.argv.slice(2).filter((argument) => argument !== '--dry-run');
+  const command = commandFor(selection, options);
   if (command === null) {
     process.stderr.write(
       'affected-checks : typecheck et tests unitaires non lancés, aucun paquet touché par les ' +

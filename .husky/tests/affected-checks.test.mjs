@@ -189,3 +189,22 @@ test('paquet supprimé (plus de package.json) : tout', () => {
   const result = run(root, ['--dry-run']);
   assert.deepEqual(JSON.parse(result.stdout), base);
 });
+
+test('les autres arguments sont des options de turbo, ajoutées après les filtres', () => {
+  const root = repo();
+  write(root, 'apps/api/src/main.ts', 'modifié\n');
+  git(root, 'add', '-A');
+  const result = run(root, ['--output-logs=errors-only']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(readFileSync(join(root, 'lock-args'), 'utf8').trim().split('\n'), [
+    ...base.slice(2),
+    '--filter=@x/api',
+    '--output-logs=errors-only',
+  ]);
+  const dry = JSON.parse(run(root, ['--dry-run', '--output-logs=errors-only']).stdout);
+  assert.deepEqual(dry, [...base, '--filter=@x/api', '--output-logs=errors-only']);
+  const none = repo();
+  write(none, 'docs/notes.md', 'modifié\n');
+  git(none, 'add', '-A');
+  assert.equal(JSON.parse(run(none, ['--dry-run', '--output-logs=errors-only']).stdout), null);
+});

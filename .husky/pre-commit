@@ -2,8 +2,11 @@
 # 1. formatage Prettier des seuls fichiers indexés, contenu de l'index (L14-09, quelques secondes) ;
 # 2. ESLint des seuls fichiers indexés, contenu de l'index (L114-02) : le lint complet reste dans
 #    `pnpm lint`, `pnpm check` et la CI ;
-# 3. typecheck et tests unitaires complets, sous le verrou des tests (les e2e sont dans `pnpm check`
-#    et en CI) : un changement peut casser un autre fichier.
+# 3. typecheck et tests unitaires des paquets touchés par les fichiers indexés et de leurs dépendants
+#    (lot 117, `.husky/affected-checks.mjs`), paquets entiers, sous le verrou des tests ; un fichier
+#    racine global (turbo.json, tsconfig.base.json, lockfile…) : tout le monorepo. Journaux des seules
+#    tâches en échec (`--output-logs=errors-only`), complets : un échec n'est jamais en cache. La suite
+#    complète tourne au pre-push (`.husky/pre-push`) et en CI ; les e2e dans `pnpm check` et en CI.
 pnpm format:staged
 pnpm lint:staged
-bash scripts/test-lock.sh pnpm turbo run typecheck test
+node .husky/affected-checks.mjs --output-logs=errors-only
