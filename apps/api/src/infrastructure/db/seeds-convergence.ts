@@ -112,7 +112,7 @@ export const SEEDED_ENTITIES: readonly SeededEntity[] = [
  * et ne sont plus servies. Une entité marquée que les seeds écrivent de nouveau (elle est réapparue
  * dans les fichiers) est remise en service (`deleted_at = null`). Le nettoyage physique est manuel
  * (`db:deleted:list`, `db:deleted:purge`). Une table dont aucune ligne n'est écrite par les seeds
- * (projets, outils, ressources tant qu'ils n'ont pas de seed) n'est pas touchée.
+ * (outils, ressources tant qu'ils n'ont pas de seed) n'est pas touchée.
  */
 export async function convergeToSeeds(tx: TransactionSql, log: LogFn): Promise<void> {
   for (const entity of SEEDED_ENTITIES) {
