@@ -16,7 +16,7 @@ import {
 //   dont les cas des captures de référence recalculés à la main (1280 mosaïque, 1280 XP agrandie,
 //   1024 XP agrandie) ;
 // - agrandir puis réduire au clavier (bouton de la tuile, onglets de la barre du haut), focus ;
-// - colonne latérale (≥ 1244 px, D67 : les quatre autres tuiles en aperçus de même hauteur, rognés,
+// - colonne latérale (≥ 1244 px, D68 : les quatre autres tuiles en aperçus de même hauteur, rognés,
 //   sans défilement) ou poussée hors zone (portable) ; Profil à la taille de texte normale qui défile
 //   en mosaïque (D41) ; aucun recalcul après la fin de l'animation ;
 // - axe WCAG 2.2 AA dans la mosaïque et en tuile agrandie ; mouvement réduit.
@@ -169,6 +169,25 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       }
     });
 
+    for (const target of TILES) {
+      test(`positions : ${target} agrandie, aperçus de la colonne latérale conformes à computeLayout (D68)`, async ({
+        page,
+      }) => {
+        if (!(await open(page, locale.path))) return;
+        const { width } = await zone(page);
+        if (Math.min(width, 1440) - 2 * GAP - EXPANDED_MAX_WIDTH - GAP < 340) return;
+
+        await tile(page, target).locator('.tile__toggle').click();
+        await waitForSettledAnimations(page, grid(page));
+        const expected = await expectedLayout(page, target);
+        const actual = await rects(page);
+        for (const id of TILES.filter((other) => other !== target)) {
+          expect(expected.tiles[id].placement, `${target} agrandie, ${id}`).toBe('side');
+          expectRect(actual[id], expected.tiles[id].rect, `${target} agrandie, ${id}`);
+        }
+      });
+    }
+
     test('cas des captures recalculés : 1280 × 844 et 1024 × 768', async ({ page }) => {
       if (!(await open(page, locale.path))) return;
       // Le cas se décide d'après la fenêtre et la langue, jamais d'après la mesure. La barre du haut fait
@@ -210,7 +229,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         await tile(page, 'experience').getByRole('button', { name: locale.expandXp }).click();
         await waitForSettledAnimations(page, grid(page));
         const expanded = await rects(page);
-        // XP de 868 px à gauche ; colonne latérale de 376 px, D67 : Profil, Statut, IA et Recos en
+        // XP de 868 px à gauche ; colonne latérale de 376 px, D68 : Profil, Statut, IA et Recos en
         // aperçus de (764 − 3 × 12) / 4 = 182 px, gouttière de 12.
         expectRect(expanded.experience, { x: 12, y: 12, width: 868, height: 764 }, 'XP');
         expectRect(expanded.profile, { x: 892, y: 12, width: 376, height: 182 }, 'Profil');
@@ -312,7 +331,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       for (const id of ['profile', 'status', 'ai', 'recommendations'] as const) {
         const other = tile(page, id);
         if (side) {
-          // D67 : chaque autre tuile est un aperçu ouvert dans la colonne, lu et atteignable.
+          // D68 : chaque autre tuile est un aperçu ouvert dans la colonne, lu et atteignable.
           await expect(other).toBeVisible();
           await expect(other).not.toHaveAttribute('inert');
           await expect(other).not.toHaveAttribute('aria-hidden');
@@ -356,7 +375,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       if (Math.min(width, 1440) - 2 * GAP - EXPANDED_MAX_WIDTH - GAP < 340) return;
       await tile(page, 'experience').locator('.tile__toggle').click();
       await waitForSettledAnimations(page, grid(page));
-      // D67 : XP agrandie, le Profil est un aperçu de la colonne latérale, à l'échelle 1 (D41) : corps
+      // D68 : XP agrandie, le Profil est un aperçu de la colonne latérale, à l'échelle 1 (D41) : corps
       // rogné, sans défilement ni arrêt de tabulation, jamais inerte.
       await expect(content).toHaveCSS('transform', 'none');
       await expect(body).not.toHaveAttribute('tabindex');
@@ -364,7 +383,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       await expect(body).toHaveCSS('overflow-y', 'hidden');
     });
 
-    test('tuile agrandie : XP et les autres en aperçus de même hauteur dans la colonne latérale (D67)', async ({
+    test('tuile agrandie : XP et les autres en aperçus de même hauteur dans la colonne latérale (D68)', async ({
       page,
     }) => {
       if (!(await open(page, locale.path))) return;
@@ -376,7 +395,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
 
       const list = tile(page, 'experience').locator('.experience-section__list');
       await expect(tile(page, 'experience')).toBeVisible();
-      // Aperçu (D67) : la liste d'XP est rognée, sans défilement.
+      // Aperçu (D68) : la liste d'XP est rognée, sans défilement.
       await expect(list).toHaveCSS('overflow-y', 'hidden');
       // SPEC v7 § 13.6 : dans la colonne latérale, XP n'a pas de zone de filtre.
       await expect(tile(page, 'experience').locator('.experience-section__filter')).toBeHidden();
