@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Nettoie les métadonnées d'un CV PDF avant de le versionner dans apps/web/public/cv/ (D22, SPEC § 11) :
-# dictionnaire d'information (auteur, titre, sujet, logiciel, dates) et flux XMP retirés, PDF réécrit
-# par qpdf (les objets retirés ne restent pas dans le fichier, contrairement à une mise à jour
+# Prépare un CV PDF avant de le versionner dans apps/web/public/cv/ (D22, D67) : seules les
+# métadonnées de localisation sont retirées (coordonnées GPS, ville, région, pays, lieu, dans le flux
+# XMP). Tout le reste est gardé : titre, langue, auteur, dates et balisage (structure, /MarkInfo,
+# /ViewerPreferences), qui font l'accessibilité du PDF (titre affiché, langue déclarée). Le PDF est
+# réécrit par qpdf (les objets retirés ne restent pas dans le fichier, contrairement à une mise à jour
 # incrémentale), identifiant de fichier déterministe, sans flux d'objets (dictionnaires en clair, que
 # app/cv-pdf.spec.ts relit). Le contenu visible des pages n'est pas modifié.
 #
 # Outils en conteneur (rien d'installé sur l'hôte), par podman ou docker (scripts/container-engine.sh,
-# CONTAINER_ENGINE de l'environnement ou du `.env` racine pour imposer l'un des deux) : Alpine épinglée par digest, qpdf, jq et exiftool en
-# version exacte ; exiftool affiche les métadonnées avant et après.
+# CONTAINER_ENGINE de l'environnement ou du `.env` racine pour imposer l'un des deux) : Alpine épinglée
+# par digest, qpdf et exiftool en version exacte ; exiftool affiche les métadonnées avant et après.
 #
 # Usage : bash apps/web/scripts/clean-cv-pdf.sh <source.pdf> <destination.pdf>
 set -euo pipefail
@@ -50,17 +52,19 @@ image='docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786
   -e "DESTINATION=/work/out/$destination_name" \
   -e "OWNER=$owner" \
   "$image" sh -euc '
-    apk add --no-cache -q qpdf=12.3.2-r0 exiftool=13.55-r0 jq=1.8.2-r0 >/dev/null
+    apk add --no-cache -q qpdf=12.3.2-r0 exiftool=13.55-r0 >/dev/null
     echo "== avant (exiftool) =="
     exiftool -a -G1 -s -n /work/source.pdf
-    # 1. qpdf retire le flux XMP et le dictionnaire d information, sauf sa date de modification
-    #    (--remove-info la garde) ;
-    # 2. la référence /Info est alors ôtée de la fin de fichier (trailer) dans la forme JSON de qpdf :
-    #    à la réécriture, qpdf n écrit que les objets atteignables, le dictionnaire disparaît.
-    qpdf --remove-info --remove-metadata --deterministic-id /work/source.pdf /tmp/step.pdf
-    qpdf --json-output=2 /tmp/step.pdf /tmp/step.json
-    jq ".qpdf[1].trailer.value |= del(.\"/Info\")" /tmp/step.json > /tmp/clean.json
-    qpdf --json-input --deterministic-id --object-streams=disable /tmp/clean.json "$DESTINATION"
+    # 1. exiftool retire les champs de localisation du flux XMP, s il en porte (sans XMP, rien à
+    #    retirer : le fichier est copié tel quel) ;
+    # 2. qpdf réécrit le PDF : à la réécriture, il n écrit que les objets atteignables, l ancienne
+    #    version du flux XMP disparaît avec la mise à jour incrémentale d exiftool.
+    cp /work/source.pdf /tmp/step.pdf
+    exiftool -q -m -overwrite_original \
+      "-XMP-exif:GPS*=" "-XMP-photoshop:City=" "-XMP-photoshop:State=" "-XMP-photoshop:Country=" \
+      "-XMP-iptcCore:Location=" "-XMP-iptcCore:CountryCode=" \
+      "-XMP-iptcExt:LocationCreated*=" "-XMP-iptcExt:LocationShown*=" /tmp/step.pdf
+    qpdf --deterministic-id --object-streams=disable /tmp/step.pdf "$DESTINATION"
     qpdf --check "$DESTINATION" >/dev/null
     chown "$OWNER" "$DESTINATION"
     echo "== après (exiftool) =="
