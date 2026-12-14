@@ -63,7 +63,8 @@ supprimée : elle reste retrouvable.
 
 1. **Lancement** (session principale) : numéro de lot = le suivant libre (vérifier les branches
    `lot/*` existantes) ; worktree et branche `lot/N-nom` depuis `develop` à jour ; emplacement du
-   worktree et `.env` d'isolation : skill `worktree` (`.claude/skills/worktree/SKILL.md`). La carte passe **aussitôt** dans « En cours »
+   worktree et `.env` d'isolation : skill `worktree` (`.claude/skills/worktree/SKILL.md`) ; espace herdr du lot
+   créé (`docs/agents-herdr.md`, « Préparer »). La carte passe **aussitôt** dans « En cours »
    avec, dans sa description ou un commentaire : branche, worktree, projet compose et ports.
 2. **Travail** (agents lancés dans herdr, `docs/agents-herdr.md`, ou OpenCode) : commits sur la branche,
    vérifications ciblées (D26), message de fin de session (`AGENTS.md`, « Compte rendu »). Une question
@@ -75,7 +76,8 @@ supprimée : elle reste retrouvable.
    — CI verte, revue `revue-pr` sans point bloquant (`VERDICT: OK`), recette
    acceptée. Puis `gh pr merge --merge`, et la carte passe dans « Fusionné dans develop » avec le
    commit de merge. Ensuite, nettoyage : conteneurs du worktree arrêtés (`pnpm db:down`,
-   `pnpm stack:down`), onglets herdr du lot fermés, worktree retiré (`git worktree remove`) et branche
+   `pnpm stack:down`), onglets herdr du lot fermés puis espace (space) herdr du lot fermé
+   (`space.close`, `docs/agents-herdr.md`), worktree retiré (`git worktree remove`) et branche
    locale supprimée (`git branch -d` ; la branche distante reste, sa suppression est réservée à Julien).
 5. **Release** : la PR `release/<version>` vers `main` n'est fusionnée qu'après l'accord explicite de
    Julien (skill `release`) ; à cette fusion, les cartes passent dans

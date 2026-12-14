@@ -34,8 +34,20 @@ La façon la plus simple est donc de créer l'onglet par l'application elle-mêm
 
 ### 1. Préparer
 
-- Identifiant de l'espace du dépôt : `herdr-app ls` (champ `id` de l'espace, `sp…`). Au besoin, créer un
-  espace par `herdr-app do space.new '{"name":"<projet>","folder":"<dossier>"}'`.
+- **Un espace (space) par lot** (règle de Julien du 14 déc. 2026) : la session principale crée
+  l'espace du lot avant d'y lancer le premier agent, nommé d'après le lot, dossier = worktree du
+  lot, sur la machine du lot (poste, ou une machine distante comme vps-dev-1, nom donné par
+  `hc machine ls`) :
+
+  ```sh
+  herdr-app do space.new '{"name":"lot<N> · <sujet>","folder":"<worktree du lot>",
+                           "machine":"<machine, omis ou vide pour ce poste>","focus":false}'
+  ```
+
+  Exemple de nom : « lot117 · cache et pre-commit ». Tous les agents du lot y vont en onglets
+  (`tab.new` avec ce `space`) ; jamais deux lots dans le même espace. Vaut aussi pour un lancement
+  par SSH sur vps-dev-1 : un espace par lot, pas un espace unique pour toute la session SSH.
+  Identifiant de l'espace : réponse de `space.new`, ou `herdr-app ls` (champ `id`, `sp…`).
 - Écrire la consigne de l'agent dans un fichier (le **brief**) hors du dépôt, dans le dossier temporaire de
   la session : cadre (worktree, branche, ports, isolation), contexte, tâches, vérifications, et la fin
   attendue (« termine par un message court dans ta session : commits, vérifications, points ouverts, puis
@@ -48,7 +60,7 @@ La façon la plus simple est donc de créer l'onglet par l'application elle-mêm
 ```sh
 herdr-app do tab.new '{
   "name": "<lot>-<rôle>-<sujet>",
-  "space": "<id de l espace>",
+  "space": "<id de l espace du lot>",
   "folder": "<chemin absolu du worktree : voir le skill worktree, .claude/skills/worktree/SKILL.md>",
   "argv": ["env",
            "PATH=<claude>:<pnpm>:<node>:/usr/local/bin:/usr/bin:/bin:<worktree>/node_modules/.bin",
@@ -162,6 +174,9 @@ hc read tN | grep -q "Enter to confirm" && hc keys tN enter
 - Relire le travail de l'agent (diff, commits, tests) : son compte rendu est une déclaration, pas une preuve.
 - Fermer l'onglet : `herdr-app do tab.close '{"id":"<tab>","confirmed":true}'` (ferme aussi ses terminaux).
 - Révoquer ses autorisations.
+- Fin du lot (après la fusion et le nettoyage du worktree) : fermer l'espace du lot,
+  `herdr-app do space.close '{"id":"<id de l espace du lot>","confirmed":true}'`, boucles
+  d'attente arrêtées avant.
 
 ## Garde-fous
 
