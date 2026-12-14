@@ -129,13 +129,13 @@ describe('page d’accueil (fixtures)', () => {
   it('relie le CV PDF de la langue et la déclaration d’accessibilité localisée', async () => {
     const wrapper = await mountPage('/en');
 
-    // Menu du CV (D44) : les deux versions ; pas de cv-en.pdf, l'entrée anglaise est inactive.
+    // Menu du CV (D44) : les deux versions, cv-fr.pdf et cv-en.pdf au dépôt depuis le 14 déc. 2026.
     const [french, english] = wrapper.findAll('.cv-menu__item');
     expect(french!.attributes()).toMatchObject({ href: '/cv/cv-fr.pdf', hreflang: 'fr' });
     expect(french!.text()).toBe('French version');
-    expect(english!.attributes()).toMatchObject({ 'aria-disabled': 'true' });
-    expect(english!.attributes()).not.toHaveProperty('href');
-    expect(english!.text()).toBe('English version (coming soon)');
+    expect(english!.attributes()).toMatchObject({ href: '/cv/cv-en.pdf', hreflang: 'en' });
+    expect(english!.attributes()).not.toHaveProperty('aria-disabled');
+    expect(english!.text()).toBe('English version');
     expect(wrapper.get('.a11y-panel__link').attributes('href')).toBe('/en/accessibility');
   });
 });

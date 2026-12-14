@@ -112,9 +112,10 @@ pnpm stack:up | stack:ps | stack:logs | stack:down [--volumes]   # pile locale =
 ## Données personnelles
 
 Aucun e-mail, téléphone ou donnée personnelle de Julien dans le dépôt (code, SQL, tests, fixtures,
-docs) : placeholders (`contact@example.org`). Seule exception (D22) : son CV
-`apps/web/public/cv/cv-fr.pdf`, versionné tel quel (e-mail et téléphone visibles), métadonnées
-nettoyées ; ce n'est pas une fuite, et l'exception ne couvre que ce fichier.
+docs) : placeholders (`contact@example.org`). Seule exception (D22) : ses CV
+`apps/web/public/cv/cv-fr.pdf` et `cv-en.pdf`, versionnés tels quels (e-mail et téléphone visibles),
+seule la localisation retirée des métadonnées (D67) ; ce n'est pas une fuite, et l'exception ne
+couvre que ces deux fichiers.
 
 ## Git
 
