@@ -86,13 +86,15 @@ describe('déclaration d’accessibilité : rubriques', () => {
     expect(wrapper.text()).toContain('Cette déclaration s’applique au site http://localhost:3001.');
   });
 
-  it('liste le CV PDF non balisé parmi les contenus non accessibles (D33, D34)', async () => {
+  it('liste le CV PDF, balisé mais non conforme PDF/UA, parmi les contenus non accessibles (D33, D34)', async () => {
     const wrapper = await mount('/accessibilite');
 
     const heading = wrapper.findAll('h2')[4]!;
     expect(heading.text()).toBe('Contenus non accessibles');
     expect(heading.element.nextElementSibling?.tagName).toBe('UL');
-    expect(heading.element.nextElementSibling?.textContent).toContain('n’est pas balisé');
+    expect(heading.element.nextElementSibling?.textContent).toContain(
+      'pas encore conforme à la norme PDF/UA',
+    );
     expect(wrapper.text()).not.toContain('Aucun défaut d’accessibilité n’est recensé');
   });
 });
