@@ -1,5 +1,6 @@
 /// <reference types="node" />
 import { spawnSync } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 import { resolve } from 'node:path';
 
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -17,6 +18,11 @@ import { beforeAll, describe, expect, it } from 'vitest';
 // ce qui fait charger à Node une nouvelle instance du module (le module est réévalué, @playwright/test
 // reste en cache). Un processus à part, pour une valeur invalide, garde l'oracle de bout en bout :
 // code de sortie non nul et message sur la sortie d'erreur, ce qui arrête réellement Playwright.
+//
+// Défaut sans valeur (lot 116, D70, décision de Julien du 14 déc. 2026) : max(1, floor((cœurs − 2) /
+// 2)), cœurs lus par `os.availableParallelism()`. Un second processus remplace cette fonction de
+// `node:os` (`syncBuiltinESMExports` propage le remplacement à l'import nommé de la configuration)
+// puis évalue la configuration pour chaque nombre de cœurs à l'essai.
 
 const webRoot = resolve(import.meta.dirname, '..');
 
@@ -36,6 +42,19 @@ for (const [index, value] of values.entries()) {
   } catch (error) {
     results.push([value, { error: error instanceof Error ? error.message : String(error) }]);
   }
+}
+process.stdout.write(JSON.stringify(results));
+`;
+
+const EVALUATE_CORES = `
+import { createRequire, syncBuiltinESMExports } from 'node:module';
+const os = createRequire(import.meta.url)('node:os');
+const results = [];
+for (const cores of JSON.parse(process.env.EVALUATED_CORES)) {
+  os.availableParallelism = () => cores;
+  syncBuiltinESMExports();
+  const config = (await import('./playwright.config.ts?cores=' + cores)).default;
+  results.push([cores, config.workers ?? null]);
 }
 process.stdout.write(JSON.stringify(results));
 `;
@@ -60,9 +79,28 @@ function evaluateConfig(testMaxWorkers: string): Evaluation {
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
+const evaluatedCores = [1, 2, 3, 4, 10, 12];
+
 let results = new Map<string, ConfigResult>();
+let defaultWorkersByCores = new Map<number, unknown>();
 
 beforeAll(() => {
+  const coresEvaluation = spawnSync(
+    process.execPath,
+    ['--input-type=module', '-e', EVALUATE_CORES],
+    {
+      cwd: webRoot,
+      env: {
+        ...process.env,
+        TEST_MAX_WORKERS: '',
+        EVALUATED_CORES: JSON.stringify(evaluatedCores),
+      },
+      encoding: 'utf8',
+    },
+  );
+  expect(coresEvaluation.status, coresEvaluation.stderr).toBe(0);
+  defaultWorkersByCores = new Map(JSON.parse(coresEvaluation.stdout) as [number, unknown][]);
+
   const values = [...validValues, ...invalidValues];
   const evaluation = spawnSync(process.execPath, ['--input-type=module', '-e', EVALUATE_CONFIGS], {
     cwd: webRoot,
@@ -81,8 +119,19 @@ function workersFor(testMaxWorkers: string): unknown {
 }
 
 describe('playwright.config.ts : TEST_MAX_WORKERS', () => {
-  it('ne fixe pas workers sans valeur (défaut de Playwright, CI comprise)', () => {
-    expect(workersFor('')).toBeNull();
+  it('fixe workers à max(1, floor((cœurs − 2) / 2)) sans valeur (CI comprise)', () => {
+    expect(workersFor('')).toBe(Math.max(1, Math.floor((availableParallelism() - 2) / 2)));
+  });
+
+  it('laisse deux cœurs libres et garde au moins un worker, selon le nombre de cœurs', () => {
+    expect([...defaultWorkersByCores]).toEqual([
+      [1, 1],
+      [2, 1],
+      [3, 1],
+      [4, 1],
+      [10, 4],
+      [12, 5],
+    ]);
   });
 
   it('passe un entier positif à workers, en nombre', () => {
