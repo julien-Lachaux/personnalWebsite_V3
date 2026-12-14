@@ -8,9 +8,10 @@ name: CI
 #     mutation (run complet avec seuils vers main ; vers develop, incrémentale, informative, sans les
 #     mutants statiques et limitée aux paquets concernés, D71) ;
 #   - push sur main seulement : hotfix poussés directement par Julien, CI informative après coup ;
-#   - schedule, chaque nuit sur develop (branche par défaut) : mutation SEULE, complète, qui
+#   - schedule, chaque nuit sur develop (branche par défaut) : mutation SEULE, statiques compris, qui
 #     enregistre les incréments que les PR restaurent (D71). Seuls tests rejoués sur ce run (L22-01) ;
-#   - workflow_dispatch : tout relancer, ou amorcer les incréments sans pousser de commit.
+#   - workflow_dispatch : tout relancer, ou amorcer les incréments sans pousser de commit (entrée
+#     « force » : rejouer tous les mutants).
 on:
   pull_request:
     branches: [develop, main]
@@ -23,6 +24,11 @@ on:
     # où l'ordonnanceur de GitHub retarde ou abandonne des runs.
     - cron: '7 2 * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: Mutation, rejouer tous les mutants et reconstruire les incréments
+        type: boolean
+        default: false
 
 # Annule les runs obsolètes d'une même branche ou PR.
 concurrency:
@@ -41,13 +47,17 @@ env:
 # le job fautif passe en « annulé »). La mutation et la revue Claude sont annulées avec le reste.
 
 jobs:
-  # L118-01 : paquets que la mutation doit rejouer. Filtre sur les pull requests vers develop (diff du
-  # commit de fusion contre sa base) ; partout ailleurs (PR vers main, push sur main, workflow_dispatch),
-  # tout est concerné. Run planifié : rien si develop n'a pas changé depuis le dernier run planifié
-  # réussi, sauf le lundi et le jeudi (GitHub efface un cache non lu depuis 7 jours). Liste d'EXCLUSION : un chemin inconnu concerne tous les paquets. Sans effet sur
-  # la mutation d'aucun paquet : docs/, .claude/, les .md de la racine. L'API ignore en plus apps/web/
-  # (ses e2e n'en lisent que le script de thème, pile locale démarrée, sans rien importer de src), le
-  # front apps/api/ et db/, les contrats ces trois-là. Diff vide ou en échec : tout est concerné.
+  # L118-01 : paquets que la mutation doit rejouer, et `force` (tous les mutants). Filtre sur les pull
+  # requests vers develop (diff du commit de fusion contre sa base) et sur le run planifié (diff depuis
+  # le dernier run planifié réussi : sans commit, rien ne tourne) ; partout ailleurs (PR vers main, push
+  # sur main, workflow_dispatch), tout est concerné. Liste d'EXCLUSION : un chemin inconnu concerne tous
+  # les paquets. Sans effet sur la mutation d'aucun paquet : docs/, .claude/, les .md de la racine. L'API
+  # ignore en plus apps/web/ (ses e2e n'en lisent que le script de thème, pile locale démarrée, sans
+  # rien importer de src), le front apps/api/ et db/, les contrats ces trois-là. Diff impossible (aucun
+  # run réussi, API injoignable, commit disparu) : tout est concerné, et rejoué la nuit.
+  # La nuit, `--force` si les dépendances ont changé depuis ce run : verrou, Node (package.json,
+  # .nvmrc, NODE_VERSION de ce fichier), configurations de Stryker et de Vitest des paquets mutés.
+  # L'incrémental ne les voit pas.
   changements:
     name: Paquets concernés par la mutation
     runs-on: ubuntu-latest
@@ -61,6 +71,7 @@ jobs:
       api: ${{ steps.paquets.outputs.api }}
       front: ${{ steps.paquets.outputs.front }}
       un: ${{ steps.paquets.outputs.un }}
+      force: ${{ steps.paquets.outputs.force }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,33 +84,40 @@ jobs:
           CIBLE: ${{ github.base_ref }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          FORCE_MANUEL: ${{ inputs.force }}
         shell: bash
         run: |
           base=''
           if [ "$EVENEMENT" = pull_request ] && [ "$CIBLE" = develop ]; then base='HEAD^1'; fi
+          if [ "$EVENEMENT" = schedule ]; then
+            base="$(gh api "repos/${GH_REPO}/actions/workflows/ci.yml/runs?event=schedule&status=success&per_page=1" \
+              --jq '.workflow_runs[0].head_sha')" || base=''
+          fi
+          connu=false
           fichiers=''
-          if [ -n "$base" ]; then
-            fichiers="$(git -c core.quotePath=false diff --name-only --no-renames "$base" HEAD)" || fichiers=''
+          if [ -n "$base" ] && fichiers="$(git -c core.quotePath=false diff --name-only --no-renames "$base" HEAD)"; then
+            connu=true
+          fi
+          force=false
+          if [ "$FORCE_MANUEL" = true ]; then force=true; fi
+          dependances='^(pnpm-lock\.yaml|package\.json|\.nvmrc|\.github/workflows/ci\.yml|(apps/(api|web)|packages/contracts)/(stryker\.config\.mjs|vitest\.config\.ts))$'
+          if [ "$EVENEMENT" = schedule ]; then
+            if [ "$connu" = false ] || grep -qE "$dependances" <<<"$fichiers"; then force=true; fi
           fi
           # $1 : motif des chemins sans effet sur le paquet.
           concerne() {
-            if [ -z "$fichiers" ] || grep -qvE "$1" <<<"$fichiers"; then echo true; else echo false; fi
+            if [ "$connu" = false ] || grep -qvE "$1|^\$" <<<"$fichiers"; then echo true; else echo false; fi
           }
           neutres='docs/|\.claude/|[^/]*\.md$'
           contrats="$(concerne "^(${neutres}|apps/web/|apps/api/|db/)")"
           api="$(concerne "^(${neutres}|apps/web/)")"
           front="$(concerne "^(${neutres}|apps/api/|db/)")"
-          # API injoignable : tout tourne.
-          if [ "$EVENEMENT" = schedule ] && [[ "$(date -u +%u)" != [14] ]]; then
-            dernier="$(gh api "repos/${GH_REPO}/actions/workflows/ci.yml/runs?event=schedule&status=success&per_page=1" \
-              --jq '.workflow_runs[0].head_sha')" || dernier=''
-            if [ "$dernier" = "$GITHUB_SHA" ]; then contrats=false api=false front=false; fi
-          fi
           un=false
           case "$contrats $api $front" in *true*) un=true ;; esac
-          printf 'contrats=%s\napi=%s\nfront=%s\nun=%s\n' "$contrats" "$api" "$front" "$un" | tee -a "$GITHUB_OUTPUT"
-          printf '### Mutation : paquets concernés\n\ncontrats : %s, API : %s, front : %s\n' \
-            "$contrats" "$api" "$front" >>"$GITHUB_STEP_SUMMARY"
+          printf 'contrats=%s\napi=%s\nfront=%s\nun=%s\nforce=%s\n' \
+            "$contrats" "$api" "$front" "$un" "$force" | tee -a "$GITHUB_OUTPUT"
+          printf '### Mutation : paquets concernés\n\ncontrats : %s, API : %s, front : %s, tout rejouer : %s\n' \
+            "$contrats" "$api" "$front" "$force" >>"$GITHUB_STEP_SUMMARY"
 
   # Run planifié : mutation seule, tous les jobs qui suivent sont sautés (sauf la mutation et son score).
   qualite:
@@ -459,7 +477,8 @@ jobs:
     # (avant : étiquettes `v*`, plus déclenchées). Sur les pull requests vers develop, push sur main et
     # relance manuelle : mode incrémental. Il est annulé avec le run au premier échec d'un job requis.
     # D71 : hors PR vers main, les pull requests ignorent les mutants statiques (`--ignoreStatic`) ; le
-    # run planifié rejoue tout, statiques compris (`--incremental --force`), et enregistre l'incrément.
+    # run planifié les compte, en incrémental (`--force` quand les dépendances changent), et enregistre
+    # l'incrément. Limite : l'incrémental ne voit pas qu'un test a changé pour un mutant statique.
     # Les seuils sont les mêmes : sur une PR, le score porte sur les mutants non ignorés.
     # Une matrice par paquet : le job unique enchaînait les trois paquets et l'API (18 min sur 16 cœurs
     # en local) dépassait les 45 min sur l'exécuteur à 4 cœurs. Stryker n'écrit son incrément qu'en FIN
@@ -503,8 +522,8 @@ jobs:
       CONCERNE: ${{ needs.changements.outputs[matrix.paquet] != 'false' }}
       # D71 : toute pull request hors main.
       IGNORE_STATIC: ${{ github.event_name == 'pull_request' && github.base_ref != 'main' }}
-      # Run planifié : tous les mutants sont rejoués et l'incrément reconstruit.
-      NOCTURNE: ${{ github.event_name == 'schedule' }}
+      # Tous les mutants sont rejoués et l'incrément reconstruit (job `changements`).
+      FORCE: ${{ needs.changements.outputs.force == 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -573,9 +592,9 @@ jobs:
       # branche par défaut, jamais ceux d'une autre PR). Même clé et même `restore-keys` partout : une
       # PR sans cache prend celui de la nuit, puis le sien. Stryker reprend d'un mode à l'autre : un
       # mutant ignoré par `--ignoreStatic` est rejoué sans l'option ; un statut statique encore valable
-      # est repris avec elle (et compté). Le run planifié ne restaure rien, il reconstruit.
+      # est repris avec elle (et compté).
       - name: Restaurer l'incrément de Stryker
-        if: ${{ env.CONCERNE == 'true' && env.MUTATION_FULL != 'true' && env.NOCTURNE != 'true' }}
+        if: ${{ env.CONCERNE == 'true' && env.MUTATION_FULL != 'true' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ matrix.report }}/reports/stryker-incremental.json
@@ -595,7 +614,7 @@ jobs:
           workers=$(( $(nproc) > 1 ? $(nproc) - 1 : 1 ))
           set -- --incremental --concurrency "$workers"
           if [ "$IGNORE_STATIC" = true ]; then set -- "$@" --ignoreStatic; fi
-          if [ "$NOCTURNE" = true ]; then set -- "$@" --force; fi
+          if [ "$FORCE" = true ]; then set -- "$@" --force; fi
           if [ -n "$MUTATE" ]; then set -- "$@" --mutate "$MUTATE"; fi
           pnpm exec turbo run test:mutation --filter='${{ matrix.filter }}' -- "$@"
       # Pull request vers main : run complet, sans incrément, seuils de rupture compris.
