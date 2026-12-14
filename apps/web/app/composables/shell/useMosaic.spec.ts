@@ -148,7 +148,7 @@ describe('useMosaic : Profil sans réduction (D41)', () => {
     expect(mosaic.layout.value?.tiles.profile.rect.height).toBe(582);
   });
 
-  it('XP agrandie : Profil, Statut, IA et Recos en aperçus dans la colonne latérale (D67)', () => {
+  it('XP agrandie : Profil, Statut, IA et Recos en aperçus dans la colonne latérale (D68)', () => {
     const { mosaic, expanded } = setup(content(600_000));
     mosaic.setZone(DESKTOP);
 

@@ -259,7 +259,7 @@ describe('TileGrid : Profil', () => {
   });
 });
 
-describe('TileGrid : aperçus de la colonne latérale (D67)', () => {
+describe('TileGrid : aperçus de la colonne latérale (D68)', () => {
   it('XP agrandie : Profil, Statut, IA et Recos en aperçus (corps lu, non inerte, sans arrêt de tabulation)', async () => {
     const wrapper = await mountGrid('experience');
 

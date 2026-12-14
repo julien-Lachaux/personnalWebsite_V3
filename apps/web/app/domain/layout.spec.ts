@@ -16,7 +16,7 @@ import {
 import type { ContentHeight, MosaicLayout, Rect, TileId, TileLayout } from './layout-types.js';
 
 // Géométrie v7 (SPEC v7 § 3.3 à § 4.4, D55) : Statut sous le Profil dans la colonne gauche, IA en haut
-// à droite, Profil ou Statut agrandi seul (L110-02), XP et IA agrandies sur toute la hauteur ; D67
+// à droite, Profil ou Statut agrandi seul (L110-02), XP et IA agrandies sur toute la hauteur ; D68
 // (colonne latérale d'aperçus) et D41 (Profil non réduit) restent appliquées (règle provisoire D52).
 
 type Heights = Partial<Record<TileId, number>>;
@@ -353,7 +353,7 @@ describe('mosaïque 2 colonnes', () => {
 });
 
 describe('tuile agrandie avec colonne latérale (desktop)', () => {
-  it('XP agrandie à 1280×788 : tuile de 868 px à gauche, Profil, Statut, IA et Recos en aperçus de même hauteur (D67)', () => {
+  it('XP agrandie à 1280×788 : tuile de 868 px à gauche, Profil, Statut, IA et Recos en aperçus de même hauteur (D68)', () => {
     // Place restante de 376 px (au moins 340) : les quatre autres tuiles se partagent la colonne
     // latérale à parts égales, dans l'ordre des sections : (764 − 3 × 12) / 4 = 182 px.
     const layout = mosaic({ width: 1280, height: 788 }, { expanded: 'experience' });
@@ -415,7 +415,7 @@ describe('tuile agrandie avec colonne latérale (desktop)', () => {
     });
   });
 
-  it('chaque tuile agrandie : les quatre autres en aperçus dans l’ordre des sections, hauteurs égales, sans trou (D67)', () => {
+  it('chaque tuile agrandie : les quatre autres en aperçus dans l’ordre des sections, hauteurs égales, sans trou (D68)', () => {
     for (const expanded of TILE_ORDER) {
       const layout = mosaic({ width: 1280, height: 788 }, { expanded });
       const others = TILE_ORDER.filter((id) => id !== expanded);
@@ -594,7 +594,7 @@ describe('Profil et Statut agrandis : l’autre dans la colonne latérale (L110-
   });
 
   // Zones assez hautes pour poser les deux l'une sous l'autre (cas « zone assez haute » de D42, que
-  // L110-02 remplace) : l'autre reste en aperçu en tête de la colonne latérale, au-dessus d'XP (D67).
+  // L110-02 remplace) : l'autre reste en aperçu en tête de la colonne latérale, au-dessus d'XP (D68).
   for (const [zone, height] of [
     [{ width: 3440, height: 1440 }, 345],
     [{ width: 1920, height: 1024 }, 241],

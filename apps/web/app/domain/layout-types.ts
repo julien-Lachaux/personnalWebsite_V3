@@ -48,7 +48,7 @@ export interface LayoutInput {
  * - `mosaic` : place de la mosaïque ;
  * - `expanded` : tuile agrandie ;
  * - `side` : aperçu dans la colonne latérale à droite de la tuile agrandie : les quatre autres tuiles,
- *   de même hauteur, dans l'ordre des sections (D67) ;
+ *   de même hauteur, dans l'ordre des sections (D68) ;
  * - `pushed` : sortie de la zone (invisible, non focalisable).
  */
 export type Placement = 'mosaic' | 'expanded' | 'side' | 'pushed';

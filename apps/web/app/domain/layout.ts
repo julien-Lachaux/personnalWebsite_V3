@@ -5,7 +5,7 @@
 //
 // Référence de la géométrie : SPEC v7 § 3.3 à § 4.4 et `renderVals()` des planches
 // `C-desktop-mosaique` (3 colonnes) et `C-portable-mosaique` (2 colonnes) ; en cas d'écart, la SPEC
-// gagne, et les décisions de docs/05 (D41, D67) priment sur les planches (règle provisoire D52). Les tailles sont arrondies au pixel : les parts
+// gagne, et les décisions de docs/05 (D41, D68) priment sur les planches (règle provisoire D52). Les tailles sont arrondies au pixel : les parts
 // égales ou proportionnelles se répartissent sans trou ni recouvrement.
 import type {
   Layout,
@@ -212,7 +212,7 @@ function expandedTiles(context: MosaicContext, target: TileId): Record<TileId, T
 
   const others = TILE_ORDER.filter((id) => id !== target);
   const sideX = left + tileWidth + GAP;
-  // D67 : les quatre autres tuiles sont des aperçus de même hauteur dans la colonne latérale, dans
+  // D68 : les quatre autres tuiles sont des aperçus de même hauteur dans la colonne latérale, dans
   // l'ordre des sections, une gouttière entre chacune. Chaque aperçu prend une part égale de la hauteur
   // intérieure augmentée d'une gouttière, gouttière ôtée : bornes arrondies au pixel, la colonne finit
   // sur la marge basse.

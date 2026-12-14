@@ -107,7 +107,7 @@ describe('visualTileOrder', () => {
     expect(visualTileOrder(layout)).toEqual(['status', 'profile']);
   });
 
-  it('bureau, colonne latérale (D67) : tuile agrandie, puis les aperçus de haut en bas', () => {
+  it('bureau, colonne latérale (D68) : tuile agrandie, puis les aperçus de haut en bas', () => {
     expect(visualTileOrder(mosaic(1440, 'ai'))).toEqual([
       'ai',
       'profile',
