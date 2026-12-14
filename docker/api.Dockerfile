@@ -11,7 +11,7 @@ ARG NODE_IMAGE=docker.io/library/node:26.15.0-alpine@sha256:86e5f875d14818ce8131
 FROM ${NODE_IMAGE} AS deps
 ENV CI=true
 WORKDIR /repo
-RUN npm install --global pnpm@12.26.0 --no-fund --no-audit
+RUN npm install --global pnpm@12.29.0 --no-fund --no-audit
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
