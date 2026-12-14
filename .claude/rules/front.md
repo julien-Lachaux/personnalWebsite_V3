@@ -206,7 +206,14 @@ apps/web/
   `nuxt` de `apps/web/vitest.config.ts` (seule clé lue dans le `.env` racine ; sous Turborepo,
   `@siteperso/web#test` ne la reçoit que par ce `.env`) et les `workers` de
   `apps/web/playwright.config.ts` (environnement puis `.env` racine ; `--workers` l'emporte ; sans
-  valeur, moitié des cœurs ; invalide, Playwright s'arrête : `app/playwright-workers.spec.ts`).
+  valeur, CI comprise, max(1, floor((cœurs logiques − 2) / 2)) ; invalide, Playwright s'arrête :
+  `app/playwright-workers.spec.ts`).
+- Réglages des parcours (D70), lus comme `TEST_MAX_WORKERS`, entiers positifs validés, défauts dans
+  `apps/web/test/support/e2e-limits.ts`, valeurs de la CI dans ses workflows : `TEST_MAX_TEST_TIMEOUT`
+  (délai d'un test, 60000 ms ; `--timeout` l'emporte), `TEST_MAX_FAILURES` (`maxFailures`, 3 ; 1 en
+  CI), `TEST_MAX_TIMEOUT_RETRIES` (5). `test:e2e` passe par `scripts/e2e-run.mjs` : délai dépassé =
+  code 75, journal `apps/web/e2e-runs.log`, relance proposée à +30 s, l'agent s'arrête et demande à
+  Julien (AGENTS.md) ; au-delà du plafond, code 1.
 
 ```sh
 pnpm --filter @siteperso/web generate        # pages statiques fr et en dans apps/web/.output/public

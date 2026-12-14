@@ -1,6 +1,6 @@
 ---
 name: worktree
-description: Worktrees de lot et isolation locale - emplacement, identité git du worktree, .env d'isolation des conteneurs (ports, projet compose), moteur de conteneurs (podman ou docker), TEST_MAX_WORKERS, cache Turborepo par worktree, arrêt des conteneurs en fin de lot. À utiliser pour créer ou préparer un worktree, isoler des vérifications parallèles ou nettoyer un lot.
+description: Worktrees de lot et isolation locale - emplacement, identité git du worktree, .env d'isolation des conteneurs (ports, projet compose), moteur de conteneurs (podman ou docker), TEST_MAX_WORKERS et réglages des parcours, cache Turborepo par worktree, arrêt des conteneurs en fin de lot. À utiliser pour créer ou préparer un worktree, isoler des vérifications parallèles ou nettoyer un lot.
 ---
 
 # Worktrees et isolation locale
@@ -59,9 +59,16 @@ Entier positif ou pourcentage des cœurs (`4`, `50%`) : borne les processus Vite
 (unitaires et e2e ensemble) dans `test`, `test:e2e` et `test:coverage`, et ceux du front, et les
 `workers` des parcours Playwright. Dans le `.env` racine du worktree ou l'environnement de la
 commande (`TEST_MAX_WORKERS=4 pnpm test:e2e`), qui l'emporte ; Turborepo la transmet sans l'ajouter
-à la clé de cache (`passThroughEnv`). Sans valeur : défaut de Vitest (cœurs moins un) et de
-Playwright, en CI compris. Ignorée sous Stryker ; `--maxWorkers=<n>` ou `--workers` l'emporte ; une
-valeur invalide arrête l'outil avec un message.
+à la clé de cache (`passThroughEnv`). Sans valeur, en CI compris : défaut de Vitest (cœurs moins
+un) ; pour Playwright, max(1, floor((cœurs logiques − 2) / 2)) (D70). Ignorée sous Stryker ;
+`--maxWorkers=<n>` ou `--workers` l'emporte ; une valeur invalide arrête l'outil avec un message.
+
+Autres réglages des parcours Playwright (D70), lus de la même façon (environnement, puis `.env`
+racine), entiers positifs validés, transmis par Turborepo ; la CI pose les siens dans ses workflows :
+`TEST_MAX_TEST_TIMEOUT` (délai d'un test, 60000 ms), `TEST_MAX_FAILURES` (arrêt après N échecs, 3 ;
+1 en CI) et `TEST_MAX_TIMEOUT_RETRIES` (relances proposées après un délai dépassé, 5). Défauts dans
+`apps/web/test/support/e2e-limits.ts`. Sur un délai dépassé, `test:e2e` sort avec le code 75 :
+s'arrêter et demander à Julien avant de relancer (AGENTS.md, exception aux délais).
 
 ## Verrou des tests
 
