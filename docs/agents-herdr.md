@@ -62,20 +62,48 @@ herdr-app do tab.new '{
   "name": "<lot>-<rôle>-<sujet>",
   "space": "<id de l espace du lot>",
   "folder": "<chemin absolu du worktree : voir le skill worktree, .claude/skills/worktree/SKILL.md>",
-  "argv": ["env",
-           "PATH=<claude>:<pnpm>:<node>:/usr/local/bin:/usr/bin:/bin:<worktree>/node_modules/.bin",
-           "TURBO_CACHE_DIR=<dossier absolu du cache Turborepo commun>",
-           "claude", "--agent", "<rôle>", "--permission-mode", "auto",
-           "--settings", "<worktree>/.claude/role-settings/<fichier du rôle>.json"],
+  "argv": ["/bin/sh", "-c",
+           "GH_TOKEN=$(cat <fichier du jeton>) && [ -n \"$GH_TOKEN\" ] || exit 1; export GH_TOKEN; exec env -u SSH_AUTH_SOCK PATH=<claude>:<pnpm>:<node>:/usr/local/bin:/usr/bin:/bin:<worktree>/node_modules/.bin TURBO_CACHE_DIR=<dossier absolu du cache Turborepo commun> claude --agent <rôle> --permission-mode auto --settings <worktree>/.claude/role-settings/<fichier du rôle>.json"],
   "task": "Lis et applique le brief <chemin absolu du brief>",
   "focus": false
 }'
 ```
 
+Ce même lancement vaut pour un agent sur une machine distante (vps-dev-1), à l'accès GitHub près
+(« Accès GitHub des agents » ci-dessous).
+
 La réponse donne `space`, `tab` et `terminal` (`tN`) : les garder pour la suite. L'onglet apparaît aussitôt
 et le panneau reconnaît l'agent (`agent: claude-code` dans `hc ls`).
 
-- **`env PATH=…` est indispensable** : les terminaux de herdr héritent du PATH du serveur herdr, souvent sans
+- **Accès GitHub des agents : lecture seule** (décision de Julien du 14 déc. 2026). Seule la session
+  principale écrit sur GitHub, avec le jeton classique de Julien ; un agent n'a qu'un jeton `gh` à
+  grain fin en lecture seule et aucune clé SSH.
+  - Poste : le jeton à grain fin vit dans un fichier hors dépôt, droits 600 (`<fichier du jeton>`,
+    chemin absolu). L'`argv` de `tab.new` n'est lu par aucun shell (`$(cat …)` n'y serait pas
+    développé) : il lance donc `/bin/sh -c` avec un code fixe, qui lit le fichier au démarrage de
+    l'onglet, s'arrête si la lecture échoue ou si le jeton est vide (sinon `gh` retomberait sur les
+    identifiants enregistrés de Julien), exporte `GH_TOKEN` (prioritaire sur les identifiants
+    enregistrés, `gh help environment`), puis lance par `exec env -u SSH_AUTH_SOCK` la commande
+    écrite en clair (pas de `"$@"` : les garde-fous refusent un nom de commande calculé). Chemins
+    sans espace ni guillemet. Le jeton n'apparaît ainsi ni dans la commande de la session
+    principale (journalisée, lue par les garde-fous : code fixe, chemin du fichier en clair), ni
+    dans l'`argv` que montrent `hc ls` et `hc get`. Forme essayée le 14 déc. 2026 avec un faux
+    jeton : jeton exporté et `SSH_AUTH_SOCK` absente pour la commande ; fichier vide ou absent :
+    code 1, commande non lancée. Écarté : la session principale qui lirait le jeton pour l'écrire
+    dans l'`argv` (jeton en clair dans une commande journalisée et dans la liste des processus) ; un
+    script lanceur hors dépôt (code que ni Julien ni les garde-fous ne voient dans la commande).
+  - Effet de `SSH_AUTH_SOCK` vidé : plus d'agent SSH, donc ni push ni fetch par SSH depuis la session
+    de l'agent (son travail est local ; la session principale fait les fetch et les push). Une clé
+    privée sans phrase de passe dans `~/.ssh` passerait outre : les clés du poste doivent en avoir une.
+  - Limite : l'agent tourne sous le même compte que la session principale ; les identifiants
+    enregistrés de `gh` (trousseau ou `hosts.yml`) lui restent lisibles s'il retire `GH_TOKEN`. Les
+    garde-fous (écritures `gh` et `git push` refusées aux agents) restent la barrière principale ; le
+    jeton en lecture seule est une seconde ligne.
+  - vps-dev-1 : jeton `gh` à grain fin en lecture seule (le seul `gh` de la machine), git en HTTPS
+    (`origin` en `https://github.com/<propriétaire>/<dépôt>.git`, identifiants par
+    `gh auth setup-git`) : fetch possible, push refusé par GitHub. La livraison d'un lot du VPS se
+    fait depuis le poste, par la session principale (`docs/trello.md`, « Cycle d'un lot », PR).
+- **`PATH=…` (dans `env`) est indispensable** : les terminaux de herdr héritent du PATH du serveur herdr, souvent sans
   node ni pnpm (installés par nvm, pnpm ou mise). Sans node, les hooks des garde-fous ne peuvent pas tourner
   et refusent toute action (« node introuvable, action refusée par prudence »). Relever les deux dossiers
   (`<node>`, `<pnpm>`) avec `command -v node` et `command -v pnpm` dans la session principale, et

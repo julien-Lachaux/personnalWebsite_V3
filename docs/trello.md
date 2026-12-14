@@ -71,7 +71,11 @@ supprimée : elle reste retrouvable.
    pour Julien passe par lui avant d'implémenter.
 3. **PR** (session principale) : push, `gh pr create --base develop --head lot/N-nom`, avec pour
    description le compte rendu du lot (30 lignes au plus, skill `livrer-un-lot`), suivi de la CI et de
-   la revue. Le numéro de PR est noté sur la carte.
+   la revue. Le numéro de PR est noté sur la carte. Les agents n'ont qu'un accès GitHub en lecture
+   (jeton `gh` à grain fin, ni clé SSH ni push : `docs/agents-herdr.md`, « Accès GitHub des
+   agents ») ; seule la session principale du poste pousse. Lot fait sur vps-dev-1, livré depuis le
+   poste : `git fetch ssh://vps-dev-1/<clone> <branche>:<branche>`, puis
+   `git push -u origin <branche>`, puis `gh pr create --base develop --head <branche>`.
 4. **Fusion** (session principale) : aux trois conditions du skill `livrer-un-lot` (« Fusionner »)
    — CI verte, revue `revue-pr` sans point bloquant (`VERDICT: OK`), recette
    acceptée. Puis `gh pr merge --merge`, et la carte passe dans « Fusionné dans develop » avec le
