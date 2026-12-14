@@ -714,11 +714,11 @@ jobs:
             exit 1
           fi
           printf 'model=%s\nmax_turns=%s\n' "$modele" "$tours" | tee -a "$GITHUB_OUTPUT"
-      # claude-code-action v1.0.296 (publiée le 5 déc. 2026). Entrées : prompt, claude_args,
+      # claude-code-action v1.0.298 (publiée le 12 déc. 2026). Entrées : prompt, claude_args,
       # claude_code_oauth_token, github_token, allow_fork_prs ; sortie : execution_file.
       - name: Revue par Claude Code
         id: revue
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           # Jeton OAuth de l'abonnement Claude Code de Julien (secret du dépôt CLAUDE_CODE_OAUTH_TOKEN,
           # créé par `claude setup-token`) : la revue consomme les limites de l'abonnement.
