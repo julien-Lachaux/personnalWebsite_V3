@@ -16,7 +16,7 @@
 // - Profil (D41) : taille de texte normale, jamais réduit ; il défile comme IA et Recos quand son contenu
 //   dépasse la tuile.
 // - XP : la tuile ne défile pas, la liste de la section défile seule (hauteur définie par la tuile).
-// - Tuile agrandie (D67, décision de Julien du 14 déc. 2026) : les quatre autres tuiles sont des aperçus
+// - Tuile agrandie (D68, décision de Julien du 14 déc. 2026) : les quatre autres tuiles sont des aperçus
 //   de même hauteur dans la colonne latérale, dans l'ordre des sections. Chaque aperçu est rogné, sans
 //   défilement ni barre ni arrêt de tabulation sur le corps ; son contenu reste lu et atteignable, son
 //   bouton l'agrandit. XP y masque sa zone de filtre (SPEC v7 § 13.6) ; le Statut y est centré ; l'IA y
@@ -193,7 +193,7 @@ function placement(id: TileId): { style?: CSSProperties } {
 
 /**
  * XP ne défile jamais (sa liste défile seule) ; Profil, Statut, IA et Recos défilent, sauf en aperçu
- * dans la colonne latérale (D67) : corps rogné, ni défilement ni arrêt de tabulation.
+ * dans la colonne latérale (D68) : corps rogné, ni défilement ni arrêt de tabulation.
  */
 function scrollable(id: TileId): boolean {
   return id !== 'experience' && !isSide(id);
@@ -486,7 +486,7 @@ onBeforeUnmount(() => {
    positionné), sinon la bande s'ajouterait à sa propre hauteur. Elle ne dépend d'aucun état : agrandir
    une autre tuile ne change pas la taille du contenu (pas de nouvelle mesure, l'animation reste). Bande
    réservée en vue d'ensemble (aucune tuile agrandie ; avant le montage aussi) et dans la colonne
-   latérale (aperçu, D67). */
+   latérale (aperçu, D68). */
 @media (min-width: 1024px) {
   .tile-grid .tile-grid__content--ai :deep(.ai-tile__button) {
     position: absolute;
@@ -502,6 +502,15 @@ onBeforeUnmount(() => {
     padding-bottom: calc(var(--ai-footer, 46px) + 26px);
   }
 
+  /* Aperçu de la colonne latérale (D68, maquette : pied hors du corps, rogné par le bas de la tuile) :
+     le bouton reste 16 px au-dessus du bas de la tuile, mais jamais à moins de 10 px sous la barre de
+     titre (44 px et son trait de 1,5 px). Sur un aperçu trop bas (1280 × 500 : environ 94 px de tuile),
+     il sort par le bas de la tuile, qui le rogne, au lieu de passer sur la barre de titre. */
+  .tile-grid .tile-grid__tile--side .tile-grid__content--ai :deep(.ai-tile__button) {
+    top: max(calc(var(--tile-title-bar) + 11.5px), calc(100% - 16px - var(--ai-footer, 46px)));
+    bottom: auto;
+  }
+
   .tile-grid:not(.tile-grid--overview)
     .tile-grid__tile[data-tile='ai']:not(.tile-grid__tile--side)
     :deep(.ai-tile__button) {
@@ -515,13 +524,29 @@ onBeforeUnmount(() => {
   display: none;
 }
 
-/* Colonne latérale (L111-01, D67, décisions de Julien du 11 et du 14 déc. 2026) : chaque tuile est un
+/* Colonne latérale (L111-01, D68, décisions de Julien du 11 et du 14 déc. 2026) : chaque tuile est un
    aperçu, rogné sans défilement ni barre (corps de la tuile, liste d'XP) ; son bouton l'agrandit comme
    ailleurs. Le fondu du bas marque la coupe. Rien ne change en mosaïque ni pour la tuile agrandie. */
 .tile-grid .tile-grid__tile--side :deep(.tile__body),
 .tile-grid .tile-grid__tile--side :deep(.experience-section__list) {
   overflow: hidden;
   scrollbar-width: none;
+}
+
+/* Statut dans la colonne latérale (D68, maquette « Pastilles animées ») : contenu centré verticalement
+   dans son aperçu. `safe` : un contenu plus haut que l'aperçu garde son haut visible et se rogne en bas,
+   sans jamais passer sous la barre de titre ; sans `safe`, la première déclaration s'applique. Le
+   contenu garde toute la largeur et sa hauteur (pas de rétrécissement). */
+.tile-grid .tile-grid__tile--side[data-tile='status'] :deep(.tile__body) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  justify-content: safe center;
+}
+
+.tile-grid .tile-grid__tile--side[data-tile='status'] .tile-grid__content {
+  flex-shrink: 0;
+  width: 100%;
 }
 
 /* Avant le premier placement (D49), bureau : la vue d'ensemble de `computeLayout` sans mesure. Zone de
