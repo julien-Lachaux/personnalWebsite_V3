@@ -26,8 +26,13 @@ engineStrict: true
 # vérifié par les tests et Stryker. À retirer quand ces parents accepteront minimatch >= 11.0.10.
 # glob : js-beautify 2.0.3 (@vue/test-utils) demande ^13.0.6, vulnérable (GHSA-qxr8-q827-836c,
 # GHSA-c6wh-w8c3-cv3g) ; corrigé en 14.0.6. À retirer quand js-beautify passera à glob >= 14.0.6.
+# fastify : @nestjs/platform-fastify 12.6.3 (dernière version) épingle fastify 5.12.8, vulnérable
+# (GHSA-xf8g-mcp2-r5vm, GHSA-5jx6-q7gq-p2vm, GHSA-fqjj-x8w6-f5vq, GHSA-5qj4-j8jg-phhx) ; corrigé en
+# 5.12.9. Une seule copie de fastify, sinon leurs types divergent dans create-app.ts. À retirer quand
+# @nestjs/platform-fastify passera à fastify >= 5.12.9.
 overrides:
   tar: 8.0.4
   'qs@<6.17.1': 6.17.1
   'minimatch@<11.0.10': 11.0.10
   'glob@<14.0.6': 14.0.6
+  'fastify@<5.12.9': 5.12.9
