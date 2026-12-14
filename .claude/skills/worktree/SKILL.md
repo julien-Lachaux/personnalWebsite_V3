@@ -1,6 +1,6 @@
 ---
 name: worktree
-description: Worktrees de lot et isolation locale - emplacement, identité git du worktree, .env d'isolation des conteneurs (ports, projet compose), moteur de conteneurs (podman ou docker), TEST_MAX_WORKERS, cache Turborepo par worktree, arrêt des conteneurs en fin de lot. À utiliser pour créer ou préparer un worktree, isoler des vérifications parallèles ou nettoyer un lot.
+description: Worktrees de lot et isolation locale - emplacement, identité git du worktree, .env d'isolation des conteneurs (ports, projet compose), moteur de conteneurs (podman ou docker), TEST_MAX_WORKERS, verrou des tests, cache Turborepo commun (TURBO_CACHE_DIR) et sa purge, pre-commit et pre-push, arrêt des conteneurs en fin de lot. À utiliser pour créer ou préparer un worktree, isoler des vérifications parallèles ou nettoyer un lot.
 ---
 
 # Worktrees et isolation locale
@@ -65,21 +65,74 @@ valeur invalide arrête l'outil avec un message.
 
 ## Verrou des tests
 
-Plusieurs agents travaillent en parallèle, mais leurs tests ne tournent jamais ensemble (mémoire et
+Plusieurs agents travaillent en parallèle, mais N jeux de tests au plus tournent ensemble (mémoire et
 disque de la machine). Les scripts racine de tests (`test`, `test:e2e`, `test:coverage`,
-`test:mutation`, `hooks:test`, `husky:test`, `check`) et le pre-commit passent par
-`scripts/test-lock.sh <commande…>` : verrou `flock` exclusif sur
-`${TEST_LOCK_FILE:-${XDG_RUNTIME_DIR:-/tmp}/siteperso-tests.lock}`, commun à tous les worktrees de la
-machine. Un appel qui trouve le verrou pris attend et affiche une fois qui le tient (worktree, pid,
-début, lus dans `<fichier>.info`) ; un appel imbriqué (`check` → `hooks:test`) passe directement
+`test:mutation`, `hooks:test`, `husky:test`, `check`), le pre-commit et le pre-push passent par
+`scripts/test-lock.sh <commande…>` : sémaphore à `TEST_LOCK_SLOTS` places (fichiers `flock`,
+place 1 `${TEST_LOCK_FILE:-${XDG_RUNTIME_DIR:-/tmp}/siteperso-tests.lock}`, place n `<fichier>.n`),
+commun à tous les worktrees de la machine. `TEST_LOCK_SLOTS` : environnement, puis `.env` racine du
+worktree ; entier positif, défaut 2, ou `auto` = min(cœurs / 4, Go de mémoire / 8), au moins 1 (un
+jeu avec `TEST_MAX_WORKERS=2` : unitaires complets mesurés à 2,6 Go le 14 déc., 8 Go réservés pour
+les plus lourds, couverture avec e2e, Playwright, mutation ; poste, 16 cœurs et 31 Go : 3 places).
+Un appel qui ne trouve aucune place attend et affiche une fois les détenteurs (worktree, pid, début,
+lus dans `<fichier>.info`) ; un appel imbriqué (`check` → `hooks:test`) passe directement
 (`TEST_LOCK_HELD=1`, posée par le verrou) ; `TEST_LOCK=0` le désactive (CI si besoin). Testé par
-`.husky/tests/test-lock.test.mjs`.
+`.husky/tests/test-lock*.test.mjs`.
+
+## Pre-commit et pre-push
+
+- Pre-commit (`.husky/pre-commit`) : formatage et lint des seuls fichiers indexés (contenu de
+  l'index), puis typecheck et tests unitaires des paquets touchés par les fichiers indexés et de
+  leurs dépendants (`.husky/affected-checks.mjs` : un fichier des contrats retient contrats, API et
+  front ; de l'API, l'API seule ; `db/`, l'API ; documentation et garde-fous seuls, rien, annoncé ;
+  un fichier racine global, `turbo.json`, `tsconfig.base.json`, lockfile, `package.json` racine ou
+  inconnu, tout le monorepo). Paquets entiers, jamais une sélection de tests dans un paquet ; un
+  échec bloque. Journaux des seules tâches en échec (`--output-logs=errors-only`), complets.
+- Pre-push (`.husky/pre-push`) : typecheck et tests unitaires de tout le monorepo, sous le verrou ;
+  presque gratuit avec le cache commun quand rien n'a changé. E2e, couverture, lint complet :
+  `pnpm check` (diagnostic) et la CI, filet complet.
+- Husky lance les fichiers de `core.hooksPath` : s'il désigne le `.husky/_` du checkout principal,
+  ce sont les hooks de la branche qui y est extraite (`develop`) qui tournent, pas ceux du worktree
+  (pour essayer ceux du worktree : `sh -e .husky/pre-commit`). Le pre-commit garde l'ancienne passe
+  complète dans un worktree sans `.husky/affected-checks.mjs`. `TEST_LOCK_SLOTS=auto` se pose
+  dans le `.env` d'un worktree à jour, jamais dans l'environnement global : un `test-lock.sh`
+  antérieur au lot 117 le refuserait (code 2).
 
 ## Cache Turborepo
 
-Chaque worktree a le sien, `.turbo/cache` à sa racine (`cacheDir` de `turbo.json`) : sans lui,
-Turborepo partagerait le cache du checkout principal et rejouerait le journal d'un autre worktree.
-Un premier `pnpm check` dans un worktree neuf exécute donc tout. Un fichier racine lu par une tâche
+Cache local commun à tous les worktrees de la machine (D69, remplace D13) :
+`TURBO_CACHE_DIR=<chemin absolu>`, qui l'emporte sur `cacheDir` de `turbo.json` (vérifié avec
+Turbo 2.11.14 : un worktree neuf sur le même commit rejoue ses 7 tâches, `FULL TURBO`, sans dossier
+`.turbo`). `cacheDir` (`.turbo/cache` du worktree) reste le repli quand la variable manque (CI).
+
+- Valeur : chemin absolu en clair, jamais `~` (non développé dans l'`env` d'un lanceur), jamais un
+  lien symbolique ; dossier en droits 700. Poste : `/home/<utilisateur>/.cache/turbo/siteperso`.
+- Où la poser (Turbo ne lit pas le `.env`) : environnement du lanceur. Onglet herdr de chaque agent
+  (`env` de l'`argv` de `tab.new`, `docs/agents-herdr.md`), terminal de Julien (profil du shell),
+  `spillway-env` sur vps-dev-1 ; ces deux derniers vivent hors du dépôt.
+- Journaux rejoués : `cache hit, replaying logs` veut dire résultat repris d'une exécution sur le
+  même contenu ; chemins, durées et heures affichés peuvent venir d'un autre worktree. Le résultat
+  est juste (l'empreinte couvre entrées, dépendances, environnement déclaré) : ne pas conclure à
+  un mauvais dossier, ne pas citer ces durées. `test:coverage`, `test:e2e`, `test:mutation` sont en
+  `cache: false`.
+- Sécurité : aucun `outputs` ne met en cache un `.env` ou un secret (`dist/**` des paquets ;
+  `.output/**` du site statique, généré depuis `apps/web/.env`, qui ne porte aucun secret : source
+  et URL de l'API, adresse de contact en placeholder ; `coverage/**` sans cache). Un artefact déposé par
+  un autre worktree, ou tout processus du même compte, est rejoué sans contrôle : filet, la CI, qui
+  n'a pas de cache partagé.
+- Purge (proposition N = 14 jours, à trancher par Julien) : une entrée = trois fichiers
+  (`<empreinte>.tar.zst`, `-meta.json`, `-manifest.json`) écrits ensemble ; l'âge est celui de
+  l'écriture (`-mtime`), pas du dernier usage (pas de mise à jour à la relecture, `atime` peu fiable
+  sous `relatime`) : au pire, une entrée encore utile est recalculée. Simulation puis suppression,
+  chemin en clair :
+
+  ```sh
+  find /home/<utilisateur>/.cache/turbo/siteperso -type f -mtime +14 -print
+  find /home/<utilisateur>/.cache/turbo/siteperso -type f -mtime +14 -delete
+  du -sh /home/<utilisateur>/.cache/turbo/siteperso
+  ```
+
+Un fichier racine lu par une tâche
 en cache s'ajoute à `globalDependencies` (`tsconfig.base.json`, `eslint.config.js`, `.npmrc`,
 `pnpm-workspace.yaml`), un fichier ignoré par git qu'elle lit à ses `inputs` (ex.
 `apps/web/.env.test` pour `@siteperso/web#test`) : sinon le modifier n'invalide rien. Journaux de

@@ -1,0 +1,5 @@
+# Avant chaque push (husky lance ce fichier par `sh -e`) : typecheck et tests unitaires de tout le
+# monorepo, sous le verrou des tests (lot 117). Le pre-commit ne vérifie que les paquets touchés ;
+# avec le cache Turborepo commun (`TURBO_CACHE_DIR`, D69), cette passe ne relance que ce qui a
+# changé. Les e2e, la couverture et le lint complet restent dans `pnpm check` et la CI, filet complet.
+bash scripts/test-lock.sh pnpm turbo run typecheck test --output-logs=errors-only
