@@ -273,6 +273,9 @@ jobs:
         run: pnpm --filter @siteperso/web run test:e2e --project=${{ matrix.project }}
         env:
           CI: 'true'
+          # D70 : en CI, arrêt au premier échec (défaut local : 3, test/support/e2e-limits.ts). Les
+          # autres réglages (TEST_MAX_TEST_TIMEOUT, TEST_MAX_TIMEOUT_RETRIES) gardent leur défaut.
+          TEST_MAX_FAILURES: '1'
           NUXT_CV_SOURCE: fixtures
           NUXT_PUBLIC_CONTACT_EMAIL: contact@example.org
       # F11-06 (D50) : mesures du JS du site généré par l'étape précédente (même site pour les sept écrans,

@@ -13,7 +13,13 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { defineConfig, type Project } from '@playwright/test';
+import { defineConfig, type Project, type ReporterDescription } from '@playwright/test';
+
+import {
+  DEFAULT_MAX_FAILURES,
+  DEFAULT_TEST_TIMEOUT,
+  POSITIVE_INTEGER,
+} from './test/support/e2e-limits.ts';
 
 // Le `.env` racine (celui de docker compose) fixe les ports des worktrees en parallèle ; les
 // variables déjà présentes dans l'environnement gardent la priorité.
@@ -47,16 +53,40 @@ const workers =
 
 // Délai d'un test (lot 116, D70, décision de Julien du 14 déc. 2026) : TEST_MAX_TEST_TIMEOUT, entier
 // positif de millisecondes, lue comme TEST_MAX_WORKERS (environnement, puis `.env` racine ; une
-// valeur vide compte comme absente). Défaut : 60 000 ms, en CI comprise ; `--timeout` en ligne de
-// commande l'emporte. Une valeur invalide arrête Playwright. Ne règle que le délai d'un test : les
-// délais de connexion aux navigateurs et de démarrage de sirv (30 s) restent fixes.
+// valeur vide compte comme absente). Défaut : DEFAULT_TEST_TIMEOUT (test/support/e2e-limits.ts), en CI
+// comprise ; `--timeout` en ligne de commande l'emporte. Une valeur invalide arrête Playwright. Ne
+// règle que le délai d'un test : les délais de connexion aux navigateurs et de démarrage de sirv
+// (30 s) restent fixes.
 const testTimeoutSetting = process.env['TEST_MAX_TEST_TIMEOUT'] ?? '';
-if (testTimeoutSetting !== '' && !/^[1-9]\d*$/.test(testTimeoutSetting)) {
+if (testTimeoutSetting !== '' && !POSITIVE_INTEGER.test(testTimeoutSetting)) {
   throw new Error(
     `TEST_MAX_TEST_TIMEOUT invalide (« ${testTimeoutSetting} ») : un entier positif de millisecondes, ex. 60000.`,
   );
 }
-const testTimeout = testTimeoutSetting === '' ? 60_000 : Number.parseInt(testTimeoutSetting, 10);
+const testTimeout =
+  testTimeoutSetting === '' ? DEFAULT_TEST_TIMEOUT : Number.parseInt(testTimeoutSetting, 10);
+
+// Arrêt après N échecs (lot 116, D70, décision de Julien du 14 déc. 2026) : TEST_MAX_FAILURES, entier
+// positif, lue comme TEST_MAX_WORKERS. Défaut : DEFAULT_MAX_FAILURES (test/support/e2e-limits.ts) ; la CI
+// pose sa valeur dans ses workflows. `--max-failures` (ou `-x`) l'emporte. Une valeur invalide arrête
+// Playwright.
+const maxFailuresSetting = process.env['TEST_MAX_FAILURES'] ?? '';
+if (maxFailuresSetting !== '' && !POSITIVE_INTEGER.test(maxFailuresSetting)) {
+  throw new Error(
+    `TEST_MAX_FAILURES invalide (« ${maxFailuresSetting} ») : un entier positif, ex. 3.`,
+  );
+}
+const maxFailures =
+  maxFailuresSetting === '' ? DEFAULT_MAX_FAILURES : Number.parseInt(maxFailuresSetting, 10);
+
+// Rapport JSON des résultats, écrit seulement quand E2E_JSON_REPORT donne son chemin : l'enveloppe
+// `scripts/e2e-run.mjs` y lit les tests en échec par délai dépassé (D70).
+const jsonReport = process.env['E2E_JSON_REPORT'] ?? '';
+const reporters: ReporterDescription[] = [
+  ['list'],
+  ...(ci ? [['html', { open: 'never' }] as ReporterDescription] : []),
+  ...(jsonReport === '' ? [] : [['json', { outputFile: jsonReport }] as ReporterDescription]),
+];
 
 /** Tailles d'écran des maquettes v6 (nom de capture de référence : `<écran>-<largeur>`). */
 export const viewports = [
@@ -83,7 +113,8 @@ export default defineConfig({
   forbidOnly: true,
   retries: 0,
   timeout: testTimeout,
-  reporter: ci ? [['list'], ['html', { open: 'never' }]] : 'list',
+  maxFailures,
+  reporter: reporters,
   use: {
     baseURL: `http://localhost:${sitePort}`,
     connectOptions: {
