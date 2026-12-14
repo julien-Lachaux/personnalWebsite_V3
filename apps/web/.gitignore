@@ -9,3 +9,4 @@ dist
 .nuxtrc
 test-results/
 playwright-report/
+e2e-runs.log
