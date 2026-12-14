@@ -5,7 +5,7 @@
 
 # Image de base épinglée par digest (reproductible, insensible à un tag déplacé). La version doit rester
 # celle de `devEngines.runtime` (package.json racine) ; la mise à jour du tag et du digest se fait par un lot (Dependabot est désactivé).
-ARG NODE_IMAGE=docker.io/library/node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
+ARG NODE_IMAGE=docker.io/library/node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 
 # --- deps : dépendances du monorepo (lockfile figé) ---------------------------------------
 FROM ${NODE_IMAGE} AS deps
