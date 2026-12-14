@@ -45,6 +45,19 @@ const workers =
           : Number.parseInt(workersSetting, 10),
       };
 
+// Délai d'un test (lot 116, D70, décision de Julien du 14 déc. 2026) : TEST_MAX_TEST_TIMEOUT, entier
+// positif de millisecondes, lue comme TEST_MAX_WORKERS (environnement, puis `.env` racine ; une
+// valeur vide compte comme absente). Défaut : 60 000 ms, en CI comprise ; `--timeout` en ligne de
+// commande l'emporte. Une valeur invalide arrête Playwright. Ne règle que le délai d'un test : les
+// délais de connexion aux navigateurs et de démarrage de sirv (30 s) restent fixes.
+const testTimeoutSetting = process.env['TEST_MAX_TEST_TIMEOUT'] ?? '';
+if (testTimeoutSetting !== '' && !/^[1-9]\d*$/.test(testTimeoutSetting)) {
+  throw new Error(
+    `TEST_MAX_TEST_TIMEOUT invalide (« ${testTimeoutSetting} ») : un entier positif de millisecondes, ex. 60000.`,
+  );
+}
+const testTimeout = testTimeoutSetting === '' ? 60_000 : Number.parseInt(testTimeoutSetting, 10);
+
 /** Tailles d'écran des maquettes v6 (nom de capture de référence : `<écran>-<largeur>`). */
 export const viewports = [
   { name: 'mobile-390', width: 390, height: 844 },
@@ -69,7 +82,7 @@ export default defineConfig({
   // Un `.only` oublié fait échouer la passe au lieu de taire les autres tests.
   forbidOnly: true,
   retries: 0,
-  timeout: 30_000,
+  timeout: testTimeout,
   reporter: ci ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${sitePort}`,
