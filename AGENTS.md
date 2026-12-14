@@ -68,9 +68,11 @@ pnpm stack:up | stack:ps | stack:logs | stack:down [--volumes]   # pile locale =
   à Julien** (question posée dans la session, état « en attente de votre action »), relance après
   sa réponse avec la commande donnée, et jamais au-delà du plafond (code 1 : ce n'est plus la
   charge, arrêt et compte rendu). Le délai configuré reste la référence : une réussite obtenue
-  seulement avec un délai allongé se signale au compte rendu du lot. Réglages des parcours
-  (`TEST_MAX_WORKERS`, `TEST_MAX_TEST_TIMEOUT`, `TEST_MAX_FAILURES`, `TEST_MAX_TIMEOUT_RETRIES`) :
-  environnement puis `.env` racine, défauts uniques dans `apps/web/test/support/e2e-limits.ts`.
+  seulement avec un délai allongé se signale au compte rendu du lot. Réglages des parcours, jamais
+  écrits en dur : lus dans l'environnement puis le `.env` racine, la CI posant les siens dans ses
+  workflows ; `TEST_MAX_TEST_TIMEOUT` (60000 ms), `TEST_MAX_FAILURES` (3, 1 en CI),
+  `TEST_MAX_TIMEOUT_RETRIES` (5), défauts uniques dans `apps/web/test/support/e2e-limits.ts` ;
+  `TEST_MAX_WORKERS` (sans valeur : max(1, floor((cœurs − 2) / 2)), `playwright.config.ts`).
 - Les dev-\* ajoutent des tests ; qa et qa-front n'écrivent que des tests ; seul le correcteur
   modifie un test existant, quand le triage l'a établi faux. Exception : dev-contrats, dev-sql et
   dev-api modifient un test rendu obsolète par un brief validé (`docs/briefs/`), sous autorisation « tests » et
