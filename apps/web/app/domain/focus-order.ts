@@ -1,6 +1,6 @@
 // Ordre du focus des tuiles de la mosaïque (RA-2, WCAG 2.4.3, décision de Julien du 11 déc. 2026) :
 // fonctions pures, sans DOM. L'ordre du document reste l'ordre de lecture des sections (`TILE_ORDER`,
-// D53) ; une tuile agrandie déplace les autres (colonne latérale, D42), et Tab suit alors l'ordre visuel :
+// D53) ; une tuile agrandie déplace les autres (colonne latérale d’aperçus, D67), et Tab suit alors l'ordre visuel :
 // colonne par colonne de gauche à droite, de haut en bas dans chaque colonne (la tuile agrandie, puis la
 // colonne latérale de haut en bas). Les tuiles poussées hors zone (invisibles, inertes) n'en font pas
 // partie.

@@ -107,12 +107,12 @@ describe('visualTileOrder', () => {
     expect(visualTileOrder(layout)).toEqual(['status', 'profile']);
   });
 
-  it('bureau, colonne latérale (D42) : tuile agrandie, puis la tuile ouverte en haut, puis les repliées', () => {
+  it('bureau, colonne latérale (D67) : tuile agrandie, puis les aperçus de haut en bas', () => {
     expect(visualTileOrder(mosaic(1440, 'ai'))).toEqual([
       'ai',
-      'experience',
       'profile',
       'status',
+      'experience',
       'recommendations',
     ]);
     expect(visualTileOrder(mosaic(1440, 'experience'))).toEqual([
@@ -127,8 +127,8 @@ describe('visualTileOrder', () => {
   it('bureau, Statut agrandi : Statut, puis la colonne latérale de haut en bas (L110-02)', () => {
     expect(visualTileOrder(mosaic(1440, 'status'))).toEqual([
       'status',
-      'experience',
       'profile',
+      'experience',
       'ai',
       'recommendations',
     ]);
@@ -137,8 +137,8 @@ describe('visualTileOrder', () => {
   it('bureau, Profil agrandi : Profil, puis la colonne latérale de haut en bas (L110-02)', () => {
     expect(visualTileOrder(mosaic(1440, 'profile'))).toEqual([
       'profile',
-      'experience',
       'status',
+      'experience',
       'ai',
       'recommendations',
     ]);

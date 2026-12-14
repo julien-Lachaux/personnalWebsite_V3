@@ -202,7 +202,7 @@ describe('TileGrid : tuiles', () => {
     }
   });
 
-  it('agrandie : bouton « Réduire », classe de la tuile agrandie ; les autres en colonne latérale (repliées)', async () => {
+  it('agrandie : bouton « Réduire », classe de la tuile agrandie ; les autres en colonne latérale (aperçus)', async () => {
     const wrapper = await mountGrid('experience');
 
     const experience = tile(wrapper, 'experience');
@@ -259,46 +259,70 @@ describe('TileGrid : Profil', () => {
   });
 });
 
-describe('TileGrid : tuiles repliées (D42)', () => {
-  it('XP agrandie : Profil ouvert et défilant en colonne latérale, Statut, IA et Recos repliées (corps inerte, non lu, hors tabulation)', async () => {
+describe('TileGrid : aperçus de la colonne latérale (D67)', () => {
+  it('XP agrandie : Profil, Statut, IA et Recos en aperçus (corps lu, non inerte, sans arrêt de tabulation)', async () => {
     const wrapper = await mountGrid('experience');
 
-    const profile = tile(wrapper, 'profile').get('.tile__body');
-    expect(profile.attributes('inert')).toBeUndefined();
-    expect(profile.attributes('aria-hidden')).toBeUndefined();
-    expect(profile.attributes('tabindex')).toBe('0');
-    for (const id of ['status', 'ai', 'recommendations'] as const) {
+    for (const id of ['profile', 'status', 'ai', 'recommendations'] as const) {
       const body = tile(wrapper, id).get('.tile__body');
-      expect(body.attributes('inert')).toBeDefined();
-      expect(body.attributes('aria-hidden')).toBe('true');
-      expect(body.attributes('tabindex')).toBeUndefined();
-      expect(tile(wrapper, id).get('.tile__toggle').attributes('disabled')).toBeUndefined();
+      expect(body.attributes('inert'), id).toBeUndefined();
+      expect(body.attributes('aria-hidden'), id).toBeUndefined();
+      expect(body.attributes('tabindex'), id).toBeUndefined();
+      expect(body.classes(), id).not.toContain('tile__body--scroll');
+      expect(tile(wrapper, id).get('.tile__toggle').attributes('disabled'), id).toBeUndefined();
     }
     const body = tile(wrapper, 'experience').get('.tile__body');
     expect(body.attributes('inert')).toBeUndefined();
     expect(body.attributes('aria-hidden')).toBeUndefined();
   });
 
-  it('Recos agrandie : XP reste ouverte dans la colonne latérale, Profil, Statut et IA se replient', async () => {
+  it('Recos agrandie : Profil, Statut, XP et IA en aperçus, aucun corps inerte', async () => {
     const wrapper = await mountGrid('recommendations');
 
     expect(tile(wrapper, 'experience').get('.tile__body').attributes('inert')).toBeUndefined();
-    expect(tile(wrapper, 'profile').get('.tile__body').attributes('inert')).toBeDefined();
-    expect(tile(wrapper, 'status').get('.tile__body').attributes('inert')).toBeDefined();
-    expect(tile(wrapper, 'ai').get('.tile__body').attributes('inert')).toBeDefined();
+    expect(tile(wrapper, 'profile').get('.tile__body').attributes('inert')).toBeUndefined();
+    expect(tile(wrapper, 'status').get('.tile__body').attributes('inert')).toBeUndefined();
+    expect(tile(wrapper, 'ai').get('.tile__body').attributes('inert')).toBeUndefined();
     expect(tile(wrapper, 'recommendations').get('.tile__body').attributes('inert')).toBeUndefined();
+    // La tuile agrandie défile toujours au clavier.
+    expect(tile(wrapper, 'recommendations').get('.tile__body').attributes('tabindex')).toBe('0');
   });
 
-  it('colonne latérale : seule la tuile ouverte en haut porte la marque (XP sans filtre, SPEC v7 § 13.6)', async () => {
+  it('colonne latérale : les quatre autres tuiles portent la marque (XP sans filtre, SPEC v7 § 13.6)', async () => {
     const side = (wrapper: VueWrapper) =>
       TILES.filter((id) => tile(wrapper, id).classes().includes('tile-grid__tile--side'));
 
     expect(side(await mountGrid())).toEqual([]);
-    expect(side(await mountGrid('recommendations'))).toEqual(['experience']);
-    expect(side(await mountGrid('experience'))).toEqual(['profile']);
+    expect(side(await mountGrid('recommendations'))).toEqual([
+      'profile',
+      'status',
+      'experience',
+      'ai',
+    ]);
+    expect(side(await mountGrid('experience'))).toEqual([
+      'profile',
+      'status',
+      'ai',
+      'recommendations',
+    ]);
   });
 
-  it('le bouton d’une tuile repliée demande son agrandissement', async () => {
+  it('le bouton de chaque aperçu demande son agrandissement', async () => {
+    const wrapper = await mountGrid('experience');
+
+    for (const id of ['profile', 'status', 'ai', 'recommendations'] as const) {
+      await tile(wrapper, id).get('.tile__toggle').trigger('click');
+    }
+
+    expect(wrapper.emitted('toggle')).toEqual([
+      ['profile'],
+      ['status'],
+      ['ai'],
+      ['recommendations'],
+    ]);
+  });
+
+  it('le bouton d’une tuile de la colonne latérale demande son agrandissement', async () => {
     const wrapper = await mountGrid('experience');
 
     await tile(wrapper, 'recommendations').get('.tile__toggle').trigger('click');
@@ -306,7 +330,7 @@ describe('TileGrid : tuiles repliées (D42)', () => {
     expect(wrapper.emitted('toggle')).toEqual([['recommendations']]);
   });
 
-  it('mosaïque : aucune tuile repliée', async () => {
+  it('mosaïque : aucun corps inerte', async () => {
     const wrapper = await mountGrid();
 
     for (const id of TILES) {

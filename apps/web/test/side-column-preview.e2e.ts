@@ -12,8 +12,8 @@ import {
 // aperçus. Aucun élément n'y défile (ni corps de tuile ni liste d'XP), aucune barre de défilement ; chaque
 // tuile de la colonne reste atteignable au clavier par son bouton et s'ouvre. En mosaïque et dans la tuile
 // agrandie, le corps défile toujours. Oracle tiré des styles calculés et des boîtes affichées.
-// Le centrage vertical du Statut en colonne latérale n'est pas vérifié ici : avec D42, le Statut n'y est
-// jamais ouvert (replié sur sa barre, ou empilé sous le Profil) ; point laissé à l'orchestrateur.
+// D67 (décision de Julien du 14 déc. 2026) : les quatre autres tuiles sont toutes des aperçus de la
+// colonne, dans l'ordre des sections.
 
 const LOCALES = { fr: '/', en: '/en' } as const;
 type LocaleCode = keyof typeof LOCALES;
@@ -103,16 +103,21 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
 
         await expand(page, target);
         const column = await sideColumn(page, target);
-        expect(column.length).toBeGreaterThan(0);
+        expect(column).toEqual(TILES.filter((id) => id !== target));
         const open = page.locator('.tile-grid__tile--side');
-        await expect(open).toHaveCount(1);
+        await expect(open).toHaveCount(4);
 
         for (const id of column) {
           expect(await scrollers(page, id), id).toEqual([]);
           await page.locator(`[data-tile="${id}"]`).hover();
           await page.mouse.wheel(0, 600);
         }
-        await expect(open.locator('.tile__body')).toHaveCSS('scrollbar-width', 'none');
+        for (const id of column) {
+          await expect(page.locator(`[data-tile="${id}"] .tile__body`), id).toHaveCSS(
+            'scrollbar-width',
+            'none',
+          );
+        }
         for (const id of column) {
           expect(await scrolled(page, id), `${id} défilée`).toBe(0);
         }
@@ -153,16 +158,9 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         await expand(page, target);
         const tile = page.locator(`[data-tile="${id}"]`);
 
-        if (!(await sideColumn(page, target)).includes(id)) {
-          // Hors de la colonne latérale : la tuile est empilée sous la tuile agrandie (SPEC v7 § 4.4).
-          const [expanded, stacked] = await Promise.all([
-            page.locator(`[data-tile="${target}"]`).boundingBox(),
-            tile.boundingBox(),
-          ]);
-          expect(stacked!.x).toBe(expanded!.x);
-          expect(stacked!.y).toBeGreaterThan(expanded!.y + expanded!.height);
-          return;
-        }
+        // D67 : toute autre tuile est un aperçu de la colonne latérale.
+        expect(await sideColumn(page, target)).toContain(id);
+        await expect(tile.locator('.tile__body')).not.toHaveAttribute('inert');
 
         // Le bouton est dans l'ordre de tabulation : Maj+Tab le quitte, Tab y revient.
         const toggle = tile.locator('.tile__toggle');

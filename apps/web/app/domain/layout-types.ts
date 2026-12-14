@@ -47,11 +47,11 @@ export interface LayoutInput {
 /**
  * - `mosaic` : place de la mosaïque ;
  * - `expanded` : tuile agrandie ;
- * - `side` : colonne latérale à droite de la tuile agrandie (XP, ou le Profil quand XP est agrandie, qui prend la hauteur libérée) ;
- * - `folded` : tuile de la colonne latérale repliée en bas sur sa seule barre de titre (D42) ;
+ * - `side` : aperçu dans la colonne latérale à droite de la tuile agrandie : les quatre autres tuiles,
+ *   de même hauteur, dans l'ordre des sections (D67) ;
  * - `pushed` : sortie de la zone (invisible, non focalisable).
  */
-export type Placement = 'mosaic' | 'expanded' | 'side' | 'folded' | 'pushed';
+export type Placement = 'mosaic' | 'expanded' | 'side' | 'pushed';
 
 /** Côté de la zone par lequel une tuile est poussée. */
 export type PushDirection = 'left' | 'right' | 'top' | 'bottom';

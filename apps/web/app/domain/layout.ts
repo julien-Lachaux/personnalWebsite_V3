@@ -5,7 +5,7 @@
 //
 // Référence de la géométrie : SPEC v7 § 3.3 à § 4.4 et `renderVals()` des planches
 // `C-desktop-mosaique` (3 colonnes) et `C-portable-mosaique` (2 colonnes) ; en cas d'écart, la SPEC
-// gagne, et les décisions de docs/05 (D41, D42) priment sur les planches (règle provisoire D52). Les tailles sont arrondies au pixel : les parts
+// gagne, et les décisions de docs/05 (D41, D67) priment sur les planches (règle provisoire D52). Les tailles sont arrondies au pixel : les parts
 // égales ou proportionnelles se répartissent sans trou ni recouvrement.
 import type {
   Layout,
@@ -42,8 +42,6 @@ export const TABLET_COLUMN_WIDTH = 640;
 export const BREAKPOINTS = { tablet: 768, portable: 1024, desktop: 1200 } as const;
 /** Bordures (largeur) et barre de titre avec bordures (hauteur) autour du contenu d'une tuile. */
 export const TILE_CHROME = { width: 3, height: 48 } as const;
-/** Hauteur d'une tuile repliée sur sa barre de titre : décor réel de 48,5 px, arrondi au pixel (D42). */
-export const FOLDED_HEIGHT = 49;
 /** Hauteur laissée au Statut sous le Profil, au moins (SPEC v7 § 4.1, `statusTileMin`). */
 export const STATUS_MIN_HEIGHT = 170;
 /** Hauteur laissée à Recos sous l'IA, au moins (SPEC v7 § 4.3). */
@@ -214,13 +212,19 @@ function expandedTiles(context: MosaicContext, target: TileId): Record<TileId, T
 
   const others = TILE_ORDER.filter((id) => id !== target);
   const sideX = left + tileWidth + GAP;
-  // D42 : une seule tuile reste ouverte en haut de la colonne latérale, sur toute la hauteur libérée :
-  // XP, ou le Profil quand XP est elle-même agrandie. Les autres se replient en dessous, sur leur
-  // barre de titre, dans l'ordre des sections.
-  const sideTop: TileId = target === 'experience' ? 'profile' : 'experience';
-  const folded = others.filter((id) => id !== sideTop);
-  const foldedBlock = folded.length * (FOLDED_HEIGHT + GAP);
-  const sideTopHeight = Math.max(0, innerHeight - foldedBlock);
+  // D67 : les quatre autres tuiles sont des aperçus de même hauteur dans la colonne latérale, dans
+  // l'ordre des sections, une gouttière entre chacune. Chaque aperçu prend une part égale de la hauteur
+  // intérieure augmentée d'une gouttière, gouttière ôtée : bornes arrondies au pixel, la colonne finit
+  // sur la marge basse.
+  const sideSlot = (id: TileId): Rect => {
+    const slice = equalSlice(innerHeight + GAP, others.length, others.indexOf(id));
+    return {
+      x: sideX,
+      y: GAP + slice.offset,
+      width: sideWidth,
+      height: Math.max(0, slice.size - GAP),
+    };
+  };
 
   const layoutOf = (id: TileId): TileLayout => {
     if (id === target) {
@@ -233,17 +237,7 @@ function expandedTiles(context: MosaicContext, target: TileId): Record<TileId, T
       };
     }
     if (hasSide) {
-      if (id === sideTop) {
-        const rect = { x: sideX, y: GAP, width: sideWidth, height: sideTopHeight };
-        return { id, rect, visible: true, placement: 'side', push: null };
-      }
-      const rect = {
-        x: sideX,
-        y: GAP + sideTopHeight + GAP + folded.indexOf(id) * (FOLDED_HEIGHT + GAP),
-        width: sideWidth,
-        height: FOLDED_HEIGHT,
-      };
-      return { id, rect, visible: true, placement: 'folded', push: null };
+      return { id, rect: sideSlot(id), visible: true, placement: 'side', push: null };
     }
     const direction = pushDirection(mosaic[id], mosaic[target]);
     return {
