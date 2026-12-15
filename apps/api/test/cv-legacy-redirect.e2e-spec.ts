@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
  * règle sous Nitro ; le proxy la double, dans chaque Caddyfile qui sert le site. Les cibles sont lues
  * dans le dépôt : un fichier renommé sans mise à jour du Caddyfile fait échouer ce test.
  */
-const cvDirectory = fileURLToPath(new URL('../../web/public/cv/', import.meta.url));
+const cvDirectory = fileURLToPath(new URL('../../../apps/web/public/cv/', import.meta.url));
 const files = readdirSync(cvDirectory).filter((name) => name.endsWith('.pdf'));
 
 const caddyfiles = [
