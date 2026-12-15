@@ -13,7 +13,8 @@
 // - tout autre échec, dont une erreur globale du rapport (`errors` : webServer, globalSetup,
 //   teardown…) même si les tests n'ont échoué que par délai (L116-07) : code de Playwright, ligne
 //   au journal.
-// Aucune relance automatique : le délai configuré reste la référence.
+// Aucune relance automatique : le délai configuré reste la référence (`--timeout` en argument,
+// sinon TEST_MAX_TEST_TIMEOUT).
 //
 // Journal : une ligne JSON par passe (date, statut, délai essayé, durée, charge machine, tests en
 // échec par délai, autres échecs, erreurs globales, tests non lancés), dans `E2E_RUN_LOG` ou `apps/web/e2e-runs.log`.
@@ -42,7 +43,31 @@ const args = process.argv.slice(2);
 const cli =
   process.env['E2E_PLAYWRIGHT_CLI'] ?? join(webRoot, 'node_modules/@playwright/test/cli.js');
 const logFile = process.env['E2E_RUN_LOG'] ?? join(webRoot, 'e2e-runs.log');
-const timeoutSetting = process.env['TEST_MAX_TEST_TIMEOUT'] ?? '';
+
+// `--timeout <ms>` ou `--timeout=<ms>` passé en argument l'emporte sur TEST_MAX_TEST_TIMEOUT, comme
+// dans Playwright (option simple de commander : la dernière occurrence gagne). Il devient le délai
+// de référence (message, journal, relance) ; la relance le retire des arguments, sinon elle remettrait
+// le délai d'origine. `retryBaseArgs` : les arguments sans aucun `--timeout`.
+let timeoutArg;
+const retryBaseArgs = [];
+for (let index = 0; index < args.length; index += 1) {
+  const arg = args[index];
+  if (arg === '--timeout') {
+    timeoutArg = args[index + 1] ?? '';
+    index += 1;
+  } else if (arg.startsWith('--timeout=')) {
+    timeoutArg = arg.slice('--timeout='.length);
+  } else {
+    retryBaseArgs.push(arg);
+  }
+}
+if (timeoutArg !== undefined && !POSITIVE_INTEGER.test(timeoutArg)) {
+  process.stderr.write(
+    `--timeout invalide (« ${timeoutArg} ») : un entier positif en ms, ex. 90000.\n`,
+  );
+  process.exit(2);
+}
+const timeoutSetting = timeoutArg ?? process.env['TEST_MAX_TEST_TIMEOUT'] ?? '';
 const timeout = POSITIVE_INTEGER.test(timeoutSetting)
   ? Number.parseInt(timeoutSetting, 10)
   : DEFAULT_TEST_TIMEOUT;
@@ -138,7 +163,7 @@ if (status === 0) {
   } else {
     outcome = 'délai dépassé';
     exitCode = TIMEOUT_EXIT_CODE;
-    const retryArgs = notRun > 0 ? args : ['--last-failed', ...args];
+    const retryArgs = notRun > 0 ? retryBaseArgs : ['--last-failed', ...retryBaseArgs];
     lines.push(
       `Agent : arrête-toi et demande à Julien avant toute relance (AGENTS.md, « délai dépassé »).`,
       `Relance proposée, délai allongé de ${TIMEOUT_STEP / 1000} s, à signaler au compte rendu :`,
