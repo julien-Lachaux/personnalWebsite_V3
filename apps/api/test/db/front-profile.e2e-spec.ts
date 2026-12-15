@@ -117,7 +117,7 @@ describe('profil restructuré (BF-1)', () => {
     expect(rows.map((row) => row.locale)).toEqual(['en', 'fr']);
     expect(rows.map((row) => row.cv_path)).toEqual(files.map((file) => `/cv/${file}`));
     for (const row of rows) {
-      expect(row.cv_path).toContain(`-${row.locale}.`);
+      expect(row.cv_path.toLowerCase()).toContain(`-${row.locale}.`);
       expect(row.title).not.toBe('');
     }
     expect(rows[0]?.title).not.toBe(rows[1]?.title);

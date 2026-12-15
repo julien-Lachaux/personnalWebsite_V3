@@ -108,9 +108,13 @@ http:// {
 	# front, nuxt.config.ts). Le nom du fichier vient de public/cv/ ; apps/api/test/cv-legacy-redirect.e2e-spec.ts
 	# vérifie qu'il existe.
 	@legacycvfr path /cv/cv-fr.pdf
-	redir @legacycvfr /cv/CV-Julien-Lachaux-FR.pdf permanent
+	handle @legacycvfr {
+		redir * /cv/CV-Julien-Lachaux-FR.pdf permanent
+	}
 	@legacycven path /cv/cv-en.pdf
-	redir @legacycven /cv/CV-Julien-Lachaux-EN.pdf permanent
+	handle @legacycven {
+		redir * /cv/CV-Julien-Lachaux-EN.pdf permanent
+	}
 
 	handle {
 		import /srv/web/current/csp.*

@@ -127,19 +127,21 @@ describe('page d’accueil (fixtures)', () => {
   });
 
   it('relie le CV PDF de la langue et la déclaration d’accessibilité localisée', async () => {
-    // D82 : les fichiers se déduisent de l'adresse du CV (fixtures : /cv/cv-fr.pdf), donc `cv-FR.pdf`
-    // et `cv-EN.pdf` ; la liste du build (fichiers réels de public/cv/) est remplacée le temps du test.
-    const { public: publicConfig } = useRuntimeConfig();
-    const builtFiles = publicConfig.cvFiles;
-    publicConfig.cvFiles = ['cv-FR.pdf', 'cv-EN.pdf'];
     const wrapper = await mountPage('/en');
-    publicConfig.cvFiles = builtFiles;
 
-    // Menu du CV (D44) : les deux versions.
+    // Menu du CV (D44, D82) : les deux versions, les fichiers réels de public/cv/ (relevés au build)
+    // trouvés par leur suffixe de langue, bien que les fixtures disent /cv/cv-<langue>.pdf.
+    const files = useRuntimeConfig().public.cvFiles;
     const [french, english] = wrapper.findAll('.cv-menu__item');
-    expect(french!.attributes()).toMatchObject({ href: '/cv/cv-FR.pdf', hreflang: 'fr' });
+    expect(french!.attributes()).toMatchObject({
+      href: `/cv/${files.find((name) => name.endsWith('-FR.pdf'))}`,
+      hreflang: 'fr',
+    });
     expect(french!.text()).toBe('French version');
-    expect(english!.attributes()).toMatchObject({ href: '/cv/cv-EN.pdf', hreflang: 'en' });
+    expect(english!.attributes()).toMatchObject({
+      href: `/cv/${files.find((name) => name.endsWith('-EN.pdf'))}`,
+      hreflang: 'en',
+    });
     expect(english!.attributes()).not.toHaveProperty('aria-disabled');
     expect(english!.text()).toBe('English version');
     expect(wrapper.get('.a11y-panel__link').attributes('href')).toBe('/en/accessibility');

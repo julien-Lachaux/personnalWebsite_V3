@@ -37,7 +37,9 @@ describe('docker/Caddyfile* : redirection 301 des anciennes adresses du CV', () 
         const target = files.find((file) => file.endsWith(`-${language.toUpperCase()}.pdf`));
 
         expect(text).toContain(`@legacycv${language} path /cv/cv-${language}.pdf`);
-        expect(text).toContain(`redir @legacycv${language} /cv/${target} permanent`);
+        expect(text).toContain(
+          `handle @legacycv${language} {\n\t\tredir * /cv/${target} permanent\n\t}`,
+        );
       },
     );
   });
