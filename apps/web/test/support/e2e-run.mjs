@@ -1,4 +1,6 @@
-// Enveloppe des parcours Playwright (lot 116, D70, décision de Julien du 14 déc. 2026).
+// Enveloppe des parcours Playwright (lot 116, D70, décision de Julien du 14 déc. 2026). Placée
+// sous test/ (L116-06) : elle décide du code de sortie de `test:e2e`, donc du verdict du job e2e,
+// et les garde-fous protègent ce chemin comme un test.
 //
 // Lance `playwright test <arguments>` (sortie inchangée), puis lit le rapport JSON de la passe
 // (`E2E_JSON_REPORT`, reporter ajouté par playwright.config.ts) :
@@ -6,7 +8,7 @@
 // - échecs tous dus au délai d'un test dépassé (« Test timeout of … exceeded ») : message explicite
 //   sur la sortie d'erreur, ligne au journal, code 75 (EX_TEMPFAIL). L'agent s'arrête alors et demande
 //   à Julien (AGENTS.md) ; la relance proposée allonge TEST_MAX_TEST_TIMEOUT de 30 s et compte les
-//   relances (TEST_TIMEOUT_RETRY), jusqu'à TEST_MAX_TIMEOUT_RETRIES (défaut : test/support/e2e-limits.ts) ;
+//   relances (TEST_TIMEOUT_RETRY), jusqu'à TEST_MAX_TIMEOUT_RETRIES (défaut : ./e2e-limits.ts) ;
 //   au-delà : code 1, plus de relance proposée, ce n'est plus la charge ;
 // - tout autre échec : code de Playwright, ligne au journal.
 // Aucune relance automatique : le délai configuré reste la référence.
@@ -25,11 +27,11 @@ import {
   DEFAULT_TIMEOUT_RETRIES,
   POSITIVE_INTEGER,
   TIMEOUT_STEP,
-} from '../test/support/e2e-limits.ts';
+} from './e2e-limits.ts';
 
 const TIMEOUT_EXIT_CODE = 75;
 
-const webRoot = resolve(import.meta.dirname, '..');
+const webRoot = resolve(import.meta.dirname, '../..');
 // Même lecture que playwright.config.ts : l'environnement, puis le `.env` racine.
 const rootEnv = resolve(webRoot, '../../.env');
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
@@ -135,7 +137,7 @@ if (status === 0) {
     lines.push(
       `Agent : arrête-toi et demande à Julien avant toute relance (AGENTS.md, « délai dépassé »).`,
       `Relance proposée, délai allongé de ${TIMEOUT_STEP / 1000} s, à signaler au compte rendu :`,
-      `  TEST_MAX_TEST_TIMEOUT=${next} TEST_TIMEOUT_RETRY=${retry + 1} bash scripts/test-lock.sh pnpm --filter @siteperso/web exec node scripts/e2e-run.mjs ${retryArgs.join(' ')}`.trimEnd(),
+      `  TEST_MAX_TEST_TIMEOUT=${next} TEST_TIMEOUT_RETRY=${retry + 1} bash scripts/test-lock.sh pnpm --filter @siteperso/web exec node test/support/e2e-run.mjs ${retryArgs.join(' ')}`.trimEnd(),
     );
   }
   lines.push(`Journal : ${logFile}`, '');

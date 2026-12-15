@@ -1,5 +1,6 @@
 // Valeurs par défaut des réglages des parcours Playwright (lot 116, D70, décisions de Julien du
-// 14 déc. 2026), en un seul endroit : playwright.config.ts et scripts/e2e-run.mjs les importent.
+// 14 déc. 2026), en un seul endroit : playwright.config.ts et e2e-run.mjs (ce dossier) les
+// importent.
 // Chacune se règle par une variable d'environnement (environnement, puis `.env` racine ; la CI pose
 // ses propres valeurs dans ses workflows) ; la valeur ci-dessous ne sert que sans variable.
 

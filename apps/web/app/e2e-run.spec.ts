@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-// Enveloppe des parcours Playwright (lot 116, D70) : scripts/e2e-run.mjs lance Playwright, lit le
+// Enveloppe des parcours Playwright (lot 116, D70) : test/support/e2e-run.mjs lance Playwright, lit le
 // rapport JSON de la passe et, si tous les échecs sont des dépassements de délai, sort avec le code 75,
 // un message qui demande à l'agent de s'arrêter et une relance proposée à +30 s, dans la limite de
 // TEST_MAX_TIMEOUT_RETRIES. Le lanceur est remplacé ici (E2E_PLAYWRIGHT_CLI) par un faux qui écrit le
@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 // (une valeur vide compte comme absente), donc le résultat ne dépend pas du `.env` du worktree.
 
 const webRoot = resolve(import.meta.dirname, '..');
-const script = join(webRoot, 'scripts/e2e-run.mjs');
+const script = join(webRoot, 'test/support/e2e-run.mjs');
 
 const FAKE_CLI = `
 import { writeFileSync } from 'node:fs';
@@ -151,7 +151,7 @@ function runWrapper(options: {
   return { status: result.status, stderr: result.stderr, ...fake, log };
 }
 
-describe('scripts/e2e-run.mjs : enveloppe des parcours Playwright', () => {
+describe('test/support/e2e-run.mjs : enveloppe des parcours Playwright', () => {
   it('lance `playwright test` avec les arguments reçus et un chemin de rapport JSON', () => {
     const run = runWrapper({
       fakeReport: report([passed]),
@@ -192,7 +192,7 @@ describe('scripts/e2e-run.mjs : enveloppe des parcours Playwright', () => {
     expect(run.stderr).toContain('[mobile-390] matrix.e2e.ts:70 › axe aux positions 1 à 3');
     expect(run.stderr).toContain('arrête-toi et demande à Julien');
     expect(run.stderr).toContain(
-      'TEST_MAX_TEST_TIMEOUT=90000 TEST_TIMEOUT_RETRY=1 bash scripts/test-lock.sh pnpm --filter @siteperso/web exec node scripts/e2e-run.mjs --last-failed --project=mobile-390',
+      'TEST_MAX_TEST_TIMEOUT=90000 TEST_TIMEOUT_RETRY=1 bash scripts/test-lock.sh pnpm --filter @siteperso/web exec node test/support/e2e-run.mjs --last-failed --project=mobile-390',
     );
     expect(run.log[0]).toMatchObject({
       statut: 'délai dépassé',
@@ -212,7 +212,7 @@ describe('scripts/e2e-run.mjs : enveloppe des parcours Playwright', () => {
     expect(run.status).toBe(75);
     expect(run.stderr).toContain('1 test(s) non lancés ou interrompus');
     expect(run.stderr).toContain(
-      'TEST_MAX_TEST_TIMEOUT=120000 TEST_TIMEOUT_RETRY=2 bash scripts/test-lock.sh pnpm --filter @siteperso/web exec node scripts/e2e-run.mjs test/matrix.e2e.ts',
+      'TEST_MAX_TEST_TIMEOUT=120000 TEST_TIMEOUT_RETRY=2 bash scripts/test-lock.sh pnpm --filter @siteperso/web exec node test/support/e2e-run.mjs test/matrix.e2e.ts',
     );
     expect(run.stderr).not.toContain('--last-failed');
     expect(run.log[0]).toMatchObject({ nonLances: 1, delaiMs: 90_000, relance: 1 });

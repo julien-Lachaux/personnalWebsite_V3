@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 // Arrêt après N échecs et rapport JSON (lot 116, D70) : playwright.config.ts lit TEST_MAX_FAILURES
 // (entier positif, défaut DEFAULT_MAX_FAILURES de test/support/e2e-limits.ts) et la passe à `maxFailures` ;
-// E2E_JSON_REPORT, posée par scripts/e2e-run.mjs, ajoute le reporter JSON. Même méthode que
+// E2E_JSON_REPORT, posée par test/support/e2e-run.mjs, ajoute le reporter JSON. Même méthode que
 // playwright-workers.spec.ts : un seul processus Node évalue la vraie configuration pour toutes les
 // valeurs (`./playwright.config.ts?case=<n>`), un processus à part vérifie l'arrêt de bout en bout.
 // TEST_MAX_WORKERS et TEST_MAX_TEST_TIMEOUT sont vidées (valeur vide = absente) pour que le résultat

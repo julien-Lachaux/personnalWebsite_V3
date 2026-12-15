@@ -63,8 +63,8 @@ pnpm stack:up | stack:ps | stack:logs | stack:down [--volumes]   # pile locale =
 - Exception aux délais (D70, décision de Julien du 14 déc. 2026), pour les seuls parcours Playwright
   et seulement si la cause de l'échec est un dépassement du délai d'un test : le délai par défaut
   est de 60 s (`TEST_MAX_TEST_TIMEOUT`) et une relance peut l'allonger de 30 s, au plus
-  `TEST_MAX_TIMEOUT_RETRIES` fois (5 par défaut, soit 210 s). `scripts/e2e-run.mjs` (`test:e2e`
-  du front) sort alors avec le code **75** et propose la relance : l'agent **s'arrête et demande
+  `TEST_MAX_TIMEOUT_RETRIES` fois (5 par défaut, soit 210 s).
+  `apps/web/test/support/e2e-run.mjs` (`test:e2e` du front) sort alors avec le code **75** et propose la relance : l'agent **s'arrête et demande
   à Julien** (question posée dans la session, état « en attente de votre action »), relance après
   sa réponse avec la commande donnée, et jamais au-delà du plafond (code 1 : ce n'est plus la
   charge, arrêt et compte rendu). Le délai configuré reste la référence : une réussite obtenue
