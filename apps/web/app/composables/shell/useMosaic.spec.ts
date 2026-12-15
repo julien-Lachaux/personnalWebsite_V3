@@ -148,7 +148,7 @@ describe('useMosaic : Profil sans réduction (D41)', () => {
     expect(mosaic.layout.value?.tiles.profile.rect.height).toBe(582);
   });
 
-  it('XP agrandie : le Profil prend la colonne latérale (D42), Statut, IA et Recos se replient', () => {
+  it('XP agrandie : Profil, Statut, IA et Recos en aperçus dans la colonne latérale (D68)', () => {
     const { mosaic, expanded } = setup(content(600_000));
     mosaic.setZone(DESKTOP);
 
@@ -156,9 +156,9 @@ describe('useMosaic : Profil sans réduction (D41)', () => {
 
     const { tiles } = mosaic.layout.value!;
     expect(tiles.profile.placement).toBe('side');
-    expect(tiles.status.placement).toBe('folded');
-    expect(tiles.recommendations.placement).toBe('folded');
-    expect(tiles.ai.placement).toBe('folded');
+    expect(tiles.status.placement).toBe('side');
+    expect(tiles.recommendations.placement).toBe('side');
+    expect(tiles.ai.placement).toBe('side');
   });
 });
 

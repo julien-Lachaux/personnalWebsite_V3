@@ -16,12 +16,11 @@
 // - Profil (D41) : taille de texte normale, jamais réduit ; il défile comme IA et Recos quand son contenu
 //   dépasse la tuile.
 // - XP : la tuile ne défile pas, la liste de la section défile seule (hauteur définie par la tuile).
-// - Tuile agrandie (D42) : les tuiles de la colonne latérale autres qu'XP (ou que le Profil quand XP est
-//   agrandie) se replient en bas sur leur
-//   barre de titre (`folded` : corps inerte, non lu, hors de la tabulation) ; XP prend la hauteur libérée
-//   et y masque sa zone de filtre (SPEC v7 § 13.6). La tuile ouverte de la colonne latérale est un aperçu
-//   rogné, sans défilement ni barre (L111-01). La tuile IA, repliée, n'y montre pas son schéma
-//   (D63 : lot 111).
+// - Tuile agrandie (D68, décision de Julien du 14 déc. 2026) : les quatre autres tuiles sont des aperçus
+//   de même hauteur dans la colonne latérale, dans l'ordre des sections. Chaque aperçu est rogné, sans
+//   défilement ni barre ni arrêt de tabulation sur le corps ; son contenu reste lu et atteignable, son
+//   bouton l'agrandit. XP y masque sa zone de filtre (SPEC v7 § 13.6) ; le Statut y est centré ; l'IA y
+//   garde étiquette, schéma (D63) et bouton, sans accroche ni phrase.
 // - Statut agrandi (L110-01) : à la hauteur de son contenu rendu, en CSS (`height: auto`), plafonnée à
 //   la hauteur disponible ; au-delà seulement, son corps défile. Aucune mesure ne la fixe : polices
 //   chargées après coup ou contenu qui change ne font plus apparaître de barre de défilement à tort. La
@@ -192,13 +191,12 @@ function placement(id: TileId): { style?: CSSProperties } {
   return { style: { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` } };
 }
 
-/** XP ne défile jamais (sa liste défile seule) ; Profil, IA et Recos défilent. */
+/**
+ * XP ne défile jamais (sa liste défile seule) ; Profil, Statut, IA et Recos défilent, sauf en aperçu
+ * dans la colonne latérale (D68) : corps rogné, ni défilement ni arrêt de tabulation.
+ */
 function scrollable(id: TileId): boolean {
-  return id !== 'experience';
-}
-
-function isFolded(id: TileId): boolean {
-  return layout.value?.tiles[id].placement === 'folded';
+  return id !== 'experience' && !isSide(id);
 }
 
 function isSide(id: TileId): boolean {
@@ -345,7 +343,6 @@ onBeforeUnmount(() => {
         :expand-label="t('common.expand', { name: t(`shell.headings.${id}`) })"
         :collapse-label="t('common.collapse', { name: t(`shell.headings.${id}`) })"
         :pushed-out="isOut(id)"
-        :folded="isFolded(id)"
         :scrollable="scrollable(id)"
         @toggle="emit('toggle', id)"
       >
@@ -489,7 +486,7 @@ onBeforeUnmount(() => {
    positionné), sinon la bande s'ajouterait à sa propre hauteur. Elle ne dépend d'aucun état : agrandir
    une autre tuile ne change pas la taille du contenu (pas de nouvelle mesure, l'animation reste). Bande
    réservée en vue d'ensemble (aucune tuile agrandie ; avant le montage aussi) et dans la colonne
-   latérale ; tuile repliée (D42) : sur sa barre de titre, bouton masqué. */
+   latérale (aperçu, D68). */
 @media (min-width: 1024px) {
   .tile-grid .tile-grid__content--ai :deep(.ai-tile__button) {
     position: absolute;
@@ -505,6 +502,15 @@ onBeforeUnmount(() => {
     padding-bottom: calc(var(--ai-footer, 46px) + 26px);
   }
 
+  /* Aperçu de la colonne latérale (D68, maquette : pied hors du corps, rogné par le bas de la tuile) :
+     le bouton reste 16 px au-dessus du bas de la tuile, mais jamais à moins de 10 px sous la barre de
+     titre (44 px et son trait de 1,5 px). Sur un aperçu trop bas (1280 × 500 : environ 94 px de tuile),
+     il sort par le bas de la tuile, qui le rogne, au lieu de passer sur la barre de titre. */
+  .tile-grid .tile-grid__tile--side .tile-grid__content--ai :deep(.ai-tile__button) {
+    top: max(calc(var(--tile-title-bar) + 11.5px), calc(100% - 16px - var(--ai-footer, 46px)));
+    bottom: auto;
+  }
+
   .tile-grid:not(.tile-grid--overview)
     .tile-grid__tile[data-tile='ai']:not(.tile-grid__tile--side)
     :deep(.ai-tile__button) {
@@ -518,13 +524,29 @@ onBeforeUnmount(() => {
   display: none;
 }
 
-/* Colonne latérale (L111-01, décision de Julien du 11 déc. 2026) : la tuile ouverte est un aperçu, rognée
-   sans défilement ni barre (corps de la tuile, liste d'XP) ; son bouton l'agrandit comme ailleurs. Le
-   fondu du bas marque la coupe. Rien ne change en mosaïque ni pour la tuile agrandie. */
+/* Colonne latérale (L111-01, D68, décisions de Julien du 11 et du 14 déc. 2026) : chaque tuile est un
+   aperçu, rogné sans défilement ni barre (corps de la tuile, liste d'XP) ; son bouton l'agrandit comme
+   ailleurs. Le fondu du bas marque la coupe. Rien ne change en mosaïque ni pour la tuile agrandie. */
 .tile-grid .tile-grid__tile--side :deep(.tile__body),
 .tile-grid .tile-grid__tile--side :deep(.experience-section__list) {
   overflow: hidden;
   scrollbar-width: none;
+}
+
+/* Statut dans la colonne latérale (D68, maquette « Pastilles animées ») : contenu centré verticalement
+   dans son aperçu. `safe` : un contenu plus haut que l'aperçu garde son haut visible et se rogne en bas,
+   sans jamais passer sous la barre de titre ; sans `safe`, la première déclaration s'applique. Le
+   contenu garde toute la largeur et sa hauteur (pas de rétrécissement). */
+.tile-grid .tile-grid__tile--side[data-tile='status'] :deep(.tile__body) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  justify-content: safe center;
+}
+
+.tile-grid .tile-grid__tile--side[data-tile='status'] .tile-grid__content {
+  flex-shrink: 0;
+  width: 100%;
 }
 
 /* Avant le premier placement (D49), bureau : la vue d'ensemble de `computeLayout` sans mesure. Zone de
