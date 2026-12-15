@@ -3,11 +3,13 @@ import {
   PROBLEM_JSON_CONTENT_TYPE,
   ProblemDetailsSchema,
   ProjectSchema,
+  type Skill,
 } from '@siteperso/contracts';
 import { type Sql } from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { openTestSql, resetTestDatabase } from './support/database.js';
+import { expectedSkills, required } from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 
 const ProjectsSchema = ProjectSchema.array();
@@ -30,7 +32,8 @@ describe('GET /api/v1/projects', () => {
 
   const get = (url: string) => app.inject({ method: 'GET', url });
 
-  it('renvoie [] sur la base seedée (aucun projet)', async () => {
+  it('renvoie [] sur une table vide', async () => {
+    await sql`delete from projects`;
     const response = await get('/api/v1/projects');
 
     expect(response.statusCode).toBe(200);
@@ -47,9 +50,26 @@ describe('GET /api/v1/projects', () => {
   });
 
   describe('avec des fixtures', () => {
+    // Compétences liées à « premier », dans l'ordre servi.
+    let first: Skill;
+    let second: Skill;
+
     beforeAll(async () => {
       // « premier » (sort_order 1) : fr seul, 2 compétences dont l'ordre de lien inverse l'id.
       // « second » (sort_order 2) : fr + en, sans image ni année. « cache » : non publié.
+      // La table ne contient que ces projets.
+      await sql`delete from projects`;
+      const published = await expectedSkills(sql);
+      const byId = await sql<{ slug: string }[]>`
+        select slug from skills where slug in ${sql(published.map((skill) => skill.slug))}
+        order by id limit 2`;
+      const skill = (slug: string | undefined) =>
+        required(
+          published.find((candidate) => candidate.slug === slug),
+          'deux compétences publiées',
+        );
+      first = skill(byId[1]?.slug);
+      second = skill(byId[0]?.slug);
       await sql`
         insert into projects (slug, url, repo_url, image_desktop_path, image_mobile_path, year, sort_order, published)
         values
@@ -67,9 +87,9 @@ describe('GET /api/v1/projects', () => {
         from projects where slug = 'second'`;
       await sql`
         insert into project_skills (project_id, skill_id, sort_order)
-        select p.id, s.id, case s.slug when 'nodejs' then 1 else 2 end
+        select p.id, s.id, case when s.slug = ${first.slug} then 1 else 2 end
         from projects p, skills s
-        where p.slug = 'premier' and s.slug in ('typescript', 'nodejs')`;
+        where p.slug = 'premier' and s.slug in (${first.slug}, ${second.slug})`;
     });
 
     it('renvoie les projets publiés triés, validés par ProjectSchema', async () => {
@@ -97,11 +117,8 @@ describe('GET /api/v1/projects', () => {
     it('trie les compétences par project_skills.sort_order', async () => {
       const projects = ProjectsSchema.parse((await get('/api/v1/projects')).json());
 
-      expect(projects[0]?.skills.map((skill) => skill.slug)).toEqual(['nodejs', 'typescript']);
-      expect(projects[0]?.skills[1]).toMatchObject({
-        name: 'TypeScript',
-        groupSlug: 'languages-frameworks',
-      });
+      expect(projects[0]?.skills.map((skill) => skill.slug)).toEqual([first.slug, second.slug]);
+      expect(projects[0]?.skills[1]).toMatchObject(second);
       expect(projects[1]?.skills).toEqual([]);
     });
 
@@ -123,13 +140,13 @@ describe('GET /api/v1/projects', () => {
     });
 
     it('exclut un projet non publié et les compétences non publiées', async () => {
-      await sql`update skills set published = false where slug = 'nodejs'`;
+      await sql`update skills set published = false where slug = ${first.slug}`;
       try {
         const projects = ProjectsSchema.parse((await get('/api/v1/projects')).json());
         expect(projects.map((project) => project.slug)).not.toContain('cache');
-        expect(projects[0]?.skills.map((skill) => skill.slug)).toEqual(['typescript']);
+        expect(projects[0]?.skills.map((skill) => skill.slug)).toEqual([second.slug]);
       } finally {
-        await sql`update skills set published = true where slug = 'nodejs'`;
+        await sql`update skills set published = true where slug = ${first.slug}`;
       }
     });
   });

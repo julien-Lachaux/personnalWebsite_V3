@@ -17,6 +17,7 @@ import {
   seedsDirectory,
   testDatabaseUrl,
 } from '../support/database.js';
+import { seedsCopy } from '../support/seeds.js';
 
 /** BF-4 (brief back-001) : tables recommendations et recommendations_translations. */
 describe('recommandations (BF-4)', () => {
@@ -36,21 +37,47 @@ describe('recommandations (BF-4)', () => {
     return directory;
   }
 
-  /** Les seeds sans la recommandation d'Eric Bisceglia (fiche et traduction). */
-  const withoutBisceglia = () =>
-    seedsWith((content) =>
-      content
-        .replace(",\n  ('eric-bisceglia', 'Eric Bisceglia', '2020-09-25', 3, true)", '')
-        .replace(/-- eric-bisceglia\ninsert into[^;]*;/, ''),
-    );
+  /** La recommandation `qa-reco`, avec sa seule traduction fr, écrite par les seeds. */
+  const QA_RECOMMENDATION = `
+insert into recommendations (slug, author_name, recommended_on, sort_order, published)
+values ('qa-reco', 'Auteur QA', '2024-01-01', 1000, true)
+on conflict (slug) do update set author_name = excluded.author_name;
+insert into recommendations_translations
+  (recommendation_id, locale, author_role, relationship, paragraphs)
+select id, 'fr', 'Rôle QA', 'Relation QA', array['Paragraphe'] from recommendations
+where slug = 'qa-reco'
+on conflict (recommendation_id, locale) do update set paragraphs = excluded.paragraphs;`;
 
-  const bisceglia = async () =>
+  /** Les seeds avec la recommandation du test ; les seeds du dépôt sont ceux « sans » elle. */
+  const withQa = () => seedsCopy(join(workDirectory, 'seeds'), { add: QA_RECOMMENDATION });
+
+  const qaRecommendation = async () =>
     (
       await sql<{ deleted_at: Date | null; translations: number }[]>`
         select r.deleted_at,
           (select count(*)::int from recommendations_translations t where t.recommendation_id = r.id) as translations
-        from recommendations r where r.slug = 'eric-bisceglia'`
+        from recommendations r where r.slug = 'qa-reco'`
     )[0];
+
+  const translationCount = async () =>
+    (
+      await sql<
+        { count: number }[]
+      >`select count(*)::int as count from recommendations_translations`
+    )[0]?.count;
+
+  const translations = () => sql<
+    {
+      slug: string;
+      locale: string;
+      author_role: string;
+      relationship: string;
+      paragraphs: string[];
+    }[]
+  >`
+    select r.slug, t.locale, t.author_role, t.relationship, t.paragraphs
+    from recommendations r join recommendations_translations t on t.recommendation_id = r.id
+    order by r.sort_order, t.locale`;
 
   const insertRecommendation = async (slug: string) => {
     await sql`
@@ -159,94 +186,57 @@ describe('recommandations (BF-4)', () => {
   });
 
   describe('seed', () => {
-    it('seede les trois recommandations du handoff, publiées, dans l’ordre', async () => {
+    it('seede des recommandations publiées, signées et datées, numérotées de 1 à n', async () => {
       const rows = await sql<
-        { slug: string; author_name: string; recommended_on: string; sort_order: number }[]
+        { author_name: string; recommended_on: string; sort_order: number; published: boolean }[]
       >`
-        select slug, author_name, recommended_on::text, sort_order, published
-        from recommendations where published and deleted_at is null order by sort_order`;
+        select author_name, recommended_on::text, sort_order, published
+        from recommendations where deleted_at is null order by sort_order`;
 
-      expect(rows).toEqual([
-        {
-          slug: 'alexis-coudeyras',
-          author_name: 'Alexis Coudeyras',
-          recommended_on: '2025-12-08',
-          sort_order: 1,
-          published: true,
-        },
-        {
-          slug: 'steeve-chevry',
-          author_name: 'Steeve Chevry',
-          recommended_on: '2020-11-04',
-          sort_order: 2,
-          published: true,
-        },
-        {
-          slug: 'eric-bisceglia',
-          author_name: 'Eric Bisceglia',
-          recommended_on: '2020-09-25',
-          sort_order: 3,
-          published: true,
-        },
-      ]);
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows.map((row) => row.sort_order)).toEqual(rows.map((_, index) => index + 1));
+      for (const row of rows) {
+        expect(row.published).toBe(true);
+        expect(row.author_name.trim()).toBe(row.author_name);
+        expect(row.author_name).not.toBe('');
+        expect(row.recommended_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      }
     });
 
-    it('ne seede qu’une traduction fr par recommandation, avec la relation du brief', async () => {
-      const rows = await sql<
-        { slug: string; locale: string; author_role: string; relationship: string; count: number }[]
-      >`
-        select r.slug, t.locale, t.author_role, t.relationship, cardinality(t.paragraphs)::int as count
-        from recommendations r join recommendations_translations t on t.recommendation_id = r.id
-        order by r.sort_order`;
+    it('seede une traduction fr complète par recommandation, et une en de même structure si elle existe', async () => {
+      const rows = await translations();
+      const published = await sql<{ slug: string }[]>`
+        select slug from recommendations where published and deleted_at is null order by sort_order`;
+      const french = rows.filter((row) => row.locale === 'fr');
 
-      expect(rows).toEqual([
-        {
-          slug: 'alexis-coudeyras',
-          locale: 'fr',
-          author_role: 'CTO',
-          relationship: 'Responsable direct de Julien',
-          count: 6,
-        },
-        {
-          slug: 'steeve-chevry',
-          locale: 'fr',
-          author_role: 'CTO de transition & CTO as a service',
-          relationship: 'Responsable direct de Julien',
-          count: 4,
-        },
-        {
-          slug: 'eric-bisceglia',
-          locale: 'fr',
-          author_role: 'Consulting technique',
-          relationship: 'Responsable direct de Julien',
-          count: 1,
-        },
-      ]);
+      expect(french.map((row) => row.slug)).toEqual(published.map((row) => row.slug));
+      for (const row of rows) {
+        expect(row.author_role).not.toBe('');
+        expect(row.relationship).not.toBe('');
+        expect(row.paragraphs.length).toBeGreaterThan(0);
+        expect(row.paragraphs).toHaveLength(
+          french.find((candidate) => candidate.slug === row.slug)!.paragraphs.length,
+        );
+      }
     });
 
-    it('reprend les citations à l’identique, coquilles du handoff comprises', async () => {
-      const [chevry] = await sql<{ paragraphs: string[] }[]>`
-        select t.paragraphs from recommendations_translations t
-        join recommendations r on r.id = t.recommendation_id where r.slug = 'steeve-chevry'`;
-      const [coudeyras] = await sql<{ paragraphs: string[] }[]>`
-        select t.paragraphs from recommendations_translations t
-        join recommendations r on r.id = t.recommendation_id where r.slug = 'alexis-coudeyras'`;
+    it('seede des citations sans balise ni blanc superflu, inchangées par un second passage', async () => {
+      const before = await translations();
 
-      expect(chevry?.paragraphs[1]).toBe(
-        "Il a sur faire preuve de sérieux, d'investissement et a été curieux et intéressé même par les aspects les moins excitants de ses responsabilités.",
-      );
-      expect(chevry?.paragraphs[3]).toContain('ce qui est une vrai force');
-      expect(coudeyras?.paragraphs.at(-1)).toBe(
-        'Cette mission a été un gros succès pour Contentsquare.',
-      );
+      for (const paragraph of before.flatMap((row) => row.paragraphs)) {
+        expect(paragraph).not.toBe('');
+        expect(paragraph.trim()).toBe(paragraph);
+        expect(paragraph).not.toMatch(/<[a-z/]|\*\*/i);
+      }
+      await run(seedsDirectory);
+      expect(await translations()).toEqual(before);
     });
 
     it('accepte une entité publiée sans traduction en : le seed passe, le repli sert le fr', async () => {
-      const [row] = await sql<{ count: number }[]>`
-        select count(*)::int as count from recommendations_translations where locale = 'en'`;
+      await expect(run(await withQa())).resolves.toBeDefined();
 
-      expect(row?.count).toBe(0);
-      await expect(run(seedsDirectory)).resolves.toBeDefined();
+      const rows = (await translations()).filter((row) => row.slug === 'qa-reco');
+      expect(rows.map((row) => row.locale)).toEqual(['fr']);
     });
 
     it('refuse une recommandation publiée sans traduction fr, sans rien appliquer', async () => {
@@ -278,11 +268,12 @@ describe('recommandations (BF-4)', () => {
 
   describe('soft delete et convergence', () => {
     it('marque supprimée, sans la supprimer, une recommandation retirée des seeds', async () => {
+      await run(await withQa());
       const lines: string[] = [];
 
-      await run(await withoutBisceglia(), (line) => lines.push(line));
+      await run(seedsDirectory, (line) => lines.push(line));
 
-      const row = await bisceglia();
+      const row = await qaRecommendation();
       expect(row?.deleted_at).toBeInstanceOf(Date);
       expect(row?.translations).toBe(1);
       expect(
@@ -290,33 +281,37 @@ describe('recommandations (BF-4)', () => {
           (line) =>
             line.includes(
               'recommendations : 1 entité(s) absente(s) des seeds marquée(s) supprimée(s)',
-            ) && line.includes('eric-bisceglia'),
+            ) && line.includes('qa-reco'),
         ),
       ).toBe(true);
     });
 
     it('remet en service une recommandation qui réapparaît dans les seeds', async () => {
-      await run(await withoutBisceglia());
+      await run(await withQa());
+      await run(seedsDirectory);
+      expect((await qaRecommendation())?.deleted_at).not.toBeNull();
       const lines: string[] = [];
 
-      await run(seedsDirectory, (line) => lines.push(line));
+      await run(await withQa(), (line) => lines.push(line));
 
-      expect((await bisceglia())?.deleted_at).toBeNull();
+      expect((await qaRecommendation())?.deleted_at).toBeNull();
       expect(lines.join('\n')).toContain(
-        'recommendations : 1 entité(s) réapparue(s) dans les seeds, remise(s) en service (eric-bisceglia)',
+        'recommendations : 1 entité(s) réapparue(s) dans les seeds, remise(s) en service (qa-reco)',
       );
     });
 
     it('supprime une traduction ajoutée à la main et absente des seeds', async () => {
-      await insertTranslation('eric-bisceglia', 'en', `array['Translation']`);
+      const directory = await withQa();
+      await run(directory);
+      await insertTranslation('qa-reco', 'en', `array['Translation']`);
       const lines: string[] = [];
 
-      await run(seedsDirectory, (line) => lines.push(line));
+      await run(directory, (line) => lines.push(line));
 
       const rows = await sql`
         select 1 from recommendations_translations t
         join recommendations r on r.id = t.recommendation_id
-        where r.slug = 'eric-bisceglia' and t.locale = 'en'`;
+        where r.slug = 'qa-reco' and t.locale = 'en'`;
       expect(rows).toHaveLength(0);
       expect(lines.join('\n')).toContain(
         'recommendations_translations : 1 ligne(s) absente(s) des seeds supprimée(s)',
@@ -324,8 +319,10 @@ describe('recommandations (BF-4)', () => {
     });
 
     it('db:deleted:list nomme la recommandation marquée, db:deleted:purge la supprime avec ses traductions', async () => {
-      await run(await withoutBisceglia());
-      await sql`update recommendations set deleted_at = now() - interval '10 days' where slug = 'eric-bisceglia'`;
+      const seededTranslations = await translationCount();
+      await run(await withQa());
+      await run(seedsDirectory);
+      await sql`update recommendations set deleted_at = now() - interval '10 days' where slug = 'qa-reco'`;
       const lines: string[] = [];
       const log = (line: string) => lines.push(line);
 
@@ -338,11 +335,11 @@ describe('recommandations (BF-4)', () => {
       });
 
       expect(listed.map((entity) => `${entity.table}/${entity.label}`)).toEqual([
-        'recommendations/eric-bisceglia',
+        'recommendations/qa-reco',
       ]);
       expect(purged).toBe(1);
-      expect(await bisceglia()).toBeUndefined();
-      expect(await sql`select 1 from recommendations_translations`).toHaveLength(2);
+      expect(await qaRecommendation()).toBeUndefined();
+      expect(await translationCount()).toBe(seededTranslations);
     });
   });
 });

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { purgeDeletedEntities } from '../../src/infrastructure/db/deleted-entities.js';
 import { openTestSql, resetTestDatabase, testDatabaseUrl } from '../support/database.js';
+import { qaGroup, qaSkill } from '../support/seeds.js';
 
 /**
  * Compte rendu exact de `db:deleted:purge` (DEC-4, docs/01) : une ligne par table concernée, et
@@ -36,6 +37,17 @@ describe('db:deleted:purge : journal et message de refus', () => {
     await resetTestDatabase();
     sql = openTestSql();
     lines = [];
+    // Deux groupes de deux compétences, insérées à rebours de l'ordre des slugs.
+    await sql.unsafe(
+      [
+        qaGroup('qa-groupe-b'),
+        qaGroup('qa-groupe-a'),
+        qaSkill('qa-competence', null, 'qa-groupe-a'),
+        qaSkill('qa-autre', null, 'qa-groupe-a'),
+        qaSkill('qa-zeta', null, 'qa-groupe-b'),
+        qaSkill('qa-beta', null, 'qa-groupe-b'),
+      ].join('\n'),
+    );
   });
 
   afterEach(async () => {
@@ -43,12 +55,12 @@ describe('db:deleted:purge : journal et message de refus', () => {
   });
 
   it('simulation : une seule ligne pour la seule table concernée, puis le bilan', async () => {
-    await markDeleted('skills', 'docker', 10);
+    await markDeleted('skills', 'qa-competence', 10);
 
     await expect(purge(false)).resolves.toBe(0);
 
     expect(lines).toEqual([
-      'skills : 1 entité(s) à supprimer (docker)',
+      'skills : 1 entité(s) à supprimer (qa-competence)',
       'Simulation : 1 entité(s) seraient supprimées physiquement. Relancer avec --confirm pour les supprimer.',
     ]);
   });
@@ -68,10 +80,10 @@ describe('db:deleted:purge : journal et message de refus', () => {
   });
 
   it('refus : message complet, un groupe par segment, cause d’origine conservée', async () => {
-    await markDeleted('skill_groups', 'analytics', 40);
-    await markDeleted('skill_groups', 'devops', 40);
-    const analytics = await groupSkills('analytics');
-    const devops = await groupSkills('devops');
+    await markDeleted('skill_groups', 'qa-groupe-a', 40);
+    await markDeleted('skill_groups', 'qa-groupe-b', 40);
+    const groupA = await groupSkills('qa-groupe-a');
+    const groupB = await groupSkills('qa-groupe-b');
 
     const error = await purge(true, 30).then(
       () => undefined,
@@ -79,10 +91,10 @@ describe('db:deleted:purge : journal et message de refus', () => {
     );
 
     const reason =
-      `le groupe de compétences « analytics » (skill_groups) est encore référencé par ` +
-      `${analytics.join(', ')} (compétences non purgées) ; ` +
-      `le groupe de compétences « devops » (skill_groups) est encore référencé par ` +
-      `${devops.join(', ')} (compétences non purgées) : ` +
+      `le groupe de compétences « qa-groupe-a » (skill_groups) est encore référencé par ` +
+      `${groupA.join(', ')} (compétences non purgées) ; ` +
+      `le groupe de compétences « qa-groupe-b » (skill_groups) est encore référencé par ` +
+      `${groupB.join(', ')} (compétences non purgées) : ` +
       'supprimer ou purger d’abord ces compétences, ou remettre le groupe en service.';
     expect(error?.message).toBe(`Purge annulée (rien n'a été supprimé) : ${reason}`);
     expect(error?.cause).toBeInstanceOf(Error);

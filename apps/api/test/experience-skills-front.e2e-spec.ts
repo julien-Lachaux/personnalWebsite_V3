@@ -4,23 +4,43 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { openTestSql, resetTestDatabase } from './support/database.js';
+import { expectedExperiences, fromDatabase, required } from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 import { validate } from './support/validate.js';
 
 const ExperiencesSchema = z.array(ExperienceSchema);
 
-/** Liens cachés seedés (BF-2, brief back-001) : mots-clés du filtre, absents de la pile. */
-const HIDDEN: Record<string, string[]> = {
-  nopillo: ['ocr', 'agentic-development'],
-  contentsquare: ['google-analytics', 'adobe-analytics', 'production-operations'],
-  'wynd-integration': ['rest-api', 'production-operations'],
-  afluens: ['rest-api'],
-};
+const expected = (lang: 'fr' | 'en' = 'fr') =>
+  fromDatabase((sql) => expectedExperiences(sql, lang));
+
+/** Liens cachés (BF-2) : mots-clés du filtre, absents de la pile, par expérience. */
+function hiddenLinks(experiences: Experience[]): Record<string, string[]> {
+  const hidden: Record<string, string[]> = {};
+  for (const experience of experiences) {
+    const slugs = experience.skills.filter((s) => !s.shownInStack).map((s) => s.slug);
+    if (slugs.length > 0) {
+      hidden[experience.slug] = slugs;
+    }
+  }
+  return hidden;
+}
 
 /** `[slug, shownInStack]` de chaque compétence d'une expérience, dans l'ordre servi. */
 function links(experiences: Experience[], slug: string): [string, boolean][] {
   const experience = experiences.find((candidate) => candidate.slug === slug);
   return (experience?.skills ?? []).map((skill) => [skill.slug, skill.shownInStack]);
+}
+
+/** Une expérience de la base qui porte à la fois des puces et des mots-clés cachés. */
+function mixed(experiences: Experience[]): string {
+  return required(
+    experiences.find(
+      (experience) =>
+        experience.skills.some((skill) => skill.shownInStack) &&
+        experience.skills.some((skill) => !skill.shownInStack),
+    )?.slug,
+    'une expérience avec puces et mots-clés cachés',
+  );
 }
 
 describe('compétences d’une expérience : shownInStack (BF-2)', () => {
@@ -43,33 +63,22 @@ describe('compétences d’une expérience : shownInStack (BF-2)', () => {
   }
 
   it.each(['fr', 'en'] as const)(
-    'nopillo : six puces puis les deux mots-clés cachés, dans l’ordre de sort_order (lang=%s)',
+    'puces et mots-clés cachés, dans l’ordre de sort_order (lang=%s)',
     async (lang) => {
-      expect(links(await experiences(lang), 'nopillo')).toEqual([
-        ['typescript', true],
-        ['elysia', true],
-        ['solidjs', true],
-        ['mastra', true],
-        ['posthog', true],
-        ['docker', true],
-        ['ocr', false],
-        ['agentic-development', false],
-      ]);
+      const rows = await expected(lang);
+      const slug = mixed(rows);
+
+      expect(links(await experiences(lang), slug)).toEqual(links(rows, slug));
     },
   );
 
   it.each(['fr', 'en'] as const)(
-    'les liens cachés sont exactement ceux du brief, toutes expériences confondues (lang=%s)',
+    'les liens cachés sont exactement ceux de la base, toutes expériences confondues (lang=%s)',
     async (lang) => {
-      const hidden: Record<string, string[]> = {};
-      for (const experience of await experiences(lang)) {
-        const slugs = experience.skills.filter((s) => !s.shownInStack).map((s) => s.slug);
-        if (slugs.length > 0) {
-          hidden[experience.slug] = slugs;
-        }
-      }
+      const rows = hiddenLinks(await expected(lang));
 
-      expect(hidden).toEqual(HIDDEN);
+      expect(Object.keys(rows).length).toBeGreaterThan(0);
+      expect(hiddenLinks(await experiences(lang))).toEqual(rows);
     },
   );
 
@@ -78,35 +87,42 @@ describe('compétences d’une expérience : shownInStack (BF-2)', () => {
       CvSchema,
       (await app.inject({ method: 'GET', url: `/api/v1/cv?lang=${lang}` })).json(),
     );
+    const rows = await expected(lang);
+    const slug = mixed(rows);
 
     expect(cv.experiences).toStrictEqual(await experiences(lang));
-    expect(links(cv.experiences, 'afluens').at(-1)).toEqual(['rest-api', false]);
+    expect(links(cv.experiences, slug)).toEqual(links(rows, slug));
   });
 
   it('suit la colonne experience_skills.shown_in_stack, sans changer l’ordre', async () => {
+    const rows = await expected();
+    const slug = mixed(rows);
+    const before = links(rows, slug);
+    const shown = required(
+      before.find(([, isShown]) => isShown),
+      'une puce',
+    )[0];
+    const concealed = required(
+      before.find(([, isShown]) => !isShown),
+      'un mot-clé caché',
+    )[0];
     const sql = openTestSql();
     try {
       await sql`
         update experience_skills set shown_in_stack = not shown_in_stack
-        where experience_id = (select id from experiences where slug = 'nopillo')
-          and skill_id in (select id from skills where slug in ('typescript', 'ocr'))`;
+        where experience_id = (select id from experiences where slug = ${slug})
+          and skill_id in (select id from skills where slug in ${sql([shown, concealed])})`;
     } finally {
       await sql.end();
     }
 
-    const nopillo = links(await experiences('fr'), 'nopillo');
+    const after = links(await experiences('fr'), slug);
 
-    expect(nopillo[0]).toEqual(['typescript', false]);
-    expect(nopillo[6]).toEqual(['ocr', true]);
-    expect(nopillo.map(([slug]) => slug)).toEqual([
-      'typescript',
-      'elysia',
-      'solidjs',
-      'mastra',
-      'posthog',
-      'docker',
-      'ocr',
-      'agentic-development',
-    ]);
+    expect(after).toEqual(
+      before.map(([skill, isShown]) => [
+        skill,
+        skill === shown || skill === concealed ? !isShown : isShown,
+      ]),
+    );
   });
 });

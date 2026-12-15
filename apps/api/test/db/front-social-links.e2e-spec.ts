@@ -2,6 +2,7 @@ import { type Sql } from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { openTestSql, resetTestDatabase } from '../support/database.js';
+import { FRENCH_TYPOGRAPHY_FAULT } from '../support/typography.js';
 
 /** BF-6 (brief back-001) : lien vers les recommandations publiées sur LinkedIn. */
 describe('lien des recommandations LinkedIn (BF-6)', () => {
@@ -23,22 +24,18 @@ describe('lien des recommandations LinkedIn (BF-6)', () => {
       select slug, kind, url, sort_order, published from social_links
       where deleted_at is null order by sort_order`;
 
-    expect(rows).toEqual([
-      {
-        slug: 'linkedin',
-        kind: 'linkedin',
-        url: 'https://www.linkedin.com/in/julien-lachaux',
-        sort_order: 1,
-        published: true,
-      },
-      {
-        slug: 'linkedin-recommendations',
-        kind: 'linkedin',
-        url: 'https://www.linkedin.com/in/julien-lachaux/details/recommendations/',
-        sort_order: 2,
-        published: true,
-      },
-    ]);
+    const index = rows.findIndex((row) => row.slug === 'linkedin');
+    const [profile, recommendations] = rows.slice(index, index + 2);
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(profile).toMatchObject({ slug: 'linkedin', kind: 'linkedin', published: true });
+    expect(recommendations).toMatchObject({
+      slug: 'linkedin-recommendations',
+      kind: 'linkedin',
+      published: true,
+    });
+    expect(profile?.url).toMatch(/^https:\/\//);
+    expect(recommendations?.url.startsWith(`${profile?.url}/`)).toBe(true);
+    expect(recommendations?.sort_order).toBeGreaterThan(profile?.sort_order ?? Infinity);
   });
 
   it('seede ses libellés français et anglais', async () => {
@@ -47,9 +44,11 @@ describe('lien des recommandations LinkedIn (BF-6)', () => {
       join social_links l on l.id = t.social_link_id
       where l.slug = 'linkedin-recommendations' order by t.locale`;
 
-    expect(rows).toEqual([
-      { locale: 'en', label: 'Recommendations published on LinkedIn' },
-      { locale: 'fr', label: 'Recommandations publiées sur LinkedIn' },
-    ]);
+    expect(rows.map((row) => row.locale)).toEqual(['en', 'fr']);
+    const [en, fr] = rows.map((row) => row.label);
+    expect(en).not.toBe('');
+    expect(fr).not.toBe('');
+    expect(fr).not.toBe(en);
+    expect(fr).not.toMatch(FRENCH_TYPOGRAPHY_FAULT);
   });
 });

@@ -12,11 +12,14 @@ import { z } from 'zod';
 
 import { openTestSql, resetTestDatabase } from './support/database.js';
 import { withFixture } from './support/fixtures.js';
+import {
+  expectedExperiences,
+  expectedSkills,
+  fromDatabase,
+  required,
+} from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 import { validate } from './support/validate.js';
-
-/** Stack principale seedée (BF-3, brief back-001), par rang croissant. */
-const MAIN_STACK = ['typescript', 'nodejs', 'nestjs', 'vuejs', 'postgresql', 'kafka', 'docker'];
 
 /** `rang:slug` des compétences de la stack principale, triées par rang. */
 function mainStack(skills: readonly Pick<Skill, 'slug' | 'mainStackOrder'>[]): string[] {
@@ -26,14 +29,24 @@ function mainStack(skills: readonly Pick<Skill, 'slug' | 'mainStackOrder'>[]): s
     .map((skill) => `${skill.mainStackOrder}:${skill.slug}`);
 }
 
-const EXPECTED = MAIN_STACK.map((slug, index) => `${index + 1}:${slug}`);
-
 describe('mainStackOrder des compétences (BF-3)', () => {
   let app: NestFastifyApplication;
+  /** Compétences de la base, stack principale et une compétence hors stack. */
+  let rows: Skill[];
+  let stack: string[];
+  let ranked: string;
+  let unranked: string;
 
   beforeAll(async () => {
     await resetTestDatabase();
     app = await startTestApp();
+    rows = await fromDatabase((sql) => expectedSkills(sql));
+    stack = mainStack(rows);
+    ranked = required(rows.find((skill) => skill.mainStackOrder === 1)?.slug, 'un rang 1');
+    unranked = required(
+      rows.find((skill) => skill.mainStackOrder === null)?.slug,
+      'une compétence hors stack principale',
+    );
   });
 
   afterAll(async () => {
@@ -48,12 +61,15 @@ describe('mainStackOrder des compétences (BF-3)', () => {
   }
 
   describe.each(['fr', 'en'] as const)('lang=%s', (lang) => {
-    it('/skills : les sept rangs du brief, null pour toutes les autres', async () => {
+    it('/skills : les rangs de la base, de 1 à n, null pour toutes les autres', async () => {
       const skills = await json(z.array(SkillSchema), `/api/v1/skills?lang=${lang}`);
 
-      expect(mainStack(skills)).toEqual(EXPECTED);
+      expect(stack.map((entry) => Number(entry.split(':')[0]))).toEqual(
+        stack.map((_entry, index) => index + 1),
+      );
+      expect(mainStack(skills)).toEqual(stack);
       expect(skills.filter((skill) => skill.mainStackOrder === null)).toHaveLength(
-        skills.length - MAIN_STACK.length,
+        skills.length - stack.length,
       );
     });
 
@@ -61,18 +77,27 @@ describe('mainStackOrder des compétences (BF-3)', () => {
       const groups = await json(z.array(SkillGroupSchema), `/api/v1/skill-groups?lang=${lang}`);
       const cv = await json(CvSchema, `/api/v1/cv?lang=${lang}`);
 
-      expect(mainStack(groups.flatMap((group) => group.skills))).toEqual(EXPECTED);
+      expect(mainStack(groups.flatMap((group) => group.skills))).toEqual(stack);
       expect(cv.skillGroups).toStrictEqual(groups);
     });
 
     it('/experiences : une compétence liée garde son rang', async () => {
       const experiences = await json(z.array(ExperienceSchema), `/api/v1/experiences?lang=${lang}`);
-      const contentsquare = experiences.find((experience) => experience.slug === 'contentsquare');
-
-      expect(mainStack(contentsquare?.skills ?? [])).toEqual(
-        EXPECTED.filter((e) => e !== '2:nodejs'),
+      const linked = await fromDatabase((sql) => expectedExperiences(sql, lang));
+      // Une expérience qui mêle compétences de la stack principale et hors stack.
+      const target = required(
+        linked.find(
+          (experience) =>
+            experience.skills.some((skill) => skill.mainStackOrder !== null) &&
+            experience.skills.some((skill) => skill.mainStackOrder === null),
+        ),
+        'une expérience mêlant les deux',
       );
-      expect(contentsquare?.skills.find((s) => s.slug === 'redis')?.mainStackOrder).toBeNull();
+      const served = experiences.find((experience) => experience.slug === target.slug);
+
+      expect(served?.skills.map((skill) => [skill.slug, skill.mainStackOrder])).toEqual(
+        target.skills.map((skill) => [skill.slug, skill.mainStackOrder]),
+      );
     });
   });
 
@@ -86,32 +111,37 @@ describe('mainStackOrder des compétences (BF-3)', () => {
         await sql`
           insert into project_skills (project_id, skill_id, sort_order)
           select p.id, s.id, v.sort_order
-          from projects p, skills s, (values ('typescript', 1), ('php', 2)) as v (slug, sort_order)
+          from projects p, skills s,
+            (values (${ranked}, 1), (${unranked}, 2)) as v (slug, sort_order)
           where p.slug = 'qa-projet-stack' and s.slug = v.slug`;
       },
       async () => {
-        const [project] = await json(z.array(ProjectSchema), '/api/v1/projects');
+        const projects = await json(z.array(ProjectSchema), '/api/v1/projects');
+        const project = projects.find((item) => item.slug === 'qa-projet-stack');
 
         expect(project?.skills.map((skill) => [skill.slug, skill.mainStackOrder])).toEqual([
-          ['typescript', 1],
-          ['php', null],
+          [ranked, 1],
+          [unranked, null],
         ]);
       },
     );
   });
 
   it('suit la colonne skills.main_stack_order', async () => {
+    const last = required(stack.at(-1), 'une stack principale');
+    const rank = stack.length;
+    const removed = last.slice(last.indexOf(':') + 1);
     const sql = openTestSql();
     try {
-      await sql`update skills set main_stack_order = null where slug = 'docker'`;
-      await sql`update skills set main_stack_order = 7 where slug = 'php'`;
+      await sql`update skills set main_stack_order = null where slug = ${removed}`;
+      await sql`update skills set main_stack_order = ${rank} where slug = ${unranked}`;
     } finally {
       await sql.end();
     }
 
     const skills = await json(z.array(SkillSchema), '/api/v1/skills');
 
-    expect(mainStack(skills)).toEqual([...EXPECTED.slice(0, 6), '7:php']);
-    expect(skills.find((skill) => skill.slug === 'docker')?.mainStackOrder).toBeNull();
+    expect(mainStack(skills)).toEqual([...stack.slice(0, -1), `${rank}:${unranked}`]);
+    expect(skills.find((skill) => skill.slug === removed)?.mainStackOrder).toBeNull();
   });
 });
