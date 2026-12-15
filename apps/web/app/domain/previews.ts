@@ -48,8 +48,8 @@ function yearOf(date: string): number {
 
 /**
  * Aperçu XP : les `limit` postes commencés le plus récemment (une pause professionnelle n'est pas un
- * poste), le nombre d'expériences et l'année de la plus ancienne. Les dates ISO se comparent comme des
- * chaînes ; à date égale, l'ordre des données est gardé.
+ * poste), le nombre d'expériences et l'année de la plus ancienne. Les dates ISO (même format) se comparent
+ * comme des chaînes ; à date égale, l'ordre des données est gardé.
  */
 export function experiencePreview(
   experiences: readonly PreviewExperienceSource[],
@@ -57,7 +57,7 @@ export function experiencePreview(
 ): ExperiencePreview {
   const recent = experiences
     .filter((experience) => experience.kind !== 'break')
-    .toSorted((a, b) => (a.dateStart < b.dateStart ? 1 : a.dateStart > b.dateStart ? -1 : 0))
+    .toSorted((a, b) => b.dateStart.localeCompare(a.dateStart))
     .slice(0, limit)
     .map((experience) => ({
       title: experience.jobTitle,
@@ -113,7 +113,8 @@ export function previewQuote<R extends PreviewRecommendationSource>(
 ): PreviewQuote<R> | null {
   const chosen = recommendations.find((recommendation) => recommendation.slug === choice.slug);
   const text = chosen?.paragraphs[choice.paragraph];
-  if (chosen !== undefined && text !== undefined) return { recommendation: chosen, text };
+  // Un paragraphe trouvé vient forcément d'une recommandation trouvée.
+  if (text !== undefined) return { recommendation: chosen!, text };
   const first = recommendations[0];
   return first === undefined ? null : { recommendation: first, text: first.paragraphs[0]! };
 }
