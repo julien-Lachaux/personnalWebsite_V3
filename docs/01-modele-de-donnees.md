@@ -46,7 +46,7 @@ dès le départ. Accessibilité complète : toute image a un texte alternatif tr
 profile_translations : profile_id, locale, title (« Ingénieur en IA »), picture_alt, et les champs
 du design v6 (brief back-001, BF-1, 20 nov. 2026), tous `not null` et non vides : title_badge, taglines `text[]`
 (au moins une accroche, aucune vide), intro, mission, current_activity, seeking_format, seeking_location,
-seeking_availability, cv_path (chemin relatif à la racine du site, ex. `/cv/cv-fr.pdf`). Les anciennes colonnes
+seeking_availability, cv_path (chemin relatif à la racine du site, ex. `/cv/CV-Julien-Lachaux-FR.pdf`). Les anciennes colonnes
 headline, bio et availability sont supprimées (migration 0016). seeking_format_short (BF-18, brief back-007,
 `not null`, non vide) : format recherché en version courte, ligne de la tuile Statut (« Temps partiel ou
 freelance court ») ; le lieu de cette ligne est seeking_location, sans colonne propre. intro est du texte
