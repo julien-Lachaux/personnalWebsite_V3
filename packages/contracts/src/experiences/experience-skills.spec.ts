@@ -12,6 +12,7 @@ const linked = {
   iconPath: null,
   groupSlug: 'ia',
   mainStackOrder: null,
+  mainStackNote: null,
   shownInStack: false,
 };
 

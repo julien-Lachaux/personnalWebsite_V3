@@ -73,6 +73,38 @@ describe('mainStackOrder des compétences (BF-3)', () => {
       );
     });
 
+    it('/skills : la précision de stack de la ligne servie, lue en base', async () => {
+      try {
+        // La prémisse est fabriquée : une précision distincte par langue.
+        await fromDatabase(
+          (sql) => sql`
+            update skills_translations set main_stack_note = 'qa-precision-' || locale
+            where skill_id = (select id from skills where slug = ${ranked})`,
+        );
+        const notes = await fromDatabase(
+          (sql) => sql<{ slug: string; note: string | null }[]>`
+            select s.slug, t.main_stack_note as note
+            from skills s
+            join lateral (
+              select * from skills_translations x
+              where x.skill_id = s.id and x.locale in ('fr', ${lang})
+              order by (x.locale = ${lang}) desc
+              limit 1
+            ) t on true`,
+        );
+        const noteOf = new Map(notes.map((row) => [row.slug, row.note]));
+
+        const skills = await json(z.array(SkillSchema), `/api/v1/skills?lang=${lang}`);
+
+        expect(noteOf.get(ranked)).toBe(`qa-precision-${lang}`);
+        expect(skills.map((skill) => [skill.slug, skill.mainStackNote])).toEqual(
+          skills.map((skill) => [skill.slug, noteOf.get(skill.slug)]),
+        );
+      } finally {
+        await resetTestDatabase();
+      }
+    });
+
     it('/skill-groups et /cv portent les mêmes rangs', async () => {
       const groups = await json(z.array(SkillGroupSchema), `/api/v1/skill-groups?lang=${lang}`);
       const cv = await json(CvSchema, `/api/v1/cv?lang=${lang}`);

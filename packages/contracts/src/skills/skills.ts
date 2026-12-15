@@ -2,6 +2,17 @@ import { z } from 'zod';
 
 import { SlugSchema } from '../common/slug.js';
 
+/** Précision d'une compétence de la stack principale (BF-24), servie dans `Skill.mainStackNote`. */
+export const SkillMainStackNoteSchema = z
+  .string()
+  .min(1)
+  .nullable()
+  .meta({
+    description:
+      'Précision affichée après le nom dans la stack principale, traduite selon `lang` ; `null` sans précision.',
+    examples: ['en cours d’approfondissement'],
+  });
+
 /** Compétence technique, rattachée à un groupe. */
 export const SkillSchema = z
   .strictObject({
@@ -35,6 +46,7 @@ export const SkillSchema = z
           'Rang dans la stack principale (1 = premier, unique) ; `null` hors de la stack principale.',
         examples: [1],
       }),
+    mainStackNote: SkillMainStackNoteSchema,
   })
   .meta({ id: 'Skill', description: 'Compétence technique.' });
 

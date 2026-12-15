@@ -10,6 +10,7 @@ const skill = {
   iconPath: null,
   groupSlug: 'langages',
   mainStackOrder: 1,
+  mainStackNote: null,
 };
 
 const valid = {

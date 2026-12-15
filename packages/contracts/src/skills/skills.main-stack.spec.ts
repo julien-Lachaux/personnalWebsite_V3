@@ -11,6 +11,7 @@ const skill = {
   iconPath: null,
   groupSlug: 'langages',
   mainStackOrder: 1,
+  mainStackNote: null,
 };
 
 describe('SkillSchema.mainStackOrder (BF-3)', () => {
