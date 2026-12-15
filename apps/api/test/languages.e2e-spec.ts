@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { openTestSql, resetTestDatabase } from './support/database.js';
+import { expectedLanguages, fromDatabase, required } from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 
 const LanguagesSchema = z.array(LanguageSchema);
@@ -26,20 +27,29 @@ describe('GET /api/v1/languages', () => {
     await resetTestDatabase();
   });
 
-  it('répond 200 avec 2 langues validées par le contrat strict', async () => {
+  const expected = (lang: 'fr' | 'en' = 'fr') =>
+    fromDatabase((sql) => expectedLanguages(sql, lang));
+
+  it('répond 200 avec les langues de la base, validées par le contrat strict', async () => {
     const response = await get(app);
 
     expect(response.statusCode).toBe(200);
     expect(response.headers['content-type']).toContain('application/json');
-    expect(LanguagesSchema.parse(response.json())).toHaveLength(2);
+    const languages = await expected();
+    expect(languages.length).toBeGreaterThan(0);
+    expect(LanguagesSchema.parse(response.json())).toMatchObject(languages);
   });
 
-  it('cefrLevel vaut C1 pour l’anglais et null pour le français', async () => {
+  it('sert le cefrLevel et l’ordre de la base, nul compris', async () => {
     const languages = LanguagesSchema.parse((await get(app)).json());
+    const rows = await expected();
 
-    expect(languages.find((language) => language.code === 'en')?.cefrLevel).toBe('C1');
-    expect(languages.find((language) => language.code === 'fr')?.cefrLevel).toBeNull();
-    expect(languages.map((language) => language.code)).toEqual(['fr', 'en']);
+    expect(languages.map(({ code, cefrLevel }) => [code, cefrLevel])).toEqual(
+      rows.map(({ code, cefrLevel }) => [code, cefrLevel]),
+    );
+    // Les deux formes de cefrLevel doivent rester représentées dans le contenu.
+    expect(rows.some((row) => row.cefrLevel === null)).toBe(true);
+    expect(rows.some((row) => row.cefrLevel !== null)).toBe(true);
   });
 
   it('?lang=en renvoie les libellés en anglais', async () => {
@@ -48,6 +58,7 @@ describe('GET /api/v1/languages', () => {
 
     expect(en.map((language) => language.slug)).toEqual(fr.map((language) => language.slug));
     expect(en[0]?.name).not.toBe(fr[0]?.name);
+    expect(en).toMatchObject(await expected('en'));
   });
 
   it('?lang=de répond 400 problem+json', async () => {
@@ -58,13 +69,21 @@ describe('GET /api/v1/languages', () => {
   });
 
   describe('avec des modifications de la base', () => {
+    let hidden: string;
+    let kept: string[];
+
     beforeAll(async () => {
+      const [first, ...others] = (await expected()).map((language) => language.slug);
+      hidden = required(first, 'une langue publiée');
+      kept = others;
+      const untranslated = required(others[0], 'deux langues publiées');
       const sql = openTestSql();
       try {
         await sql`
           delete from languages_translations
-          where locale = 'en' and language_id = (select id from languages where code = 'en')`;
-        await sql`update languages set published = false where code = 'fr'`;
+          where locale = 'en'
+            and language_id = (select id from languages where slug = ${untranslated})`;
+        await sql`update languages set published = false where slug = ${hidden}`;
       } finally {
         await sql.end();
       }
@@ -73,7 +92,8 @@ describe('GET /api/v1/languages', () => {
     it('exclut la langue non publiée', async () => {
       const languages = LanguagesSchema.parse((await get(app)).json());
 
-      expect(languages.map((language) => language.slug)).toEqual(['english']);
+      expect(languages.map((language) => language.slug)).not.toContain(hidden);
+      expect(languages.map((language) => language.slug)).toEqual(kept);
     });
 
     it('?lang=en se replie sur le français quand la ligne en manque', async () => {
@@ -81,7 +101,7 @@ describe('GET /api/v1/languages', () => {
       const en = LanguagesSchema.parse((await get(app, 'en')).json());
 
       expect(en).toEqual(fr);
-      expect(en[0]?.name).toBe('Anglais');
+      expect(en[0]?.name).toBe((await expected('fr'))[0]?.name);
     });
   });
 });

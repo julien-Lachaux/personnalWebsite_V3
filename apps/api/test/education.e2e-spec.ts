@@ -8,6 +8,7 @@ import { type Sql } from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { openTestSql, resetTestDatabase } from './support/database.js';
+import { expectedEducation, required } from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 
 const EducationListSchema = EducationSchema.array();
@@ -30,30 +31,35 @@ describe('GET /api/v1/education', () => {
 
   const get = (url: string) => app.inject({ method: 'GET', url });
 
-  it('renvoie les formations seedées triées par sort_order, validées par le contrat', async () => {
+  it('renvoie les formations de la base triées par sort_order, validées par le contrat', async () => {
     const response = await get('/api/v1/education');
 
     expect(response.statusCode).toBe(200);
     expect(response.headers['content-type']).toContain('application/json');
     const education = EducationListSchema.parse(response.json());
     expect(education.length).toBeGreaterThanOrEqual(1);
-    expect(education.map((item) => item.slug)).toEqual([
-      'eemi',
-      'openclassrooms-integrateur-web',
-      'autodidacte',
-    ]);
+    expect(education).toMatchObject(await expectedEducation(sql));
   });
 
   it('accepte yearEnd null (formation en cours) et une description absente', async () => {
-    const education = EducationListSchema.parse((await get('/api/v1/education')).json());
+    // La prémisse est fabriquée : une formation en cours, sans description.
+    await sql`
+      insert into education (slug, institution, year_start, year_end, sort_order)
+      values ('qa-en-cours', 'QA', 2015, null, 1000)`;
+    await sql`
+      insert into education_translations (education_id, locale, title)
+      select id, 'fr', 'Formation de test' from education where slug = 'qa-en-cours'`;
+    try {
+      const education = EducationListSchema.parse((await get('/api/v1/education')).json());
 
-    const autodidacte = education.find((item) => item.slug === 'autodidacte');
-    expect(autodidacte?.yearEnd).toBeNull();
-    expect(autodidacte?.yearStart).toBe(2015);
-    // `openclassrooms-integrateur-web` n'a pas de description en base : null dans le contrat.
-    expect(
-      education.find((item) => item.slug === 'openclassrooms-integrateur-web')?.description,
-    ).toBeNull();
+      const current = education.find((item) => item.slug === 'qa-en-cours');
+      expect(current?.yearEnd).toBeNull();
+      expect(current?.yearStart).toBe(2015);
+      // Pas de description en base : null dans le contrat.
+      expect(current?.description).toBeNull();
+    } finally {
+      await resetTestDatabase();
+    }
   });
 
   it('?lang=en renvoie les textes anglais', async () => {
@@ -61,8 +67,9 @@ describe('GET /api/v1/education', () => {
 
     expect(response.statusCode).toBe(200);
     const education = EducationListSchema.parse(response.json());
-    expect(education[0]?.title).toBe('Studies at EEMI');
-    expect(education[2]?.title).toBe('Self-taught training');
+    const expected = await expectedEducation(sql, 'en');
+    expect(expected.length).toBeGreaterThan(0);
+    expect(education).toMatchObject(expected);
   });
 
   it('?lang=en se replie sur le français quand la traduction anglaise est supprimée', async () => {
@@ -79,13 +86,14 @@ describe('GET /api/v1/education', () => {
   });
 
   it('exclut une formation non publiée', async () => {
-    await sql`update education set published = false where slug = 'eemi'`;
+    const hidden = required((await expectedEducation(sql))[0]?.slug, 'une formation publiée');
+    await sql`update education set published = false where slug = ${hidden}`;
     try {
       const education = EducationListSchema.parse((await get('/api/v1/education')).json());
 
-      expect(education.map((item) => item.slug)).not.toContain('eemi');
+      expect(education.map((item) => item.slug)).not.toContain(hidden);
     } finally {
-      await sql`update education set published = true where slug = 'eemi'`;
+      await sql`update education set published = true where slug = ${hidden}`;
     }
   });
 
