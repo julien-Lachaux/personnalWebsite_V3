@@ -124,6 +124,12 @@ la plus récente l'emporte là où elles se contredisent. D70 est réservée au 
 | D80 | Recommandations traduites (14 déc., décision de Julien) | Sur la page anglaise, les recommandations sont traduites par défaut, avec un bouton « Translation / Version originale » qui affiche le texte français. **Révise** la règle « les citations ne sont pas traduites » (`docs/04-front-donnees.md`, Recommandations ; brief back-001) (`handoff-v8/SPEC.md#V8-9`). Carte de mise en œuvre : à créer. |
 | D81 | Sélecteur FR / EN (14 déc., décision de Julien) | Changer de langue garde la section ouverte, les filtres d'Expérience et le thème. La forme du bouton (D43) et le moyen de garder l'état entre `/` et `/en` sont des points ouverts du handoff v8 (7 et 8) (`handoff-v8/SPEC.md#V8-10`). Carte de mise en œuvre : à créer. |
 
+### Décision du 15 décembre 2026 (lot 132)
+
+| # | Sujet | Décision |
+|---|---|---|
+| P122-1 | e2e du front : valeurs de contenu dérivées des données (15 déc., demande de Julien, validée par Julien le 15 déc. ; appliquée à l'API par le lot 122, au front par le lot 132) | Dans un parcours Playwright, une valeur attendue qui vient du contenu (textes, noms, nombres, listes du CV) est lue à la source qui alimente le site généré des parcours (fixtures `app/data/fixtures/cv.<langue>.ts`, données brutes, sans le mapping ni la logique de `domain/` qu'elles servent à tester), jamais recopiée ; un libellé d'interface se lit dans `i18n/locales/<langue>/*.json`. Assistant commun : `apps/web/test/support/content.ts`, exercé par `test/content-support.e2e.ts`. Restent écrits en dur : ce qui n'est pas du contenu (clés de stockage, palettes, tailles d'écran, règles CSP, structure dictée par une décision), les entrées d'un scénario (slugs d'URL, saisies) et un texte qui n'existe que dans un composant. Aucune assertion retirée ni affaiblie : seule change la provenance de la valeur attendue. Passage de `ai-*`, `neon-pills`, `shell`, `status-ai` et `v7-journeys` après les lots 133 et 135. |
+
 ## Structure d'`apps/web`
 
 ```
