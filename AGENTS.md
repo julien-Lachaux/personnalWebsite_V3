@@ -126,7 +126,7 @@ pnpm stack:up | stack:ps | stack:logs | stack:down [--volumes]   # pile locale =
 
 Aucun e-mail, téléphone ou donnée personnelle de Julien dans le dépôt (code, SQL, tests, fixtures,
 docs) : placeholders (`contact@example.org`). Seule exception (D22) : ses CV
-`apps/web/public/cv/cv-fr.pdf` et `cv-en.pdf`, versionnés tels quels (e-mail et téléphone visibles),
+`apps/web/public/cv/CV-Julien-Lachaux-FR.pdf` et `-EN.pdf` (D82), versionnés tels quels (e-mail et téléphone visibles),
 seule la localisation retirée des métadonnées (D67) ; ce n'est pas une fuite, et l'exception ne
 couvre que ces deux fichiers.
 
