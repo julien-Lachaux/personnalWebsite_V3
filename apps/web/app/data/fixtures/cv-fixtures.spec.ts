@@ -44,13 +44,16 @@ describe.each(FIXTURES)('fixture %s', (locale, cv) => {
     expect(cv.aiOverview?.skills.length).toBeGreaterThan(0);
   });
 
-  it('publie les recommandations, en français (la citation n’est pas traduite)', () => {
+  it('publie les recommandations dans la langue de la fixture, l’original français derrière la traduction', () => {
     expect(cv.recommendations.map((reco) => reco.slug)).toEqual([
       'alexis-coudeyras',
       'steeve-chevry',
       'eric-bisceglia',
     ]);
-    expect(cv.recommendations.map((reco) => reco.locale)).toEqual(['fr', 'fr', 'fr']);
+    expect(cv.recommendations.map((reco) => reco.locale)).toEqual([locale, locale, locale]);
+    expect(cv.recommendations.map((reco) => reco.original?.locale)).toEqual(
+      locale === 'en' ? ['fr', 'fr', 'fr'] : [undefined, undefined, undefined],
+    );
     expect(cv.recommendations[0]?.recommendedOn).toBe('2025-12-08');
   });
 

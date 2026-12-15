@@ -13,8 +13,8 @@ import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.j
 // Parcours de la page intégrée (lot F5c : les quatre sections dans la coquille), à chaque taille d'écran
 // des maquettes, en français et en anglais, sur les fixtures :
 // - un seul `h1` (celui de la coquille, masqué visuellement), le grand titre visible est celui du profil ;
-// - recommandations : citations et légendes dans la langue de la recommandation (`lang="fr"` sur `/en`
-//   avec les fixtures), liens externes en nouvel onglet avec `rel="noopener noreferrer"`, pas de bouton
+// - recommandations : citations et légendes dans la langue de la recommandation (`lang="en"` sur `/en`
+//   avec les fixtures traduites ; « See original » affiche l'original en `fr`), liens externes en nouvel onglet avec `rel="noopener noreferrer"`, pas de bouton
 //   GitHub (les fixtures n'en ont pas) ;
 // - sélecteur de langue : `?tech=` conservé en passant d'une langue à l'autre (D21, les slugs sont les
 //   mêmes dans les deux langues) ;
@@ -113,8 +113,8 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       const recommendations = cvData(code).recommendations;
       await expect(quotes).toHaveCount(recommendations.length);
       await expect(quotes.first()).toBeVisible();
-      // Citation puis légende de chaque recommandation, dans sa langue (les fixtures servent des
-      // recommandations écrites en français, même sur /en : repli de langue).
+      // Citation puis légende de chaque recommandation, dans sa langue (sur /en, les fixtures servent
+      // les recommandations traduites : `en`, avec leur original français derrière la bascule).
       const languages = recommendations.flatMap(({ locale: lang }) => [lang, lang]);
       for (const [index, element] of (
         await section.locator('blockquote, figcaption').all()
@@ -122,6 +122,24 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         await expect(element).toHaveAttribute('lang', languages[index] ?? '');
       }
       await expect(page.locator('html')).toHaveAttribute('lang', code);
+
+      // Citation traduite servie : « See original » affiche l'original, en `fr` ; les légendes
+      // gardent la langue de la ligne servie.
+      const originals = recommendations.map(({ original }) => original?.locale);
+      if (originals.some((lang) => lang !== undefined)) {
+        await section
+          .getByRole('button', { name: message(code, 'recommendations.language.original') })
+          .click();
+        for (const [index, element] of (
+          await section.locator('blockquote, figcaption').all()
+        ).entries()) {
+          const lang = originals[Math.floor(index / 2)];
+          await expect(element).toHaveAttribute(
+            'lang',
+            index % 2 === 0 && lang !== undefined ? lang : (languages[index] ?? ''),
+          );
+        }
+      }
     });
 
     test('liens externes : nouvel onglet et rel="noopener noreferrer" ; pas de GitHub', async ({
