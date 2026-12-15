@@ -8,6 +8,7 @@ import { type Sql } from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { openTestSql, resetTestDatabase } from './support/database.js';
+import { expectedSkillGroups, required } from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 
 const ResourcesSchema = ResourceSchema.array();
@@ -30,7 +31,8 @@ describe('GET /api/v1/resources', () => {
 
   const get = (url: string) => app.inject({ method: 'GET', url });
 
-  it('renvoie [] sur la base seedée (aucune ressource)', async () => {
+  it('renvoie [] sur une table vide', async () => {
+    await sql`delete from resources`;
     const response = await get('/api/v1/resources');
 
     expect(response.statusCode).toBe(200);
@@ -47,15 +49,20 @@ describe('GET /api/v1/resources', () => {
   });
 
   describe('avec des fixtures', () => {
+    let group: string;
+
     beforeAll(async () => {
       // « avec-groupe » (sort_order 1) : fr seul, rattachée à un groupe seedé, avec image ;
       // « sans-groupe » (2) : fr + en, sans groupe ni image ; « cache » (0) : non publiée.
+      // La table ne contient que ces ressources.
+      await sql`delete from resources`;
+      group = required((await expectedSkillGroups(sql))[0], 'un groupe publié').slug;
       await sql`
         insert into resources (slug, url, group_id, picture_path, sort_order, published)
         values
           ('sans-groupe', 'https://example.org/b', null, null, 2, true),
           ('avec-groupe', 'https://example.org/a',
-            (select id from skill_groups where slug = 'languages-frameworks'),
+            (select id from skill_groups where slug = ${group}),
             '/images/resources/a.webp', 1, true),
           ('cache', 'https://example.org/c', null, null, 0, false)`;
       await sql`
@@ -78,7 +85,7 @@ describe('GET /api/v1/resources', () => {
       expect(resources[0]).toEqual({
         slug: 'avec-groupe',
         url: 'https://example.org/a',
-        groupSlug: 'languages-frameworks',
+        groupSlug: group,
         picture: { path: '/images/resources/a.webp', alt: 'Alternative FR' },
         name: 'Nom FR avec-groupe',
         description: 'Description FR avec-groupe',
@@ -106,17 +113,17 @@ describe('GET /api/v1/resources', () => {
     });
 
     it("groupSlug vaut null quand le groupe rattaché n'est pas publié", async () => {
-      await sql`update skill_groups set published = false where slug = 'languages-frameworks'`;
+      await sql`update skill_groups set published = false where slug = ${group}`;
       try {
         const resources = ResourcesSchema.parse((await get('/api/v1/resources')).json());
 
         expect(resources.map((resource) => resource.slug)).toEqual(['avec-groupe', 'sans-groupe']);
         expect(resources[0]?.groupSlug).toBeNull();
       } finally {
-        await sql`update skill_groups set published = true where slug = 'languages-frameworks'`;
+        await sql`update skill_groups set published = true where slug = ${group}`;
       }
       const restored = ResourcesSchema.parse((await get('/api/v1/resources')).json());
-      expect(restored[0]?.groupSlug).toBe('languages-frameworks');
+      expect(restored[0]?.groupSlug).toBe(group);
     });
 
     it('?lang=fr renvoie le français même si une version anglaise existe', async () => {

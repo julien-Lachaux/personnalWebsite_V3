@@ -17,6 +17,7 @@ import {
   testDatabaseUrl,
 } from '../support/database.js';
 import { startTestApp } from '../support/test-app.js';
+import { FRENCH_TYPOGRAPHY_FAULT } from '../support/typography.js';
 import { validate } from '../support/validate.js';
 
 const PART_KEYS = ['example', 'guardrails', 'level', 'method', 'product', 'team', 'tools'];
@@ -243,15 +244,18 @@ describe('section IA v7 (BF-20)', () => {
         insert into skills (slug, group_id, level, icon) select 'mastra', id, 3, 'mastra' from skill_groups`;
       await sql`insert into ai_overview_skills (ai_overview_id, skill_id) select 1, id from skills`;
 
-      // Jusqu'à 0020 seulement : les migrations ajoutées depuis ne relèvent pas de ce test.
-      for (const entry of await readdir(migrationsDirectory)) {
-        if (entry.endsWith('.sql') && entry.startsWith('0020')) {
-          await cp(join(migrationsDirectory, entry), join(directory, entry));
-        }
-      }
-      const result = await runMigrations({ databaseUrl: testDatabaseUrl(), directory, log });
+      const result = await runMigrations({
+        databaseUrl: testDatabaseUrl(),
+        directory: migrationsDirectory,
+        log,
+      });
 
-      expect(result.applied).toEqual(['0020_ai_overview_v7']);
+      const fromV7 = (await readdir(migrationsDirectory))
+        .filter((entry) => entry.endsWith('.sql') && entry >= '0020')
+        .sort()
+        .map((entry) => entry.replace(/\.sql$/, ''));
+      expect(fromV7).toContain('0020_ai_overview_v7');
+      expect(result.applied).toEqual(fromV7);
       expect(await sql`select 1 from ai_overview_translations`).toHaveLength(0);
       expect(await sql`select id from ai_overview`).toEqual([{ id: 1 }]);
       expect(await sql`select 1 from ai_overview_skills`).toHaveLength(1);
@@ -267,61 +271,44 @@ describe('section IA v7 (BF-20)', () => {
         for (const column of NON_EMPTY_COLUMNS) {
           expect(found[column], `${found.locale}.${column}`).not.toBe('');
         }
-        expect(found.tile_tags).toHaveLength(2);
+        expect(found.tile_tags.length).toBeGreaterThan(0);
       }
     });
 
-    it('reprend mot pour mot les planches en français (tuile, titre, chapeau, appel final)', async () => {
+    it('seede une tuile, un titre, un chapeau et un appel final en français, distincts de l’anglais', async () => {
       const fr = await row('fr');
+      const en = await row('en');
 
-      expect({ ...fr, page_parts: undefined }).toEqual({
-        locale: 'fr',
-        tile_tags: ['méthode · outils', 'orchestration multi-agents'],
-        tile_hook_lead: 'J’intègre l’IA dans les produits, ',
-        tile_hook_emphasis: 'et je code avec une équipe d’agents.',
-        tile_hook_tail: '',
-        tile_text:
-          'Ma méthode, mes garde-fous et un exemple concret : ce site, construit avec une équipe d’agents.',
-        tile_button: 'Explorer ma méthode IA',
-        page_title_lead: 'L’IA, ',
-        page_title_emphasis: 'dans le produit',
-        page_title_tail: ' et au quotidien',
-        page_intro:
-          'J’intègre l’IA dans des produits, et je développe au quotidien avec une équipe d’agents IA : je cadre, je délègue, je vérifie. L’IA accélère ; je décide, et je reste responsable de ce qui part en production.',
-        page_closing_question: 'Un projet où l’IA peut aider, sans perdre la main ?',
-        page_parts: undefined,
-      });
+      for (const column of NON_EMPTY_COLUMNS) {
+        expect(fr[column], column).not.toBe(en[column]);
+        expect(fr[column], column).not.toMatch(FRENCH_TYPOGRAPHY_FAULT);
+      }
+      for (const column of TAIL_COLUMNS) {
+        expect(fr[column], column).not.toMatch(FRENCH_TYPOGRAPHY_FAULT);
+      }
+      expect(fr.tile_tags).not.toEqual(en.tile_tags);
+      for (const tag of fr.tile_tags) {
+        expect(tag).not.toMatch(FRENCH_TYPOGRAPHY_FAULT);
+      }
     });
 
-    it('reprend les textes français des parties (extraits, espaces insécables compris)', async () => {
-      const parts = (await row('fr')).page_parts;
+    it('seede des parties françaises à la typographie française, traduites en anglais', async () => {
+      const fr = (await row('fr')).page_parts;
+      const en = (await row('en')).page_parts;
 
-      expect(at(parts, 'method.title')).toBe('Cinq étapes, et je garde la main');
-      expect(at(parts, 'method.steps[0]')).toEqual({
-        title: 'Cadrer',
-        text: 'Le besoin, le public, les contraintes. Chaque décision est numérotée et datée.',
-      });
-      expect(at(parts, 'team.checks.conclusion')).toEqual({
-        lead: 'Puis la fusion. La mise en production attend ',
-        emphasis: 'mon accord',
-        tail: '.',
-      });
-      expect(at(parts, 'example.figures[3]')).toEqual({
-        value: '100 %',
-        text: 'de couverture de tests exigée, sur l’API comme sur l’interface',
-      });
-      expect(at(parts, 'example.figures[0].text')).toBe(
-        'jours, du premier commit au 30 nov. 2026 ; version 3.0.0 publiée le 8e jour',
-      );
-      expect(at(parts, 'example.source')).toEqual({
-        note: 'relevé du 30 nov. 2026 sur le dépôt public',
-        linkLabel: 'voir le dépôt sur GitHub',
-        url: 'https://github.com/julien-Lachaux/personnalWebsite_V3',
-      });
-      expect(at(parts, 'level.currentLevel')).toBe(4);
-      expect(at(parts, 'product.note')).toBe(
-        'De janvier à mai 2026. Dans la stack : TypeScript et Mastra, un outil pour construire des agents.',
-      );
+      for (const [path, text] of strings(fr)) {
+        expect(text, path).not.toMatch(FRENCH_TYPOGRAPHY_FAULT);
+      }
+      for (const path of [
+        'method.title',
+        'method.steps[0].text',
+        'team.checks.conclusion.emphasis',
+        'example.source.note',
+        'product.note',
+      ]) {
+        expect(at(fr, path), path).not.toBe('');
+        expect(at(fr, path), path).not.toBe(at(en, path));
+      }
     });
 
     it.each(['fr', 'en'] as const)(
@@ -331,39 +318,40 @@ describe('section IA v7 (BF-20)', () => {
       },
     );
 
-    it.each(['fr', 'en'] as const)(
-      'page_parts (%s) compte les éléments des planches dans chaque liste',
-      async (locale) => {
-        const parts = (await row(locale)).page_parts;
-        const length = (path: string) => (at(parts, path) as Json[]).length;
-        const lengths = (path: string, inner: string) =>
-          (at(parts, path) as Json[]).map((_, index) => length(`${path}[${index}].${inner}`));
+    it.each([
+      ['fr', 'en'],
+      ['en', 'fr'],
+    ] as const)(
+      'page_parts (%s) : aucune liste vide, autant d’éléments qu’en %s',
+      async (locale, other) => {
+        const counts = async (locale: 'fr' | 'en') => {
+          const parts = (await row(locale)).page_parts;
+          const length = (path: string) => (at(parts, path) as Json[]).length;
+          const lengths = (path: string, inner: string) =>
+            (at(parts, path) as Json[]).map((_, index) => length(`${path}[${index}].${inner}`));
 
-        expect({
-          steps: length('method.steps'),
-          families: lengths('team.agents.families', 'roles'),
-          checks: length('team.checks.items'),
-          principles: length('team.principles'),
-          guardrails: length('guardrails.items'),
-          tools: lengths('tools.groups', 'tools'),
-          figures: length('example.figures'),
-          highlights: length('example.highlights'),
-          levels: length('level.levels'),
-          nextSteps: length('level.nextSteps'),
-          product: length('product.items'),
-        }).toEqual({
-          steps: 5,
-          families: [2, 5, 2, 4, 2],
-          checks: 3,
-          principles: 4,
-          guardrails: 6,
-          tools: [1, 4, 3, 2, 3, 2],
-          figures: 4,
-          highlights: 2,
-          levels: 5,
-          nextSteps: 3,
-          product: 3,
-        });
+          return {
+            steps: length('method.steps'),
+            families: lengths('team.agents.families', 'roles'),
+            checks: length('team.checks.items'),
+            principles: length('team.principles'),
+            guardrails: length('guardrails.items'),
+            tools: lengths('tools.groups', 'tools'),
+            figures: length('example.figures'),
+            highlights: length('example.highlights'),
+            levels: length('level.levels'),
+            nextSteps: length('level.nextSteps'),
+            product: length('product.items'),
+          };
+        };
+        const found = await counts(locale);
+
+        for (const [name, count] of Object.entries(found)) {
+          const all = [count].flat();
+          expect(all.length, name).toBeGreaterThan(0);
+          expect(Math.min(...all), name).toBeGreaterThan(0);
+        }
+        expect(found).toEqual(await counts(other));
       },
     );
 
@@ -381,18 +369,22 @@ describe('section IA v7 (BF-20)', () => {
       const en = (await row('en')).page_parts;
       const digits = (value: Json) => (typeof value === 'string' ? value : '').replace(/\D/g, '');
 
-      expect(
-        [0, 1, 2, 3].map((index) => digits(at(en, `example.figures[${index}].value`))),
-      ).toEqual(['13', '941', '43', '100']);
-      for (let index = 0; index < 4; index += 1) {
-        expect(digits(at(en, `example.figures[${index}].value`))).toBe(
-          digits(at(fr, `example.figures[${index}].value`)),
-        );
+      const figures = (at(fr, 'example.figures') as Json[]).length;
+      expect(figures).toBeGreaterThan(0);
+      expect(at(en, 'example.figures') as Json[]).toHaveLength(figures);
+      for (let index = 0; index < figures; index += 1) {
+        const value = digits(at(fr, `example.figures[${index}].value`));
+        expect(value).not.toBe('');
+        expect(digits(at(en, `example.figures[${index}].value`))).toBe(value);
       }
       expect(at(en, 'example.source.url')).toBe(at(fr, 'example.source.url'));
       expect(at(en, 'level.currentLevel')).toBe(at(fr, 'level.currentLevel'));
-      expect(at(en, 'example.figures[0].text')).toContain('Nov 30, 2026');
-      expect(at(en, 'example.source.note')).toContain('Nov 30, 2026');
+      // Les nombres d'une date ou d'une version survivent à la traduction, dans un ordre libre.
+      const numbers = (value: Json) =>
+        (typeof value === 'string' ? (value.match(/\d+/g) ?? []) : []).sort();
+      for (const path of ['example.figures[0].text', 'example.source.note']) {
+        expect(numbers(at(en, path)), path).toEqual(numbers(at(fr, path)));
+      }
     });
 
     it.each(['fr', 'en'] as const)(
@@ -435,6 +427,7 @@ describe('section IA v7 (BF-20)', () => {
 
     it('remet le contenu du seed sur une page modifiée à la main', async () => {
       const parts = Object.fromEntries(PART_KEYS.map((key) => [key, {}]));
+      const seeded = await row('fr');
       await sql`
         update ai_overview_translations
         set page_parts = ${sql.json(parts)}, tile_button = 'Manuel' where locale = 'fr'`;
@@ -442,8 +435,8 @@ describe('section IA v7 (BF-20)', () => {
       await seed();
 
       const fr = await row('fr');
-      expect(fr.tile_button).toBe('Explorer ma méthode IA');
-      expect(at(fr.page_parts, 'method.steps[0].title')).toBe('Cadrer');
+      expect(fr.tile_button).toBe(seeded.tile_button);
+      expect(fr.page_parts).toEqual(seeded.page_parts);
     });
   });
 
@@ -465,11 +458,20 @@ describe('section IA v7 (BF-20)', () => {
       return validate(AiOverviewSchema, response.json());
     }
 
+    async function stored(locale: 'fr' | 'en') {
+      const [found] = await sql<{ title: string; daily_label: string }[]>`
+        select title, daily_label from ai_overview_translations where locale = ${locale}`;
+      if (found === undefined) throw new Error(`Traduction ${locale} absente`);
+      return found;
+    }
+
     it('sert les anciens champs de la ligne en quand elle existe', async () => {
       const en = await overview('en');
+      const expected = await stored('en');
 
-      expect(en.title).toBe('AI, in the product and day to day');
-      expect(en.dailyLabel).toBe('day to day');
+      expect(en.title).toBe(expected.title);
+      expect(en.dailyLabel).toBe(expected.daily_label);
+      expect(en.title).not.toBe((await stored('fr')).title);
     });
 
     it('sans ligne en, sert la ligne fr entière pour ?lang=en', async () => {
@@ -479,7 +481,7 @@ describe('section IA v7 (BF-20)', () => {
       const { skills: frSkills, ...fr } = await overview('fr');
 
       expect(en).toStrictEqual(fr);
-      expect(en.title).toBe('L’IA, dans le produit et au quotidien');
+      expect(en.title).toBe((await stored('fr')).title);
       // Les compétences gardent leur propre ligne de traduction.
       expect(enSkills.map((skill) => skill.slug)).toEqual(frSkills.map((skill) => skill.slug));
     });

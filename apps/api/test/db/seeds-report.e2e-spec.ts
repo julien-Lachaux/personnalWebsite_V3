@@ -13,6 +13,7 @@ import {
   seedsDirectory,
   testDatabaseUrl,
 } from '../support/database.js';
+import { qaExperience } from '../support/seeds.js';
 
 /**
  * Compte rendu exact de `db:seed` (docs/01) : ce que la commande renvoie et journalise, et le texte
@@ -47,6 +48,16 @@ describe('db:seed : valeur rendue, journal et messages de refus', () => {
     await cp(seedsDirectory, directory, { recursive: true });
     await writeFile(join(directory, `0099_${name}.sql`), content);
     return directory;
+  }
+
+  /** Deux compétences seedées quelconques, dans l'ordre des slugs. */
+  async function twoSkills(): Promise<[string, string]> {
+    const [first, second] = await sql<{ slug: string }[]>`
+      select slug from skills order by slug limit 2`;
+    if (first === undefined || second === undefined) {
+      throw new Error('prémisse absente : deux compétences seedées');
+    }
+    return [first.slug, second.slug];
   }
 
   beforeEach(async () => {
@@ -111,14 +122,17 @@ describe('db:seed : valeur rendue, journal et messages de refus', () => {
   });
 
   it('journalise les entités remises en service, séparées par des virgules', async () => {
-    await sql`update skills set deleted_at = now() where slug in ('docker', 'php')`;
+    const [first, second] = await twoSkills();
+    await sql`update skills set deleted_at = now() where slug in (${first}, ${second})`;
 
     await run(seedsDirectory);
 
     const restored = lines.filter((line) => line.startsWith('skills : '));
     expect(restored).toHaveLength(1);
     expect(restored[0]).toMatch(
-      /^skills : 2 entité\(s\) réapparue\(s\) dans les seeds, remise\(s\) en service \((docker, php|php, docker)\)$/,
+      new RegExp(
+        `^skills : 2 entité\\(s\\) réapparue\\(s\\) dans les seeds, remise\\(s\\) en service \\((${first}, ${second}|${second}, ${first})\\)$`,
+      ),
     );
   });
 
@@ -145,15 +159,16 @@ describe('db:seed : valeur rendue, journal et messages de refus', () => {
          select p.id, s.id, 0 from projects p, skills s
          where p.slug = 'qa-projet' and s.slug in (${skills.map((skill) => `'${skill}'`).join(', ')})
          on conflict (project_id, skill_id) do update set sort_order = excluded.sort_order;`;
-    await run(await seedsPlus('projet', projectSeed(['docker', 'php'])));
+    const [kept, removed] = await twoSkills();
+    await run(await seedsPlus('projet', projectSeed([kept, removed])));
     lines = [];
 
-    await run(await seedsPlus('projet', projectSeed(['docker'])));
+    await run(await seedsPlus('projet', projectSeed([kept])));
 
     const links = await sql<{ slug: string }[]>`
       select s.slug from project_skills l join skills s on s.id = l.skill_id
       join projects p on p.id = l.project_id where p.slug = 'qa-projet'`;
-    expect(links.map((row) => row.slug)).toEqual(['docker']);
+    expect(links.map((row) => row.slug)).toEqual([kept]);
     expect(lines.filter((line) => line.startsWith('project_skills : '))).toEqual([
       'project_skills : 1 ligne(s) absente(s) des seeds supprimée(s)',
     ]);
@@ -177,15 +192,16 @@ describe('db:seed : valeur rendue, journal et messages de refus', () => {
   it('refus : traduction en incomplète, message complet', async () => {
     const directory = await seedsPlus(
       'en_lacunaire',
-      `update experiences_translations set location = null
-       where locale = 'en' and experience_id = (select id from experiences where slug = 'contentsquare');`,
+      `${qaExperience(['fr', 'en'])}
+       update experiences_translations set location = case locale when 'fr' then 'Lieu' end
+       where experience_id = (select id from experiences where slug = 'qa-experience');`,
     );
 
     const error = await failureOf(run(directory));
 
     expect(error?.message).toBe(
       'Traduction en incomplète (elle serait servie telle quelle, avec des champs vides) : ' +
-        "experiences/contentsquare (location). Compléter la ligne en ou la retirer (l'API sert alors le fr entier).",
+        "experiences/qa-experience (location). Compléter la ligne en ou la retirer (l'API sert alors le fr entier).",
     );
   });
 
@@ -194,7 +210,7 @@ describe('db:seed : valeur rendue, journal et messages de refus', () => {
     // ajouté : un projet hors seeds serait marqué lui aussi (projects est seedée).
     await sql`
       insert into skills (slug, group_id, level, icon)
-      select 'qa-orpheline', id, 3, 'devicon' from skill_groups where slug = 'devops'`;
+      select 'qa-orpheline', min(id), 3, 'devicon' from skill_groups`;
     const directory = await seedsPlus(
       'projet',
       `insert into projects (slug, status, started_on) values ('qa-projet', 'done', '2026-01-01')

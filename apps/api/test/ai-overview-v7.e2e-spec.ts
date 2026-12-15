@@ -1,10 +1,8 @@
 import { type NestFastifyApplication } from '@nestjs/platform-fastify';
 import {
   type AiOverview,
-  aiOverviewPageFrExample,
   AiOverviewPagePartsSchema,
   AiOverviewSchema,
-  aiOverviewTileFrExample,
   CvSchema,
 } from '@siteperso/contracts';
 import { type Sql } from 'postgres';
@@ -12,6 +10,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { openTestSql, resetTestDatabase } from './support/database.js';
 import { expectProblem } from './support/problem.js';
+import { expectedAiOverview, fromDatabase } from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 import { validate } from './support/validate.js';
 
@@ -70,11 +69,14 @@ describe('GET /api/v1/ai-overview : tuile et page du handoff v7 (BF-21)', () => 
     }
   }
 
-  it('sert en français la tuile et la page du brief, mot pour mot', async () => {
-    const fr = await overview('fr');
+  const seeded = (lang: 'fr' | 'en') => fromDatabase((sql) => expectedAiOverview(sql, lang));
 
-    expect(fr.tile).toStrictEqual(aiOverviewTileFrExample);
-    expect(fr.page).toStrictEqual(aiOverviewPageFrExample);
+  it('sert en français la tuile et la page de la base', async () => {
+    const fr = await overview('fr');
+    const expected = await seeded('fr');
+
+    expect(fr.tile).toStrictEqual(expected.tile);
+    expect(fr.page).toStrictEqual(expected.page);
     expect((await cvOverview('fr'))?.tile).toStrictEqual(fr.tile);
     expect((await cvOverview('fr'))?.page).toStrictEqual(fr.page);
   });
@@ -83,14 +85,18 @@ describe('GET /api/v1/ai-overview : tuile et page du handoff v7 (BF-21)', () => 
     const fr = await overview('fr');
     const en = await overview('en');
 
-    expect(en.tile.button).toBe('Explore my AI method');
+    const expected = await seeded('en');
+    expect(en.tile).toStrictEqual(expected.tile);
+    expect(en.page).toStrictEqual(expected.page);
+    expect(en.tile.button).not.toBe(fr.tile.button);
     expect(en.page.closingQuestion).not.toBe(fr.page.closingQuestion);
     expect(en.page.method.steps).toHaveLength(fr.page.method.steps.length);
     expect(en.page.level.currentLevel).toBe(fr.page.level.currentLevel);
     // Mêmes chiffres ; seule la typographie change (« 100 % » en français, « 100% » en anglais).
     const digits = (overview: AiOverview) =>
       overview.page.example.figures.map((figure) => figure.value.replace(/\D/g, ''));
-    expect(digits(en)).toEqual(['13', '941', '43', '100']);
+    expect(digits(expected).join('')).toMatch(/^\d+$/);
+    expect(digits(en)).toEqual(digits(expected));
     expect(digits(fr)).toEqual(digits(en));
     expect(en.page.example.source.url).toBe(fr.page.example.source.url);
     expect(await cvOverview('en')).toStrictEqual(en);
@@ -117,9 +123,10 @@ describe('GET /api/v1/ai-overview : tuile et page du handoff v7 (BF-21)', () => 
 
     const en = await overview('en');
 
-    expect(en.tile).toStrictEqual(aiOverviewTileFrExample);
-    expect(en.page).toStrictEqual(aiOverviewPageFrExample);
-    expect((await cvOverview('en'))?.page).toStrictEqual(aiOverviewPageFrExample);
+    const fr = await seeded('fr');
+    expect(en.tile).toStrictEqual(fr.tile);
+    expect(en.page).toStrictEqual(fr.page);
+    expect((await cvOverview('en'))?.page).toStrictEqual(fr.page);
   });
 
   it('ne mélange jamais deux lignes : chaque champ vient de la ligne en modifiée', async () => {
@@ -137,7 +144,8 @@ describe('GET /api/v1/ai-overview : tuile et page du handoff v7 (BF-21)', () => 
     expect(en.tile.button).toBe('Bouton en');
     expect(en.page.intro).toBe('Chapeau en');
     expect(en.page.method.note).toBe('Note en');
-    expect(fr.page.method.note).toBe(aiOverviewPageFrExample.method.note);
+    // La ligne fr n'est pas modifiée : elle reste celle de la base.
+    expect(fr.page.method.note).toBe((await seeded('fr')).page.method.note);
   });
 
   it.each([

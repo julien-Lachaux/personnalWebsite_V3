@@ -13,6 +13,7 @@ import {
   seedsDirectory,
   testDatabaseUrl,
 } from '../support/database.js';
+import { qaExperience } from '../support/seeds.js';
 
 /**
  * Refus de fin de seed (docs/01) quand plusieurs lignes sont fautives : le message les nomme toutes,
@@ -72,16 +73,18 @@ describe('db:seed : refus qui nomment plusieurs lignes', () => {
   it('traductions en incomplètes', async () => {
     const directory = await seedsPlus(
       'en_lacunaires',
-      `update experiences_translations set location = null
-       where locale = 'en'
-         and experience_id in (select id from experiences where slug in ('nopillo', 'contentsquare'));`,
+      `${qaExperience(['fr', 'en'], 'qa-b-lacunaire')}
+       ${qaExperience(['fr', 'en'], 'qa-a-lacunaire')}
+       update experiences_translations set location = case locale when 'fr' then 'Lieu' end
+       where experience_id in (
+         select id from experiences where slug in ('qa-b-lacunaire', 'qa-a-lacunaire'));`,
     );
 
     const error = await failureOf(directory);
 
     expect(error?.message).toBe(
       'Traduction en incomplète (elle serait servie telle quelle, avec des champs vides) : ' +
-        'experiences/contentsquare (location), experiences/nopillo (location). ' +
+        'experiences/qa-a-lacunaire (location), experiences/qa-b-lacunaire (location). ' +
         "Compléter la ligne en ou la retirer (l'API sert alors le fr entier).",
     );
   });
@@ -91,7 +94,7 @@ describe('db:seed : refus qui nomment plusieurs lignes', () => {
     // ajouté : un projet hors seeds serait marqué lui aussi (projects est seedée).
     await sql`
       insert into skills (slug, group_id, level, icon)
-      select slug, (select id from skill_groups where slug = 'devops'), 3, 'devicon'
+      select slug, (select min(id) from skill_groups), 3, 'devicon'
       from (values ('qa-orpheline-b'), ('qa-orpheline-a')) as v(slug)`;
     const directory = await seedsPlus(
       'projet',

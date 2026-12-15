@@ -2,10 +2,11 @@ import { type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { insertEmptySeedTablesFixtures } from './support/content-fixtures.js';
-import { ENDPOINTS, TRANSLATION_TABLES, withLang } from './support/endpoints.js';
+import { type Endpoint, ENDPOINTS, TRANSLATION_TABLES, withLang } from './support/endpoints.js';
 import { withFixture } from './support/fixtures.js';
 import { expectProblem } from './support/problem.js';
 import { resetTestDatabase } from './support/database.js';
+import { servedAndExpectedSlugs } from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 import { validate } from './support/validate.js';
 
@@ -40,6 +41,18 @@ describe('Matrice endpoints x langues', () => {
 
   const get = (url: string) => app.inject({ method: 'GET', url });
 
+  /** Une liste sert exactement les lignes publiées de la base, dans l'ordre attendu. */
+  async function expectServedList(endpoint: Endpoint, body: unknown): Promise<void> {
+    if (endpoint.shape !== 'list') {
+      return;
+    }
+    const { served, expected } = await servedAndExpectedSlugs(endpoint.name, body);
+    expect(served).toStrictEqual(expected);
+    if (endpoint.seededNonEmpty) {
+      expect(expected.length).toBeGreaterThan(0);
+    }
+  }
+
   it('couvre les 14 routes', () => {
     expect(ENDPOINTS).toHaveLength(14);
   });
@@ -61,9 +74,7 @@ describe('Matrice endpoints x langues', () => {
 
       expect(response.statusCode).toBe(200);
       const body = validate(endpoint.schema, response.json());
-      if (endpoint.seededCount !== null) {
-        expect(body).toHaveLength(endpoint.seededCount);
-      }
+      await expectServedList(endpoint, body);
       if (endpoint.name === 'cv') {
         expect(response.json<{ locale: string }>().locale).toBe('fr');
       }
@@ -74,9 +85,7 @@ describe('Matrice endpoints x langues', () => {
 
       expect(response.statusCode).toBe(200);
       const body = validate(endpoint.schema, response.json());
-      if (endpoint.seededCount !== null) {
-        expect(body).toHaveLength(endpoint.seededCount);
-      }
+      await expectServedList(endpoint, body);
       if (endpoint.name === 'cv') {
         expect(response.json<{ locale: string }>().locale).toBe('en');
       }

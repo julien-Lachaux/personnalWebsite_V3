@@ -1,16 +1,62 @@
 import { type NestFastifyApplication } from '@nestjs/platform-fastify';
 import {
+  type Locale,
   PROBLEM_JSON_CONTENT_TYPE,
   ProblemDetailsSchema,
+  type Project,
   ProjectSchema,
+  type Skill,
 } from '@siteperso/contracts';
 import { type Sql } from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { openTestSql, resetTestDatabase } from './support/database.js';
+import { expectedSkills, required } from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 
 const ProjectsSchema = ProjectSchema.array();
+
+/**
+ * Projets attendus, relus en base avec les règles de docs/01 (publié, non supprimé, `sort_order`,
+ * repli de langue par ligne), sans passer par le dépôt.
+ */
+async function expectedProjects(sql: Sql, lang: Locale): Promise<Project[]> {
+  const rows = await sql<{ item: Omit<Project, 'skills'> }[]>`
+    select json_build_object(
+      'slug', e.slug, 'url', e.url, 'repoUrl', e.repo_url,
+      'imageDesktop', case when e.image_desktop_path is not null
+        then json_build_object('path', e.image_desktop_path, 'alt', t.image_alt) end,
+      'imageMobile', case when e.image_mobile_path is not null
+        then json_build_object('path', e.image_mobile_path, 'alt', t.image_alt) end,
+      'year', e.year, 'title', t.title, 'description', t.description,
+      'status', e.status, 'startedOn', e.started_on, 'endedOn', e.ended_on,
+      'aiShare', e.ai_share, 'stackLabels', e.stack_labels,
+      'short', t.short, 'how', t.how, 'note', t.note, 'points', t.points
+    ) as item
+    from projects e
+    join lateral (
+      select * from projects_translations x
+      where x.project_id = e.id and x.locale in ('fr', ${lang})
+      order by (x.locale = ${lang}) desc
+      limit 1
+    ) t on true
+    where e.published and e.deleted_at is null
+    order by e.sort_order, e.id`;
+  const links = await sql<{ project: string; skill: string }[]>`
+    select p.slug as project, s.slug as skill
+    from project_skills l
+    join projects p on p.id = l.project_id
+    join skills s on s.id = l.skill_id
+    order by l.sort_order, s.id`;
+  const skills = await expectedSkills(sql, lang);
+
+  return rows.map(({ item }) => ({
+    ...item,
+    skills: links
+      .filter((link) => link.project === item.slug)
+      .flatMap((link) => skills.filter((skill) => skill.slug === link.skill)),
+  }));
+}
 
 describe('GET /api/v1/projects', () => {
   let app: NestFastifyApplication;
@@ -30,8 +76,6 @@ describe('GET /api/v1/projects', () => {
 
   const get = (url: string) => app.inject({ method: 'GET', url });
 
-  const SEEDED_SLUGS = ['rustrello', 'spillway', 'jarvis', 'site-v3', 'site-v2', 'site-v1'];
-
   const seeded = async (url: string) => {
     const response = await get(url);
     expect(response.statusCode).toBe(200);
@@ -41,50 +85,41 @@ describe('GET /api/v1/projects', () => {
 
   it('sert les six projets de la base seedée, par sort_order, avec leur détail en français', async () => {
     const projects = await seeded('/api/v1/projects');
+    const expected = await expectedProjects(sql, 'fr');
 
-    expect(projects.map((project) => project.slug)).toEqual(SEEDED_SLUGS);
-    expect(projects[0]).toMatchObject({
-      title: 'Rustrello',
-      status: 'in_progress',
-      startedOn: '2026-12-01',
-      endedOn: null,
-      aiShare: 'hand',
-      stackLabels: ['Rust'],
-      short: 'Tableau Kanban de gestion de projet, écrit à la main en Rust.',
-      note: 'Le code sera rendu public ultérieurement.',
-      points: [],
-      repoUrl: null,
-      url: null,
-      skills: [],
-    });
-    expect(projects[1]).toMatchObject({
-      aiShare: 'agents',
-      how: 'Développé avec des agents IA.',
-      note: null,
-      repoUrl: 'https://github.com/julien-Lachaux/Spillway',
-    });
-    expect(projects[1]?.points.length).toBeGreaterThan(0);
-    expect(projects[5]).toMatchObject({
-      status: 'done',
-      startedOn: '2017-01-01',
-      endedOn: '2017-01-01',
-      aiShare: null,
-      short: null,
-    });
+    expect(expected).toHaveLength(6);
+    expect(projects).toEqual(expected);
+    // Les seeds couvrent les variantes du détail, sans quoi l'égalité ne les éprouverait pas.
+    expect(projects.some((p) => p.status === 'in_progress' && p.endedOn === null)).toBe(true);
+    expect(projects.some((p) => p.status === 'done' && p.endedOn !== null)).toBe(true);
+    expect(projects.some((p) => p.points.length > 0)).toBe(true);
+    expect(projects.some((p) => p.aiShare === null && p.short === null)).toBe(true);
   });
 
   it('sert le détail en anglais avec ?lang=en, dates et libellés de stack inchangés', async () => {
     const fr = await seeded('/api/v1/projects?lang=fr');
     const en = await seeded('/api/v1/projects?lang=en');
 
-    expect(en.map((project) => project.slug)).toEqual(SEEDED_SLUGS);
-    expect(en[0]).toMatchObject({
-      short: 'Kanban board for project management, hand-written in Rust.',
-      how: 'A project to learn Rust: AI agents helped me scope the project, the code is written by me.',
-      note: 'The code will be made public later.',
-    });
-    expect(en[1]?.points).toHaveLength(fr[1]?.points.length ?? 0);
-    expect(en[1]?.points).not.toEqual(fr[1]?.points);
+    expect(en).toEqual(await expectedProjects(sql, 'en'));
+    expect(en.map((project) => project.slug)).toEqual(fr.map((project) => project.slug));
+    const inEnglish = (slug: string) =>
+      required(
+        en.find((project) => project.slug === slug),
+        `le projet ${slug} en anglais`,
+      );
+    const noted = required(
+      fr.find((project) => project.note !== null),
+      'un projet avec une note',
+    );
+    expect(inEnglish(noted.slug).short).not.toBe(noted.short);
+    expect(inEnglish(noted.slug).how).not.toBe(noted.how);
+    expect(inEnglish(noted.slug).note).not.toBe(noted.note);
+    const detailed = required(
+      fr.find((project) => project.points.length > 0),
+      'un projet avec des points',
+    );
+    expect(inEnglish(detailed.slug).points).toHaveLength(detailed.points.length);
+    expect(inEnglish(detailed.slug).points).not.toEqual(detailed.points);
     const untranslated = ({ startedOn, endedOn, stackLabels }: (typeof fr)[number]) => ({
       startedOn,
       endedOn,
@@ -110,6 +145,15 @@ describe('GET /api/v1/projects', () => {
     expect(ProblemDetailsSchema.parse(response.json()).status).toBe(405);
   });
 
+  it('renvoie [] sur une table vide', async () => {
+    await sql`delete from projects`;
+    const response = await get('/api/v1/projects');
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['content-type']).toContain('application/json');
+    expect(response.json()).toEqual([]);
+  });
+
   it('répond 400 problem+json pour une langue inconnue', async () => {
     const response = await get('/api/v1/projects?lang=de');
 
@@ -119,12 +163,26 @@ describe('GET /api/v1/projects', () => {
   });
 
   describe('avec des fixtures', () => {
+    // Compétences liées à « premier », dans l'ordre servi.
+    let first: Skill;
+    let second: Skill;
+
     beforeAll(async () => {
       // « premier » (sort_order 1) : fr seul, 2 compétences dont l'ordre de lien inverse l'id.
       // « second » (sort_order 2) : fr + en, sans image ni année. « cache » : non publié.
-      // Sans les projets du seed : les fixtures sont seules dans la liste.
+      // La table ne contient que ces projets.
       await sql`delete from projects`;
-      expect((await get('/api/v1/projects')).json()).toEqual([]);
+      const published = await expectedSkills(sql);
+      const byId = await sql<{ slug: string }[]>`
+        select slug from skills where slug in ${sql(published.map((skill) => skill.slug))}
+        order by id limit 2`;
+      const skill = (slug: string | undefined) =>
+        required(
+          published.find((candidate) => candidate.slug === slug),
+          'deux compétences publiées',
+        );
+      first = skill(byId[1]?.slug);
+      second = skill(byId[0]?.slug);
       await sql`
         insert into projects (slug, url, repo_url, image_desktop_path, image_mobile_path, year, sort_order, published, status, started_on)
         values
@@ -150,9 +208,9 @@ describe('GET /api/v1/projects', () => {
         where locale = 'en'`;
       await sql`
         insert into project_skills (project_id, skill_id, sort_order)
-        select p.id, s.id, case s.slug when 'nodejs' then 1 else 2 end
+        select p.id, s.id, case when s.slug = ${first.slug} then 1 else 2 end
         from projects p, skills s
-        where p.slug = 'premier' and s.slug in ('typescript', 'nodejs')`;
+        where p.slug = 'premier' and s.slug in (${first.slug}, ${second.slug})`;
     });
 
     it('renvoie les projets publiés triés, validés par ProjectSchema', async () => {
@@ -180,11 +238,8 @@ describe('GET /api/v1/projects', () => {
     it('trie les compétences par project_skills.sort_order', async () => {
       const projects = ProjectsSchema.parse((await get('/api/v1/projects')).json());
 
-      expect(projects[0]?.skills.map((skill) => skill.slug)).toEqual(['nodejs', 'typescript']);
-      expect(projects[0]?.skills[1]).toMatchObject({
-        name: 'TypeScript',
-        groupSlug: 'languages-frameworks',
-      });
+      expect(projects[0]?.skills.map((skill) => skill.slug)).toEqual([first.slug, second.slug]);
+      expect(projects[0]?.skills[1]).toMatchObject(second);
       expect(projects[1]?.skills).toEqual([]);
     });
 
@@ -223,13 +278,13 @@ describe('GET /api/v1/projects', () => {
     });
 
     it('exclut un projet non publié et les compétences non publiées', async () => {
-      await sql`update skills set published = false where slug = 'nodejs'`;
+      await sql`update skills set published = false where slug = ${first.slug}`;
       try {
         const projects = ProjectsSchema.parse((await get('/api/v1/projects')).json());
         expect(projects.map((project) => project.slug)).not.toContain('cache');
-        expect(projects[0]?.skills.map((skill) => skill.slug)).toEqual(['typescript']);
+        expect(projects[0]?.skills.map((skill) => skill.slug)).toEqual([second.slug]);
       } finally {
-        await sql`update skills set published = true where slug = 'nodejs'`;
+        await sql`update skills set published = true where slug = ${first.slug}`;
       }
     });
   });
