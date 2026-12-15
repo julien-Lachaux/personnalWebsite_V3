@@ -1,4 +1,4 @@
-import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -13,6 +13,7 @@ import {
   seedsDirectory,
   testDatabaseUrl,
 } from '../support/database.js';
+import { qaEducation, qaExperience, seedsCopy } from '../support/seeds.js';
 
 /**
  * Complétude de la traduction `en` (DEC-1, docs/01) : une traduction `en` d'une entité publiée a les
@@ -31,14 +32,17 @@ describe('complétude de la traduction en des seeds', () => {
       log: () => undefined,
     });
 
-  /** Seeds réels + un fichier de seed supplémentaire qui dégrade une ligne `en`. */
-  async function seedsPlus(statement: string): Promise<string> {
-    const directory = join(workDirectory, 'seeds');
-    await rm(directory, { recursive: true, force: true });
-    await cp(seedsDirectory, directory, { recursive: true });
-    await writeFile(join(directory, '0099_en_lacunaire.sql'), statement);
-    return directory;
-  }
+  /** Une expérience et une formation du test, aux traductions fr et en complètes. */
+  const COMPLETE_ENTITIES = `
+${qaExperience(['fr', 'en'])}
+update experiences_translations
+set location = 'Lieu', logo_alt = 'Logo', achievements = array['Réalisation']
+where experience_id = (select id from experiences where slug = 'qa-experience');
+${qaEducation('qa-formation')}`;
+
+  /** Seeds réels + les entités du test, puis les instructions qui dégradent une ligne `en`. */
+  const seedsPlus = (statement: string) =>
+    seedsCopy(join(workDirectory, 'seeds'), { add: `${COMPLETE_ENTITIES}\n${statement}` });
 
   async function contentHash(): Promise<string> {
     const rows = await sql<{ hash: string }[]>`
@@ -71,11 +75,11 @@ describe('complétude de la traduction en des seeds', () => {
     const before = await contentHash();
     const directory = await seedsPlus(
       `update experiences_translations set location = null
-       where locale = 'en' and experience_id = (select id from experiences where slug = 'contentsquare');`,
+       where locale = 'en' and experience_id = (select id from experiences where slug = 'qa-experience');`,
     );
 
     await expect(run(directory)).rejects.toThrow(
-      /Traduction en incomplète.*experiences\/contentsquare \(location\)/,
+      /Traduction en incomplète.*experiences\/qa-experience \(location\)/,
     );
     expect(await contentHash()).toBe(before);
   });
@@ -83,34 +87,34 @@ describe('complétude de la traduction en des seeds', () => {
   it('refuse un tableau vide en anglais quand le français a des éléments', async () => {
     const directory = await seedsPlus(
       `update experiences_translations set achievements = '{}'
-       where locale = 'en' and experience_id = (select id from experiences where slug = 'contentsquare');`,
+       where locale = 'en' and experience_id = (select id from experiences where slug = 'qa-experience');`,
     );
 
     await expect(run(directory)).rejects.toThrow(
-      /Traduction en incomplète.*experiences\/contentsquare \(achievements\)/,
+      /Traduction en incomplète.*experiences\/qa-experience \(achievements\)/,
     );
   });
 
   it('liste tous les champs et toutes les entités lacunaires', async () => {
     const directory = await seedsPlus(
       `update experiences_translations set location = null, logo_alt = null
-       where locale = 'en' and experience_id = (select id from experiences where slug = 'contentsquare');
+       where locale = 'en' and experience_id = (select id from experiences where slug = 'qa-experience');
        update education_translations set description = null
-       where locale = 'en' and education_id = (select id from education where slug = 'eemi');`,
+       where locale = 'en' and education_id = (select id from education where slug = 'qa-formation');`,
     );
 
     const failure = await run(directory).catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(Error);
     const message = (failure as Error).message;
-    expect(message).toContain('education/eemi (description)');
-    expect(message).toContain('experiences/contentsquare (location, logo_alt)');
+    expect(message).toContain('education/qa-formation (description)');
+    expect(message).toContain('experiences/qa-experience (location, logo_alt)');
   });
 
   it('accepte une colonne nulle des deux côtés et une entité sans traduction en', async () => {
     const directory = await seedsPlus(
       `delete from experiences_translations
-       where locale = 'en' and experience_id = (select id from experiences where slug = 'contentsquare');`,
+       where locale = 'en' and experience_id = (select id from experiences where slug = 'qa-experience');`,
     );
 
     await expect(run(directory)).resolves.toBeDefined();
@@ -118,9 +122,9 @@ describe('complétude de la traduction en des seeds', () => {
 
   it('ne contrôle pas une entité non publiée', async () => {
     const directory = await seedsPlus(
-      `update experiences set published = false where slug = 'contentsquare';
+      `update experiences set published = false where slug = 'qa-experience';
        update experiences_translations set location = null
-       where locale = 'en' and experience_id = (select id from experiences where slug = 'contentsquare');`,
+       where locale = 'en' and experience_id = (select id from experiences where slug = 'qa-experience');`,
     );
 
     await expect(run(directory)).resolves.toBeDefined();

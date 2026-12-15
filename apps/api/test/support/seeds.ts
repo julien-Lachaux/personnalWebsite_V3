@@ -29,21 +29,29 @@ export async function seedsCopy(
   return directory;
 }
 
-/** Un groupe `qa-groupe`, avec sa traduction fr. */
-export const QA_GROUP = `
-insert into skill_groups (slug, sort_order, published) values ('qa-groupe', 1000, true)
+/** Un groupe de compétences (`qa-groupe` par défaut), avec sa traduction fr. */
+export function qaGroup(slug = 'qa-groupe'): string {
+  return `
+insert into skill_groups (slug, sort_order, published) values ('${slug}', 1000, true)
 on conflict (slug) do update set sort_order = excluded.sort_order;
 insert into skill_groups_translations (skill_group_id, locale, name)
-select id, 'fr', 'Groupe QA' from skill_groups where slug = 'qa-groupe'
+select id, 'fr', 'Groupe QA' from skill_groups where slug = '${slug}'
 on conflict (skill_group_id, locale) do update set name = excluded.name;
 `;
+}
 
-/** Une compétence du groupe `qa-groupe`, avec sa traduction fr et, au besoin, un rang de stack. */
-export function qaSkill(slug: string, mainStackOrder: number | null = null): string {
+export const QA_GROUP = qaGroup();
+
+/** Une compétence d'un groupe de test, avec sa traduction fr et, au besoin, un rang de stack. */
+export function qaSkill(
+  slug: string,
+  mainStackOrder: number | null = null,
+  group = 'qa-groupe',
+): string {
   return `
 insert into skills (slug, group_id, level, icon, sort_order, main_stack_order)
 select '${slug}', id, 3, 'x', 1, ${mainStackOrder ?? 'null::smallint'}
-from skill_groups where slug = 'qa-groupe'
+from skill_groups where slug = '${group}'
 on conflict (slug) do update set
   group_id = excluded.group_id, main_stack_order = excluded.main_stack_order;
 insert into skills_translations (skill_id, locale, name)
@@ -52,20 +60,36 @@ on conflict (skill_id, locale) do update set name = excluded.name;
 `;
 }
 
-/** Une expérience `qa-experience` traduite dans les langues demandées. */
-export function qaExperience(locales: readonly ('fr' | 'en')[] = ['fr']): string {
+/** Une expérience (`qa-experience` par défaut) traduite dans les langues demandées. */
+export function qaExperience(
+  locales: readonly ('fr' | 'en')[] = ['fr'],
+  slug = 'qa-experience',
+): string {
   const translations = locales.map(
     (locale) => `
 insert into experiences_translations (experience_id, locale, job_title, summary)
 select id, '${locale}', 'Poste ${locale}', 'Résumé ${locale}'
-from experiences where slug = 'qa-experience'
+from experiences where slug = '${slug}'
 on conflict (experience_id, locale) do update set job_title = excluded.job_title;`,
   );
   return `
 insert into experiences (slug, kind, company, date_start)
-values ('qa-experience', 'freelance', 'Société QA', '2000-01-01')
+values ('${slug}', 'freelance', 'Société QA', '2000-01-01')
 on conflict (slug) do update set company = excluded.company;
 ${translations.join('\n')}
+`;
+}
+
+/** Une formation traduite en fr et en, description comprise. */
+export function qaEducation(slug: string): string {
+  return `
+insert into education (slug, institution, year_start, sort_order, published)
+values ('${slug}', 'École QA', 2015, 1000, true)
+on conflict (slug) do update set institution = excluded.institution;
+insert into education_translations (education_id, locale, title, description)
+select e.id, l.locale::locale_code, 'Titre ' || l.locale, 'Description ' || l.locale
+from education e cross join (values ('fr'), ('en')) as l(locale) where e.slug = '${slug}'
+on conflict (education_id, locale) do update set title = excluded.title;
 `;
 }
 
