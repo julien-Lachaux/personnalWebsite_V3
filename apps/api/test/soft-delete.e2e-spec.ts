@@ -55,13 +55,14 @@ describe('soft delete : une entité marquée n’est servie nulle part', () => {
     await resetTestDatabase();
     sql = openTestSql();
     app = await startTestApp();
-    await sql`insert into projects (slug) values ('qa-projet')`;
+    await sql`
+      insert into projects (slug, status, started_on) values ('qa-projet', 'done', '2026-01-01')`;
     await sql`
       insert into projects_translations (project_id, locale, title, description)
-      select id, 'fr', 'Projet', 'Description' from projects`;
+      select id, 'fr', 'Projet', 'Description' from projects where slug = 'qa-projet'`;
     await sql`
       insert into project_skills (project_id, skill_id)
-      select p.id, s.id from projects p, skills s where s.slug = 'nodejs'`;
+      select p.id, s.id from projects p, skills s where p.slug = 'qa-projet' and s.slug = 'nodejs'`;
     await sql`insert into tools (slug) values ('qa-outil')`;
     await sql`
       insert into tools_translations (tool_id, locale, name, family, description)

@@ -78,7 +78,7 @@ const SPECS: ResourceSpec[] = [
     cvKey: 'projects',
     table: 'projects',
     foreignKey: 'project_id',
-    base: () => Promise.resolve({ year: 2024 }),
+    base: () => Promise.resolve({ year: 2024, status: 'done', started_on: '2024-01-01' }),
     translation: { title: 'Projet', description: 'Description' },
   },
   {

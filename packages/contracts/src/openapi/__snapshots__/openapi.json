@@ -1143,6 +1143,59 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/Skill" },
             "description": "Compétences mobilisées, par ordre de tri."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["in_progress", "done"],
+            "description": "Avancement : en cours (`in_progress`) ou terminé (`done`).",
+            "examples": ["in_progress"]
+          },
+          "startedOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Premier jour du mois de début.",
+            "examples": ["2026-11-01"]
+          },
+          "endedOn": {
+            "anyOf": [{ "$ref": "#/components/schemas/IsoDate" }, { "type": "null" }],
+            "description": "Premier jour du mois de fin ; `null` : « aujourd'hui ».",
+            "examples": ["2026-12-01", null]
+          },
+          "aiShare": {
+            "type": ["string", "null"],
+            "enum": ["agents", "hand", null],
+            "description": "Part de l'IA : agents (`agents`), écrit à la main (`hand`), `null` sans objet.",
+            "examples": ["agents"]
+          },
+          "stackLabels": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "description": "Technologies en libellés courts, non traduits, dans leur ordre d’affichage.",
+            "examples": [["Bash", "Rust", "Git worktrees"]]
+          },
+          "short": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "description": "Accroche courte de la tuile ; `null` si absente.",
+            "examples": ["Assistant vocal personnel pour mon poste de travail, en Rust."]
+          },
+          "how": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "description": "Comment le projet est fait ; `null` si absent.",
+            "examples": ["Développé avec des agents IA."]
+          },
+          "note": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "description": "Remarque complémentaire ; `null` si absente.",
+            "examples": ["Le code sera rendu public ultérieurement."]
+          },
+          "points": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "description": "Points de détail à déplier, dans l’ordre ; vide s’il n’y en a aucun.",
+            "examples": [["Aujourd’hui : un serveur de développement distant"]]
           }
         },
         "required": [
@@ -1154,7 +1207,16 @@
           "year",
           "title",
           "description",
-          "skills"
+          "skills",
+          "status",
+          "startedOn",
+          "endedOn",
+          "aiShare",
+          "stackLabels",
+          "short",
+          "how",
+          "note",
+          "points"
         ],
         "additionalProperties": false,
         "description": "Réalisation (projet)."

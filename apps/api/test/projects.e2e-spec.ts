@@ -30,12 +30,84 @@ describe('GET /api/v1/projects', () => {
 
   const get = (url: string) => app.inject({ method: 'GET', url });
 
-  it('renvoie [] sur la base seedée (aucun projet)', async () => {
-    const response = await get('/api/v1/projects');
+  const SEEDED_SLUGS = ['rustrello', 'spillway', 'jarvis', 'site-v3', 'site-v2', 'site-v1'];
 
+  const seeded = async (url: string) => {
+    const response = await get(url);
     expect(response.statusCode).toBe(200);
     expect(response.headers['content-type']).toContain('application/json');
-    expect(response.json()).toEqual([]);
+    return ProjectsSchema.parse(response.json());
+  };
+
+  it('sert les six projets de la base seedée, par sort_order, avec leur détail en français', async () => {
+    const projects = await seeded('/api/v1/projects');
+
+    expect(projects.map((project) => project.slug)).toEqual(SEEDED_SLUGS);
+    expect(projects[0]).toMatchObject({
+      title: 'Rustrello',
+      status: 'in_progress',
+      startedOn: '2026-12-01',
+      endedOn: null,
+      aiShare: 'hand',
+      stackLabels: ['Rust'],
+      short: 'Tableau Kanban de gestion de projet, écrit à la main en Rust.',
+      note: 'Le code sera rendu public ultérieurement.',
+      points: [],
+      repoUrl: null,
+      url: null,
+      skills: [],
+    });
+    expect(projects[1]).toMatchObject({
+      aiShare: 'agents',
+      how: 'Développé avec des agents IA.',
+      note: null,
+      repoUrl: 'https://github.com/julien-Lachaux/Spillway',
+    });
+    expect(projects[1]?.points.length).toBeGreaterThan(0);
+    expect(projects[5]).toMatchObject({
+      status: 'done',
+      startedOn: '2017-01-01',
+      endedOn: '2017-01-01',
+      aiShare: null,
+      short: null,
+    });
+  });
+
+  it('sert le détail en anglais avec ?lang=en, dates et libellés de stack inchangés', async () => {
+    const fr = await seeded('/api/v1/projects?lang=fr');
+    const en = await seeded('/api/v1/projects?lang=en');
+
+    expect(en.map((project) => project.slug)).toEqual(SEEDED_SLUGS);
+    expect(en[0]).toMatchObject({
+      short: 'Kanban board for project management, hand-written in Rust.',
+      how: 'A project to learn Rust: AI agents helped me scope the project, the code is written by me.',
+      note: 'The code will be made public later.',
+    });
+    expect(en[1]?.points).toHaveLength(fr[1]?.points.length ?? 0);
+    expect(en[1]?.points).not.toEqual(fr[1]?.points);
+    const untranslated = ({ startedOn, endedOn, stackLabels }: (typeof fr)[number]) => ({
+      startedOn,
+      endedOn,
+      stackLabels,
+    });
+    expect(en.map(untranslated)).toEqual(fr.map(untranslated));
+  });
+
+  it('répond 404 problem+json sous la liste (pas de route par projet)', async () => {
+    const response = await get('/api/v1/projects/inconnu');
+
+    expect(response.statusCode).toBe(404);
+    expect(response.headers['content-type']).toContain(PROBLEM_JSON_CONTENT_TYPE);
+    expect(ProblemDetailsSchema.parse(response.json()).status).toBe(404);
+  });
+
+  it('répond 405 problem+json à une écriture, avec Allow', async () => {
+    const response = await app.inject({ method: 'POST', url: '/api/v1/projects' });
+
+    expect(response.statusCode).toBe(405);
+    expect(response.headers.allow).toBe('GET, HEAD, OPTIONS');
+    expect(response.headers['content-type']).toContain(PROBLEM_JSON_CONTENT_TYPE);
+    expect(ProblemDetailsSchema.parse(response.json()).status).toBe(405);
   });
 
   it('répond 400 problem+json pour une langue inconnue', async () => {
@@ -50,12 +122,15 @@ describe('GET /api/v1/projects', () => {
     beforeAll(async () => {
       // « premier » (sort_order 1) : fr seul, 2 compétences dont l'ordre de lien inverse l'id.
       // « second » (sort_order 2) : fr + en, sans image ni année. « cache » : non publié.
+      // Sans les projets du seed : les fixtures sont seules dans la liste.
+      await sql`delete from projects`;
+      expect((await get('/api/v1/projects')).json()).toEqual([]);
       await sql`
-        insert into projects (slug, url, repo_url, image_desktop_path, image_mobile_path, year, sort_order, published)
+        insert into projects (slug, url, repo_url, image_desktop_path, image_mobile_path, year, sort_order, published, status, started_on)
         values
-          ('second', null, null, null, null, null, 2, true),
-          ('premier', 'https://example.org/premier', null, '/images/projects/premier-desktop.webp', '/images/projects/premier-mobile.webp', 2025, 1, true),
-          ('cache', null, null, null, null, 2023, 0, false)`;
+          ('second', null, null, null, null, null, 2, true, 'in_progress', '2026-11-01'),
+          ('premier', 'https://example.org/premier', null, '/images/projects/premier-desktop.webp', '/images/projects/premier-mobile.webp', 2025, 1, true, 'done', '2025-01-01'),
+          ('cache', null, null, null, null, 2023, 0, false, 'done', '2023-01-01')`;
       await sql`
         insert into projects_translations (project_id, locale, title, description, image_alt)
         select id, 'fr', 'Titre FR ' || slug, 'Description FR ' || slug,
@@ -65,6 +140,14 @@ describe('GET /api/v1/projects', () => {
         insert into projects_translations (project_id, locale, title, description, image_alt)
         select id, 'en', 'Title EN second', 'Description EN second', null
         from projects where slug = 'second'`;
+      // Détail : « premier » en français seul ; « second » a une ligne `en` sans `how` ni `note`.
+      await sql`
+        update projects_translations
+        set short = 'Accroche FR', how = 'Comment FR', note = 'Note FR', points = array['Point FR']
+        where locale = 'fr'`;
+      await sql`
+        update projects_translations set short = 'Short EN', points = array['Point EN', 'Point EN 2']
+        where locale = 'en'`;
       await sql`
         insert into project_skills (project_id, skill_id, sort_order)
         select p.id, s.id, case s.slug when 'nodejs' then 1 else 2 end
@@ -120,6 +203,23 @@ describe('GET /api/v1/projects', () => {
       const projects = ProjectsSchema.parse((await get('/api/v1/projects?lang=fr')).json());
 
       expect(projects[1]?.title).toBe('Titre FR second');
+    });
+
+    it('repli du détail par ligne : la ligne `en` est servie entière, nulls compris', async () => {
+      const projects = ProjectsSchema.parse((await get('/api/v1/projects?lang=en')).json());
+
+      expect(projects[0]).toMatchObject({
+        short: 'Accroche FR',
+        how: 'Comment FR',
+        note: 'Note FR',
+        points: ['Point FR'],
+      });
+      expect(projects[1]).toMatchObject({
+        short: 'Short EN',
+        how: null,
+        note: null,
+        points: ['Point EN', 'Point EN 2'],
+      });
     });
 
     it('exclut un projet non publié et les compétences non publiées', async () => {

@@ -144,15 +144,15 @@ describe('seeds et soft delete', () => {
     expect(lines.join('\n')).toContain('qa-retiree');
   });
 
-  it('ne touche pas aux tables que les seeds ne mentionnent pas (projets sans seed)', async () => {
-    await sql`insert into projects (slug) values ('qa-projet-main')`;
+  it('ne touche pas aux tables que les seeds ne mentionnent pas (outils sans seed)', async () => {
+    await sql`insert into tools (slug) values ('qa-outil-main')`;
     await sql`
-      insert into projects_translations (project_id, locale, title, description)
-      select id, 'fr', 'Projet', 'Description' from projects where slug = 'qa-projet-main'`;
+      insert into tools_translations (tool_id, locale, name, family, description)
+      select id, 'fr', 'Outil', 'Famille', 'Description' from tools where slug = 'qa-outil-main'`;
 
     await run(seedsDirectory);
 
-    const rows = await sql`select 1 from projects where deleted_at is null`;
+    const rows = await sql`select 1 from tools where deleted_at is null`;
     expect(rows).toHaveLength(1);
   });
 

@@ -355,15 +355,15 @@ describe('convergence de la base vers les seeds', () => {
     expect(await snapshot(sql, tables)).toEqual(before);
   });
 
-  it('ne touche pas aux tables que les seeds ne mentionnent pas (projets sans seed)', async () => {
-    await sql`insert into projects (slug) values ('qa-projet-main')`;
+  it('ne touche pas aux tables que les seeds ne mentionnent pas (outils sans seed)', async () => {
+    await sql`insert into tools (slug) values ('qa-outil-main')`;
     await sql`
-      insert into projects_translations (project_id, locale, title, description)
-      select id, 'fr', 'Projet', 'Description' from projects where slug = 'qa-projet-main'`;
+      insert into tools_translations (tool_id, locale, name, family, description)
+      select id, 'fr', 'Outil', 'Famille', 'Description' from tools where slug = 'qa-outil-main'`;
 
     await run(seedsDirectory);
 
-    const rows = await sql`select 1 from projects_translations`;
+    const rows = await sql`select 1 from tools_translations`;
     expect(rows).toHaveLength(1);
   });
 });

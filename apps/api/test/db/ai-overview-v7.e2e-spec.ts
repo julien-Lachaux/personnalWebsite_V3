@@ -243,11 +243,13 @@ describe('section IA v7 (BF-20)', () => {
         insert into skills (slug, group_id, level, icon) select 'mastra', id, 3, 'mastra' from skill_groups`;
       await sql`insert into ai_overview_skills (ai_overview_id, skill_id) select 1, id from skills`;
 
-      const result = await runMigrations({
-        databaseUrl: testDatabaseUrl(),
-        directory: migrationsDirectory,
-        log,
-      });
+      // Jusqu'à 0020 seulement : les migrations ajoutées depuis ne relèvent pas de ce test.
+      for (const entry of await readdir(migrationsDirectory)) {
+        if (entry.endsWith('.sql') && entry.startsWith('0020')) {
+          await cp(join(migrationsDirectory, entry), join(directory, entry));
+        }
+      }
+      const result = await runMigrations({ databaseUrl: testDatabaseUrl(), directory, log });
 
       expect(result.applied).toEqual(['0020_ai_overview_v7']);
       expect(await sql`select 1 from ai_overview_translations`).toHaveLength(0);
