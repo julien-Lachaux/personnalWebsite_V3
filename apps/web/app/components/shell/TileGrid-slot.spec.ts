@@ -88,7 +88,7 @@ describe('TileGrid : état de la tuile passé au slot', () => {
     expect(states(wrapper)).toMatchObject({
       recommendations: 'true|false',
       experience: 'false|true',
-      ai: 'false|false',
+      ai: 'false|true',
     });
     const side = TILES.filter((id) =>
       wrapper.get(`[data-tile="${id}"]`).classes().includes('tile-grid__tile--side'),

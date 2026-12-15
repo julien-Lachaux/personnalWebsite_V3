@@ -12,8 +12,8 @@ import {
 // aperçus. Aucun élément n'y défile (ni corps de tuile ni liste d'XP), aucune barre de défilement ; chaque
 // tuile de la colonne reste atteignable au clavier par son bouton et s'ouvre. En mosaïque et dans la tuile
 // agrandie, le corps défile toujours. Oracle tiré des styles calculés et des boîtes affichées.
-// Le centrage vertical du Statut en colonne latérale n'est pas vérifié ici : avec D42, le Statut n'y est
-// jamais ouvert (replié sur sa barre, ou empilé sous le Profil) ; point laissé à l'orchestrateur.
+// D68 (décision de Julien du 14 déc. 2026) : les quatre autres tuiles sont toutes des aperçus de la
+// colonne, dans l'ordre des sections.
 
 const LOCALES = { fr: '/', en: '/en' } as const;
 type LocaleCode = keyof typeof LOCALES;
@@ -103,16 +103,21 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
 
         await expand(page, target);
         const column = await sideColumn(page, target);
-        expect(column.length).toBeGreaterThan(0);
+        expect(column).toEqual(TILES.filter((id) => id !== target));
         const open = page.locator('.tile-grid__tile--side');
-        await expect(open).toHaveCount(1);
+        await expect(open).toHaveCount(4);
 
         for (const id of column) {
           expect(await scrollers(page, id), id).toEqual([]);
           await page.locator(`[data-tile="${id}"]`).hover();
           await page.mouse.wheel(0, 600);
         }
-        await expect(open.locator('.tile__body')).toHaveCSS('scrollbar-width', 'none');
+        for (const id of column) {
+          await expect(page.locator(`[data-tile="${id}"] .tile__body`), id).toHaveCSS(
+            'scrollbar-width',
+            'none',
+          );
+        }
         for (const id of column) {
           expect(await scrolled(page, id), `${id} défilée`).toBe(0);
         }
@@ -144,6 +149,169 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
   }
 
   for (const target of TILES) {
+    test(`D68 (${code}) : ${target} agrandie, aperçus de même hauteur, contenu de chacun (maquette)`, async ({
+      page,
+    }, testInfo) => {
+      if (testInfo.project.name !== PROJECT) return;
+      await gotoMounted(page, LOCALES[code]);
+      await expand(page, target);
+      const column = await sideColumn(page, target);
+      expect(column).toEqual(TILES.filter((id) => id !== target));
+
+      // Hauteurs égales (bornes arrondies au pixel), une gouttière de 12 px entre deux aperçus.
+      const boxes = await Promise.all(
+        column.map(async (id) => (await page.locator(`[data-tile="${id}"]`).boundingBox())!),
+      );
+      for (const [index, box] of boxes.entries()) {
+        expect(Math.abs(box.height - boxes[0]!.height), column[index]).toBeLessThanOrEqual(1);
+        if (index > 0) {
+          const previous = boxes[index - 1]!;
+          expect(Math.abs(box.y - (previous.y + previous.height) - 12)).toBeLessThanOrEqual(1);
+        }
+      }
+
+      for (const id of column) {
+        const tile = page.locator(`[data-tile="${id}"]`);
+        await expect(tile.locator('.tile__body'), id).not.toHaveAttribute('inert');
+        await expect(tile.locator('.tile__body'), id).not.toHaveAttribute('tabindex');
+      }
+      if (column.includes('status')) {
+        // Statut centré verticalement dans son corps quand son contenu y tient.
+        const gaps = await page.locator('[data-tile="status"] .tile__body').evaluate((body) => {
+          const frame = body.getBoundingClientRect();
+          const content = body
+            .querySelector('.tile-grid__content--status')!
+            .getBoundingClientRect();
+          return {
+            fits: content.height <= frame.height,
+            top: content.top - frame.top,
+            bottom: frame.bottom - content.bottom,
+          };
+        });
+        expect(gaps.fits).toBe(true);
+        expect(Math.abs(gaps.top - gaps.bottom)).toBeLessThanOrEqual(1);
+      }
+      if (column.includes('profile')) {
+        // Profil à l'échelle 1 (D41).
+        await expect(page.locator('.tile-grid__content--profile')).toHaveCSS('transform', 'none');
+      }
+      if (column.includes('experience')) {
+        await expect(
+          page.locator('[data-tile="experience"] .experience-section__filter'),
+        ).toBeHidden();
+      }
+      if (column.includes('ai')) {
+        // IA : étiquette, schéma et bouton ; ni accroche ni phrase (maquette, D63).
+        const ai = page.locator('[data-tile="ai"]');
+        await expect(ai.locator('.ai-tile__tags')).toBeVisible();
+        await expect(ai.locator('.ai-tile__diagram')).toBeVisible();
+        await expect(ai.locator('.ai-tile__button')).toBeInViewport({ ratio: 1 });
+        await expect(ai.locator('.ai-tile__hook')).toHaveCount(0);
+        await expect(ai.locator('.ai-tile__text')).toHaveCount(0);
+      }
+    });
+
+    test(`D68 (${code}) : ${target} agrandie, écran bas (1280 × 500), rien ne déborde ni ne passe sur une barre de titre`, async ({
+      page,
+    }, testInfo) => {
+      if (testInfo.project.name !== PROJECT) return;
+      await page.setViewportSize({ width: 1280, height: 500 });
+      await gotoMounted(page, LOCALES[code]);
+      await expand(page, target);
+      const column = await sideColumn(page, target);
+      expect(column).toEqual(TILES.filter((id) => id !== target));
+
+      for (const id of column) {
+        // Éléments rendus de l'aperçu, dans leur partie visible (intersection avec chacun des ancêtres
+        // qui les rognent, tuile comprise ; un élément en position absolue n'est rogné que par les
+        // ancêtres de son bloc conteneur) : aucun ne sort de la tuile, aucun ne touche la barre de titre
+        // (hors la barre elle-même).
+        const intruders = await page.locator(`[data-tile="${id}"]`).evaluate((tile) => {
+          const frame = tile.getBoundingClientRect();
+          const bar = tile.querySelector('.tile__bar')!;
+          const barBottom = bar.getBoundingClientRect().bottom;
+          const visibleBox = (element: Element): DOMRect | null => {
+            let { top, bottom, left, right } = element.getBoundingClientRect();
+            let node: Element = element;
+            let container: Element | null = null;
+            while (node !== tile) {
+              const position = getComputedStyle(node).position;
+              if (position === 'absolute' || position === 'fixed') {
+                container = (node as HTMLElement).offsetParent;
+              }
+              node = node.parentElement!;
+              // La tuile rogne tout ce qu'elle contient, bloc conteneur ou non.
+              if (container !== null && node !== container && node !== tile) continue;
+              container = null;
+              const style = getComputedStyle(node);
+              if (style.overflowX !== 'visible' || style.overflowY !== 'visible') {
+                const clip = node.getBoundingClientRect();
+                top = Math.max(top, clip.top);
+                bottom = Math.min(bottom, clip.bottom);
+                left = Math.max(left, clip.left);
+                right = Math.min(right, clip.right);
+              }
+            }
+            return bottom - top > 0.5 && right - left > 0.5
+              ? new DOMRect(left, top, right - left, bottom - top)
+              : null;
+          };
+          return (
+            [...tile.querySelectorAll('*')]
+              // Hors de la barre ; un élément rogné par son propre `clip-path` (`.visually-hidden`, lu seulement
+              // par les lecteurs d'écran) ne s'affiche pas.
+              .filter((element) => {
+                if (bar.contains(element) || !element.checkVisibility()) return false;
+                const style = getComputedStyle(element);
+                return style.clipPath === 'none';
+              })
+              .flatMap((element) => {
+                const box = visibleBox(element);
+                if (box === null) return [];
+                const outside =
+                  box.top < frame.top - 0.5 ||
+                  box.bottom > frame.bottom + 0.5 ||
+                  box.left < frame.left - 0.5 ||
+                  box.right > frame.right + 0.5;
+                const overBar = box.top < barBottom - 0.5;
+                return outside || overBar
+                  ? [`${element.tagName.toLowerCase()}.${element.className}`]
+                  : [];
+              })
+          );
+        });
+        expect(intruders, `${target} agrandie, ${id}`).toEqual([]);
+      }
+    });
+
+    test(`D68 (${code}) : ${target} agrandie, Tab dans un aperçu : l'élément focalisé reste visible`, async ({
+      page,
+    }, testInfo) => {
+      if (testInfo.project.name !== PROJECT) return;
+      await gotoMounted(page, LOCALES[code]);
+      await expand(page, target);
+
+      for (const id of TILES.filter((tile) => tile !== target)) {
+        const tile = page.locator(`[data-tile="${id}"]`);
+        await tile.locator('.tile__toggle').focus();
+        await page.keyboard.press('Tab');
+        // Premier arrêt après le bouton : dans le corps de l'aperçu s'il a un élément focalisable.
+        const shown = await tile.evaluate((element) => {
+          const body = element.querySelector('.tile__body')!;
+          const focused = document.activeElement;
+          if (focused === null || !body.contains(focused)) return null;
+          // Partie visible de la tuile sous sa barre de titre (le bouton de l'IA est posé sur la tuile).
+          const frame = element.getBoundingClientRect();
+          const top = element.querySelector('.tile__bar')!.getBoundingClientRect().bottom;
+          const box = focused.getBoundingClientRect();
+          const width = Math.min(frame.right, box.right) - Math.max(frame.left, box.left);
+          const height = Math.min(frame.bottom, box.bottom) - Math.max(top, box.top);
+          return width > 0 && height > 0;
+        });
+        if (shown !== null) expect(shown, `${target} agrandie, ${id}`).toBe(true);
+      }
+    });
+
     for (const id of TILES.filter((tile) => tile !== target)) {
       test(`L111 (${code}) : ${target} agrandie, ${id} s'atteint au clavier et s'ouvre`, async ({
         page,
@@ -153,16 +321,9 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         await expand(page, target);
         const tile = page.locator(`[data-tile="${id}"]`);
 
-        if (!(await sideColumn(page, target)).includes(id)) {
-          // Hors de la colonne latérale : la tuile est empilée sous la tuile agrandie (SPEC v7 § 4.4).
-          const [expanded, stacked] = await Promise.all([
-            page.locator(`[data-tile="${target}"]`).boundingBox(),
-            tile.boundingBox(),
-          ]);
-          expect(stacked!.x).toBe(expanded!.x);
-          expect(stacked!.y).toBeGreaterThan(expanded!.y + expanded!.height);
-          return;
-        }
+        // D68 : toute autre tuile est un aperçu de la colonne latérale.
+        expect(await sideColumn(page, target)).toContain(id);
+        await expect(tile.locator('.tile__body')).not.toHaveAttribute('inert');
 
         // Le bouton est dans l'ordre de tabulation : Maj+Tab le quitte, Tab y revient.
         const toggle = tile.locator('.tile__toggle');
