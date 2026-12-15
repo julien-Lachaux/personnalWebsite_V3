@@ -182,6 +182,33 @@ describe('planPreloader : bureau (planche full HD)', () => {
   });
 });
 
+describe('planPreloader : chaque fenêtre une seule fois, dans l’ordre du DOM', () => {
+  // Plan calculé dans le test lui-même (pas dans un crochet) : il compte aussi quand les mutants
+  // statiques sont ignorés (D71, `--ignoreStatic` des pull requests).
+  it('trois fenêtres distinctes : la première avant le vert, les deux autres après, sans doublon', () => {
+    const first = { x: 10, y: 100, width: 300, height: 200 };
+    const second = { x: 320, y: 100, width: 300, height: 200 };
+    const third = { x: 630, y: 100, width: 300, height: 200 };
+    const plan = planPreloader({
+      viewport: HD,
+      square: 80,
+      nav: [{ x: 0, y: 0, width: 1920, height: 60 }],
+      windows: [
+        { rect: first, ai: false },
+        { rect: second, ai: true },
+        { rect: third, ai: false },
+      ],
+    });
+
+    expect(plan.squares.map((square) => [square.tone, square.target])).toEqual([
+      ['window', first],
+      ['nav', { x: 0, y: 0, width: 1920, height: 60 }],
+      ['ai', second],
+      ['window', third],
+    ]);
+  });
+});
+
 describe('planPreloader : mobile (planche 390)', () => {
   // Calculé dans un crochet : un mutant qui lève échoue aux tests, pas au chargement du fichier.
   let plan: PreloaderPlan;
