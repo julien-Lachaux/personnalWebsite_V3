@@ -83,6 +83,9 @@ export default defineConfig({
   projects,
   webServer: {
     command: `sirv .output/public --port ${sitePort} --host 127.0.0.1 --quiet`,
+    // sirv-cli fait passer PORT et HOST de l'environnement avant --port et --host ; le `.env` racine
+    // chargé ci-dessus les pose pour l'API (3000, 0.0.0.0) : on les fixe pour le seul serveur e2e.
+    env: { PORT: sitePort, HOST: '127.0.0.1' },
     url: `http://127.0.0.1:${sitePort}/`,
     // Un serveur déjà présent sur ce port (autre worktree) fait échouer au lieu d'être testé.
     reuseExistingServer: false,
