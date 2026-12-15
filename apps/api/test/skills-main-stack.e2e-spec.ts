@@ -136,7 +136,10 @@ describe('mainStackOrder des compétences (BF-3)', () => {
   it('/projects : une compétence liée à un projet porte aussi son rang', async () => {
     await withFixture(
       async (sql) => {
-        await sql`insert into projects (slug, year, sort_order) values ('qa-projet-stack', 2026, 1)`;
+        // sort_order -1 : devant les projets du seed, pour être le premier de la liste.
+        await sql`
+          insert into projects (slug, year, sort_order, status, started_on)
+          values ('qa-projet-stack', 2026, -1, 'done', '2026-01-01')`;
         await sql`
           insert into projects_translations (project_id, locale, title, description)
           select id, 'fr', 'Projet', 'Description' from projects where slug = 'qa-projet-stack'`;

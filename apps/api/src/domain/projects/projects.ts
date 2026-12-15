@@ -15,4 +15,15 @@ export interface Project {
   title: string;
   description: string;
   skills: Skill[];
+  status: 'in_progress' | 'done';
+  /** Premier jour du mois de début (`AAAA-MM-JJ`). */
+  startedOn: string;
+  /** Premier jour du mois de fin ; `null` : « aujourd'hui ». */
+  endedOn: string | null;
+  aiShare: 'agents' | 'hand' | null;
+  stackLabels: string[];
+  short: string | null;
+  how: string | null;
+  note: string | null;
+  points: string[];
 }

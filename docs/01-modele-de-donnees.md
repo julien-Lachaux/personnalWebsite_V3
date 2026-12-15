@@ -95,6 +95,22 @@ id, slug, url, repo_url, image_desktop_path, image_mobile_path, year, sort_order
 projects_translations : title, description, image_alt.
 project_skills : project_id, skill_id, sort_order.
 
+Détail des projets (BF-27 à BF-29, lot 120, 15 déc. 2026), ajout seul :
+
+| colonne | type | note |
+|---|---|---|
+| status | enum `in_progress` / `done` | not null, sans défaut |
+| started_on | date | not null, 1er jour du mois ; `year` en reprend l'année dans les seeds |
+| ended_on | date null | null = « aujourd'hui » ; 1er jour du mois, jamais avant started_on |
+| ai_share | enum `agents` / `hand` null | part de l'IA ; null = sans objet |
+| stack_labels | `text[]` | not null, `{}` par défaut ; libellés courts non traduits, ordonnés, aucun vide |
+
+projects_translations : short (accroche de tuile), how (comment c'est fait), note, tous nullables et non
+vides ; points `text[]` not null, `{}` par défaut, aucun vide. `title` porte le nom, `description` le
+pitch. Les pastilles de stack ne sont pas des compétences (d'où `stack_labels`). Les libellés de période et
+de lien sont mis en forme par le front : la base et l'API ne servent que des dates. L'ordre d'affichage est
+`sort_order`.
+
 ### tools
 id, slug, url, icon_path, sort_order, published.
 tools_translations : name, family (« IDE », « API »…), description.

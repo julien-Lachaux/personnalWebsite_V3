@@ -90,18 +90,23 @@ describe('db:seed : refus qui nomment plusieurs lignes', () => {
   });
 
   it('références vers des compétences marquées supprimées', async () => {
-    // Compétences ajoutées à la main (absentes des seeds, donc marquées), liées à un projet hors seeds.
+    // Compétences ajoutées à la main (absentes des seeds, donc marquées), liées à un projet d'un seed
+    // ajouté : un projet hors seeds serait marqué lui aussi (projects est seedée).
     await sql`
       insert into skills (slug, group_id, level, icon)
       select slug, (select min(id) from skill_groups), 3, 'devicon'
       from (values ('qa-orpheline-b'), ('qa-orpheline-a')) as v(slug)`;
-    await sql`insert into projects (slug) values ('qa-projet')`;
-    await sql`
-      insert into project_skills (project_id, skill_id)
-      select p.id, s.id from projects p, skills s
-      where p.slug = 'qa-projet' and s.slug like 'qa-orpheline-%'`;
+    const directory = await seedsPlus(
+      'projet',
+      `insert into projects (slug, status, started_on) values ('qa-projet', 'done', '2026-01-01')
+         on conflict (slug) do update set slug = excluded.slug;
+       insert into project_skills (project_id, skill_id)
+         select p.id, s.id from projects p, skills s
+         where p.slug = 'qa-projet' and s.slug like 'qa-orpheline-%'
+         on conflict (project_id, skill_id) do update set sort_order = excluded.sort_order;`,
+    );
 
-    const error = await failureOf(seedsDirectory);
+    const error = await failureOf(directory);
 
     expect(error?.message).toBe(
       "Référence vers une ligne marquée supprimée (la ligne disparaîtrait de l'API) : " +

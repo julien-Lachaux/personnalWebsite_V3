@@ -150,7 +150,7 @@ describe('db:seed : valeur rendue, journal et messages de refus', () => {
 
   it('supprime la liaison projet-compétence retirée d’un seed de projet', async () => {
     const projectSeed = (skills: string[]) =>
-      `insert into projects (slug) values ('qa-projet')
+      `insert into projects (slug, status, started_on) values ('qa-projet', 'done', '2026-01-01')
          on conflict (slug) do update set slug = excluded.slug;
        insert into projects_translations (project_id, locale, title, description)
          select id, 'fr', 'Projet', 'Description' from projects where slug = 'qa-projet'
@@ -206,17 +206,22 @@ describe('db:seed : valeur rendue, journal et messages de refus', () => {
   });
 
   it('refus : référence vers une compétence marquée supprimée, message complet', async () => {
-    // Compétence ajoutée à la main (absente des seeds, donc marquée), liée à un projet hors seeds.
+    // Compétence ajoutée à la main (absente des seeds, donc marquée), liée à un projet d'un seed
+    // ajouté : un projet hors seeds serait marqué lui aussi (projects est seedée).
     await sql`
       insert into skills (slug, group_id, level, icon)
       select 'qa-orpheline', min(id), 3, 'devicon' from skill_groups`;
-    await sql`insert into projects (slug) values ('qa-projet')`;
-    await sql`
-      insert into project_skills (project_id, skill_id)
-      select p.id, s.id from projects p, skills s
-      where p.slug = 'qa-projet' and s.slug = 'qa-orpheline'`;
+    const directory = await seedsPlus(
+      'projet',
+      `insert into projects (slug, status, started_on) values ('qa-projet', 'done', '2026-01-01')
+         on conflict (slug) do update set slug = excluded.slug;
+       insert into project_skills (project_id, skill_id)
+         select p.id, s.id from projects p, skills s
+         where p.slug = 'qa-projet' and s.slug = 'qa-orpheline'
+         on conflict (project_id, skill_id) do update set sort_order = excluded.sort_order;`,
+    );
 
-    const error = await failureOf(run(seedsDirectory));
+    const error = await failureOf(run(directory));
 
     expect(error?.message).toBe(
       "Référence vers une ligne marquée supprimée (la ligne disparaîtrait de l'API) : " +

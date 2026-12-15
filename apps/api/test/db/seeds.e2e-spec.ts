@@ -372,7 +372,9 @@ describe('convergence de la base vers les seeds', () => {
 
   it('ne touche pas aux tables que les seeds ne mentionnent pas (projets sans seed)', async () => {
     await sql`delete from projects`;
-    await sql`insert into projects (slug) values ('qa-projet-main')`;
+    await sql`
+      insert into projects (slug, status, started_on)
+      values ('qa-projet-main', 'done', '2026-01-01')`;
     await sql`
       insert into projects_translations (project_id, locale, title, description)
       select id, 'fr', 'Projet', 'Description' from projects where slug = 'qa-projet-main'`;

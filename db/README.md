@@ -40,7 +40,7 @@ quel langage (le portage Rust reprendra ces fichiers tels quels).
     utiliser `left join` : un slug inconnu viole alors le `not null` de la clé étrangère ;
   - une traduction ou une liaison (`experience_skills`, `project_skills`) qu'un seed ne mentionne plus est
     supprimée, pour toute entité que les seeds ont écrite ; une table que les seeds ne mentionnent pas du
-    tout (projets, outils, ressources tant qu'ils n'ont pas de seed) n'est pas touchée ;
+    tout (outils, ressources tant qu'ils n'ont pas de seed) n'est pas touchée ;
   - une entité (ligne parente) retirée des fichiers n'est pas supprimée : le runner la marque
     `deleted_at = now()` (soft delete, voir ci-dessous) et le journal la liste ; si elle réapparaît dans les
     fichiers, `deleted_at` repasse à `null` ;

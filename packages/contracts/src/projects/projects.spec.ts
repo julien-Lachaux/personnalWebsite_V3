@@ -12,6 +12,15 @@ const valid = {
   title: 'Projet',
   description: 'Description.',
   skills: [],
+  status: 'done',
+  startedOn: '2026-11-01',
+  endedOn: '2026-12-01',
+  aiShare: 'agents',
+  stackLabels: ['TypeScript'],
+  short: 'Accroche.',
+  how: 'Avec des agents IA.',
+  note: null,
+  points: ['Premier point.'],
 };
 
 describe('ProjectSchema', () => {
