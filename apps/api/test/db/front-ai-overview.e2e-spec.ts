@@ -17,6 +17,7 @@ import {
   seedsDirectory,
   testDatabaseUrl,
 } from '../support/database.js';
+import { FRENCH_TYPOGRAPHY_FAULT } from '../support/typography.js';
 
 /** BF-5 (brief back-001) : tables ai_overview, ai_overview_translations et ai_overview_skills. */
 describe('section IA (BF-5)', () => {
@@ -49,6 +50,23 @@ describe('section IA (BF-5)', () => {
          ${sql.unsafe(V7_COLUMNS)})
       values (1, ${locale}, 'Titre', 'Produit', ${sql.unsafe(items)}, 'Quotidien', 'Texte',
         ${sql.unsafe(V7_VALUES)})`;
+
+  /** Liens de la section vers des compétences, dans l'ordre. */
+  const linked = () => sql<{ slug: string; sort_order: number }[]>`
+    select s.slug, l.sort_order from ai_overview_skills l join skills s on s.id = l.skill_id
+    order by l.sort_order`;
+
+  async function firstLinked(): Promise<string> {
+    const [first] = await linked();
+    if (first === undefined) throw new Error('aucune compétence liée à la section IA');
+    return first.slug;
+  }
+
+  const enTitle = async () => {
+    const [row] = await sql<{ title: string }[]>`
+      select title from ai_overview_translations where locale = 'en'`;
+    return row?.title;
+  };
 
   beforeAll(() => {
     sql = openTestSql();
@@ -120,22 +138,26 @@ describe('section IA (BF-5)', () => {
     });
 
     it('refuse un doublon de compétence et une compétence inconnue', async () => {
+      const skill = await firstLinked();
+
       await expect(sql`
         insert into ai_overview_skills (ai_overview_id, skill_id)
-        select 1, id from skills where slug = 'mastra'`).rejects.toThrow(/ai_overview_skills_pkey/);
+        select 1, id from skills where slug = ${skill}`).rejects.toThrow(/ai_overview_skills_pkey/);
       await expect(
         sql`insert into ai_overview_skills (ai_overview_id, skill_id) values (1, 999999)`,
       ).rejects.toThrow(/foreign key/i);
     });
 
     it('supprime la liaison quand la compétence est supprimée, et tout en cascade avec la section', async () => {
-      await sql`delete from skills where slug = 'mastra'`;
+      const before = await linked();
+      const skill = await firstLinked();
+      await sql`delete from skills where slug = ${skill}`;
       const [afterSkill] = await sql<{ count: number }[]>`
         select count(*)::int as count from ai_overview_skills`;
 
       await sql`delete from ai_overview where id = 1`;
 
-      expect(afterSkill?.count).toBe(1);
+      expect(afterSkill?.count).toBe(before.length - 1);
       expect(await sql`select 1 from ai_overview_skills`).toHaveLength(0);
       expect(await sql`select 1 from ai_overview_translations`).toHaveLength(0);
     });
@@ -152,8 +174,8 @@ describe('section IA (BF-5)', () => {
       expect(locales.map((row) => row.locale)).toEqual(['en', 'fr']);
     });
 
-    it('reprend le texte français du handoff, sans le champ todo', async () => {
-      const [row] = await sql<
+    it('seede des textes français traduits, à la typographie française, sans le champ todo', async () => {
+      const [en, fr] = await sql<
         {
           title: string;
           in_product_label: string;
@@ -162,35 +184,33 @@ describe('section IA (BF-5)', () => {
           daily_text: string;
         }[]
       >`select title, in_product_label, in_product_items, daily_label, daily_text
-        from ai_overview_translations where locale = 'fr'`;
+        from ai_overview_translations order by locale`;
 
-      expect(row).toEqual({
-        title: 'L’IA, dans le produit et au quotidien',
-        in_product_label: 'dans le produit · Nopillo, 2026',
-        in_product_items: [
-          'OCR pour les tickets de caisse et les factures',
-          'Remplissage automatique des déclarations fiscales',
-          'Cadrage et premiers développements d’une IA agentique de recommandation fiscale',
-        ],
-        daily_label: 'au quotidien',
-        daily_text:
-          'Usage quotidien de l’IA dans ma pratique de développement, développement agentique avec Mastra, veille technique active.',
-      });
+      for (const key of ['title', 'in_product_label', 'daily_label', 'daily_text'] as const) {
+        expect(fr?.[key], key).not.toBe('');
+        expect(fr?.[key], key).not.toBe(en?.[key]);
+        expect(fr?.[key], key).not.toMatch(FRENCH_TYPOGRAPHY_FAULT);
+      }
+      expect(fr?.in_product_items.length).toBeGreaterThan(0);
+      expect(fr?.in_product_items).not.toEqual(en?.in_product_items);
+      for (const item of fr?.in_product_items ?? []) {
+        expect(item).not.toMatch(FRENCH_TYPOGRAPHY_FAULT);
+      }
       const todo = await sql`
         select 1 from ai_overview_translations
         where daily_text ilike '%COMPLÉTER%' or array_to_string(in_product_items, ' ') ilike '%COMPLÉTER%'`;
       expect(todo).toHaveLength(0);
     });
 
-    it('lie les étiquettes mastra puis agentic-development, dans cet ordre', async () => {
-      const rows = await sql<{ slug: string; sort_order: number }[]>`
-        select s.slug, l.sort_order from ai_overview_skills l join skills s on s.id = l.skill_id
-        order by l.sort_order`;
+    it('lie les étiquettes à des compétences publiées, numérotées de 1 à n', async () => {
+      const rows = await linked();
+      const published = await sql<{ slug: string }[]>`
+        select slug from skills
+        where published and deleted_at is null and slug in ${sql(rows.map((row) => row.slug))}`;
 
-      expect(rows).toEqual([
-        { slug: 'mastra', sort_order: 1 },
-        { slug: 'agentic-development', sort_order: 2 },
-      ]);
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows.map((row) => row.sort_order)).toEqual(rows.map((_, index) => index + 1));
+      expect(published).toHaveLength(rows.length);
     });
 
     it('fournit une traduction en complète, avec le même nombre de points que le fr', async () => {
@@ -198,9 +218,11 @@ describe('section IA (BF-5)', () => {
         select locale, cardinality(in_product_items)::int as count
         from ai_overview_translations order by locale`;
 
+      const fr = rows.find((row) => row.locale === 'fr')?.count;
+      expect(fr).toBeGreaterThan(0);
       expect(rows).toEqual([
-        { locale: 'en', count: 3 },
-        { locale: 'fr', count: 3 },
+        { locale: 'en', count: fr },
+        { locale: 'fr', count: fr },
       ]);
       await expect(run(seedsDirectory)).resolves.toBeDefined();
     });
@@ -232,30 +254,32 @@ describe('section IA (BF-5)', () => {
 
   describe('convergence et soft delete', () => {
     it('supprime une étiquette ajoutée à la main et absente des seeds', async () => {
-      await sql`
+      const seeded = await linked();
+      const added = await sql`
         insert into ai_overview_skills (ai_overview_id, skill_id, sort_order)
-        select 1, id, 3 from skills where slug = 'ocr'`;
+        select 1, id, 1000 from skills
+        where id not in (select skill_id from ai_overview_skills)
+        order by id limit 1`;
+      expect(added.count).toBe(1);
       const lines: string[] = [];
 
       await run(seedsDirectory, (line) => lines.push(line));
 
-      const rows = await sql<{ slug: string }[]>`
-        select s.slug from ai_overview_skills l join skills s on s.id = l.skill_id order by l.sort_order`;
-      expect(rows.map((row) => row.slug)).toEqual(['mastra', 'agentic-development']);
+      expect(await linked()).toEqual(seeded);
       expect(lines.join('\n')).toContain(
         'ai_overview_skills : 1 ligne(s) absente(s) des seeds supprimée(s)',
       );
     });
 
     it('supprime une traduction ajoutée à la main et absente des seeds, en gardant les seeds', async () => {
+      const seeded = await enTitle();
       await sql`delete from ai_overview_translations where locale = 'en'`;
       await insertTranslation('en', `array['Manuelle']`);
+      expect(await enTitle()).not.toBe(seeded);
 
       await run(seedsDirectory);
 
-      const [row] = await sql<{ title: string }[]>`
-        select title from ai_overview_translations where locale = 'en'`;
-      expect(row?.title).toBe('AI, in the product and day to day');
+      expect(await enTitle()).toBe(seeded);
     });
 
     it('remet en service la section marquée supprimée, au prochain seed', async () => {

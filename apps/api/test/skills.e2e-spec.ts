@@ -4,6 +4,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { openTestSql, resetTestDatabase } from './support/database.js';
+import {
+  expectedSkillGroups,
+  expectedSkills,
+  fromDatabase,
+  required,
+} from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 
 const SkillsSchema = z.array(SkillSchema);
@@ -12,6 +18,8 @@ async function get(app: NestFastifyApplication, lang?: string) {
   const url = lang === undefined ? '/api/v1/skills' : `/api/v1/skills?lang=${lang}`;
   return app.inject({ method: 'GET', url });
 }
+
+const expected = (lang: 'fr' | 'en' = 'fr') => fromDatabase((sql) => expectedSkills(sql, lang));
 
 describe('GET /api/v1/skills', () => {
   let app: NestFastifyApplication;
@@ -26,20 +34,28 @@ describe('GET /api/v1/skills', () => {
     await resetTestDatabase();
   });
 
-  it('répond 200 avec au moins 30 compétences validées par le contrat strict', async () => {
+  it('répond 200 avec les compétences de la base validées par le contrat strict', async () => {
     const response = await get(app);
 
     expect(response.statusCode).toBe(200);
     expect(response.headers['content-type']).toContain('application/json');
-    const skills = SkillsSchema.parse(response.json());
-    expect(skills.length).toBeGreaterThanOrEqual(30);
-    expect(skills[0]?.groupSlug).toBe('languages-frameworks');
+    const rows = await expected();
+    expect(rows.length).toBeGreaterThan(0);
+    expect(SkillsSchema.parse(response.json())).toMatchObject(rows);
   });
 
   it('?lang=en garde le nom propre à l’identique', async () => {
     const skills = SkillsSchema.parse((await get(app, 'en')).json());
+    const rows = await expected();
+    const english = await expected('en');
+    // Un nom propre : identique dans les deux langues en base.
+    const proper = required(
+      english.find((row) => rows.some((fr) => fr.slug === row.slug && fr.name === row.name)),
+      'une compétence au nom identique en fr et en en',
+    );
 
-    expect(skills.find((skill) => skill.slug === 'typescript')?.name).toBe('TypeScript');
+    expect(skills.find((skill) => skill.slug === proper.slug)?.name).toBe(proper.name);
+    expect(skills).toMatchObject(english);
   });
 
   it('?lang=de répond 400 problem+json', async () => {
@@ -50,12 +66,18 @@ describe('GET /api/v1/skills', () => {
   });
 
   describe('avec des fixtures', () => {
+    let firstGroup: string;
+    let nextGroup: string;
+
     beforeAll(async () => {
+      const groups = await fromDatabase((sql) => expectedSkillGroups(sql));
+      firstGroup = required(groups[0]?.slug, 'un groupe');
+      nextGroup = required(groups[1]?.slug, 'un deuxième groupe');
       const sql = openTestSql();
       try {
         await sql`
           insert into skill_groups (slug, sort_order, published) values
-            ('test-groupe-masque', 90, false)`;
+            ('test-groupe-masque', 10000, false)`;
         await sql`
           insert into skill_groups_translations (skill_group_id, locale, name)
           select id, 'fr', 'Groupe masqué' from skill_groups where slug = 'test-groupe-masque'`;
@@ -63,8 +85,8 @@ describe('GET /api/v1/skills', () => {
           insert into skills (slug, group_id, level, icon, sort_order, published)
           select v.slug, g.id, 2, 'test', v.sort_order, v.published
           from (values
-            ('test-masquee', 'languages-frameworks', 500, false),
-            ('test-sans-en', 'languages-frameworks', 501, true),
+            ('test-masquee', ${firstGroup}, 10000, false),
+            ('test-sans-en', ${firstGroup}, 10001, true),
             ('test-groupe-non-publie', 'test-groupe-masque', 1, true)
           ) as v (slug, group_slug, sort_order, published)
           join skill_groups g on g.slug = v.group_slug`;
@@ -92,11 +114,11 @@ describe('GET /api/v1/skills', () => {
       const skills = SkillsSchema.parse((await get(app)).json());
       const slugs = skills.map((skill) => skill.slug);
 
-      // La compétence ajoutée (sort_order 501) vient après toutes celles de son groupe, avant
+      // La compétence ajoutée (dernier sort_order) vient après toutes celles de son groupe, avant
       // celles du groupe suivant.
       const index = slugs.indexOf('test-sans-en');
-      expect(skills[index - 1]?.groupSlug).toBe('languages-frameworks');
-      expect(skills[index + 1]?.groupSlug).toBe('data-messaging');
+      expect(skills[index - 1]?.groupSlug).toBe(firstGroup);
+      expect(skills[index + 1]?.groupSlug).toBe(nextGroup);
     });
 
     it('?lang=en se replie sur le français quand la ligne en manque', async () => {

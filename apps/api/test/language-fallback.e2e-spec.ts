@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { openTestSql, resetTestDatabase } from './support/database.js';
+import { expectedEducation, expectedExperiences, required } from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 
 const ExperiencesSchema = z.array(ExperienceSchema);
@@ -17,6 +18,12 @@ const EducationListSchema = EducationSchema.array();
 describe('repli de langue par ligne', () => {
   let app: NestFastifyApplication;
   let sql: Sql;
+  /** Expérience dont la ligne `en` devient lacunaire. */
+  let partial: string;
+  /** Expérience dont la ligne `en` est supprimée. */
+  let missing: string;
+  /** Formation dont la description `en` devient nulle. */
+  let target: string;
 
   const getJson = async (url: string): Promise<unknown> =>
     (await app.inject({ method: 'GET', url })).json();
@@ -29,21 +36,37 @@ describe('repli de langue par ligne', () => {
     await resetTestDatabase();
     sql = openTestSql();
     app = await startTestApp();
-    // Contentsquare : ligne `en` volontairement lacunaire (champs nuls, tableau vide) alors que le
-    // français est complet. Wynd (ETL) : plus de ligne `en`. Une formation : description `en` nulle.
+    const complete = (await expectedExperiences(sql)).filter(
+      (experience) => experience.logo !== null && experience.achievements.length > 0,
+    );
+    partial = required(complete[0]?.slug, 'une expérience avec logo et réalisations');
+    missing = required(complete[1]?.slug, 'une deuxième expérience avec logo et réalisations');
+    target = required((await expectedEducation(sql))[0]?.slug, 'une formation');
+    // Une ligne `en` volontairement lacunaire (champs nuls, tableau vide) alors que le français est
+    // complet ; une autre expérience sans ligne `en` ; une formation sans description `en`.
     await sql`
       update experiences_translations
       set location = null, stack_label = null, achievements = '{}', logo_alt = null
       where locale = 'en'
-        and experience_id = (select id from experiences where slug = 'contentsquare')`;
+        and experience_id = (select id from experiences where slug = ${partial})`;
     await sql`
       delete from experiences_translations
       where locale = 'en'
-        and experience_id = (select id from experiences where slug = 'wynd-etl')`;
+        and experience_id = (select id from experiences where slug = ${missing})`;
     await sql`
-      update education_translations set description = null
-      where locale = 'en'
-        and education_id = (select id from education order by sort_order, id limit 1)`;
+      update education_translations
+      set description = case when locale = 'fr' then 'Description témoin' end
+      where education_id = (select id from education where slug = ${target})`;
+    // Formation témoin : ses deux lignes portent une description.
+    await sql`
+      insert into education (slug, institution, year_start, sort_order)
+      values ('qa-temoin', 'QA', 2000, 1000)`;
+    await sql`
+      insert into education_translations (education_id, locale, title, description)
+      select e.id, v.locale, v.title, v.description
+      from education e, (values ('fr', 'Témoin', 'Description FR'), ('en', 'Witness', 'Description EN'))
+        as v (locale, title, description)
+      where e.slug = 'qa-temoin'`;
   });
 
   afterAll(async () => {
@@ -53,8 +76,8 @@ describe('repli de langue par ligne', () => {
   });
 
   it('sert la ligne en entière : aucun champ nul de la ligne en n’est complété par le français', async () => {
-    const fr = (await experiences('fr')).find((item) => item.slug === 'contentsquare');
-    const en = (await experiences('en')).find((item) => item.slug === 'contentsquare');
+    const fr = (await experiences('fr')).find((item) => item.slug === partial);
+    const en = (await experiences('en')).find((item) => item.slug === partial);
 
     expect(fr?.achievements.length).toBeGreaterThan(0);
     expect(fr?.logo).not.toBeNull();
@@ -63,8 +86,8 @@ describe('repli de langue par ligne', () => {
   });
 
   it('sert la ligne fr entière quand la traduction en de l’entité n’existe pas', async () => {
-    const fr = (await experiences('fr')).find((item) => item.slug === 'wynd-etl');
-    const en = (await experiences('en')).find((item) => item.slug === 'wynd-etl');
+    const fr = (await experiences('fr')).find((item) => item.slug === missing);
+    const en = (await experiences('en')).find((item) => item.slug === missing);
 
     expect(en).toBeDefined();
     const { skills: enSkills, ...enRest } = en!;
@@ -75,19 +98,23 @@ describe('repli de langue par ligne', () => {
   });
 
   it('applique la même règle aux autres ressources (formations)', async () => {
-    const fr = await education('fr');
+    const fr = (await education('fr')).find((item) => item.slug === target);
     const en = await education('en');
+    const enTarget = en.find((item) => item.slug === target);
 
-    expect(fr[0]?.description).not.toBeNull();
-    expect(en[0]).toMatchObject({ slug: fr[0]?.slug, description: null });
-    expect(en[0]?.title).not.toBe(fr[0]?.title);
-    expect(en[2]).toEqual(expect.objectContaining({ description: expect.any(String) as string }));
+    expect(fr?.description).not.toBeNull();
+    expect(enTarget).toMatchObject({ slug: target, description: null });
+    expect(enTarget?.title).not.toBe(fr?.title);
+    expect(en.find((item) => item.slug === 'qa-temoin')?.description).toBe('Description EN');
   });
 
   it('GET /cv suit la même règle que les ressources', async () => {
     const cv = CvSchema.parse(await getJson('/api/v1/cv?lang=en'));
-    const contentsquare = cv.experiences.find((item) => item.slug === 'contentsquare');
 
-    expect(contentsquare).toMatchObject({ location: null, achievements: [], logo: null });
+    expect(cv.experiences.find((item) => item.slug === partial)).toMatchObject({
+      location: null,
+      achievements: [],
+      logo: null,
+    });
   });
 });
