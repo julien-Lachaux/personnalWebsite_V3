@@ -9,7 +9,7 @@ let original: string[] = [];
 
 beforeEach(() => {
   original = useRuntimeConfig().public.cvFiles;
-  useRuntimeConfig().public.cvFiles = ['cv-fr.pdf', 'cv-en.pdf'];
+  useRuntimeConfig().public.cvFiles = ['CV-Nom-FR.pdf', 'CV-Nom-EN.pdf'];
 });
 
 afterEach(() => {
@@ -20,7 +20,7 @@ describe('CvButton (menu, D44)', () => {
   it('est un bouton « CV PDF » fermé, qui commande la liste des versions', async () => {
     const wrapper = await mountSuspended(CvButton, {
       route: '/',
-      props: { href: '/cv/cv-fr.pdf' },
+      props: { href: '/cv/CV-Nom-FR.pdf' },
     });
 
     const trigger = wrapper.get('button');
@@ -36,14 +36,14 @@ describe('CvButton (menu, D44)', () => {
   it('propose les versions française et anglaise en français, des liens PDF téléchargeables', async () => {
     const wrapper = await mountSuspended(CvButton, {
       route: '/',
-      props: { href: '/cv/cv-fr.pdf' },
+      props: { href: '/cv/CV-Nom-FR.pdf' },
     });
 
     const links = wrapper.findAll('li a');
     expect(links.map((link) => link.text())).toEqual(['Version française', 'Version anglaise']);
     expect(links.map((link) => link.attributes('href'))).toEqual([
-      '/cv/cv-fr.pdf',
-      '/cv/cv-en.pdf',
+      '/cv/CV-Nom-FR.pdf',
+      '/cv/CV-Nom-EN.pdf',
     ]);
     expect(links.map((link) => link.attributes('hreflang'))).toEqual(['fr', 'en']);
     for (const link of links) {
@@ -55,7 +55,7 @@ describe('CvButton (menu, D44)', () => {
   it('propose les mêmes versions en anglais', async () => {
     const wrapper = await mountSuspended(CvButton, {
       route: '/en',
-      props: { href: '/cv/cv-en.pdf' },
+      props: { href: '/cv/CV-Nom-EN.pdf' },
     });
 
     expect(wrapper.get('button').text()).toBe('CV PDF');
@@ -68,7 +68,7 @@ describe('CvButton (menu, D44)', () => {
   it('porte l’icône de téléchargement du handoff, décorative', async () => {
     const wrapper = await mountSuspended(CvButton, {
       route: '/',
-      props: { href: '/cv/cv-fr.pdf' },
+      props: { href: '/cv/CV-Nom-FR.pdf' },
     });
 
     const icon = wrapper.get('button .base-button__icon');
@@ -77,10 +77,13 @@ describe('CvButton (menu, D44)', () => {
   });
 
   it('est un bouton contour de 40 px par défaut, de la taille demandée sinon', async () => {
-    const small = await mountSuspended(CvButton, { route: '/', props: { href: '/cv/cv-fr.pdf' } });
+    const small = await mountSuspended(CvButton, {
+      route: '/',
+      props: { href: '/cv/CV-Nom-FR.pdf' },
+    });
     const medium = await mountSuspended(CvButton, {
       route: '/',
-      props: { href: '/cv/cv-fr.pdf', size: 'md' },
+      props: { href: '/cv/CV-Nom-FR.pdf', size: 'md' },
     });
 
     expect(small.get('button').classes()).toEqual(
@@ -92,10 +95,13 @@ describe('CvButton (menu, D44)', () => {
   });
 
   it('s’ouvre vers le bas dans la barre du haut, vers le haut sur demande', async () => {
-    const down = await mountSuspended(CvButton, { route: '/', props: { href: '/cv/cv-fr.pdf' } });
+    const down = await mountSuspended(CvButton, {
+      route: '/',
+      props: { href: '/cv/CV-Nom-FR.pdf' },
+    });
     const up = await mountSuspended(CvButton, {
       route: '/',
-      props: { href: '/cv/cv-fr.pdf', placement: 'up' },
+      props: { href: '/cv/CV-Nom-FR.pdf', placement: 'up' },
     });
 
     expect(down.get('.cv-menu').classes()).toContain('cv-menu--down');

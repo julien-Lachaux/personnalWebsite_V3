@@ -22,7 +22,7 @@ const profile: Profile = {
   seekingFormatShort: 'Format court',
   seekingLocation: 'Lieu',
   seekingAvailability: 'Disponibilité',
-  cvPath: '/cv/cv-en.pdf',
+  cvPath: '/cv/CV-Nom-EN.pdf',
 };
 
 describe('GetProfileUseCase : champs du design v6 (BF-1)', () => {
@@ -46,7 +46,7 @@ describe('GetProfileUseCase : champs du design v6 (BF-1)', () => {
       seekingFormatShort: 'Format court',
       seekingLocation: 'Lieu',
       seekingAvailability: 'Disponibilité',
-      cvPath: '/cv/cv-en.pdf',
+      cvPath: '/cv/CV-Nom-EN.pdf',
     });
   });
 

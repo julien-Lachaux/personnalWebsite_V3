@@ -17,7 +17,7 @@ const valid = {
   seekingFormatShort: 'Temps partiel court',
   seekingLocation: 'Paris',
   seekingAvailability: 'Immédiate',
-  cvPath: '/cv/cv-fr.pdf',
+  cvPath: '/cv/CV-Nom-FR.pdf',
 };
 
 describe('ProfileSchema', () => {

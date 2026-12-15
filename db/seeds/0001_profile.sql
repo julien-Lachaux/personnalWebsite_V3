@@ -37,7 +37,7 @@ Avant cela, mon fil rouge : faire circuler la donnée entre des systèmes qui ne
   'Temps partiel ou freelance court',
   'Paris, Île-de-France ou à distance',
   'immédiatement',
-  '/cv/cv-fr.pdf'
+  '/cv/CV-Julien-Lachaux-FR.pdf'
 )
 on conflict (profile_id, locale) do update set
   title = excluded.title,
@@ -90,7 +90,7 @@ Before that, my common thread: getting data to flow between systems that do not 
   'Paris, Île-de-France or remote',
   -- EN : à relire
   'immediately',
-  '/cv/cv-en.pdf'
+  '/cv/CV-Julien-Lachaux-EN.pdf'
 )
 on conflict (profile_id, locale) do update set
   title = excluded.title,

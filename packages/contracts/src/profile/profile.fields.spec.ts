@@ -18,7 +18,7 @@ const valid = {
   seekingFormatShort: 'Temps partiel court',
   seekingLocation: 'Paris · hybride',
   seekingAvailability: 'Immédiate',
-  cvPath: '/cv/cv-fr.pdf',
+  cvPath: '/cv/CV-Nom-FR.pdf',
 };
 
 type Key = keyof typeof valid;
@@ -67,21 +67,21 @@ describe('ProfileSchema : champs du design v6 (BF-1)', () => {
 });
 
 describe('ProfileSchema.cvPath : chemin relatif à la racine du site', () => {
-  it.each(['/cv/cv-fr.pdf', '/cv/cv-en.pdf', '/a', '/cv.pdf'])('accepte %s', (cvPath) => {
+  it.each(['/cv/CV-Nom-FR.pdf', '/cv/CV-Nom-EN.pdf', '/a', '/cv.pdf'])('accepte %s', (cvPath) => {
     expect(ProfileSchema.safeParse({ ...valid, cvPath }).success).toBe(true);
   });
 
   it.each([
     ['vide', ''],
     ['racine seule', '/'],
-    ['sans / initial', 'cv/cv-fr.pdf'],
+    ['sans / initial', 'cv/CV-Nom-FR.pdf'],
     ['protocole javascript:', 'javascript:alert(1)'],
     ['URL absolue', 'https://example.test/cv.pdf'],
     ['URL sans protocole', '//example.test/cv.pdf'],
     ['espace après le /', '/ cv.pdf'],
     ['espace au milieu', '/cv/cv fr.pdf'],
-    ['espace final', '/cv/cv-fr.pdf '],
-    ['retour à la ligne final', '/cv/cv-fr.pdf\n'],
+    ['espace final', '/cv/CV-Nom-FR.pdf '],
+    ['retour à la ligne final', '/cv/CV-Nom-FR.pdf\n'],
     ['préfixe avant le /', 'x/cv.pdf'],
   ])('refuse %s (%j)', (_label, cvPath) => {
     expect(ProfileSchema.safeParse({ ...valid, cvPath }).success).toBe(false);

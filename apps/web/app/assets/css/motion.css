@@ -38,6 +38,9 @@
  *
  * Flèche « faire défiler » (handoff v7, `motion.scrollBounce`, RC106-2) : un rebond en
  * `--dur-scroll-bounce` (1,4 s), réduit et coupé de même.
+ *
+ * Bandeau mobile ton sur ton (SPEC v8 § V8-6, D76) : au changement de section, fond et trait inférieur
+ * passent d'une couleur à l'autre en `--dur-header-tone` (0,2 s), 0,01 ms sous mouvement réduit.
  */
 :root {
   --dur-slide: 340ms;
@@ -50,6 +53,7 @@
   --dur-ia-nudge: 1600ms;
   --dur-ia-pulse: 2200ms;
   --dur-scroll-bounce: 1400ms;
+  --dur-header-tone: 200ms;
 }
 
 /* Mouvement réduit : mêmes sélecteurs que les durées de tokens.css. */
@@ -63,6 +67,7 @@
   --dur-ia-nudge: 0.01ms;
   --dur-ia-pulse: 0.01ms;
   --dur-scroll-bounce: 0.01ms;
+  --dur-header-tone: 0.01ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -76,5 +81,6 @@
     --dur-ia-nudge: 0.01ms;
     --dur-ia-pulse: 0.01ms;
     --dur-scroll-bounce: 0.01ms;
+    --dur-header-tone: 0.01ms;
   }
 }

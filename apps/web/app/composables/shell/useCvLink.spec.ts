@@ -69,51 +69,51 @@ describe('useCvLink', () => {
       .filter((name) => name.endsWith('.pdf'))
       .sort();
 
-    expect(present).toContain('cv-fr.pdf');
+    expect(present.some((name) => name.endsWith('-FR.pdf'))).toBe(true);
     expect(publicConfig().cvFiles).toEqual(present);
   });
 
   it('sans CV anglais, la page anglaise garde l’entrée anglaise, inactive et annoncée', async () => {
-    publicConfig().cvFiles = ['cv-fr.pdf'];
+    publicConfig().cvFiles = ['CV-Nom-FR.pdf'];
 
-    const link = await linkAt('/en', () => '/cv/cv-en.pdf');
+    const link = await linkAt('/en', () => '/cv/CV-Nom-EN.pdf');
 
     expect(link.value).toEqual([
-      { language: 'fr', label: 'French version', href: '/cv/cv-fr.pdf', soon: undefined },
+      { language: 'fr', label: 'French version', href: '/cv/CV-Nom-FR.pdf', soon: undefined },
       { language: 'en', label: 'English version', href: undefined, soon: '(coming soon)' },
     ]);
   });
 
   it('avec les deux CV, les deux entrées mènent à leur fichier, sans mention', async () => {
-    publicConfig().cvFiles = ['cv-en.pdf', 'cv-fr.pdf'];
+    publicConfig().cvFiles = ['CV-Nom-EN.pdf', 'CV-Nom-FR.pdf'];
 
-    const link = await linkAt('/en', () => '/cv/cv-en.pdf');
+    const link = await linkAt('/en', () => '/cv/CV-Nom-EN.pdf');
 
     expect(link.value).toEqual([
-      { language: 'fr', label: 'French version', href: '/cv/cv-fr.pdf', soon: undefined },
-      { language: 'en', label: 'English version', href: '/cv/cv-en.pdf', soon: undefined },
+      { language: 'fr', label: 'French version', href: '/cv/CV-Nom-FR.pdf', soon: undefined },
+      { language: 'en', label: 'English version', href: '/cv/CV-Nom-EN.pdf', soon: undefined },
     ]);
   });
 
   it('la page française traduit les libellés et la mention', async () => {
-    publicConfig().cvFiles = ['cv-fr.pdf'];
+    publicConfig().cvFiles = ['CV-Nom-FR.pdf'];
 
-    const link = await linkAt('/', () => '/cv/cv-fr.pdf');
+    const link = await linkAt('/', () => '/cv/CV-Nom-FR.pdf');
 
     expect(link.value).toEqual([
-      { language: 'fr', label: 'Version française', href: '/cv/cv-fr.pdf', soon: undefined },
+      { language: 'fr', label: 'Version française', href: '/cv/CV-Nom-FR.pdf', soon: undefined },
       { language: 'en', label: 'Version anglaise', href: undefined, soon: '(bientôt)' },
     ]);
   });
 
   it('suit l’adresse reçue quand elle change', async () => {
-    publicConfig().cvFiles = ['cv-fr.pdf'];
-    const href = ref('/cv/cv-fr.pdf');
+    publicConfig().cvFiles = ['CV-Nom-FR.pdf'];
+    const href = ref('/cv/CV-Nom-FR.pdf');
 
     const link = await linkAt('/', () => href.value);
-    expect(link.value[0]?.href).toBe('/cv/cv-fr.pdf');
+    expect(link.value[0]?.href).toBe('/cv/CV-Nom-FR.pdf');
 
-    href.value = '/autre/cv-fr.pdf';
-    expect(link.value[0]?.href).toBe('/autre/cv-fr.pdf');
+    href.value = '/autre/CV-Nom-FR.pdf';
+    expect(link.value[0]?.href).toBe('/autre/CV-Nom-FR.pdf');
   });
 });
