@@ -8,6 +8,9 @@
 // focus est dans la zone qui défile et vient du clavier (`:focus-visible`), la barre ne se masque pas, et
 // elle revient quand le focus clavier entre dans la zone : « Lancer l'entretien » et « CV PDF » restent
 // atteignables depuis le contenu. La souris et le toucher (pas de `:focus-visible`) masquent comme avant.
+// Course (BF-38) : un défilement déclenché par le focus dans le contenu peut être livré quand le focus a
+// déjà gagné la barre (Tab depuis le dernier élément). La barre ne se masque jamais sous le focus : sinon
+// elle devient `inert`, le focus tombe sur `body` et le parcours repart du haut (WCAG 2.1.1, 2.4.3).
 import { ref, watch, type Ref } from 'vue';
 
 import { initialActionBarState, nextActionBarState } from '../../domain/action-bar.js';
@@ -17,6 +20,14 @@ function keyboardFocusIn(zone: HTMLElement): boolean {
   const focused = document.activeElement;
   // `contains` refuse `null` (aucun focus) ; sinon `focused` est un élément de la zone.
   return zone.contains(focused) && focused!.matches(':focus-visible');
+}
+
+/** Attribut que porte la barre d'actions (`ActionBar.vue`) : le focus qui y est la garde visible. */
+export const ACTION_BAR_ATTRIBUTE = 'data-action-bar';
+
+/** Le focus est dans la barre d'actions. */
+function focusInBar(): boolean {
+  return document.activeElement?.closest(`[${ACTION_BAR_ATTRIBUTE}]`) != null;
 }
 
 export interface UseActionBar {
@@ -49,7 +60,7 @@ export function useActionBar(
       if (!element) return;
       const onScroll = (): void => {
         state = nextActionBarState(state, element.scrollTop, now());
-        hidden.value = state.hidden && !keyboardFocusIn(element);
+        hidden.value = state.hidden && !keyboardFocusIn(element) && !focusInBar();
       };
       const onFocusIn = (): void => {
         if (keyboardFocusIn(element)) hidden.value = false;

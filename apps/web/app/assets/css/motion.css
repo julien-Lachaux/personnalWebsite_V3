@@ -42,6 +42,9 @@
  * Préloader « carrés » (D83, lot 139) : chute du carré vert en `--dur-preloader-drop` (450 ms), premier
  * jalon de `PRELOADER_TIMELINE` (app/domain/preloader.ts, qui le vérifie). Sous mouvement réduit, la
  * surcouche ne s'affiche pas (script de tête) ; la durée est réduite comme les autres.
+ *
+ * Bandeau mobile ton sur ton (SPEC v8 § V8-6, D76) : au changement de section, fond et trait inférieur
+ * passent d'une couleur à l'autre en `--dur-header-tone` (0,2 s), 0,01 ms sous mouvement réduit.
  */
 :root {
   --dur-slide: 340ms;
@@ -55,6 +58,7 @@
   --dur-ia-pulse: 2200ms;
   --dur-scroll-bounce: 1400ms;
   --dur-preloader-drop: 450ms;
+  --dur-header-tone: 200ms;
 }
 
 /* Mouvement réduit : mêmes sélecteurs que les durées de tokens.css. */
@@ -69,6 +73,7 @@
   --dur-ia-pulse: 0.01ms;
   --dur-scroll-bounce: 0.01ms;
   --dur-preloader-drop: 0.01ms;
+  --dur-header-tone: 0.01ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -83,5 +88,6 @@
     --dur-ia-pulse: 0.01ms;
     --dur-scroll-bounce: 0.01ms;
     --dur-preloader-drop: 0.01ms;
+    --dur-header-tone: 0.01ms;
   }
 }

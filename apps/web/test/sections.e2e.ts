@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import {
+  cvData,
+  escapeRegExp,
+  message,
+  profileTitle,
+  techName,
+  type ContentLocale,
+} from './support/content.js';
 import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.js';
 
 // Parcours de la page intégrée (lot F5c : les quatre sections dans la coquille), à chaque taille d'écran
@@ -16,37 +24,60 @@ import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.j
 //   attendant la mosaïque, F6) : la section Expérience tient dans la fenêtre et sa liste défile seule.
 // Le mode se déduit de la largeur du projet : chaque test vérifie le comportement de la sienne.
 // axe tourne déjà sur chaque section dans shell.e2e.ts (page entière, quatre palettes).
+// Valeurs de contenu lues dans les données du site (P122-1, support/content.ts) : titre et pastille
+// du profil, noms des technos, recommandations et liens sociaux des fixtures, libellés d'interface
+// des messages i18n. Les slugs `kafka` et `docker` sont les entrées du scénario.
+
+/** Titre affiché : mots du titre puis pastille, séparés ou non d'espaces (titre sur deux lignes). */
+function visibleTitle(code: ContentLocale): RegExp {
+  const { title, titleBadge } = cvData(code).profile;
+  const words = `${title} ${titleBadge}`.trim().split(/\s+/).map(escapeRegExp);
+  return new RegExp(`^${words.join('\\s*')}$`);
+}
+
+/** Valeurs attendues d'une langue ; `other` : celles de l'autre langue après le changement. */
+function localeData(code: ContentLocale, path: string, other: ContentLocale, otherPath: string) {
+  return {
+    path,
+    other: {
+      path: otherPath,
+      removeDocker: message(other, 'experience.filter.removeChip', {
+        name: techName(other, 'docker'),
+      }),
+      xpTab: message(other, 'shell.sections.experience'),
+    },
+    title: profileTitle(code),
+    visibleTitle: visibleTitle(code),
+    removeKafka: message(code, 'experience.filter.removeChip', { name: techName(code, 'kafka') }),
+    filterDocker: message(code, 'experience.card.filterBy', { name: techName(code, 'docker') }),
+    list: message(code, 'experience.list.label'),
+    nav: message(code, 'shell.nav.label'),
+    tabs: {
+      profile: message(code, 'shell.sections.profile'),
+      xp: message(code, 'shell.sections.experience'),
+      recos: message(code, 'shell.sections.recommendations'),
+      ai: message(code, 'shell.sections.ai'),
+    },
+  };
+}
 
 const LOCALES = {
-  fr: {
-    path: '/',
-    other: { path: '/en', removeDocker: 'Remove filter Docker', xpTab: 'XP' },
-    title: 'Développeur full-stack',
-    visibleTitle: /^Développeur\s*full-stack\s*senior$/,
-    removeKafka: 'Retirer le filtre Apache Kafka',
-    filterDocker: 'Filtrer par Docker',
-    list: 'Liste des expériences',
-    tabs: { profile: 'Profil', xp: 'XP', recos: 'Recos', ai: 'IA' },
-  },
-  en: {
-    path: '/en',
-    other: { path: '/', removeDocker: 'Retirer le filtre Docker', xpTab: 'XP' },
-    title: 'Full-stack developer',
-    visibleTitle: /^Full-stack\s*developer\s*senior$/,
-    removeKafka: 'Remove filter Apache Kafka',
-    filterDocker: 'Filter by Docker',
-    list: 'List of experiences',
-    tabs: { profile: 'Profile', xp: 'XP', recos: 'Recs', ai: 'AI' },
-  },
+  fr: localeData('fr', '/', 'en', '/en'),
+  en: localeData('en', '/en', 'fr', '/'),
 } as const;
 
 type LocaleCode = keyof typeof LOCALES;
 
+/** Liens sociaux de la langue portant ce slug (liens du profil, lien des recommandations). */
+function socialLinkCount(code: ContentLocale, slugs: readonly string[]): number {
+  return cvData(code).socialLinks.filter((link) => slugs.includes(link.slug)).length;
+}
+
 /** Choisit un onglet du bas (sous 1024 px) ; sans effet au-delà, où toutes les sections sont là. */
-async function tab(page: Page, name: string): Promise<void> {
+async function tab(page: Page, code: LocaleCode, name: string): Promise<void> {
   if (!tabsMode(page)) return;
   await page
-    .getByRole('navigation', { name: 'Sections' })
+    .getByRole('navigation', { name: LOCALES[code].nav })
     .getByRole('button', { name, exact: true })
     .click();
 }
@@ -75,15 +106,20 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       page,
     }) => {
       await gotoMounted(page, locale.path);
-      await tab(page, locale.tabs.recos);
+      await tab(page, code, locale.tabs.recos);
 
       const section = page.locator('#section-recommendations');
       const quotes = section.locator('blockquote');
-      await expect(quotes).toHaveCount(3);
+      const recommendations = cvData(code).recommendations;
+      await expect(quotes).toHaveCount(recommendations.length);
       await expect(quotes.first()).toBeVisible();
-      // Les fixtures servent des recommandations écrites en français, même sur /en (repli de langue).
-      for (const element of await section.locator('blockquote, figcaption').all()) {
-        await expect(element).toHaveAttribute('lang', 'fr');
+      // Citation puis légende de chaque recommandation, dans sa langue (les fixtures servent des
+      // recommandations écrites en français, même sur /en : repli de langue).
+      const languages = recommendations.flatMap(({ locale: lang }) => [lang, lang]);
+      for (const [index, element] of (
+        await section.locator('blockquote, figcaption').all()
+      ).entries()) {
+        await expect(element).toHaveAttribute('lang', languages[index] ?? '');
       }
       await expect(page.locator('html')).toHaveAttribute('lang', code);
     });
@@ -94,27 +130,33 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       await gotoMounted(page, locale.path);
 
       const external = page.locator('a[target="_blank"]');
-      // LinkedIn du profil, lien du haut et bouton du bas des recommandations.
-      expect(await external.count()).toBeGreaterThanOrEqual(3);
+      // Liens sociaux des données : LinkedIn (et GitHub s'il est servi) du profil ; celui des
+      // recommandations donne le lien du haut et le bouton du bas de la section.
+      const profileLinks = socialLinkCount(code, ['linkedin', 'github']);
+      const recommendationLinks = 2 * socialLinkCount(code, ['linkedin-recommendations']);
+      const githubLinks = socialLinkCount(code, ['github']);
+      expect(await external.count()).toBeGreaterThanOrEqual(profileLinks + recommendationLinks);
       for (const link of await external.all()) {
         await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
         await expect(link).toHaveAttribute('href', /^https:\/\//);
       }
-      await expect(page.locator('#section-recommendations a[target="_blank"]')).toHaveCount(2);
-      await expect(page.locator('#section-profile a[target="_blank"]')).toHaveCount(1);
-      // Les fixtures n'ont pas de lien GitHub dans les liens du profil : aucun bouton GitHub. La page
-      // IA (BF-21, montée depuis L105-01) cite sa source, le dépôt sur GitHub : lien de contenu, hors
-      // du Profil.
+      await expect(page.locator('#section-recommendations a[target="_blank"]')).toHaveCount(
+        recommendationLinks,
+      );
+      await expect(page.locator('#section-profile a[target="_blank"]')).toHaveCount(profileLinks);
+      // Bouton GitHub du profil seulement si les données servent un lien GitHub (les fixtures n'en
+      // ont pas). La page IA (BF-21, montée depuis L105-01) cite sa source, le dépôt sur GitHub :
+      // lien de contenu, hors du Profil.
       const profile = page.locator('#section-profile');
-      await expect(profile.getByRole('link', { name: /github/i })).toHaveCount(0);
-      await expect(profile.locator('a[href*="github"]')).toHaveCount(0);
+      await expect(profile.getByRole('link', { name: /github/i })).toHaveCount(githubLinks);
+      await expect(profile.locator('a[href*="github"]')).toHaveCount(githubLinks);
     });
 
     test('sélecteur de langue : le filtre ?tech= suit le changement de langue', async ({
       page,
     }) => {
       await gotoMounted(page, `${locale.path}?tech=kafka`);
-      await tab(page, locale.tabs.xp);
+      await tab(page, code, locale.tabs.xp);
       await expect(page.getByRole('button', { name: locale.removeKafka })).toBeVisible();
 
       const link = page.locator('.language-switch').getByRole('link');
@@ -133,7 +175,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       await link.click();
       await expect(page.locator('html')).toHaveAttribute('lang', code === 'fr' ? 'en' : 'fr');
       await expect(page).toHaveURL(new RegExp(`${locale.other.path}\\?tech=docker$`));
-      await tab(page, locale.other.xpTab);
+      await tab(page, code === 'fr' ? 'en' : 'fr', locale.other.xpTab);
       await expect(page.getByRole('button', { name: locale.other.removeDocker })).toBeVisible();
     });
 
@@ -141,7 +183,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       page,
     }) => {
       await gotoMounted(page, locale.path);
-      await tab(page, locale.tabs.xp);
+      await tab(page, code, locale.tabs.xp);
       const section = page.locator('#section-experience');
       const list = page.getByRole('region', { name: locale.list });
       await expect(list).toBeVisible();
@@ -208,11 +250,11 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         return;
       }
       expect(await paddingTop()).toBe('20px');
-      await tab(page, locale.tabs.recos);
+      await tab(page, code, locale.tabs.recos);
       expect(await paddingTop()).toBe('28px');
-      await tab(page, locale.tabs.ai);
+      await tab(page, code, locale.tabs.ai);
       expect(await paddingTop()).toBe('28px');
-      await tab(page, locale.tabs.profile);
+      await tab(page, code, locale.tabs.profile);
       expect(await paddingTop()).toBe('20px');
     });
   });

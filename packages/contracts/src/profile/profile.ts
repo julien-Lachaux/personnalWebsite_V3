@@ -68,7 +68,7 @@ export const ProfileSchema = z
       .meta({
         description:
           'Chemin du CV en PDF, propre à la langue, servi par le front : relatif à la racine du site (un seul `/` en tête), sans espace.',
-        examples: ['/cv/cv-fr.pdf'],
+        examples: ['/cv/CV-Nom-FR.pdf'],
       }),
   })
   .meta({ id: 'Profile', description: 'Profil public, traduit selon `lang`.' });

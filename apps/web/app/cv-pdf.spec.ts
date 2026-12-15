@@ -50,7 +50,7 @@ const files = readdirSync(cvDirectory).sort();
 
 describe('CV PDF de public/cv', () => {
   it('contient le CV français et le CV anglais, un fichier par langue', () => {
-    expect(files).toEqual(['cv-en.pdf', 'cv-fr.pdf']);
+    expect(files).toEqual(['CV-Julien-Lachaux-EN.pdf', 'CV-Julien-Lachaux-FR.pdf']);
   });
 
   for (const file of files) {
@@ -66,7 +66,7 @@ describe('CV PDF de public/cv', () => {
       expect(missingAccessibilityKeys(pdf)).toEqual([]);
       expect(pdf).toMatch(/\/DisplayDocTitle\s+true\b/);
       expect(pdf).toMatch(/\/Marked\s+true\b/);
-      expect(pdf).toContain(`/Lang (${file.slice(3, 5)})`);
+      expect(pdf).toContain(`/Lang (${file.slice(-6, -4).toLowerCase()})`);
     });
   }
 

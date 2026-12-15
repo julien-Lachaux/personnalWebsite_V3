@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import { addVitePlugin, defineNuxtModule } from 'nuxt/kit';
 
+import { legacyCvRedirects } from './app/domain/cv-link';
 import { isLocalizedErrorPage, LOCALIZED_ERROR_PAGES } from './app/domain/error-pages';
 import {
   isServerErrorPage,
@@ -36,7 +37,7 @@ const filesOf = (language: string): string[] =>
   messageFiles.map((name) => `${language}/${name}.json`);
 
 // CV PDF présents dans public/cv/ (D22), relevés à chaque build : le bouton « CV PDF » d'une langue
-// sans CV mène au CV français (app/domain/cv-link.ts) ; déposer `cv-<langue>.pdf` suffit à y mettre fin.
+// sans CV mène au CV français (app/domain/cv-link.ts) ; déposer le fichier de la langue (D82) suffit à y mettre fin.
 const cvFiles = readdirSync(new URL('./public/cv/', import.meta.url))
   .filter((name) => name.endsWith('.pdf'))
   .sort();
@@ -198,6 +199,14 @@ export default defineNuxtConfig({
   routeRules: {
     '/fr': { redirect: { to: '/', statusCode: 301 } },
     '/fr/**': { redirect: { to: '/**', statusCode: 301 } },
+    // Anciennes adresses des CV (D82, provisoire) : redirigées en 301 vers les fichiers renommés ; le
+    // proxy de production double ces règles (docker/Caddyfile*).
+    ...Object.fromEntries(
+      Object.entries(legacyCvRedirects(cvFiles)).map(([from, to]) => [
+        from,
+        { redirect: { to, statusCode: 301 } },
+      ]),
+    ),
     // Gabarit des pages annexes (en-tête du site, layouts/annex.vue), lot F7.
     '/accessibilite': { appLayout: 'annex' },
     '/en/accessibility': { appLayout: 'annex' },
