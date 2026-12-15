@@ -49,6 +49,7 @@ import {
 } from '../../composables/shell/sections.js';
 import { useActionBar } from '../../composables/shell/useActionBar.js';
 import { useContactLink } from '../../composables/shell/useContactLink.js';
+import { useLegacyAnchor } from '../../composables/shell/useLegacyAnchor.js';
 import { useScrollHint } from '../../composables/shell/useScrollHint.js';
 import { useShellMode } from '../../composables/shell/useShellMode.js';
 import ActionBar from './ActionBar.vue';
@@ -96,6 +97,9 @@ if (useContactLink().value === null) {
       'e-mail (bouton « Lancer l’entretien », lien mailto:).',
   );
 }
+
+// Ancien lien vers le Statut (D72) : l'ancre devient celle du Profil (L133-02).
+useLegacyAnchor();
 
 const mode = useShellMode();
 /** Onglet affiché en mode `tabs`. */
