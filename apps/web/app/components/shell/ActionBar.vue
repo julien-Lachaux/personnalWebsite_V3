@@ -16,7 +16,7 @@ defineProps<{
 </script>
 
 <template>
-  <div class="action-bar" :class="{ 'action-bar--hidden': hidden }" :inert="hidden">
+  <div class="action-bar" data-action-bar :class="{ 'action-bar--hidden': hidden }" :inert="hidden">
     <div class="action-bar__clip">
       <div class="action-bar__buttons">
         <ContactButton class="action-bar__contact" size="md" />
