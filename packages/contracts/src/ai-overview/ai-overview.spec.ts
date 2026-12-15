@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { AiOverviewSchema } from './ai-overview.js';
 import { aiOverviewPageFrExample, aiOverviewTileFrExample } from './ai-overview.fixtures.js';
+import { aiOverviewPageV8FrExample } from './ai-overview.page-v8.fixtures.js';
 
 /** Section IA fictive (BF-5), avec la tuile et la page du handoff v7 (BF-19). */
 const valid = {
@@ -23,6 +24,7 @@ const valid = {
   ],
   tile: aiOverviewTileFrExample,
   page: aiOverviewPageFrExample,
+  pageV8: aiOverviewPageV8FrExample,
 };
 
 type Key = keyof typeof valid;

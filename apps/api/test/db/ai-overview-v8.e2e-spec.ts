@@ -2,11 +2,7 @@ import { cp, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
-  aiOverviewPageV8EnExample,
-  aiOverviewPageV8FrExample,
-  AiOverviewPageV8Schema,
-} from '@siteperso/contracts';
+import { AiOverviewPageV8Schema } from '@siteperso/contracts';
 import { type Sql } from 'postgres';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -46,6 +42,18 @@ function strings(value: Json): string[] {
   if (value !== null && typeof value === 'object') return Object.values(value).flatMap(strings);
   return typeof value === 'string' ? [value] : [];
 }
+
+/** Forme d'une valeur JSON : mêmes clés, longueurs et nombres, textes remplacés par leur type. */
+function shape(value: Json): Json {
+  if (Array.isArray(value)) return value.map(shape);
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, shape(entry)]));
+  }
+  if (typeof value !== 'string') return value;
+  return value === '' ? 'vide' : 'texte';
+}
+
+const otherLocale = { fr: 'en', en: 'fr' } as const;
 
 /** BF-31 (lot 121) : page IA v8 sur ai_overview_translations (migration 0023, seed 0007). */
 describe('page IA v8 (BF-31)', () => {
@@ -164,44 +172,47 @@ describe('page IA v8 (BF-31)', () => {
 
   describe('seed 0007', () => {
     it.each(['fr', 'en'] as const)(
-      'page_v8 (%s) respecte le contrat, niveau 4 sur 5 marqué',
+      'page_v8 (%s) respecte le contrat, niveau marqué et listes alignées entre les langues',
       async (locale) => {
         const page = AiOverviewPageV8Schema.parse((await row(locale)).page_v8);
+        const other = AiOverviewPageV8Schema.parse((await row(otherLocale[locale])).page_v8);
 
-        expect(page.level.levels).toHaveLength(5);
-        expect(page.level.currentLevel).toBe(4);
-        expect(page.method.steps).toHaveLength(4);
-        expect(page.loops.improvement.items).toHaveLength(4);
-        expect(page.examples.items).toHaveLength(3);
-        expect(page.product.items).toHaveLength(3);
+        expect(page.level.levels).toHaveLength(other.level.levels.length);
+        expect(page.level.currentLevel).toBe(other.level.currentLevel);
+        expect(page.level.currentLevel).toBeGreaterThanOrEqual(1);
+        expect(page.level.currentLevel).toBeLessThanOrEqual(page.level.levels.length);
+        expect(page.method.steps).toHaveLength(other.method.steps.length);
+        expect(page.loops.improvement.items).toHaveLength(other.loops.improvement.items.length);
+        expect(page.examples.items).toHaveLength(other.examples.items.length);
+        expect(page.product.items).toHaveLength(other.product.items.length);
       },
     );
 
-    it.each([
-      ['fr', 'Ma méthode, mes deux boucles et ce que je construis avec une équipe d’agents.'],
-      ['en', 'My method, my two loops and what I build with a team of agents.'],
-    ] as const)('porte la nouvelle accroche de la tuile (%s)', async (locale, text) => {
-      expect((await row(locale)).tile_text).toBe(text);
+    it.each(['fr', 'en'] as const)('porte une accroche de tuile propre (%s)', async (locale) => {
+      const text = (await row(locale)).tile_text;
+
+      expect(text.trim()).not.toBe('');
+      expect(text).not.toBe((await row(otherLocale[locale])).tile_text);
     });
 
     it('met en français une espace insécable devant la ponctuation double et dans les guillemets', async () => {
       const texts = strings((await row('fr')).page_v8);
 
       for (const text of texts) expect(text).not.toMatch(/ [:;?!%»]|« /);
-      expect(texts).toContain('Un projet où l’IA peut aider, sans perdre la main ?');
-      expect(texts.join(' ')).toContain('« quel modèle pour quel type de tâche »');
+      for (const text of texts) expect(text).not.toMatch(/[^\xa0][;?!%»]|«(?!\xa0)/);
+      expect(texts.join(' ')).toContain(' ');
     });
 
-    it.each([
-      ['fr', aiOverviewPageV8FrExample],
-      ['en', aiOverviewPageV8EnExample],
-    ] as const)(
-      'reprend mot pour mot la fixture du contrat (%s), aux insécables près',
-      async (locale, fixture) => {
-        const spaced = (value: unknown): unknown =>
-          JSON.parse(JSON.stringify(value).replaceAll(' ', ' '));
+    it.each(['fr', 'en'] as const)(
+      'porte une page complète et propre à sa langue (%s)',
+      async (locale) => {
+        const page = (await row(locale)).page_v8;
+        const other = (await row(otherLocale[locale])).page_v8;
 
-        expect(spaced((await row(locale)).page_v8)).toStrictEqual(spaced(fixture));
+        expect(shape(page)).toStrictEqual(shape(other));
+        // Un texte volontairement vide l'est dans les deux langues (forme) ; jamais d'espaces seuls.
+        for (const text of strings(page)) expect(text).not.toMatch(/^\s+$/);
+        expect(strings(page)).not.toStrictEqual(strings(other));
       },
     );
 

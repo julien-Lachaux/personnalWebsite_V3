@@ -1,4 +1,4 @@
-import { aiOverviewPageFrExample } from '@siteperso/contracts';
+import { aiOverviewPageFrExample, aiOverviewPageV8FrExample } from '@siteperso/contracts';
 import { drizzle } from 'drizzle-orm/pg-proxy';
 import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
@@ -24,7 +24,7 @@ function clientDouble(pageParts: unknown) {
         return Promise.resolve({ rows: [] });
       }
       const row = ['T', 'P', ['U'], 'Q', 'X', ['E'], 'a', 'b', '', 'c', 'd', 'e', 'f', '', 'g'];
-      return Promise.resolve({ rows: [[...row, pageParts, 'h']] });
+      return Promise.resolve({ rows: [[...row, pageParts, 'h', aiOverviewPageV8FrExample]] });
     },
     { schema },
   );

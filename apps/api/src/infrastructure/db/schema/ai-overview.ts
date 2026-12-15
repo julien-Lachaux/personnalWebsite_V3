@@ -47,7 +47,7 @@ export const aiOverviewTranslations = pgTable(
     pageClosingQuestion: text('page_closing_question').notNull(),
     // Les sept parties de la page, forme `AiOverviewPagePartsSchema`, validée par le dépôt à la lecture.
     pageParts: jsonb('page_parts').notNull(),
-    // Page v8 entière (BF-31), forme `AiOverviewPageV8Schema` ; servie par le dépôt avec BF-32.
+    // Page v8 entière (BF-31), forme `AiOverviewPageV8Schema` ; validée par le dépôt à la lecture.
     pageV8: jsonb('page_v8').notNull(),
   },
   (table) => [primaryKey({ columns: [table.aiOverviewId, table.locale] })],

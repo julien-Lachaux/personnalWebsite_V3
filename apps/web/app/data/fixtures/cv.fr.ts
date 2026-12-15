@@ -1131,7 +1131,7 @@ export const cvFr: Cv = {
         emphasis: 'et je code avec une équipe d’agents.',
         tail: '',
       },
-      text: 'Ma méthode, mes garde-fous et un exemple concret : ce site, construit avec une équipe d’agents.',
+      text: 'Ma méthode, mes deux boucles et ce que je construis avec une équipe d’agents.',
       button: 'Explorer ma méthode IA',
     },
     page: {
@@ -1477,6 +1477,121 @@ export const cvFr: Cv = {
           },
         ],
         note: 'De janvier à mai 2026. Dans la stack : TypeScript et Mastra, un outil pour construire des agents.',
+      },
+      closingQuestion: 'Un projet où l’IA peut aider, sans perdre la main ?',
+    },
+    pageV8: {
+      title: {
+        lead: 'L’IA, ',
+        emphasis: 'dans le produit',
+        tail: ' et au quotidien',
+      },
+      intro:
+        'Je dirige une équipe d’agents IA : je cadre, ils développent en parallèle, je vérifie et je décide. J’intègre aussi l’IA dans les produits.',
+      level: {
+        label: 'où j’en suis',
+        title: 'Je dirige une équipe d’agents',
+        scaleLabel: 'Cinq niveaux d’usage de l’IA en développement',
+        levels: [
+          'Poser des questions à une IA',
+          'Coder avec un assistant',
+          'Confier une tâche entière à un agent',
+          'Diriger une équipe d’agents en parallèle',
+          'Faire tourner une chaîne d’agents en continu',
+        ],
+        currentLevel: 4,
+        currentLabel: 'j’en suis là',
+        nextLabel: 'la suite',
+        note: 'La suite, je la construis : c’est l’objet de Spillway.',
+      },
+      method: {
+        label: 'ma méthode',
+        title: 'Quatre étapes, et je garde la main',
+        steps: [
+          {
+            title: 'Cadrer',
+            text: 'Le besoin, les contraintes, les critères de fin. Chaque décision structurante est écrite.',
+          },
+          {
+            title: 'Déléguer',
+            text: 'Une tâche fermée par agent, chacun dans son espace isolé. Tout ce qui est indépendant part en parallèle.',
+          },
+          {
+            title: 'Vérifier',
+            text: 'Tests, contrôles automatiques, relecture par une autre IA. Le compte rendu d’un agent est une proposition, pas une preuve.',
+          },
+          {
+            title: 'Décider',
+            text: 'Je tranche les questions nouvelles et je donne l’accord de mise en production.',
+          },
+        ],
+      },
+      loops: {
+        label: 'deux boucles',
+        title: 'Ce qui tourne en continu',
+        development: {
+          title: 'La boucle de développement',
+          frequency: 'à chaque tâche',
+          stages: ['brief + tests', 'code', 'tests'],
+          repeatLabel: 'on recommence',
+          text: 'Le brief et les tests d’abord. L’agent écrit le code, les tests tournent, il corrige, jusqu’à ce que tout passe.',
+        },
+        improvement: {
+          title: 'La boucle d’amélioration',
+          frequency: 'chaque semaine',
+          items: [
+            'Je teste les nouveaux modèles en conditions réelles : points forts, points faibles.',
+            'Aucun modèle attitré : je refais la matrice « quel modèle pour quel type de tâche », pour le meilleur rapport entre coût et qualité.',
+            'Je réécris les consignes des agents à partir de ce que j’observe.',
+            'Je réduis les outils branchés aux agents (skills, MCP) : peu, mais pertinents.',
+          ],
+        },
+      },
+      team: {
+        label: 'mon équipe d’agents',
+        title: 'Un agent qui coordonne, des agents qui exécutent, et moi qui décide',
+        diagramLabel:
+          'Schéma de mon organisation : je cadre et je tranche ; un agent principal découpe, lance, relit et intègre ; des agents spécialisés développent, testent et relisent en parallèle, chacun avec le modèle adapté à sa tâche.',
+        lead: { title: 'moi', text: 'je cadre, je tranche' },
+        coordinator: { title: 'agent principal', text: 'découpe, lance, relit, intègre' },
+        agents: {
+          title: 'agents spécialisés',
+          text: 'en parallèle, chacun avec le modèle adapté à sa tâche',
+          tags: ['développer', 'tester', 'relire'],
+        },
+        principles: [
+          { title: 'Les rôles changent selon le projet.', text: '' },
+          {
+            title: 'Le modèle suit la difficulté :',
+            text: 'rapide pour les tâches simples, plus puissant pour l’architecture et les relectures.',
+          },
+          {
+            title: 'Chaque agent travaille dans un onglet que je vois :',
+            text: 'je peux le lire, lui écrire ou reprendre la main.',
+          },
+        ],
+      },
+      examples: {
+        label: 'exemples',
+        title: 'Construits avec cette méthode',
+        items: [
+          { title: 'Ce site', text: 'Conçu, développé et testé par une équipe d’agents.' },
+          { title: 'Jarvis', text: 'Un assistant vocal, dans un langage que j’apprends.' },
+          { title: 'Spillway', text: 'L’usine à agents elle-même.' },
+        ],
+        projectsLinkLabel: 'Voir tous les projets',
+      },
+      product: {
+        label: 'dans le produit',
+        title: 'Chez Nopillo, en 2026',
+        items: [
+          { title: 'Lecture automatique de documents', text: 'Tickets de caisse et factures.' },
+          {
+            title: 'Déclarations fiscales pré-remplies',
+            text: 'Le remplissage automatique des déclarations.',
+          },
+          { title: 'Agent de recommandation fiscale', text: 'Cadrage et premiers développements.' },
+        ],
       },
       closingQuestion: 'Un projet où l’IA peut aider, sans perdre la main ?',
     },

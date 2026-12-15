@@ -199,8 +199,12 @@ describe('contenu FR et EN de la page IA v8 (BF-30)', () => {
     ]);
   });
 
-  it('garde la seule espace insécable des planches, devant le point d’interrogation final', () => {
-    expect(JSON.stringify(page).split(' ')).toHaveLength(2);
+  it('met en français les insécables de la ponctuation double et des guillemets (P121-5)', () => {
+    const french = JSON.stringify(page);
+
+    // Aucune espace sécable ni absente devant « ; ? ! % » et dans les guillemets.
+    expect(french).not.toMatch(/ [:;?!%»]|« /);
+    expect(french).not.toMatch(/[^\xa0][;?!%»]|«(?!\xa0)/);
     expect(page.closingQuestion.endsWith('la main ?')).toBe(true);
     expect(JSON.stringify(aiOverviewPageV8EnExample)).not.toContain(' ');
   });

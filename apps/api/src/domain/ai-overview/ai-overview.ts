@@ -1,4 +1,5 @@
 import { type Skill } from '../skills/skill.js';
+import { type AiOverviewPageV8 } from './ai-overview-page-v8.js';
 import { type AiOverviewPage, type AiOverviewTile } from './ai-overview-page.js';
 
 /** Section « IA » du site (une seule ligne, `id = 1`), déjà traduite dans la langue demandée. */
@@ -15,4 +16,6 @@ export interface AiOverview {
   readonly tile: AiOverviewTile;
   /** Page « IA » (handoff v7), de la même ligne de traduction. */
   readonly page: AiOverviewPage;
+  /** Page « IA » v8 (BF-32), servie à côté de la v7, de la même ligne de traduction. */
+  readonly pageV8: AiOverviewPageV8;
 }

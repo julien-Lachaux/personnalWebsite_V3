@@ -131,8 +131,7 @@ const productSchema = z
 
 /**
  * Page IA v8 (BF-30) : accroche (titre et chapeau), six parties et appel final. Forme exacte de la
- * colonne `ai_overview_translations.page_v8` (jsonb). Schéma additif : `AiOverviewSchema` ne le
- * sert pas encore (BF-32).
+ * colonne `ai_overview_translations.page_v8` (jsonb), servie sous `AiOverview.pageV8` (BF-32).
  */
 export const AiOverviewPageV8Schema = z
   .strictObject({

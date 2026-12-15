@@ -1,5 +1,6 @@
 import {
   aiOverviewPageFrExample,
+  aiOverviewPageV8FrExample,
   aiOverviewTileFrExample,
   type Cv,
   CvSchema,
@@ -133,6 +134,7 @@ const data: Omit<Cv, 'locale'> = {
     skills: [skill],
     tile: aiOverviewTileFrExample,
     page: aiOverviewPageFrExample,
+    pageV8: aiOverviewPageV8FrExample,
   },
 };
 

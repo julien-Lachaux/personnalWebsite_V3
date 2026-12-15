@@ -1,5 +1,6 @@
 // Contenu FR et EN de la page IA v8 (BF-30), repris des planches du handoff v8 (sections « IA » et
-// « AI »), espaces compris. Validé par AiOverviewPageV8Schema (ai-overview.page-v8.spec.ts).
+// « AI »), texte compris, avec en français une insécable (U+00A0) devant « : ; ? ! % » et dans les
+// guillemets (P121-5). Validé par AiOverviewPageV8Schema (ai-overview.page-v8.spec.ts).
 import { type AiOverviewPageV8 } from './ai-overview.page-v8.js';
 
 export const aiOverviewPageV8FrExample: AiOverviewPageV8 = {
@@ -9,7 +10,7 @@ export const aiOverviewPageV8FrExample: AiOverviewPageV8 = {
     tail: ' et au quotidien',
   },
   intro:
-    'Je dirige une équipe d’agents IA : je cadre, ils développent en parallèle, je vérifie et je décide. J’intègre aussi l’IA dans les produits.',
+    'Je dirige une équipe d’agents IA : je cadre, ils développent en parallèle, je vérifie et je décide. J’intègre aussi l’IA dans les produits.',
   level: {
     label: 'où j’en suis',
     title: 'Je dirige une équipe d’agents',
@@ -24,7 +25,7 @@ export const aiOverviewPageV8FrExample: AiOverviewPageV8 = {
     currentLevel: 4,
     currentLabel: 'j’en suis là',
     nextLabel: 'la suite',
-    note: 'La suite, je la construis : c’est l’objet de Spillway.',
+    note: 'La suite, je la construis : c’est l’objet de Spillway.',
   },
   method: {
     label: 'ma méthode',
@@ -62,10 +63,10 @@ export const aiOverviewPageV8FrExample: AiOverviewPageV8 = {
       title: 'La boucle d’amélioration',
       frequency: 'chaque semaine',
       items: [
-        'Je teste les nouveaux modèles en conditions réelles : points forts, points faibles.',
-        'Aucun modèle attitré : je refais la matrice « quel modèle pour quel type de tâche », pour le meilleur rapport entre coût et qualité.',
+        'Je teste les nouveaux modèles en conditions réelles : points forts, points faibles.',
+        'Aucun modèle attitré : je refais la matrice « quel modèle pour quel type de tâche », pour le meilleur rapport entre coût et qualité.',
         'Je réécris les consignes des agents à partir de ce que j’observe.',
-        'Je réduis les outils branchés aux agents (skills, MCP) : peu, mais pertinents.',
+        'Je réduis les outils branchés aux agents (skills, MCP) : peu, mais pertinents.',
       ],
     },
   },
@@ -73,7 +74,7 @@ export const aiOverviewPageV8FrExample: AiOverviewPageV8 = {
     label: 'mon équipe d’agents',
     title: 'Un agent qui coordonne, des agents qui exécutent, et moi qui décide',
     diagramLabel:
-      'Schéma de mon organisation : je cadre et je tranche ; un agent principal découpe, lance, relit et intègre ; des agents spécialisés développent, testent et relisent en parallèle, chacun avec le modèle adapté à sa tâche.',
+      'Schéma de mon organisation : je cadre et je tranche ; un agent principal découpe, lance, relit et intègre ; des agents spécialisés développent, testent et relisent en parallèle, chacun avec le modèle adapté à sa tâche.',
     lead: { title: 'moi', text: 'je cadre, je tranche' },
     coordinator: { title: 'agent principal', text: 'découpe, lance, relit, intègre' },
     agents: {
@@ -84,11 +85,11 @@ export const aiOverviewPageV8FrExample: AiOverviewPageV8 = {
     principles: [
       { title: 'Les rôles changent selon le projet.', text: '' },
       {
-        title: 'Le modèle suit la difficulté :',
+        title: 'Le modèle suit la difficulté :',
         text: 'rapide pour les tâches simples, plus puissant pour l’architecture et les relectures.',
       },
       {
-        title: 'Chaque agent travaille dans un onglet que je vois :',
+        title: 'Chaque agent travaille dans un onglet que je vois :',
         text: 'je peux le lire, lui écrire ou reprendre la main.',
       },
     ],
