@@ -156,6 +156,12 @@ guardrails, tools, example, level, product ; forme = `AiOverviewPagePartsSchema`
 nouvelle table : soft delete de `ai_overview`, repli par ligne entier (tuile, page et parties). title,
 in_product_*, daily_* et ai_overview_skills restent servis jusqu'au nettoyage BF-23, qui les supprime.
 
+Page IA v8 (lot 121, BF-31, migration 0023, 15 déc. 2026), une colonne ajoutée à ai_overview_translations :
+page_v8 `jsonb not null` (objet portant title, intro, level, method, loops, team, examples, product et
+closingQuestion ; forme = `AiOverviewPageV8Schema` du contrat, servie sous `AiOverview.pageV8` avec
+BF-32). Changement additif : les colonnes v7 (page_*, page_parts) restent servies jusqu'à un lot de
+nettoyage après le lot front ; `tile_text` porte la nouvelle accroche de la tuile. Même repli par ligne.
+
 ## Ce qui disparaît de la V2
 panels, color_themes (présentation), colonnes github/linkedin/freelance_website du profil
 (remplacées par social_links), `description` HTML des expériences (remplacée par summary + achievements).

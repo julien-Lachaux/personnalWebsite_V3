@@ -1,4 +1,4 @@
-import { aiOverviewPageFrExample } from '@siteperso/contracts';
+import { aiOverviewPageFrExample, aiOverviewPageV8FrExample } from '@siteperso/contracts';
 import { drizzle } from 'drizzle-orm/pg-proxy';
 import { describe, expect, it } from 'vitest';
 
@@ -27,6 +27,7 @@ const V7_COLUMNS = [
   'Chapeau',
   pageParts,
   'Question ?',
+  aiOverviewPageV8FrExample,
 ];
 
 /**
@@ -105,6 +106,7 @@ describe('DrizzleAiOverviewRepository (BF-5)', () => {
         parts: pageParts,
         closingQuestion: 'Question ?',
       },
+      pageV8: aiOverviewPageV8FrExample,
     });
   });
 

@@ -3,6 +3,7 @@ import {
   aiOverviewPageFrExample,
   aiOverviewTileFrExample,
 } from '../ai-overview/ai-overview.fixtures.js';
+import { aiOverviewPageV8FrExample } from '../ai-overview/ai-overview.page-v8.fixtures.js';
 import { type Cv } from './cv.js';
 
 export const skillExample = {
@@ -149,5 +150,6 @@ export const cvExample: Cv = {
     skills: [skillExample],
     tile: aiOverviewTileFrExample,
     page: aiOverviewPageFrExample,
+    pageV8: aiOverviewPageV8FrExample,
   },
 };

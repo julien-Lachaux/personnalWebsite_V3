@@ -1359,7 +1359,7 @@ export const cvEn: Cv = {
         emphasis: 'and I code with a team of agents.',
         tail: '',
       },
-      text: 'My method, my guardrails and a concrete example: this site, built with a team of agents.',
+      text: 'My method, my two loops and what I build with a team of agents.',
       button: 'Explore my AI method',
     },
     page: {
@@ -1705,6 +1705,118 @@ export const cvEn: Cv = {
           },
         ],
         note: 'From January to May 2026. In the stack: TypeScript and Mastra, a tool for building agents.',
+      },
+      closingQuestion: 'A project where AI can help, without losing control?',
+    },
+    pageV8: {
+      title: {
+        lead: 'AI, ',
+        emphasis: 'in the product',
+        tail: ' and in my daily work',
+      },
+      intro:
+        'I lead a team of AI agents: I scope, they develop in parallel, I check and I decide. I also build AI into products.',
+      level: {
+        label: 'where I stand',
+        title: 'I lead a team of agents',
+        scaleLabel: 'Five levels of AI use in development',
+        levels: [
+          'Asking an AI questions',
+          'Coding with an assistant',
+          'Handing a whole task to an agent',
+          'Leading a team of agents in parallel',
+          'Running a chain of agents continuously',
+        ],
+        currentLevel: 4,
+        currentLabel: 'I’m here',
+        nextLabel: 'next',
+        note: 'I’m building what comes next: that is what Spillway is for.',
+      },
+      method: {
+        label: 'my method',
+        title: 'Four steps, and I stay in control',
+        steps: [
+          {
+            title: 'Scope',
+            text: 'The need, the constraints, the completion criteria. Every structuring decision is written down.',
+          },
+          {
+            title: 'Delegate',
+            text: 'One closed task per agent, each in its own isolated space. Everything independent runs in parallel.',
+          },
+          {
+            title: 'Verify',
+            text: 'Tests, automated checks, review by another AI. An agent’s report is a proposal, not proof.',
+          },
+          {
+            title: 'Decide',
+            text: 'I settle new questions and give the go-ahead for production.',
+          },
+        ],
+      },
+      loops: {
+        label: 'two loops',
+        title: 'What runs continuously',
+        development: {
+          title: 'The development loop',
+          frequency: 'on every task',
+          stages: ['brief + tests', 'code', 'tests'],
+          repeatLabel: 'repeat',
+          text: 'The brief and the tests come first. The agent writes the code, the tests run, it fixes, until everything passes.',
+        },
+        improvement: {
+          title: 'The improvement loop',
+          frequency: 'every week',
+          items: [
+            'I test new models in real conditions: strengths and weaknesses.',
+            'No model is set in stone: I redo the “which model for which type of task” matrix, for the best balance between cost and quality.',
+            'I rewrite the agents’ instructions based on what I observe.',
+            'I trim the tools plugged into the agents (skills, MCP): few, but relevant.',
+          ],
+        },
+      },
+      team: {
+        label: 'my team of agents',
+        title: 'One agent that coordinates, agents that execute, and me deciding',
+        diagramLabel:
+          'Diagram of my organisation: I scope and I decide; a lead agent splits, launches, reviews and integrates; specialised agents develop, test and review in parallel, each with the model suited to its task.',
+        lead: { title: 'me', text: 'I scope, I decide' },
+        coordinator: { title: 'lead agent', text: 'splits, launches, reviews, integrates' },
+        agents: {
+          title: 'specialised agents',
+          text: 'in parallel, each with the model suited to its task',
+          tags: ['develop', 'test', 'review'],
+        },
+        principles: [
+          { title: 'Roles change from one project to the next.', text: '' },
+          {
+            title: 'The model follows the difficulty:',
+            text: 'fast for simple tasks, more powerful for architecture and reviews.',
+          },
+          {
+            title: 'Each agent works in a tab I can see:',
+            text: 'I can read it, write to it or take over.',
+          },
+        ],
+      },
+      examples: {
+        label: 'examples',
+        title: 'Built with this method',
+        items: [
+          { title: 'This site', text: 'Designed, developed and tested by a team of agents.' },
+          { title: 'Jarvis', text: 'A voice assistant, in a language I’m learning.' },
+          { title: 'Spillway', text: 'The agent factory itself.' },
+        ],
+        projectsLinkLabel: 'See all projects',
+      },
+      product: {
+        label: 'in the product',
+        title: 'At Nopillo, in 2026',
+        items: [
+          { title: 'Automated document reading', text: 'Receipts and invoices.' },
+          { title: 'Pre-filled tax returns', text: 'Automatic filling of tax returns.' },
+          { title: 'Tax recommendation agent', text: 'Scoping and first developments.' },
+        ],
       },
       closingQuestion: 'A project where AI can help, without losing control?',
     },

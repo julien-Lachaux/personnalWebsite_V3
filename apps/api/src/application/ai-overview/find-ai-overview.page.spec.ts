@@ -1,5 +1,6 @@
 import {
   aiOverviewPageFrExample,
+  aiOverviewPageV8FrExample,
   AiOverviewSchema,
   aiOverviewTileFrExample,
 } from '@siteperso/contracts';
@@ -30,6 +31,7 @@ const overview: AiOverview = {
     parts,
     closingQuestion: 'Question ?',
   },
+  pageV8: aiOverviewPageV8FrExample,
 };
 
 async function execute(): Promise<ReturnType<typeof AiOverviewSchema.parse>> {

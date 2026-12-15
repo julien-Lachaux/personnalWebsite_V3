@@ -1,5 +1,6 @@
 import {
   aiOverviewPageFrExample,
+  aiOverviewPageV8FrExample,
   AiOverviewSchema,
   aiOverviewTileFrExample,
 } from '@siteperso/contracts';
@@ -48,6 +49,7 @@ const overview: AiOverview = {
   ],
   tile: aiOverviewTileFrExample,
   page: { title: pageTitle, intro: pageIntro, parts: pageParts, closingQuestion },
+  pageV8: aiOverviewPageV8FrExample,
 };
 
 function repositoryOf(value: AiOverview | null): AiOverviewRepository & { locales: string[] } {
@@ -77,8 +79,10 @@ describe('FindAiOverviewUseCase (BF-5)', () => {
       skills: overview.skills.map((skill) => ({ ...skill })),
       tile: aiOverviewTileFrExample,
       page: aiOverviewPageFrExample,
+      pageV8: aiOverviewPageV8FrExample,
     });
     expect(result?.inProductItems).not.toBe(overview.inProductItems);
+    expect(result?.pageV8.method.steps).not.toBe(overview.pageV8.method.steps);
   });
 
   it('renvoie null quand la section est absente', async () => {

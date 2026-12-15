@@ -1,4 +1,8 @@
-import { AiOverviewPagePartsSchema, type Locale } from '@siteperso/contracts';
+import {
+  AiOverviewPagePartsSchema,
+  AiOverviewPageV8Schema,
+  type Locale,
+} from '@siteperso/contracts';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 
 import { type AiOverviewRepository } from '../../../application/ai-overview/ports/ai-overview-repository.port.js';
@@ -14,9 +18,9 @@ const AI_OVERVIEW_ID = 1;
 /**
  * Implémentation Drizzle du dépôt de la section IA : deux requêtes indépendantes, lancées ensemble
  * (la ligne traduite, puis ses compétences publiées liées), pas de N+1. Tuile, page et parties
- * viennent de la même ligne de traduction (repli par ligne). `page_parts` (jsonb) est validé par
- * `AiOverviewPagePartsSchema` à chaque lecture : invalide, la lecture échoue (500 générique), jamais
- * de partie servie à moitié.
+ * viennent de la même ligne de traduction (repli par ligne). `page_parts` et `page_v8` (jsonb) sont
+ * validés par `AiOverviewPagePartsSchema` et `AiOverviewPageV8Schema` à chaque lecture : invalides,
+ * la lecture échoue (500 générique), jamais de page servie à moitié.
  */
 export class DrizzleAiOverviewRepository implements AiOverviewRepository {
   constructor(private readonly client: DrizzleDatabaseClient) {}
@@ -43,6 +47,7 @@ export class DrizzleAiOverviewRepository implements AiOverviewRepository {
         pageIntro: translated(en, fr, 'pageIntro'),
         pageParts: translated(en, fr, 'pageParts'),
         pageClosingQuestion: translated(en, fr, 'pageClosingQuestion'),
+        pageV8: translated(en, fr, 'pageV8'),
       })
       .from(aiOverview)
       .innerJoin(fr, and(eq(fr.aiOverviewId, aiOverview.id), eq(fr.locale, 'fr')))
@@ -88,6 +93,7 @@ export class DrizzleAiOverviewRepository implements AiOverviewRepository {
         parts: AiOverviewPagePartsSchema.parse(row.pageParts),
         closingQuestion: row.pageClosingQuestion,
       },
+      pageV8: AiOverviewPageV8Schema.parse(row.pageV8),
     };
   }
 }

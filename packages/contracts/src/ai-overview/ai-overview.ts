@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { SkillSchema } from '../skills/skills.js';
+import { AiOverviewPageV8Schema } from './ai-overview.page-v8.js';
 import { AiOverviewPageSchema } from './ai-overview.page.js';
 import { AiOverviewTileSchema } from './ai-overview.tile.js';
 
@@ -17,6 +18,7 @@ const text = (description: string, example: string) =>
  * avec ses compétences liées (étiquettes), triées par `ai_overview_skills.sort_order`.
  * `tile` et `page` (handoff v7, BF-19) viennent de la même ligne de traduction ; les autres champs
  * restent servis jusqu'au nettoyage BF-23.
+ * `pageV8` (BF-30, BF-32) est la page v8, servie à côté de `page` jusqu'au retrait de la v7.
  */
 export const AiOverviewSchema = z
   .strictObject({
@@ -36,6 +38,7 @@ export const AiOverviewSchema = z
       .meta({ description: 'Compétences liées (étiquettes), par ordre de tri.' }),
     tile: AiOverviewTileSchema,
     page: AiOverviewPageSchema,
+    pageV8: AiOverviewPageV8Schema,
   })
   .meta({
     id: 'AiOverview',

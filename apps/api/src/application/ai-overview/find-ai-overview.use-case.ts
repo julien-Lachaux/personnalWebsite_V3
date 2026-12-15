@@ -43,6 +43,7 @@ export class FindAiOverviewUseCase {
         ...structuredClone(overview.page.parts),
         closingQuestion: overview.page.closingQuestion,
       },
+      pageV8: structuredClone(overview.pageV8),
     };
   }
 }

@@ -39,9 +39,10 @@ describe('section IA (BF-5)', () => {
   /** Colonnes v7 (BF-20, `not null`) et des valeurs valides, pour les insertions des tests BF-5. */
   const V7_COLUMNS = `tile_tags, tile_hook_lead, tile_hook_emphasis, tile_hook_tail, tile_text,
     tile_button, page_title_lead, page_title_emphasis, page_title_tail, page_intro,
-    page_closing_question, page_parts`;
+    page_closing_question, page_parts, page_v8`;
   const V7_VALUES = `array['T'], 'L', 'E', '', 'T', 'B', 'L', 'E', '', 'I', 'Q',
-    '{"method":{},"team":{},"guardrails":{},"tools":{},"example":{},"level":{},"product":{}}'::jsonb`;
+    '{"method":{},"team":{},"guardrails":{},"tools":{},"example":{},"level":{},"product":{}}'::jsonb,
+    '{"title":{},"intro":"","level":{},"method":{},"loops":{},"team":{},"examples":{},"product":{},"closingQuestion":""}'::jsonb`;
 
   const insertTranslation = (locale: string, items: string) =>
     sql`
