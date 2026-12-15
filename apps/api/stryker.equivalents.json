@@ -166,7 +166,7 @@
     {
       "id": "API-EQ-20",
       "file": "src/infrastructure/db/projects/drizzle-projects.repository.ts",
-      "line": 44,
+      "line": 53,
       "mutator": "BlockStatement",
       "mutant": "if (rows.length === 0) { return []; } -> if (rows.length === 0) {}",
       "treatment": "ignoré par commentaire",
@@ -175,7 +175,7 @@
     {
       "id": "API-EQ-21",
       "file": "src/infrastructure/db/projects/drizzle-projects.repository.ts",
-      "line": 44,
+      "line": 53,
       "mutator": "ConditionalExpression",
       "mutant": "rows.length === 0 -> false",
       "treatment": "survivant déclaré (le commentaire ignorerait aussi le mutant tué rows.length === 0 -> true)",
