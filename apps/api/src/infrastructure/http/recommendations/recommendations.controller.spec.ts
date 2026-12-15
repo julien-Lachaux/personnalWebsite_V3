@@ -13,6 +13,7 @@ const recommendation = {
   recommendedOn: '2025-12-08',
   paragraphs: ['Paragraphe.'],
   locale: 'fr',
+  original: null,
 };
 
 function controllerWith(result: unknown) {

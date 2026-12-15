@@ -16,9 +16,22 @@ function clientDouble() {
   const db = drizzle(
     (sql, params) => {
       queries.push({ sql, params });
-      // slug, authorName, authorRole, relationship, recommendedOn, paragraphs, locale.
+      // slug, authorName, authorRole, relationship, recommendedOn, paragraphs, locale,
+      // originalLocale, originalParagraphs.
       return Promise.resolve({
-        rows: [['prenom-nom', 'Prénom Nom', 'CTO', 'Manager', '2025-12-08', ['Texte.'], 'fr']],
+        rows: [
+          [
+            'prenom-nom',
+            'Prénom Nom',
+            'CTO',
+            'Manager',
+            '2025-12-08',
+            ['Texte.'],
+            'fr',
+            'fr',
+            ['Texte.'],
+          ],
+        ],
       });
     },
     { schema },
@@ -49,6 +62,8 @@ describe('DrizzleRecommendationsRepository (BF-4)', () => {
         recommendedOn: '2025-12-08',
         paragraphs: ['Texte.'],
         locale: 'fr',
+        originalLocale: 'fr',
+        originalParagraphs: ['Texte.'],
       },
     ]);
   });

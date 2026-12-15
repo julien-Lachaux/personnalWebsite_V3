@@ -17,6 +17,7 @@ const skill = {
   iconPath: null,
   groupSlug: 'langages',
   mainStackOrder: 1,
+  mainStackNote: null,
 };
 
 /** Contenu fictif valide pour `CvSchema` (jamais de donnée réelle). */
@@ -122,6 +123,7 @@ const data: Omit<Cv, 'locale'> = {
       recommendedOn: '2025-12-08',
       paragraphs: ['Paragraphe.'],
       locale: 'fr',
+      original: null,
     },
   ],
   aiOverview: {

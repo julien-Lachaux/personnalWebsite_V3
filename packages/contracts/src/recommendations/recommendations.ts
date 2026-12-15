@@ -4,11 +4,7 @@ import { IsoDateSchema } from '../common/date.js';
 import { type Locale, LocaleSchema } from '../common/locale.js';
 import { SlugSchema } from '../common/slug.js';
 
-/**
- * Version originale d'une citation servie traduite (BF-24). Pas encore branchée dans
- * `RecommendationSchema` : BF-26 ajoute le champ `original`, avec `isOriginalInAnotherLocale` en
- * raffinement, en même temps que l'API le sert.
- */
+/** Version originale d'une citation servie traduite (BF-24), servie dans `Recommendation.original`. */
 export const RecommendationOriginalSchema = z
   .strictObject({
     locale: LocaleSchema,
@@ -66,6 +62,11 @@ export const RecommendationSchema = z
       description:
         "Langue de la ligne de traduction servie : `fr` quand la citation n'est pas traduite, même pour `?lang=en`. Le front s'en sert pour l'attribut `lang` de la citation.",
     }),
+    original: RecommendationOriginalSchema,
+  })
+  .refine(isOriginalInAnotherLocale, {
+    path: ['original', 'locale'],
+    error: 'La version originale est dans une autre langue que la ligne servie.',
   })
   .meta({
     id: 'Recommendation',

@@ -19,6 +19,7 @@ const valid = {
       iconPath: null,
       groupSlug: 'ia',
       mainStackOrder: null,
+      mainStackNote: null,
     },
   ],
   tile: aiOverviewTileFrExample,

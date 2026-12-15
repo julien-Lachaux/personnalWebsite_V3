@@ -249,7 +249,7 @@ describe('section IA v7 (BF-20)', () => {
         log,
       });
 
-      expect(result.applied).toEqual(['0020_ai_overview_v7']);
+      expect(result.applied).toEqual(['0020_ai_overview_v7', '0021_linkedin_content_columns']);
       expect(await sql`select 1 from ai_overview_translations`).toHaveLength(0);
       expect(await sql`select id from ai_overview`).toEqual([{ id: 1 }]);
       expect(await sql`select 1 from ai_overview_skills`).toHaveLength(1);
