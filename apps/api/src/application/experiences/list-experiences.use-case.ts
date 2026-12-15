@@ -38,6 +38,7 @@ function toResponse(experience: Experience): ExperienceResponse {
       iconPath: skill.iconPath,
       groupSlug: skill.groupSlug,
       mainStackOrder: skill.mainStackOrder,
+      mainStackNote: skill.mainStackNote,
       shownInStack: skill.shownInStack,
     })),
   };

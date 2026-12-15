@@ -30,6 +30,7 @@ export function selectPublishedSkills<TExtra extends SelectedFields>(
       iconPath: skills.iconPath,
       groupSlug: skillGroups.slug,
       mainStackOrder: skills.mainStackOrder,
+      mainStackNote: translated(en, fr, 'mainStackNote'),
       ...extra,
     })
     .from(skills)

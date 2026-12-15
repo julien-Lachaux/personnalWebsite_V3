@@ -10,6 +10,7 @@ const valid = {
   iconPath: null,
   groupSlug: 'langages',
   mainStackOrder: null,
+  mainStackNote: null,
 };
 
 describe('SkillSchema', () => {

@@ -14,6 +14,7 @@ export const skillExample = {
   iconPath: null,
   groupSlug: 'langages',
   mainStackOrder: 1,
+  mainStackNote: null,
 };
 
 export const cvExample: Cv = {
@@ -79,6 +80,15 @@ export const cvExample: Cv = {
       title: 'Projet',
       description: 'Description.',
       skills: [skillExample],
+      status: 'done',
+      startedOn: '2026-11-01',
+      endedOn: '2026-12-01',
+      aiShare: 'agents',
+      stackLabels: ['TypeScript'],
+      short: 'Accroche.',
+      how: 'Avec des agents IA.',
+      note: null,
+      points: ['Premier point.'],
     },
   ],
   tools: [
@@ -128,6 +138,7 @@ export const cvExample: Cv = {
       recommendedOn: '2025-12-08',
       paragraphs: ['Premier paragraphe.', 'Second paragraphe.'],
       locale: 'fr',
+      original: null,
     },
   ],
   aiOverview: {

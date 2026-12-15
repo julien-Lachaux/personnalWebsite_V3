@@ -91,7 +91,8 @@ describe('soft delete : une entité marquée n’est servie nulle part', () => {
       languages: await first('languages'),
     };
 
-    await sql`insert into projects (slug) values ('qa-projet')`;
+    await sql`
+      insert into projects (slug, status, started_on) values ('qa-projet', 'done', '2026-01-01')`;
     await sql`
       insert into projects_translations (project_id, locale, title, description)
       select id, 'fr', 'Projet', 'Description' from projects where slug = 'qa-projet'`;

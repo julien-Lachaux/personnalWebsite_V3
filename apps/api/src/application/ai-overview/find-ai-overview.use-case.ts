@@ -28,6 +28,7 @@ export class FindAiOverviewUseCase {
         iconPath: skill.iconPath,
         groupSlug: skill.groupSlug,
         mainStackOrder: skill.mainStackOrder,
+        mainStackNote: skill.mainStackNote,
       })),
       tile: {
         tags: [...overview.tile.tags],

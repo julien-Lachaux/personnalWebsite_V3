@@ -16,6 +16,7 @@ export class ListSkillsUseCase {
       iconPath: skill.iconPath,
       groupSlug: skill.groupSlug,
       mainStackOrder: skill.mainStackOrder,
+      mainStackNote: skill.mainStackNote,
     }));
   }
 }

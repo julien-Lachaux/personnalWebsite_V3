@@ -18,6 +18,7 @@ const skill = {
   iconPath: null,
   groupSlug: 'langages',
   mainStackOrder: 1,
+  mainStackNote: null,
 };
 
 /** Contenu fictif valide pour `CvSchema` (jamais de donnée réelle). */
@@ -75,6 +76,15 @@ const data: Omit<Cv, 'locale'> = {
       title: 'Projet',
       description: 'Description.',
       skills: [skill],
+      status: 'done',
+      startedOn: '2026-11-01',
+      endedOn: '2026-12-01',
+      aiShare: 'agents',
+      stackLabels: ['TypeScript'],
+      short: 'Accroche.',
+      how: 'Avec des agents IA.',
+      note: null,
+      points: ['Premier point.'],
     },
   ],
   tools: [
@@ -123,6 +133,7 @@ const data: Omit<Cv, 'locale'> = {
       recommendedOn: '2025-12-08',
       paragraphs: ['Paragraphe.'],
       locale: 'fr',
+      original: null,
     },
   ],
   aiOverview: {

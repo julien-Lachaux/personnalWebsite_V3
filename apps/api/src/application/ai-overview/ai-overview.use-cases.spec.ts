@@ -34,6 +34,7 @@ const overview: AiOverview = {
       iconPath: '/icons/mastra.svg',
       groupSlug: 'ia',
       mainStackOrder: null,
+      mainStackNote: null,
     },
     {
       slug: 'typescript',
@@ -43,6 +44,7 @@ const overview: AiOverview = {
       iconPath: null,
       groupSlug: 'langages',
       mainStackOrder: 1,
+      mainStackNote: null,
     },
   ],
   tile: aiOverviewTileFrExample,

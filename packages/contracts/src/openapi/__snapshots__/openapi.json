@@ -1264,6 +1264,12 @@
             "description": "Rang dans la stack principale (1 = premier, unique) ; `null` hors de la stack principale.",
             "examples": [1]
           },
+          "mainStackNote": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "description": "Précision affichée après le nom dans la stack principale, traduite selon `lang` ; `null` sans précision.",
+            "examples": ["en cours d’approfondissement"]
+          },
           "shownInStack": {
             "type": "boolean",
             "description": "`true` : puce affichée dans la pile de l'expérience ; `false` : mot-clé caché, servi pour le filtre."
@@ -1277,6 +1283,7 @@
           "iconPath",
           "groupSlug",
           "mainStackOrder",
+          "mainStackNote",
           "shownInStack"
         ],
         "additionalProperties": false,
@@ -1515,6 +1522,59 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/Skill" },
             "description": "Compétences mobilisées, par ordre de tri."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["in_progress", "done"],
+            "description": "Avancement : en cours (`in_progress`) ou terminé (`done`).",
+            "examples": ["in_progress"]
+          },
+          "startedOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Premier jour du mois de début.",
+            "examples": ["2026-11-01"]
+          },
+          "endedOn": {
+            "anyOf": [{ "$ref": "#/components/schemas/IsoDate" }, { "type": "null" }],
+            "description": "Premier jour du mois de fin ; `null` : « aujourd'hui ».",
+            "examples": ["2026-12-01", null]
+          },
+          "aiShare": {
+            "type": ["string", "null"],
+            "enum": ["agents", "hand", null],
+            "description": "Part de l'IA : agents (`agents`), écrit à la main (`hand`), `null` sans objet.",
+            "examples": ["agents"]
+          },
+          "stackLabels": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "description": "Technologies en libellés courts, non traduits, dans leur ordre d’affichage.",
+            "examples": [["Bash", "Rust", "Git worktrees"]]
+          },
+          "short": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "description": "Accroche courte de la tuile ; `null` si absente.",
+            "examples": ["Assistant vocal personnel pour mon poste de travail, en Rust."]
+          },
+          "how": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "description": "Comment le projet est fait ; `null` si absent.",
+            "examples": ["Développé avec des agents IA."]
+          },
+          "note": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "description": "Remarque complémentaire ; `null` si absente.",
+            "examples": ["Le code sera rendu public ultérieurement."]
+          },
+          "points": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "description": "Points de détail à déplier, dans l’ordre ; vide s’il n’y en a aucun.",
+            "examples": [["Aujourd’hui : un serveur de développement distant"]]
           }
         },
         "required": [
@@ -1526,7 +1586,16 @@
           "year",
           "title",
           "description",
-          "skills"
+          "skills",
+          "status",
+          "startedOn",
+          "endedOn",
+          "aiShare",
+          "stackLabels",
+          "short",
+          "how",
+          "note",
+          "points"
         ],
         "additionalProperties": false,
         "description": "Réalisation (projet)."
@@ -1565,6 +1634,22 @@
             "enum": ["fr", "en"],
             "examples": ["fr"],
             "description": "Langue de la ligne de traduction servie : `fr` quand la citation n'est pas traduite, même pour `?lang=en`. Le front s'en sert pour l'attribut `lang` de la citation."
+          },
+          "original": {
+            "type": ["object", "null"],
+            "properties": {
+              "locale": { "$ref": "#/components/schemas/Locale" },
+              "paragraphs": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "minItems": 1,
+                "description": "Citation dans sa langue d'origine, un paragraphe par entrée (texte brut, au moins un)."
+              }
+            },
+            "required": ["locale", "paragraphs"],
+            "additionalProperties": false,
+            "description": "Version originale de la citation quand la langue servie (`locale`) n'est pas sa langue d'origine ; `null` sinon.",
+            "examples": [{ "locale": "fr", "paragraphs": ["Premier paragraphe de la citation."] }]
           }
         },
         "required": [
@@ -1574,7 +1659,8 @@
           "relationship",
           "recommendedOn",
           "paragraphs",
-          "locale"
+          "locale",
+          "original"
         ],
         "additionalProperties": false,
         "description": "Recommandation professionnelle ; `locale` est la langue de la ligne servie (`fr` en repli)."
@@ -1632,9 +1718,24 @@
             "minimum": 1,
             "description": "Rang dans la stack principale (1 = premier, unique) ; `null` hors de la stack principale.",
             "examples": [1]
+          },
+          "mainStackNote": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "description": "Précision affichée après le nom dans la stack principale, traduite selon `lang` ; `null` sans précision.",
+            "examples": ["en cours d’approfondissement"]
           }
         },
-        "required": ["slug", "name", "level", "icon", "iconPath", "groupSlug", "mainStackOrder"],
+        "required": [
+          "slug",
+          "name",
+          "level",
+          "icon",
+          "iconPath",
+          "groupSlug",
+          "mainStackOrder",
+          "mainStackNote"
+        ],
         "additionalProperties": false,
         "description": "Compétence technique."
       },

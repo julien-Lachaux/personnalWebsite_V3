@@ -20,6 +20,8 @@ export const recommendations = pgTable(
     recommendedOn: date('recommended_on', { mode: 'string' }).notNull(),
     sortOrder: integer('sort_order').notNull().default(0),
     published: boolean('published').notNull().default(true),
+    // Langue d'écriture de la citation (BF-25) : les autres langues sont des traductions.
+    originalLocale: localeCode('original_locale').notNull().default('fr'),
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'date' }),
   },
   (table) => [

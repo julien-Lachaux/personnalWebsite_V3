@@ -30,9 +30,18 @@ export class DrizzleProjectsRepository implements ProjectsRepository {
         imageDesktopPath: projects.imageDesktopPath,
         imageMobilePath: projects.imageMobilePath,
         year: projects.year,
+        status: projects.status,
+        startedOn: projects.startedOn,
+        endedOn: projects.endedOn,
+        aiShare: projects.aiShare,
+        stackLabels: projects.stackLabels,
         title: translated(en, fr, 'title'),
         description: translated(en, fr, 'description'),
         imageAlt: translated(en, fr, 'imageAlt'),
+        short: translated(en, fr, 'short'),
+        how: translated(en, fr, 'how'),
+        note: translated(en, fr, 'note'),
+        points: translated(en, fr, 'points'),
       })
       .from(projects)
       .innerJoin(fr, and(eq(fr.projectId, projects.id), eq(fr.locale, 'fr')))

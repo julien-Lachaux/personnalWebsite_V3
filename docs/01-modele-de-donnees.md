@@ -43,13 +43,14 @@ dès le départ. Accessibilité complète : toute image a un texte alternatif tr
 | picture_path | text | |
 | location | text | « Melun, Île-de-France » |
 
-profile_translations : profile_id, locale, title (« Développeur full-stack »), picture_alt, et les champs
+profile_translations : profile_id, locale, title (« Ingénieur en IA »), picture_alt, et les champs
 du design v6 (brief back-001, BF-1, 20 nov. 2026), tous `not null` et non vides : title_badge, taglines `text[]`
 (au moins une accroche, aucune vide), intro, mission, current_activity, seeking_format, seeking_location,
 seeking_availability, cv_path (chemin relatif à la racine du site, ex. `/cv/cv-fr.pdf`). Les anciennes colonnes
 headline, bio et availability sont supprimées (migration 0016). seeking_format_short (BF-18, brief back-007,
 `not null`, non vide) : format recherché en version courte, ligne de la tuile Statut (« Temps partiel ou
-freelance court ») ; le lieu de cette ligne est seeking_location, sans colonne propre.
+freelance court ») ; le lieu de cette ligne est seeking_location, sans colonne propre. intro est du texte
+brut ; ses paragraphes sont séparés par une ligne vide (BF-25).
 
 ### social_links
 id, slug, kind (`github`, `linkedin`, `website`, …), url, sort_order, published.
@@ -62,7 +63,9 @@ skill_groups_translations : name, description.
 ### skills
 id, slug, group_id FK, level smallint (1-5), icon text (slug devicon ou chemin SVG), icon_path text null,
 sort_order, published.
-skills_translations : name (la plupart sont des noms propres, le `en` est alors identique).
+skills_translations : name (la plupart sont des noms propres, le `en` est alors identique), main_stack_note
+text null (BF-25) : précision affichée à côté de la compétence dans la stack principale (« en cours
+d'approfondissement ») ; null = aucune, jamais vide.
 main_stack_order smallint null (BF-3) : rang dans la stack principale, `> 0`, unique quand il est renseigné ;
 null = hors stack principale.
 
@@ -92,6 +95,22 @@ id, slug, url, repo_url, image_desktop_path, image_mobile_path, year, sort_order
 projects_translations : title, description, image_alt.
 project_skills : project_id, skill_id, sort_order.
 
+Détail des projets (BF-27 à BF-29, lot 120, 15 déc. 2026), ajout seul :
+
+| colonne | type | note |
+|---|---|---|
+| status | enum `in_progress` / `done` | not null, sans défaut |
+| started_on | date | not null, 1er jour du mois ; `year` en reprend l'année dans les seeds |
+| ended_on | date null | null = « aujourd'hui » ; 1er jour du mois, jamais avant started_on |
+| ai_share | enum `agents` / `hand` null | part de l'IA ; null = sans objet |
+| stack_labels | `text[]` | not null, `{}` par défaut ; libellés courts non traduits, ordonnés, aucun vide |
+
+projects_translations : short (accroche de tuile), how (comment c'est fait), note, tous nullables et non
+vides ; points `text[]` not null, `{}` par défaut, aucun vide. `title` porte le nom, `description` le
+pitch. Les pastilles de stack ne sont pas des compétences (d'où `stack_labels`). Les libellés de période et
+de lien sont mis en forme par le front : la base et l'API ne servent que des dates. L'ordre d'affichage est
+`sort_order`.
+
 ### tools
 id, slug, url, icon_path, sort_order, published.
 tools_translations : name, family (« IDE », « API »…), description.
@@ -113,10 +132,14 @@ id, slug, code (`fr`, `en`), cefr_level text null (`C1`), sort_order, published.
 languages_translations : name, level_label (« langue maternelle », « professionnel »).
 
 ### recommendations (BF-4)
-id, slug, author_name, recommended_on date, sort_order, published, deleted_at.
+id, slug, author_name, recommended_on date, sort_order, published, deleted_at, original_locale `not null`
+défaut `fr` (BF-25) : langue d'écriture ; les lignes des autres langues sont des traductions.
 recommendations_translations : author_role, relationship, paragraphs `text[]` (au moins un paragraphe, aucun
 vide). Tous les textes sont non vides. Recommandations publiques sur LinkedIn : `published = true` (décision
 du 19 nov. 2026). Le lien vers la page LinkedIn des recommandations est un social_link (BF-6).
+Champ `original` servi (BF-26) : `{ locale, paragraphs }`, la ligne de la langue d'origine, quand la ligne
+servie est dans une autre langue ; `null` quand la ligne servie est dans la langue d'origine, et aussi quand
+la ligne de la langue d'origine manque (la recommandation reste servie).
 
 ### ai_overview (une seule ligne, id = 1, BF-5)
 id, deleted_at ; pas de `published` (comme profile).

@@ -21,7 +21,7 @@ d'actualité sont dans `../handoff-v6/DECISIONS-OUVERTES.md`.
 
 | # | Sujet | Constat | Règle appliquée d'ici là |
 |---|---|---|---|
-| 6 | Colonne latérale et D42 | Les planches (`C-desktop-statut`) répartissent la hauteur de la colonne latérale à parts égales ; D42 (validée le 25 nov.) replie les tuiles secondaires sur leur barre de titre et donne la hauteur libérée à XP | D42 reste en vigueur (décision de `docs/05`) ; la correction 6 (XP sans zone de filtre, IA sans schéma) s'applique au contenu affiché |
+| 6 | Colonne latérale et D42 | Les planches (`C-desktop-statut`) répartissent la hauteur de la colonne latérale à parts égales ; D42 (validée le 25 nov.) replie les tuiles secondaires sur leur barre de titre et donne la hauteur libérée à XP | Clos le 14 déc. 2026 (`docs/05` D68, décision de Julien) : parts égales comme les planches, toutes les tuiles de la colonne en aperçu, plus de repli ; XP sans zone de filtre, IA avec son schéma (D63) |
 | 7 | Couleurs de section en contraste renforcé | Les planches ne redéfinissent ni `--hl-*` ni `--ia-*` en contraste renforcé : les valeurs normales restent (contrastes ≥ 5,0:1 relevés, `SPEC.md` § 9.2) | valeurs normales ; la carte des tokens vérifie les contrastes dans les quatre palettes |
 | 8 | Écarts mobile / bureau dans les tokens | Les planches mobiles ont `--field: #17242D` (sombre) et `--accent-bg` à 0,12 (clair), contre `#101A21` et 0,16 au bureau | les tokens de référence sont ceux du bureau (`design-tokens.json`, `mobileOverrides` pour mémoire) |
 | 9 | Réduction `S` du Profil | Les planches réduisent encore le Profil (facteur `S`) | D41 : pas de réduction |

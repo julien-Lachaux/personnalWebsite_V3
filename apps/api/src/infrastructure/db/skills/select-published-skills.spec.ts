@@ -11,11 +11,11 @@ function clientDouble() {
   const db = drizzle(
     (query) => {
       queries.push(query);
-      // slug, name, level, icon, iconPath, groupSlug, mainStackOrder.
+      // slug, name, level, icon, iconPath, groupSlug, mainStackOrder, mainStackNote.
       return Promise.resolve({
         rows: [
-          ['typescript', 'TypeScript', 5, 'typescript', null, 'langages', 1],
-          ['php', 'PHP', 3, 'php', null, 'langages', null],
+          ['typescript', 'TypeScript', 5, 'typescript', null, 'langages', 1, null],
+          ['php', 'PHP', 3, 'php', null, 'langages', null, null],
         ],
       });
     },

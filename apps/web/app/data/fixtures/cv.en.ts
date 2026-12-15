@@ -56,6 +56,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: 1,
+          mainStackNote: null,
         },
         {
           slug: 'javascript',
@@ -65,6 +66,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'nodejs',
@@ -74,6 +76,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: 2,
+          mainStackNote: null,
         },
         {
           slug: 'nestjs',
@@ -83,6 +86,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: 3,
+          mainStackNote: null,
         },
         {
           slug: 'vuejs',
@@ -92,6 +96,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: 4,
+          mainStackNote: null,
         },
         {
           slug: 'php',
@@ -101,6 +106,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'symfony',
@@ -110,6 +116,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'elysia',
@@ -119,6 +126,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'solidjs',
@@ -128,6 +136,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'html5',
@@ -137,6 +146,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'css',
@@ -146,6 +156,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
         },
       ],
     },
@@ -162,6 +173,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: 5,
+          mainStackNote: null,
         },
         {
           slug: 'mysql',
@@ -171,6 +183,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'redis',
@@ -180,6 +193,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'kafka',
@@ -189,6 +203,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: 6,
+          mainStackNote: null,
         },
         {
           slug: 'rabbitmq',
@@ -198,6 +213,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'mongodb',
@@ -207,6 +223,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
         },
       ],
     },
@@ -223,6 +240,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'integration-etl',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'rest-api',
@@ -232,6 +250,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'integration-etl',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'ecommerce-integrations',
@@ -241,6 +260,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'integration-etl',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'magento',
@@ -250,6 +270,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'integration-etl',
           mainStackOrder: null,
+          mainStackNote: null,
         },
       ],
     },
@@ -266,6 +287,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'analytics',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'google-analytics',
@@ -275,6 +297,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'analytics',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'adobe-analytics',
@@ -284,6 +307,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'analytics',
           mainStackOrder: null,
+          mainStackNote: null,
         },
       ],
     },
@@ -300,6 +324,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'applied-ai',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'ocr',
@@ -309,6 +334,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'applied-ai',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'agentic-development',
@@ -318,6 +344,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'applied-ai',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'mastra',
@@ -327,6 +354,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'applied-ai',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'ai-daily-use',
@@ -336,6 +364,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'applied-ai',
           mainStackOrder: null,
+          mainStackNote: null,
         },
       ],
     },
@@ -352,6 +381,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'devops',
           mainStackOrder: 7,
+          mainStackNote: null,
         },
         {
           slug: 'managed-cloud-deployment',
@@ -361,6 +391,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'devops',
           mainStackOrder: null,
+          mainStackNote: null,
         },
       ],
     },
@@ -377,6 +408,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'practices',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'git',
@@ -386,6 +418,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'practices',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'production-operations',
@@ -395,6 +428,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'practices',
           mainStackOrder: null,
+          mainStackNote: null,
         },
       ],
     },
@@ -432,6 +466,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: 1,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -442,6 +477,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -452,6 +488,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -462,6 +499,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'applied-ai',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -472,6 +510,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'analytics',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -482,6 +521,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'devops',
           mainStackOrder: 7,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -492,6 +532,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'applied-ai',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: false,
         },
         {
@@ -502,6 +543,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'applied-ai',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: false,
         },
       ],
@@ -556,6 +598,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: 1,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -566,6 +609,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: 3,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -576,6 +620,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: 4,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -586,6 +631,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: 5,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -596,6 +642,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: 6,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -606,6 +653,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -616,6 +664,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'devops',
           mainStackOrder: 7,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -626,6 +675,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'analytics',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: false,
         },
         {
@@ -636,6 +686,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'analytics',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: false,
         },
         {
@@ -646,6 +697,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'practices',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: false,
         },
       ],
@@ -681,6 +733,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -691,6 +744,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -701,6 +755,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'integration-etl',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -711,6 +766,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -721,6 +777,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -731,6 +788,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'integration-etl',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -741,6 +799,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'devops',
           mainStackOrder: 7,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -751,6 +810,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'integration-etl',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: false,
         },
         {
@@ -761,6 +821,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'practices',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: false,
         },
       ],
@@ -796,6 +857,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'integration-etl',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -806,6 +868,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: 6,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -816,6 +879,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -826,6 +890,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -836,6 +901,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'devops',
           mainStackOrder: 7,
+          mainStackNote: null,
           shownInStack: true,
         },
       ],
@@ -867,6 +933,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -877,6 +944,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
       ],
@@ -912,6 +980,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -922,6 +991,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -932,6 +1002,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: 2,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -942,6 +1013,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -952,6 +1024,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -962,6 +1035,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -972,6 +1046,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'integration-etl',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: false,
         },
       ],
@@ -1003,6 +1078,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -1013,6 +1089,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -1023,6 +1100,7 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -1033,12 +1111,163 @@ export const cvEn: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
       ],
     },
   ],
-  projects: [],
+  projects: [
+    {
+      slug: 'rustrello',
+      url: null,
+      repoUrl: null,
+      imageDesktop: null,
+      imageMobile: null,
+      year: 2026,
+      title: 'Rustrello',
+      description: 'A Kanban-board project management tool, in the spirit of Trello.',
+      skills: [],
+      status: 'in_progress',
+      startedOn: '2026-12-01',
+      endedOn: null,
+      aiShare: 'hand',
+      stackLabels: ['Rust'],
+      short: 'Kanban board for project management, hand-written in Rust.',
+      how: 'A project to learn Rust: AI agents helped me scope the project, the code is written by me.',
+      note: 'The code will be made public later.',
+      points: [],
+    },
+    {
+      slug: 'spillway',
+      url: null,
+      repoUrl: 'https://github.com/example/Spillway',
+      imageDesktop: null,
+      imageMobile: null,
+      year: 2026,
+      title: 'Spillway',
+      description:
+        'A reusable “AI factory”: a system that sets up and runs multi-agent development environments, from one project to the next and from one machine to another.',
+      skills: [],
+      status: 'in_progress',
+      startedOn: '2026-12-01',
+      endedOn: null,
+      aiShare: 'agents',
+      stackLabels: ['Bash', 'Rust', 'Podman', 'Traefik', 'Tailscale', 'Git worktrees', 'Bats'],
+      short: '“AI factory”: multi-agent development environments.',
+      how: 'Built with AI agents.',
+      note: null,
+      points: [
+        'Today: a remote development server, with no port open to the Internet',
+        'Today: one isolated space per Git branch: worktree, app running, database and a dedicated HTTPS address',
+        'In progress: spreading the load (tests, agents) across machines, with limits adjustable per environment',
+        'In progress: rotating AI models according to the type and difficulty of the task, with reviews reserved for the most powerful model',
+        'In progress: a method shipped with the tool (specialised agents, conventions that can be enabled per project), without imposing any technology',
+      ],
+    },
+    {
+      slug: 'jarvis',
+      url: null,
+      repoUrl: null,
+      imageDesktop: null,
+      imageMobile: null,
+      year: 2026,
+      title: 'Jarvis',
+      description:
+        'Personal voice assistant for my workstation: I say “Jarvis”, give an instruction, and it runs it as soon as I stop talking.',
+      skills: [],
+      status: 'in_progress',
+      startedOn: '2026-11-01',
+      endedOn: null,
+      aiShare: 'agents',
+      stackLabels: ['Rust', 'Tokio', 'Claude', 'Superwhisper', 'Fedora', 'KDE Plasma'],
+      short: 'Personal voice assistant for my workstation, in Rust.',
+      how: 'Built with AI agents that I supervise. It is also my playground for learning Rust, after nearly 5 years of TypeScript and a background in C. Every decision is recorded in an ADR.',
+      note: null,
+      points: [
+        'Delivered (version 0.3.0): text loop with tool calling, confirmation before any action that writes, allowlist of actions, audit log',
+        'Coming next: voice, then control of my development tools and my agents, my notes, my tasks and my calendar',
+        'Eventually: Jarvis will be able to rely on Spillway to launch and monitor my development environments',
+        'Privacy: the wake word is detected locally, no audio leaves the machine before “Jarvis”',
+        'Security: confirmation before any sensitive action, and the model can never generate a free-form shell command',
+        'Accessibility: voice first, never voice only, with an on-screen transcript and an interface targeting WCAG 2.2 AA',
+      ],
+    },
+    {
+      slug: 'site-v3',
+      url: null,
+      repoUrl: 'https://github.com/example/personnalWebsite_V3',
+      imageDesktop: null,
+      imageMobile: null,
+      year: 2026,
+      title: 'Personal website V3',
+      description:
+        'Third version of my personal website, online since November 2026, in French and English: the one you are reading.',
+      skills: [],
+      status: 'done',
+      startedOn: '2026-11-01',
+      endedOn: '2026-12-01',
+      aiShare: 'agents',
+      stackLabels: [
+        'TypeScript',
+        'NestJS',
+        'Fastify',
+        'Nuxt 4',
+        'Zod',
+        'OpenAPI',
+        'PostgreSQL',
+        'Drizzle',
+        'Vitest',
+        'Playwright',
+        'Podman',
+        'Caddy',
+      ],
+      short: null,
+      how: 'Built with a team of specialised AI agents (architecture, development, tests, code, security and accessibility reviews), in batches and pull requests, with guardrails that protect the tests.',
+      note: null,
+      points: [],
+    },
+    {
+      slug: 'site-v2',
+      url: null,
+      repoUrl: null,
+      imageDesktop: null,
+      imageMobile: null,
+      year: 2017,
+      title: 'Personal website V2',
+      description: 'Second version of my personal website, with a back end and a database.',
+      skills: [],
+      status: 'done',
+      startedOn: '2017-05-01',
+      endedOn: '2017-06-01',
+      aiShare: null,
+      stackLabels: ['HTML', 'CSS', 'JavaScript', 'PHP', 'MySQL'],
+      short: null,
+      how: null,
+      note: null,
+      points: [],
+    },
+    {
+      slug: 'site-v1',
+      url: null,
+      repoUrl: null,
+      imageDesktop: null,
+      imageMobile: null,
+      year: 2017,
+      title: 'Personal website V1',
+      description: 'First version of my personal website, built without a framework.',
+      skills: [],
+      status: 'done',
+      startedOn: '2017-01-01',
+      endedOn: '2017-01-01',
+      aiShare: null,
+      stackLabels: ['HTML', 'CSS', 'JavaScript'],
+      short: null,
+      how: null,
+      note: null,
+      points: [],
+    },
+  ],
   tools: [],
   resources: [],
   certifications: [],
@@ -1060,6 +1289,7 @@ export const cvEn: Cv = {
         'Cette mission a été un gros succès pour Contentsquare.',
       ],
       locale: 'fr',
+      original: null,
     },
     {
       slug: 'steeve-chevry',
@@ -1074,6 +1304,7 @@ export const cvEn: Cv = {
         "Pour conclure, je recommanderais fortement Julien, surtout qu'il sait être autonome et être force de proposition, et est très efficace en télétravail, ce qui est une vrai force et une qualité indéniable de nos jours.",
       ],
       locale: 'fr',
+      original: null,
     },
     {
       slug: 'eric-bisceglia',
@@ -1085,6 +1316,7 @@ export const cvEn: Cv = {
         "Pendant le temps que j'ai eu Julien dans mon équipe, j'ai été systématiquement impressionné par sa capacité à prendre en main des sujets qui lui sont étrangers. Il a par exemple su devenir notre expert Streamsets en quelques mois d'utilisation de la plateforme, ou travailler efficacement avec du legacy iOS en une journée alors qu'il n'y connaissait rien. Via ce talent d'adaptabilité, de montée en compétence express, et de debug de l'impossible, il a sauvé plus d'une fois la peau de notre équipe TMA, qui devait régulièrement prendre dans son scope sans avertissement préalable de nouveaux sujets complexes sur lesquels nous n'avions pas encore eu le temps de monter en expertise.",
       ],
       locale: 'fr',
+      original: null,
     },
   ],
   aiOverview: {
@@ -1107,6 +1339,7 @@ export const cvEn: Cv = {
         iconPath: null,
         groupSlug: 'applied-ai',
         mainStackOrder: null,
+        mainStackNote: null,
       },
       {
         slug: 'agentic-development',
@@ -1116,6 +1349,7 @@ export const cvEn: Cv = {
         iconPath: null,
         groupSlug: 'applied-ai',
         mainStackOrder: null,
+        mainStackNote: null,
       },
     ],
     tile: {

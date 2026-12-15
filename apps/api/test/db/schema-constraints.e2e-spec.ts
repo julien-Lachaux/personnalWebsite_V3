@@ -104,7 +104,8 @@ describe('contraintes du schéma SQL', () => {
       /experiences_logo_path_check/,
     );
 
-    await sql`insert into projects (slug) values ('t-projet-image')`;
+    await sql`
+      insert into projects (slug, status, started_on) values ('t-projet-image', 'done', '2026-01-01')`;
     await sql`insert into resources (slug, url) values ('t-ressource-image', 'https://example.test')`;
     try {
       await expect(
@@ -148,12 +149,12 @@ describe('contraintes du schéma SQL', () => {
     await expect(sql`insert into tools (slug, url) values ('t-outil', ${url})`).rejects.toThrow(
       /tools_url_check/,
     );
-    await expect(sql`insert into projects (slug, url) values ('t-p1', ${url})`).rejects.toThrow(
-      /projects_url_check/,
-    );
-    await expect(
-      sql`insert into projects (slug, repo_url) values ('t-p2', ${url})`,
-    ).rejects.toThrow(/projects_repo_url_check/);
+    await expect(sql`
+      insert into projects (slug, url, status, started_on)
+      values ('t-p1', ${url}, 'done', '2026-01-01')`).rejects.toThrow(/projects_url_check/);
+    await expect(sql`
+      insert into projects (slug, repo_url, status, started_on)
+      values ('t-p2', ${url}, 'done', '2026-01-01')`).rejects.toThrow(/projects_repo_url_check/);
     await expect(
       sql`insert into certifications (slug, issuer, year, url) values ('t-cert', 'x', 2020, ${url})`,
     ).rejects.toThrow(/certifications_url_check/);

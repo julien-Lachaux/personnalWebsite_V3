@@ -13,4 +13,8 @@ export interface Recommendation {
   readonly paragraphs: readonly string[];
   /** Langue de la ligne servie : `fr` quand la ligne demandée n'existe pas (repli par ligne). */
   readonly locale: ContentLocale;
+  /** Langue dans laquelle la citation a été écrite. */
+  readonly originalLocale: ContentLocale;
+  /** Citation dans sa langue d'origine ; `null` si la ligne de cette langue manque. */
+  readonly originalParagraphs: readonly string[] | null;
 }

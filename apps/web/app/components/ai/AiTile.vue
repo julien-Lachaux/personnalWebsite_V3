@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // Tuile IA de la mosaïque (L104-01, SPEC v7 § 4.3 et § 6.1 ; planche `C-desktop-mosaique`) : étiquette
-// en lignes, petit schéma décoratif (jamais masqué par la tuile, docs/05 D63 ; repliée en colonne
-// latérale, D42), accroche `lead + emphasis + tail` concaténés tels quels (`emphasis` en couleur de
-// section), phrase d'appui, bouton néon « Explorer ma méthode IA → » (lot 108) (flèche décorative qui oscille).
+// en lignes, petit schéma décoratif (jamais masqué par la tuile, docs/05 D63), accroche
+// `lead + emphasis + tail` concaténés tels quels (`emphasis` en couleur de section), phrase d'appui,
+// bouton néon « Explorer ma méthode IA → » (lot 108) (flèche décorative qui oscille). Aperçu de la
+// colonne latérale (`side`, D68, maquette) : étiquette, schéma et bouton, sans accroche ni phrase.
 //
 // Le bouton demande `explore` : la coquille agrandit alors le bloc IA, comme le bouton de la barre de
 // titre (§ 6.1). Sans JavaScript, il reste sans effet, comme ceux de la barre de titre (D49).
@@ -13,7 +14,7 @@ import AiDiagram from './AiDiagram.vue';
 withDefaults(
   defineProps<{
     tile: AiTileView;
-    /** Tuile dans la colonne latérale (une autre tuile est agrandie) ; le schéma y reste (D63). */
+    /** Tuile dans la colonne latérale (une autre tuile est agrandie) : le schéma y reste (D63), l'accroche et la phrase non (D68). */
     side?: boolean;
   }>(),
   { side: false },
@@ -32,11 +33,13 @@ const emit = defineEmits<{ explore: [] }>();
       </p>
       <AiDiagram class="ai-tile__diagram" />
     </div>
-    <h3 class="ai-tile__hook">
-      {{ tile.hook.lead }}<span class="ai-tile__emphasis">{{ tile.hook.emphasis }}</span
-      >{{ tile.hook.tail }}
-    </h3>
-    <p class="ai-tile__text">{{ tile.text }}</p>
+    <template v-if="!side">
+      <h3 class="ai-tile__hook">
+        {{ tile.hook.lead }}<span class="ai-tile__emphasis">{{ tile.hook.emphasis }}</span
+        >{{ tile.hook.tail }}
+      </h3>
+      <p class="ai-tile__text">{{ tile.text }}</p>
+    </template>
     <button type="button" class="ai-tile__button" @click="emit('explore')">
       {{ tile.button }}
       <span class="ai-tile__arrow" aria-hidden="true">→</span>
