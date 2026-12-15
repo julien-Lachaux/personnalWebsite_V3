@@ -262,6 +262,15 @@ Playwright en même temps. Donc :
   `pnpm env:orphans` retrouve les projets compose d'un worktree déjà retiré ;
   jamais de processus podman tué ni de `timeout` autour de podman ;
 - `TEST_MAX_WORKERS=2` dans le `.env` racine de chaque worktree, Playwright avec `--workers=2` ;
+- parcours Playwright en échec par délai dépassé (`apps/web/test/support/e2e-run.mjs`, code de
+  sortie **75**, D70) : l'agent s'arrête et pose la question à Julien dans sa session (état « en attente de votre
+  action ») ; il relance avec la commande proposée (`TEST_MAX_TEST_TIMEOUT` + 30 s) après sa
+  réponse, jamais au-delà de `TEST_MAX_TIMEOUT_RETRIES` relances. La notification n'atteint le poste
+  et le téléphone de Julien que si la session est reliée par Remote Control (`claude
+  --remote-control`, `/remote-control`, ou « Enable Remote Control for all sessions ») et que
+  « Push when actions required » est activé dans `/config` (doc Claude Code, « Mobile push
+  notifications ») ; sinon, la question n'est visible que dans l'onglet herdr. Le journal des
+  passes est `apps/web/e2e-runs.log` (une ligne JSON par passe) ;
 - une pile d'essai sous `systemd-run --user --scope` avec `MemoryMax` et `TasksMax`.
 
 ## Ce qu'il ne faut pas faire

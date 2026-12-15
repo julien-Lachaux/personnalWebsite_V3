@@ -41,7 +41,7 @@ permissions:
   contents: read
 
 env:
-  NODE_VERSION: '26.14.0'
+  NODE_VERSION: '26.15.0'
 
 # L22-03 puis L26-02 : arrêt au premier échec, par le job `arret-premier-echec` (il annule le run sans que
 # le job fautif passe en « annulé »). La mutation et la revue Claude sont annulées avec le reste.
@@ -327,7 +327,9 @@ jobs:
     name: Front parcours Playwright + axe (${{ matrix.project }})
     if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # D70 (provisoire, à revalider par Julien) : 1 worker sur l'exécuteur à 4 cœurs ; 810 tests de
+    # desktop-1280 annulés à 20 min (run 49439130019), autres tailles entre 11 et 16 min.
+    timeout-minutes: 35
     permissions:
       contents: read
     strategy:
@@ -364,6 +366,9 @@ jobs:
         run: pnpm --filter @siteperso/web run test:e2e --project=${{ matrix.project }}
         env:
           CI: 'true'
+          # D70 : en CI, arrêt au premier échec (défaut local : 3, test/support/e2e-limits.ts). Les
+          # autres réglages (TEST_MAX_TEST_TIMEOUT, TEST_MAX_TIMEOUT_RETRIES) gardent leur défaut.
+          TEST_MAX_FAILURES: '1'
           NUXT_CV_SOURCE: fixtures
           NUXT_PUBLIC_CONTACT_EMAIL: contact@example.org
       # F11-06 (D50) : mesures du JS du site généré par l'étape précédente (même site pour les sept écrans,
@@ -846,11 +851,11 @@ jobs:
             exit 1
           fi
           printf 'model=%s\nmax_turns=%s\n' "$modele" "$tours" | tee -a "$GITHUB_OUTPUT"
-      # claude-code-action v1.0.296 (publiée le 5 déc. 2026). Entrées : prompt, claude_args,
+      # claude-code-action v1.0.298 (publiée le 12 déc. 2026). Entrées : prompt, claude_args,
       # claude_code_oauth_token, github_token, allow_fork_prs ; sortie : execution_file.
       - name: Revue par Claude Code
         id: revue
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           # Jeton OAuth de l'abonnement Claude Code de Julien (secret du dépôt CLAUDE_CODE_OAUTH_TOKEN,
           # créé par `claude setup-token`) : la revue consomme les limites de l'abonnement.

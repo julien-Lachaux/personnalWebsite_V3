@@ -11,9 +11,16 @@
 //
 // Configuration protégée (oracle « config » des garde-fous, Justification-test exigée).
 import { existsSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { resolve } from 'node:path';
 
-import { defineConfig, type Project } from '@playwright/test';
+import { defineConfig, type Project, type ReporterDescription } from '@playwright/test';
+
+import {
+  DEFAULT_MAX_FAILURES,
+  DEFAULT_TEST_TIMEOUT,
+  POSITIVE_INTEGER,
+} from './test/support/e2e-limits.ts';
 
 // Le `.env` racine (celui de docker compose) fixe les ports des worktrees en parallèle ; les
 // variables déjà présentes dans l'environnement gardent la priorité.
@@ -28,22 +35,61 @@ const ci = process.env['CI'] !== undefined;
 // Borne du nombre de processus (lot 43, décision du 25 nov. 2026, même règle que Vitest, L19-03) :
 // TEST_MAX_WORKERS, entier positif ou pourcentage des cœurs logiques (`2`, `50%`), lue dans
 // l'environnement puis dans le `.env` racine chargé ci-dessus (l'environnement l'emporte ; une valeur
-// vide compte comme absente). Sans valeur : `workers` par défaut de Playwright (la moitié des cœurs),
-// en CI compris. `--workers` en ligne de commande l'emporte. Une valeur invalide arrête Playwright.
+// vide compte comme absente). Sans valeur (lot 116, D70, décision de Julien du 14 déc. 2026) :
+// max(1, floor((cœurs logiques − 2) / 2)), `os.availableParallelism()`, CI comprise : deux cœurs
+// restent au lanceur, à sirv et au service des navigateurs. `--workers` en ligne de commande
+// l'emporte. Une valeur invalide arrête Playwright.
 const workersSetting = process.env['TEST_MAX_WORKERS'] ?? '';
 if (workersSetting !== '' && !/^([1-9]\d*|([1-9]\d?|100)%)$/.test(workersSetting)) {
   throw new Error(
     `TEST_MAX_WORKERS invalide (« ${workersSetting} ») : un entier positif ou un pourcentage de 1 à 100 %, ex. 4 ou 50%.`,
   );
 }
-const workers =
-  workersSetting === ''
-    ? {}
-    : {
-        workers: workersSetting.endsWith('%')
-          ? workersSetting
-          : Number.parseInt(workersSetting, 10),
-      };
+const workers = {
+  workers:
+    workersSetting === ''
+      ? Math.max(1, Math.floor((availableParallelism() - 2) / 2))
+      : workersSetting.endsWith('%')
+        ? workersSetting
+        : Number.parseInt(workersSetting, 10),
+};
+
+// Délai d'un test (lot 116, D70, décision de Julien du 14 déc. 2026) : TEST_MAX_TEST_TIMEOUT, entier
+// positif de millisecondes, lue comme TEST_MAX_WORKERS (environnement, puis `.env` racine ; une
+// valeur vide compte comme absente). Défaut : DEFAULT_TEST_TIMEOUT (test/support/e2e-limits.ts), en CI
+// comprise ; `--timeout` en ligne de commande l'emporte. Une valeur invalide arrête Playwright. Ne
+// règle que le délai d'un test : les délais de connexion aux navigateurs et de démarrage de sirv
+// (30 s) restent fixes.
+const testTimeoutSetting = process.env['TEST_MAX_TEST_TIMEOUT'] ?? '';
+if (testTimeoutSetting !== '' && !POSITIVE_INTEGER.test(testTimeoutSetting)) {
+  throw new Error(
+    `TEST_MAX_TEST_TIMEOUT invalide (« ${testTimeoutSetting} ») : un entier positif de millisecondes, ex. 60000.`,
+  );
+}
+const testTimeout =
+  testTimeoutSetting === '' ? DEFAULT_TEST_TIMEOUT : Number.parseInt(testTimeoutSetting, 10);
+
+// Arrêt après N échecs (lot 116, D70, décision de Julien du 14 déc. 2026) : TEST_MAX_FAILURES, entier
+// positif, lue comme TEST_MAX_WORKERS. Défaut : DEFAULT_MAX_FAILURES (test/support/e2e-limits.ts) ; la CI
+// pose sa valeur dans ses workflows. `--max-failures` (ou `-x`) l'emporte. Une valeur invalide arrête
+// Playwright.
+const maxFailuresSetting = process.env['TEST_MAX_FAILURES'] ?? '';
+if (maxFailuresSetting !== '' && !POSITIVE_INTEGER.test(maxFailuresSetting)) {
+  throw new Error(
+    `TEST_MAX_FAILURES invalide (« ${maxFailuresSetting} ») : un entier positif, ex. 3.`,
+  );
+}
+const maxFailures =
+  maxFailuresSetting === '' ? DEFAULT_MAX_FAILURES : Number.parseInt(maxFailuresSetting, 10);
+
+// Rapport JSON des résultats, écrit seulement quand E2E_JSON_REPORT donne son chemin : l'enveloppe
+// `test/support/e2e-run.mjs` y lit les tests en échec par délai dépassé (D70).
+const jsonReport = process.env['E2E_JSON_REPORT'] ?? '';
+const reporters: ReporterDescription[] = [
+  ['list'],
+  ...(ci ? [['html', { open: 'never' }] as ReporterDescription] : []),
+  ...(jsonReport === '' ? [] : [['json', { outputFile: jsonReport }] as ReporterDescription]),
+];
 
 /** Tailles d'écran des maquettes v6 (nom de capture de référence : `<écran>-<largeur>`). */
 export const viewports = [
@@ -69,8 +115,9 @@ export default defineConfig({
   // Un `.only` oublié fait échouer la passe au lieu de taire les autres tests.
   forbidOnly: true,
   retries: 0,
-  timeout: 30_000,
-  reporter: ci ? [['list'], ['html', { open: 'never' }]] : 'list',
+  timeout: testTimeout,
+  maxFailures,
+  reporter: reporters,
   use: {
     baseURL: `http://localhost:${sitePort}`,
     connectOptions: {
