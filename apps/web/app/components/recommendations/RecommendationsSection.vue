@@ -7,19 +7,50 @@
 // `fr` même sur la page `en`) : `lang` sur la citation et sur sa légende, pour les lecteurs d'écran et
 // la césure. Le libellé du lien du haut est celui de l'API (dans la langue de la page) ; celui du
 // bouton est un libellé d'interface. Le `h2` de la section est celui de la coquille : pas de titre ici.
-import { useI18n } from '#imports';
+//
+// Recommandations traduites (D80, handoff v8 § V8-9) : sur la page anglaise, une citation servie
+// traduite (`original` non nul) s'affiche traduite par défaut ; une bascule à deux boutons
+// `aria-pressed` (« Translation », « Version originale » en `lang="fr"`) affiche le texte d'origine,
+// et la note qui la suit, région `aria-live`, annonce le changement sans déplacer le focus. Seuls les
+// paragraphes basculent : le contrat ne sert pas le rôle ni la relation d'origine.
+import { computed, ref, useI18n } from '#imports';
 
 import { type LinkView, type RecommendationView } from '../../data/cv-view.js';
+import {
+  DEFAULT_QUOTE_VERSION,
+  displayedQuote,
+  hasQuoteVersionToggle,
+  ORIGINAL_VERSION_LABEL,
+  QUOTE_VERSIONS,
+  type QuoteText,
+  type QuoteVersion,
+} from '../../domain/recommendation-language.js';
 import LinkButton from '../base/LinkButton.vue';
+import BaseSegmentedControl, { type SegmentedOption } from '../base/SegmentedControl.vue';
 
-defineProps<{
+/** Recommandation, avec sa version originale quand l'API la sert traduite (BF-24). */
+type RecommendationItem = RecommendationView & { readonly original?: QuoteText | null };
+
+const props = defineProps<{
   /** `CvView.recommendations` ; vide : état vide. */
-  recommendations: readonly RecommendationView[];
+  recommendations: readonly RecommendationItem[];
   /** `CvView.links.linkedinRecommendations` ; `null` masque le lien du haut et le bouton du bas. */
   source: LinkView | null;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+
+const version = ref<QuoteVersion>(DEFAULT_QUOTE_VERSION);
+const showToggle = computed(() => hasQuoteVersionToggle(locale.value, props.recommendations));
+const versionOptions = computed<SegmentedOption<QuoteVersion>[]>(() =>
+  QUOTE_VERSIONS.map((value) => ({
+    value,
+    label:
+      value === 'original'
+        ? ORIGINAL_VERSION_LABEL.text
+        : t('recommendations.language.translation'),
+  })),
+);
 </script>
 
 <template>
@@ -34,6 +65,27 @@ const { t } = useI18n();
     >
       {{ source.label }}
     </LinkButton>
+    <template v-if="showToggle">
+      <BaseSegmentedControl
+        v-model="version"
+        class="recos__versions"
+        :options="versionOptions"
+        :label="t('recommendations.language.label')"
+      >
+        <template #option="{ option }">
+          <span :lang="option.value === 'original' ? ORIGINAL_VERSION_LABEL.lang : undefined">{{
+            option.label
+          }}</span>
+        </template>
+      </BaseSegmentedControl>
+      <p class="recos__note" aria-live="polite">
+        {{
+          version === 'original'
+            ? t('recommendations.language.originalNote')
+            : t('recommendations.language.translatedNote')
+        }}
+      </p>
+    </template>
     <ul v-if="recommendations.length > 0" class="recos__list">
       <li v-for="recommendation in recommendations" :key="recommendation.slug">
         <figure class="reco">
@@ -49,8 +101,11 @@ const { t } = useI18n();
               d="M0 22V12C0 5 4 1 11 0v4C8 5 6 7 6 10h5v12H0zm16 0V12c0-7 4-11 11-12v4c-3 1-5 3-5 6h5v12H16z"
             />
           </svg>
-          <blockquote class="reco__quote" :lang="recommendation.lang">
-            <p v-for="(paragraph, index) in recommendation.paragraphs" :key="index">
+          <blockquote class="reco__quote" :lang="displayedQuote(recommendation, version).lang">
+            <p
+              v-for="(paragraph, index) in displayedQuote(recommendation, version).paragraphs"
+              :key="index"
+            >
               {{ paragraph }}
             </p>
           </blockquote>
@@ -115,6 +170,13 @@ const { t } = useI18n();
 
   /* Aligne le texte du lien sur le bord du contenu (le lien texte a 0,25 rem de marge intérieure). */
   margin-inline-start: -0.25rem;
+}
+
+.recos__note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-size-small);
+  line-height: 1.5;
 }
 
 .recos__list {

@@ -1,6 +1,12 @@
 {
   "recommendations": {
     "seeOnLinkedIn": "See on LinkedIn",
-    "empty": "No recommendation published yet."
+    "empty": "No recommendation published yet.",
+    "language": {
+      "label": "Language of the recommendations",
+      "translation": "Translation",
+      "translatedNote": "Translated from French. The original texts are on LinkedIn.",
+      "originalNote": "Original text, in French, as published on LinkedIn."
+    }
   }
 }

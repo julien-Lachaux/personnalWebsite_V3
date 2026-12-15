@@ -1,6 +1,12 @@
 {
   "recommendations": {
     "seeOnLinkedIn": "Voir sur LinkedIn",
-    "empty": "Aucune recommandation publiée pour le moment."
+    "empty": "Aucune recommandation publiée pour le moment.",
+    "language": {
+      "label": "Langue des recommandations",
+      "translation": "Traduction",
+      "translatedNote": "Traduit du français. Les textes originaux sont sur LinkedIn.",
+      "originalNote": "Texte original, en français, tel que publié sur LinkedIn."
+    }
   }
 }
