@@ -165,9 +165,9 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       expect(Math.abs(state.top), id).toBeLessThanOrEqual(1);
       expect(state.scrolled, id).toBe(state.overflows);
     }
-    // Pas d'analyse axe ici : un aperçu qui défile sans élément focalisable déclenche
-    // `scrollable-region-focusable`, et l'aperçu XP ne doit rien avoir de focalisable (point ouvert du
-    // lot 136, soumis à Julien).
+    // P136-1 : un aperçu qui défile est une région atteignable au clavier (`scrollable-region-focusable`,
+    // WCAG 2.1.1), sans rien de focalisable à l'intérieur.
+    await expectAxeClean(page, `sombre, texte 130 %, aperçus qui défilent (${code})`);
   });
 }
 

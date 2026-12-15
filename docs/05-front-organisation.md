@@ -124,6 +124,12 @@ la plus récente l'emporte là où elles se contredisent. D70 est réservée au 
 | D80 | Recommandations traduites (14 déc., décision de Julien) | Sur la page anglaise, les recommandations sont traduites par défaut, avec un bouton « Translation / Version originale » qui affiche le texte français. **Révise** la règle « les citations ne sont pas traduites » (`docs/04-front-donnees.md`, Recommandations ; brief back-001) (`handoff-v8/SPEC.md#V8-9`). Carte de mise en œuvre : à créer. |
 | D81 | Sélecteur FR / EN (14 déc., décision de Julien) | Changer de langue garde la section ouverte, les filtres d'Expérience et le thème. La forme du bouton (D43) et le moyen de garder l'état entre `/` et `/en` sont des points ouverts du handoff v8 (7 et 8) (`handoff-v8/SPEC.md#V8-10`). Carte de mise en œuvre : à créer. |
 
+### Décisions provisoires (à revalider par Julien)
+
+| # | Sujet | Décision |
+|---|---|---|
+| P136-1 | Aperçu latéral qui défile : région atteignable au clavier (15 déc., lot 136, décision provisoire de l'orchestrateur, **à revalider par Julien**) | Au texte agrandi (115 et 130 %) ou espacé, les aperçus de D76 s'alignent en haut et défilent (WCAG 1.4.4, 1.4.10, 1.4.12) ; sans élément focalisable, ils déclenchent la règle axe `scrollable-region-focusable` (WCAG 2.1.1). Un aperçu **qui défile** devient donc une région atteignable au clavier : `tabindex="0"`, `role="region"`, nom accessible tiré du titre de la tuile, posés seulement quand il défile (réglage `overflow-y: auto` et contenu plus haut que sa boîte, mesurés par `TileGrid`) ; sinon, aucun arrêt de tabulation. L'aperçu ne contient toujours aucun lien ni bouton : l'aperçu XP reste « sans interaction » au sens de D76 (aucun contrôle). À la hauteur de 1280 × 844, où les aperçus sont plus hauts que la tuile, la coupe de D68 est gardée. |
+
 ## Structure d'`apps/web`
 
 ```
