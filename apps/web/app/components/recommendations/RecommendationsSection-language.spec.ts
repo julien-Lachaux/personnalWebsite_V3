@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import type { VueWrapper } from '@vue/test-utils';
+import { type Locale } from '@siteperso/contracts';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { type LinkView, type RecommendationView } from '../../data/cv-view.js';
@@ -14,7 +15,9 @@ const source: LinkView = {
   label: 'Recommendations published on LinkedIn',
 };
 
-type Item = RecommendationView & { original?: { lang: 'fr'; paragraphs: string[] } | null };
+type Item = RecommendationView & {
+  original?: { lang: Locale; paragraphs: readonly string[] } | null;
+};
 
 const translated: Item = {
   slug: 'traduite',
@@ -33,6 +36,7 @@ const untranslated: RecommendationView = {
   context: 'Responsable direct de Julien · 25 septembre 2020',
   paragraphs: ['Texte resté en français.'],
   lang: 'fr',
+  original: null,
 };
 
 const recommendations: Item[] = [translated, untranslated];

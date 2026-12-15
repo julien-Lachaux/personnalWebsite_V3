@@ -315,6 +315,7 @@ describe('mapRecommendations', () => {
       context: 'Responsable direct de Julien · 8 décembre 2025',
       paragraphs: cvFr.recommendations[0]?.paragraphs,
       lang: 'fr',
+      original: null,
     });
     expect(third?.context).toBe('Responsable direct de Julien · 25 septembre 2020');
   });

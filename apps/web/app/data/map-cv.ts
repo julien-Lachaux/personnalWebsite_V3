@@ -173,6 +173,10 @@ export function mapRecommendations(
       formatRecommendationDate(recommendation.recommendedOn, recommendation.locale),
     paragraphs: recommendation.paragraphs,
     lang: recommendation.locale,
+    original:
+      recommendation.original === null
+        ? null
+        : { lang: recommendation.original.locale, paragraphs: recommendation.original.paragraphs },
   }));
 }
 
