@@ -19,14 +19,11 @@ import type {
   Zone,
 } from './layout-types.js';
 
-/** Ordre de lecture des tuiles : Profil, Statut, XP, IA, Recos (SPEC v7 § 2.1, D53) ; la colonne latérale le suit. */
-export const TILE_ORDER: readonly TileId[] = [
-  'profile',
-  'status',
-  'experience',
-  'ai',
-  'recommendations',
-];
+/**
+ * Ordre de lecture des tuiles : Profil, XP, IA, Recos (SPEC v8 § V8-2, D73, sans Projets tant que sa
+ * section n'existe pas : provisoire, à revalider par Julien) ; la colonne latérale le suit.
+ */
+export const TILE_ORDER: readonly TileId[] = ['profile', 'experience', 'ai', 'recommendations'];
 
 /** Marges de la zone et gouttières entre tuiles (px). */
 export const GAP = 12;
@@ -42,8 +39,6 @@ export const TABLET_COLUMN_WIDTH = 640;
 export const BREAKPOINTS = { tablet: 768, portable: 1024, desktop: 1200 } as const;
 /** Bordures (largeur) et barre de titre avec bordures (hauteur) autour du contenu d'une tuile. */
 export const TILE_CHROME = { width: 3, height: 48 } as const;
-/** Hauteur laissée au Statut sous le Profil, au moins (SPEC v7 § 4.1, `statusTileMin`). */
-export const STATUS_MIN_HEIGHT = 170;
 /** Hauteur laissée à Recos sous l'IA, au moins (SPEC v7 § 4.3). */
 export const RECOMMENDATIONS_MIN_HEIGHT = 240;
 /** Hauteur du bouton « Explorer » sur une ligne, au pied de la tuile IA (SPEC v7 § 4.3). */
@@ -56,7 +51,7 @@ export const AI_FOOTER_SPACE = 26;
  */
 export const AI_EXTRA_HEIGHT = AI_BUTTON_HEIGHT + AI_FOOTER_SPACE;
 
-/** Largeur de la colonne du Profil et du Statut, selon le nombre de colonnes (SPEC v7 § 3.3 et § 3.4). */
+/** Largeur de la colonne du Profil, selon le nombre de colonnes (SPEC v7 § 3.3 et § 3.4). */
 const PROFILE_WIDTH = { 2: 360, 3: 420 } as const;
 /** Colonne de droite de la mosaïque 3 colonnes : IA puis Recos (SPEC § 3.4). */
 const RIGHT_COLUMN_WIDTH = 380;
@@ -77,7 +72,6 @@ function equalSlice(total: number, count: number, index: number): { offset: numb
 function tilesFrom(build: (id: TileId) => TileLayout): Record<TileId, TileLayout> {
   return {
     profile: build('profile'),
-    status: build('status'),
     experience: build('experience'),
     ai: build('ai'),
     recommendations: build('recommendations'),
@@ -98,7 +92,6 @@ function tabsLayout(width: number): TabsLayout {
 /** Hauteurs de la mosaïque qui dépendent des contenus mesurés. */
 interface MosaicHeights {
   profile: number;
-  status: number;
   /** Hauteur de l'IA en 3 colonnes. */
   ai: number;
 }
@@ -110,14 +103,8 @@ function mosaicRects(columns: 2 | 3, area: Rect, heights: MosaicHeights): Record
   const height = area.height - 2 * GAP;
   const profileWidth = PROFILE_WIDTH[columns];
   const middleX = left + profileWidth + GAP;
-  // Colonne gauche : le Profil en haut, le Statut 12 px dessous (SPEC v7 § 4.1 et § 4.2).
+  // Colonne gauche : le Profil seul, en haut (SPEC v8 § V8-4).
   const profile = { x: left, y: GAP, width: profileWidth, height: heights.profile };
-  const status = {
-    x: left,
-    y: GAP + heights.profile + GAP,
-    width: profileWidth,
-    height: heights.status,
-  };
 
   if (columns === 3) {
     // Colonne droite : l'IA en haut, Recos sur la hauteur restante (SPEC v7 § 4.3).
@@ -125,7 +112,6 @@ function mosaicRects(columns: 2 | 3, area: Rect, heights: MosaicHeights): Record
     const aiHeight = heights.ai;
     return {
       profile,
-      status,
       experience: { x: middleX, y: GAP, width: rightX - GAP - middleX, height },
       ai: { x: rightX, y: GAP, width: RIGHT_COLUMN_WIDTH, height: aiHeight },
       recommendations: {
@@ -146,7 +132,6 @@ function mosaicRects(columns: 2 | 3, area: Rect, heights: MosaicHeights): Record
   const recommendations = equalSlice(lowerWidth, 2, 1);
   return {
     profile,
-    status,
     experience: { x: middleX, y: GAP, width: right - middleX, height: experienceHeight },
     ai: { x: middleX, y: lowerY, width: ai.size, height: lowerHeight },
     recommendations: {
@@ -196,7 +181,7 @@ interface MosaicContext {
 
 /**
  * Tuile agrandie, colonne latérale ou tuiles poussées hors zone. Rien ne se pose sous la tuile
- * agrandie : Profil et Statut restent dans la colonne latérale comme les autres (L110-02).
+ * agrandie : le Profil reste dans la colonne latérale comme les autres (L110-02).
  */
 function expandedTiles(context: MosaicContext, target: TileId): Record<TileId, TileLayout> {
   const { zone, area, innerWidth, innerHeight, mosaic, natural } = context;
@@ -212,7 +197,7 @@ function expandedTiles(context: MosaicContext, target: TileId): Record<TileId, T
 
   const others = TILE_ORDER.filter((id) => id !== target);
   const sideX = left + tileWidth + GAP;
-  // D68 : les quatre autres tuiles sont des aperçus de même hauteur dans la colonne latérale, dans
+  // D68 : les trois autres tuiles sont des aperçus de même hauteur dans la colonne latérale, dans
   // l'ordre des sections, une gouttière entre chacune. Chaque aperçu prend une part égale de la hauteur
   // intérieure augmentée d'une gouttière, gouttière ôtée : bornes arrondies au pixel, la colonne finit
   // sur la marge basse.
@@ -269,14 +254,10 @@ function mosaicLayout(input: LayoutInput): MosaicLayout {
     return content === undefined ? Infinity : content + TILE_CHROME.height;
   };
 
-  // SPEC v7 § 4.1 et § 4.2, aux deux tailles de mosaïque : le Profil à la hauteur de son contenu,
-  // plafonnée pour laisser 170 px au Statut ; le Statut à la hauteur du sien, plafonnée à la place
-  // restante de la colonne. Sans mesure, chacun prend son plafond.
-  const columnWidth = PROFILE_WIDTH[columns];
-  const profileCap = Math.max(0, innerHeight - GAP - STATUS_MIN_HEIGHT);
-  const profileHeight = Math.min(profileCap, natural('profile', columnWidth, false));
-  const statusCap = Math.max(0, innerHeight - profileHeight - GAP);
-  const statusHeight = Math.min(statusCap, natural('status', columnWidth, false));
+  // SPEC v8 § V8-4, aux deux tailles de mosaïque : le Profil seul dans sa colonne, à la hauteur de son
+  // contenu plafonnée à la hauteur utile ; sans mesure, son plafond.
+  const profileCap = Math.max(0, innerHeight);
+  const profileHeight = Math.min(profileCap, natural('profile', PROFILE_WIDTH[columns], false));
   // SPEC v7 § 4.3 (3 colonnes) : l'IA à la hauteur de son contenu plus le pied du bouton « Explorer »
   // (72 px sur une ligne ; sa hauteur mesurée plus 26 px, L113-01), arrondie au pixel supérieur et
   // plafonnée pour laisser 240 px à Recos ; sans mesure du contenu, son plafond (comme le Profil).
@@ -288,11 +269,7 @@ function mosaicLayout(input: LayoutInput): MosaicLayout {
     aiNatural === Infinity
       ? aiCap
       : Math.min(aiCap, Math.ceil(aiNatural + aiButton() + AI_FOOTER_SPACE));
-  const mosaic = mosaicRects(columns, area, {
-    profile: profileHeight,
-    status: statusHeight,
-    ai: aiHeight,
-  });
+  const mosaic = mosaicRects(columns, area, { profile: profileHeight, ai: aiHeight });
   const context: MosaicContext = { zone, area, innerWidth, innerHeight, mosaic, natural };
 
   const tiles =
@@ -307,16 +284,6 @@ function mosaicLayout(input: LayoutInput): MosaicLayout {
       : expandedTiles(context, expanded);
 
   return { mode: 'mosaic', columns, area, expanded, tiles };
-}
-
-/**
- * Vrai quand la tuile `id` prend la hauteur de son contenu rendu, en CSS, plafonnée à la hauteur
- * disponible, au lieu de la hauteur de son rectangle : le Statut agrandi (L110-01, SPEC v7 § 4.4). Sa
- * hauteur ne dépend ainsi d'aucune mesure (polices chargées après coup, contenu qui change) ; le
- * rectangle calculé reste le point de départ et d'arrivée de l'animation.
- */
-export function contentSized(layout: MosaicLayout, id: TileId): boolean {
-  return id === 'status' && layout.tiles[id].placement === 'expanded';
 }
 
 /**

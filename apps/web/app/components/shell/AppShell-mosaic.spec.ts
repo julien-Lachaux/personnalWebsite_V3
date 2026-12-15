@@ -11,7 +11,7 @@ import AppShell from './AppShell.vue';
 // bouton d'une tuile ou par la barre du haut, focus. La largeur est simulée par `matchMedia`.
 
 const PLACEHOLDER = 'contact@example.org';
-const SECTIONS = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
+const SECTIONS = ['profile', 'experience', 'ai', 'recommendations'] as const;
 
 let original = '';
 const mounted: VueWrapper[] = [];
@@ -85,7 +85,7 @@ describe('AppShell : mosaïque', () => {
     (button.element as HTMLElement).focus();
 
     await button.trigger('click');
-    expect(topTabs(wrapper)[4]!.attributes('aria-current')).toBe('true');
+    expect(topTabs(wrapper)[3]!.attributes('aria-current')).toBe('true');
     expect(topTabs(wrapper)[0]!.attributes('aria-current')).toBeUndefined();
     expect(wrapper.get('[data-tile="ai"]').classes()).toContain('tile-grid__tile--expanded');
     expect(button.attributes('aria-label')).toBe('Réduire IA');
@@ -112,7 +112,7 @@ describe('AppShell : mosaïque', () => {
     const wrapper = await mountShell();
     const focus = vi.spyOn(HTMLElement.prototype, 'focus');
 
-    await topTabs(wrapper)[5]!.trigger('click');
+    await topTabs(wrapper)[4]!.trigger('click');
     await nextTick();
 
     const content = wrapper.get('#section-recommendations');

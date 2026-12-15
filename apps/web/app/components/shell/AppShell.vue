@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Coquille de la page (F3-01, F3-03 ; SPEC § 2, § 3 ; notice du lot F3b) : en-têtes, contenu principal et
-// navigation selon le mode, un contenu par section en slot (`profile`, `status`, `experience`, `ai`,
-// `recommendations`, SPEC v7). Composant partagé, réservé au lead-architecte.
+// navigation selon le mode, un contenu par section en slot (`profile`, `experience`, `ai`,
+// `recommendations`, SPEC v7 et v8 ; Statut n'est plus une section, D72). Composant partagé, réservé au lead-architecte.
 //
 // - Mobile et tablette (< 1024 px, mode `tabs`) : `MobileHeader`, `<main>` qui défile (une section à la
 //   fois, glissement de 64 px à chaque changement d'onglet, sens selon l'ordre des onglets), flèche
@@ -26,8 +26,8 @@
 //   lot F5c) : le grand titre visible est celui de la section Profil (`ProfileTitle`, sans balise de
 //   titre), la page n'a qu'un `h1`. La classe `--other-tab` marque l'onglet courant hors Profil (état
 //   seulement, sans style). Un `h2` par section, masqué visuellement sur mobile et tablette
-//   (SPEC § 3.1), sauf ceux des onglets Statut et IA, visibles (SPEC v7 § 3.1 ; ces sections titrent
-//   leurs groupes en `h3`). Le lien d'évitement (app.vue) vise `#contenu`.
+//   (SPEC § 3.1), sauf celui de l'onglet IA, visible (SPEC v7 § 3.1 ; cette section titre
+//   ses groupes en `h3`). Le lien d'évitement (app.vue) vise `#contenu`.
 // - Slot de chaque section (`SectionSlotProps`) : `expanded` (tuile agrandie, ou onglet : version
 //   complète ; mosaïque et page générée : version courte), `side` (tuile de la colonne latérale) et
 //   `open` (agrandit la tuile et y met le focus comme un onglet de la barre du haut, ou active l'onglet),
@@ -78,12 +78,11 @@ const props = withDefaults(
 /** Onglets qui laissent 28 px au-dessus du contenu (maquette mobile), au lieu de 20. */
 const ROOMY_TABS: readonly SectionId[] = ['recommendations', 'ai'];
 
-/** Onglets dont le `h2` reste visible sur mobile et tablette (SPEC v7 § 3.1, planches Statut et IA). */
-const VISIBLE_HEADINGS: readonly SectionId[] = ['status', 'ai'];
+/** Onglets dont le `h2` reste visible sur mobile et tablette (SPEC v7 § 3.1, planche IA). */
+const VISIBLE_HEADINGS: readonly SectionId[] = ['ai'];
 
 defineSlots<{
   profile(props: SectionSlotProps): unknown;
-  status(props: SectionSlotProps): unknown;
   experience(props: SectionSlotProps): unknown;
   recommendations(props: SectionSlotProps): unknown;
   ai(props: SectionSlotProps): unknown;
@@ -356,7 +355,7 @@ function sectionClass(id: SectionId): Record<string, boolean> {
   }
 
   /* Titres de section masqués visuellement (gardés pour les lecteurs d'écran), comme `.visually-hidden`,
-     sauf ceux des onglets Statut et IA (SPEC v7 § 3.1 : `h2` visible de 30 px, planches mobiles). */
+     sauf celui de l'onglet IA (SPEC v7 § 3.1 : `h2` visible de 30 px, planche mobile). */
   .app-shell__section-heading:not(.app-shell__section-heading--visible) {
     position: absolute;
     width: 1px;

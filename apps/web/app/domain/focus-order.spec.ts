@@ -42,102 +42,67 @@ describe('visualTileOrder', () => {
   it('vue d’ensemble : ordre des sections, quelles que soient les positions', () => {
     const layout = synthetic(null, {
       profile: [500, 0],
-      status: [400, 0],
       experience: [300, 0],
       ai: [200, 0],
       recommendations: [100, 0],
     });
-    expect(visualTileOrder(layout)).toEqual([
-      'profile',
-      'status',
-      'experience',
-      'ai',
-      'recommendations',
-    ]);
+    expect(visualTileOrder(layout)).toEqual(['profile', 'experience', 'ai', 'recommendations']);
   });
 
   it('rend une liste neuve, que l’appelant peut modifier', () => {
     const order = visualTileOrder(mosaic(1280, null));
     order.pop();
-    expect(visualTileOrder(mosaic(1280, null))).toHaveLength(5);
+    expect(visualTileOrder(mosaic(1280, null))).toHaveLength(4);
   });
 
   it('tuile agrandie : de gauche à droite, puis de haut en bas', () => {
     const layout = synthetic('ai', {
       profile: [100, 30],
-      status: [100, 20],
       experience: [100, 10],
       ai: [0, 50],
       recommendations: [100, 40],
     });
-    expect(visualTileOrder(layout)).toEqual([
-      'ai',
-      'experience',
-      'status',
-      'profile',
-      'recommendations',
-    ]);
+    expect(visualTileOrder(layout)).toEqual(['ai', 'experience', 'profile', 'recommendations']);
   });
 
   it('la colonne l’emporte sur la hauteur', () => {
     const layout = synthetic('recommendations', {
-      profile: [200, 0],
-      status: [100, 900],
+      profile: [100, 900],
       experience: [300, 0],
       ai: [100, 5],
       recommendations: [0, 500],
     });
-    expect(visualTileOrder(layout)).toEqual([
-      'recommendations',
-      'ai',
-      'status',
-      'profile',
-      'experience',
-    ]);
+    expect(visualTileOrder(layout)).toEqual(['recommendations', 'ai', 'profile', 'experience']);
   });
 
   it('écarte les tuiles poussées hors zone', () => {
-    const layout = synthetic('status', {
-      profile: [0, 100],
-      status: [0, 0],
+    const layout = synthetic('profile', {
+      profile: [0, 0],
       experience: [-900, 0, false],
-      ai: [900, 0, false],
+      ai: [0, 100],
       recommendations: [900, 300, false],
     });
-    expect(visualTileOrder(layout)).toEqual(['status', 'profile']);
+    expect(visualTileOrder(layout)).toEqual(['profile', 'ai']);
   });
 
   it('bureau, colonne latérale (D68) : tuile agrandie, puis les aperçus de haut en bas', () => {
     expect(visualTileOrder(mosaic(1440, 'ai'))).toEqual([
       'ai',
       'profile',
-      'status',
       'experience',
       'recommendations',
     ]);
     expect(visualTileOrder(mosaic(1440, 'experience'))).toEqual([
       'experience',
       'profile',
-      'status',
       'ai',
       'recommendations',
     ]);
   });
 
-  it('bureau, Statut agrandi : Statut, puis la colonne latérale de haut en bas (L110-02)', () => {
-    expect(visualTileOrder(mosaic(1440, 'status'))).toEqual([
-      'status',
-      'profile',
-      'experience',
-      'ai',
-      'recommendations',
-    ]);
-  });
-
-  it('bureau, Profil agrandi : Profil, puis la colonne latérale de haut en bas (L110-02)', () => {
+  it('bureau, Profil agrandi : Profil, puis la colonne latérale de haut en bas', () => {
     expect(visualTileOrder(mosaic(1440, 'profile'))).toEqual([
       'profile',
-      'status',
       'experience',
       'ai',
       'recommendations',
@@ -146,17 +111,17 @@ describe('visualTileOrder', () => {
 });
 
 describe('nextTile', () => {
-  const order: TileId[] = ['ai', 'experience', 'profile', 'status', 'recommendations'];
+  const order: TileId[] = ['ai', 'experience', 'profile', 'recommendations'];
   const all = (): boolean => true;
 
   it('Tab : tuile suivante dans l’ordre donné', () => {
     expect(nextTile(order, 'ai', 1, all)).toBe('experience');
-    expect(nextTile(order, 'status', 1, all)).toBe('recommendations');
+    expect(nextTile(order, 'profile', 1, all)).toBe('recommendations');
   });
 
   it('Maj+Tab : tuile précédente', () => {
     expect(nextTile(order, 'experience', -1, all)).toBe('ai');
-    expect(nextTile(order, 'recommendations', -1, all)).toBe('status');
+    expect(nextTile(order, 'recommendations', -1, all)).toBe('profile');
   });
 
   it('au bout de l’ordre : aucune (le focus sort de la mosaïque)', () => {
@@ -171,15 +136,15 @@ describe('nextTile', () => {
 
   it('passe les tuiles sans arrêt', () => {
     const some = (id: TileId): boolean => id !== 'profile' && id !== 'ai';
-    expect(nextTile(order, 'experience', 1, some)).toBe('status');
-    expect(nextTile(order, 'status', -1, some)).toBe('experience');
+    expect(nextTile(order, 'experience', 1, some)).toBe('recommendations');
+    expect(nextTile(order, 'recommendations', -1, some)).toBe('experience');
     expect(nextTile(order, null, 1, some)).toBe('experience');
     expect(nextTile(order, 'experience', -1, some)).toBeNull();
   });
 
   it('ne modifie pas l’ordre reçu', () => {
     const copy = [...order];
-    nextTile(copy, 'status', -1, all);
+    nextTile(copy, 'profile', -1, all);
     expect(copy).toEqual(order);
   });
 });

@@ -20,18 +20,18 @@ function mosaic(expanded: TileId | null, contentHeight: ContentHeight): MosaicLa
 }
 
 describe('computeLayout : forme du contenu', () => {
-  it('vue d’ensemble : Profil, Statut et IA à la hauteur de leur forme courte', () => {
+  it('vue d’ensemble : Profil et IA à la hauteur de leur forme courte', () => {
     const layout = mosaic(null, forms(5000));
     const short = mosaic(null, () => 100);
 
-    for (const id of ['profile', 'status', 'ai'] as const) {
+    for (const id of ['profile', 'ai'] as const) {
       expect(layout.tiles[id].rect, id).toEqual(short.tiles[id].rect);
     }
   });
 
   it('tuile agrandie : la hauteur de sa forme agrandie', () => {
-    const layout = mosaic('status', forms(300));
+    const layout = mosaic('profile', forms(300));
 
-    expect(layout.tiles.status.rect.height).toBe(300 + TILE_CHROME.height);
+    expect(layout.tiles.profile.rect.height).toBe(300 + TILE_CHROME.height);
   });
 });

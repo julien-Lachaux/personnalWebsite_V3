@@ -16,8 +16,8 @@ const LOCALES = {
   fr: {
     path: '/',
     nav: 'Sections',
-    tabs: ['Profil', 'Statut', 'XP', 'IA', 'Recos'],
-    sections: ['profile', 'status', 'experience', 'ai', 'recommendations'],
+    tabs: ['Profil', 'XP', 'IA', 'Recos'],
+    sections: ['profile', 'experience', 'ai', 'recommendations'],
     expand: /^Agrandir /,
     collapse: /^Réduire /,
     remove: (name: string) => `Retirer le filtre ${name}`,
@@ -38,8 +38,8 @@ const LOCALES = {
   en: {
     path: '/en',
     nav: 'Sections',
-    tabs: ['Profile', 'Status', 'XP', 'AI', 'Recs'],
-    sections: ['profile', 'status', 'experience', 'ai', 'recommendations'],
+    tabs: ['Profile', 'XP', 'AI', 'Recs'],
+    sections: ['profile', 'experience', 'ai', 'recommendations'],
     expand: /^Expand /,
     collapse: /^Collapse /,
     remove: (name: string) => `Remove filter ${name}`,
@@ -68,7 +68,7 @@ async function openExperience(page: Page, code: LocaleCode, path: string) {
   if (tabsMode(page)) {
     await page
       .getByRole('navigation', { name: locale.nav })
-      .getByRole('button', { name: locale.tabs[2], exact: true })
+      .getByRole('button', { name: locale.tabs[1], exact: true })
       .click();
   }
   const section = page.locator('#section-experience');

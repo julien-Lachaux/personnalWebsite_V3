@@ -7,18 +7,17 @@ import { computeLayout } from '../../domain/layout.js';
 import type { TileId, Zone } from '../../domain/layout-types.js';
 import TileGrid from './TileGrid.vue';
 
-// Contenus qui changent avec l'agrandissement (L107-01, RC106-1) : la page IA remplace la tuile IA, le
-// Statut complet remplace le court. Ce changement de hauteur n'est pas une nouvelle mesure (il couperait
+// Contenus qui changent avec l'agrandissement (L107-01) : la page IA remplace la tuile IA (le Statut
+// n'est plus une tuile, D72). Ce changement de hauteur n'est pas une nouvelle mesure (il couperait
 // l'animation) ; chaque forme n'est mesurée que rendue, et ce qui manque se mesure au changement de
 // tuile agrandie, dans la même image, sans couper les transitions. Le DOM de test ne calcule aucune mise
 // en page : zone, hauteurs des clones et images simulées.
 
-const TILES = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
 const ZONE: Zone = { width: 1280, height: 788 };
-/** Hauteurs des contenus : forme courte et forme agrandie de l'IA et du Statut ; autres. */
+/** Hauteurs des contenus : forme courte et forme agrandie de l'IA ; autres. */
 const HEIGHTS = {
   ai: { short: 260, full: 2400 },
-  status: { short: 150, full: 300 },
 } as const;
 const OTHERS = 200;
 
@@ -97,7 +96,7 @@ beforeEach(() => {
   ) {
     const tile = TILES.find((id) => this.classList.contains(`tile-grid__content--${id}`));
     if (tile === undefined || this.style.left !== '-99999px') return { height: 0 } as DOMRect;
-    if (tile !== 'ai' && tile !== 'status') return { height: OTHERS } as DOMRect;
+    if (tile !== 'ai') return { height: OTHERS } as DOMRect;
     const form = this.querySelector('.full') === null ? 'short' : 'full';
     measured.push(`${tile}:${form}`);
     return { height: HEIGHTS[tile][form] } as DOMRect;
@@ -110,7 +109,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Comme la page d'accueil : forme agrandie de l'IA et du Statut quand ils sont agrandis. */
+/** Comme la page d'accueil : forme agrandie de l'IA quand elle est agrandie. */
 async function mountGrid(): Promise<VueWrapper> {
   const wrapper = await mountSuspended(TileGrid, {
     props: { expanded: null },
@@ -160,8 +159,8 @@ function style(wrapper: VueWrapper, id: TileId): string | undefined {
   return wrapper.get(`[data-tile="${id}"]`).attributes('style');
 }
 
-describe('TileGrid : contenu agrandi d’une autre forme (L107-01, RC106-1)', () => {
-  for (const id of ['ai', 'status'] as const satisfies readonly Variant[]) {
+describe('TileGrid : contenu agrandi d’une autre forme (L107-01)', () => {
+  for (const id of ['ai'] as const satisfies readonly Variant[]) {
     const { short, full } = HEIGHTS[id];
 
     it(`agrandir ${id} : le contenu qui change de hauteur ne coupe pas l’animation ; géométrie finale`, async () => {
@@ -219,14 +218,14 @@ describe('TileGrid : contenu agrandi d’une autre forme (L107-01, RC106-1)', ()
   it('vue d’ensemble : la forme agrandie n’est jamais mesurée sur le contenu court', async () => {
     await mountGrid();
 
-    // Statut court dans sa colonne ; IA dans sa colonne.
-    expect(measured.toSorted()).toEqual(['ai:short', 'status:short']);
+    // IA courte dans sa colonne.
+    expect(measured).toEqual(['ai:short']);
   });
 
-  it('du Statut agrandi à l’IA agrandie : chaque forme mesurée une fois rendue, sans couper l’animation', async () => {
+  it('du Profil agrandi à l’IA agrandie : rien à mesurer de plus, sans couper l’animation', async () => {
     const wrapper = await mountGrid();
-    await wrapper.setProps({ expanded: 'status' });
-    expect(measured).toContain('status:full');
+    await wrapper.setProps({ expanded: 'profile' });
+    expect(measured).not.toContain('ai:full');
     measured = [];
 
     await wrapper.setProps({ expanded: 'ai' });
@@ -235,6 +234,6 @@ describe('TileGrid : contenu agrandi d’une autre forme (L107-01, RC106-1)', ()
     expect(measured).toEqual([]);
     expect(gridClasses(wrapper)).not.toContain('tile-grid--instant');
     expect(style(wrapper, 'ai')).toBe(expectedStyle('ai', 'ai'));
-    expect(style(wrapper, 'status')).toBe(expectedStyle('status', 'ai'));
+    expect(style(wrapper, 'profile')).toBe(expectedStyle('profile', 'ai'));
   });
 });

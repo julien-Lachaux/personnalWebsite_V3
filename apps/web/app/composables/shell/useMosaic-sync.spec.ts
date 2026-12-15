@@ -6,7 +6,7 @@ import type { TileId, Zone } from '../../domain/layout-types.js';
 import { CHROME_EXTRA, useMosaic } from './useMosaic.js';
 
 // Contenu rendu sous une autre forme que celle que la mise en page mesure (L107-01 : page IA à la place
-// de la tuile IA ; RC106-1 : Statut complet à la place du court) : chaque forme a sa hauteur, la mesure
+// de la tuile IA ; Profil complet à la place du court, V8-4) : chaque forme a sa hauteur, la mesure
 // reçoit l'état mesuré et peut ne rien rendre, rien n'est alors mis en cache ; `sync`, au changement de
 // tuile agrandie, mesure ce qui manque sans couper les transitions. La mesure du DOM est remplacée par une
 // fonction.
@@ -104,38 +104,38 @@ describe('useMosaic : contenu non mesurable, puis sync', () => {
 
   it('tuile variable : forme agrandie rangée à part, lue seulement pour la tuile agrandie elle-même', () => {
     const expanded = ref<TileId | null>(null);
-    // Statut : 150 px court, 400 px agrandi (forme demandée).
+    // Profil : 150 px court, 400 px agrandi (forme demandée).
     const spy = vi.fn((tile: TileId, _width: number, form: boolean) =>
-      tile === 'status' ? (form ? 400 : 150) : OTHERS,
+      tile === 'profile' ? (form ? 400 : 150) : OTHERS,
     );
-    const mosaic = useMosaic(expanded, spy, ['status']);
+    const mosaic = useMosaic(expanded, spy, ['profile']);
     mosaic.setZone(DESKTOP);
 
     // Court dans la colonne (417) ; agrandi à 820.
-    const statusCalls = spy.mock.calls
-      .filter(([tile]) => tile === 'status')
+    const profileCalls = spy.mock.calls
+      .filter(([tile]) => tile === 'profile')
       .map(([, width, form]) => `${width}:${form ? 'agrandi' : 'court'}`);
-    expect(statusCalls.toSorted()).toEqual(['417:court', '820:agrandi']);
+    expect(profileCalls.toSorted()).toEqual(['417:court', '820:agrandi']);
 
-    expanded.value = 'status';
+    expanded.value = 'profile';
     const height = (content: number): number =>
       Math.ceil(content + CHROME_EXTRA) + TILE_CHROME.height;
-    expect(mosaic.layout.value!.tiles.status.rect.height).toBe(height(400));
+    expect(mosaic.layout.value!.tiles.profile.rect.height).toBe(height(400));
     expanded.value = null;
-    expect(mosaic.layout.value!.tiles.status.rect.height).toBe(height(150));
+    expect(mosaic.layout.value!.tiles.profile.rect.height).toBe(height(150));
   });
 
   it('tuile non déclarée variable : une seule hauteur par largeur, quelle que soit la forme', () => {
     const spy = vi.fn((tile: TileId, _width: number, form: boolean) =>
-      tile === 'status' ? (form ? 400 : 150) : OTHERS,
+      tile === 'profile' ? (form ? 400 : 150) : OTHERS,
     );
     const mosaic = useMosaic(ref<TileId | null>(null), spy);
     mosaic.setZone(DESKTOP);
 
-    const statusWidths = spy.mock.calls
-      .filter(([tile]) => tile === 'status')
+    const profileWidths = spy.mock.calls
+      .filter(([tile]) => tile === 'profile')
       .map(([, width]) => width);
-    expect(statusWidths.toSorted()).toEqual([417, 820]);
+    expect(profileWidths.toSorted()).toEqual([417, 820]);
   });
 
   it('sync avant la première zone : rien', () => {

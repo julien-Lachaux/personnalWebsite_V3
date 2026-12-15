@@ -10,7 +10,7 @@ import { tabStops, useTileFocusOrder } from './useTileFocusOrder.js';
 // l'ordre visuel des tuiles aux frontières de tuile, l'ordre du document ailleurs. jsdom ne calcule pas la
 // visibilité : `checkVisibility` est remplacé par l'attribut `data-hidden`.
 
-const TILES: readonly TileId[] = ['profile', 'status', 'experience', 'ai', 'recommendations'];
+const TILES: readonly TileId[] = ['profile', 'experience', 'ai', 'recommendations'];
 
 const mounted: VueWrapper[] = [];
 const elements: HTMLElement[] = [];
@@ -111,8 +111,8 @@ function press(shift = false, key = 'Tab'): boolean {
   return event.defaultPrevented;
 }
 
-/** Ordre visuel avec colonne latérale (D42) : IA agrandie, XP, Profil, Statut, Recos. */
-const SIDE: readonly TileId[] = ['ai', 'experience', 'profile', 'status', 'recommendations'];
+/** Ordre visuel avec colonne latérale (D42) : IA agrandie, XP, Profil, Recos. */
+const SIDE: readonly TileId[] = ['ai', 'experience', 'profile', 'recommendations'];
 
 describe('tabStops', () => {
   it('garde les arrêts affichés, hors zone inerte, dans l’ordre du document', () => {
@@ -149,9 +149,9 @@ describe('tabStops', () => {
 describe('useTileFocusOrder', () => {
   it('vue d’ensemble : rien n’est intercepté', async () => {
     const { stops } = await setup(layoutOf(null, TILES));
-    stops.status[1]!.focus();
+    stops.experience[1]!.focus();
     expect(press()).toBe(false);
-    expect(document.activeElement).toBe(stops.status[1]);
+    expect(document.activeElement).toBe(stops.experience[1]);
   });
 
   it('avant le premier placement (aucune mise en page) : rien n’est intercepté', async () => {
@@ -185,7 +185,7 @@ describe('useTileFocusOrder', () => {
     stops.experience[1]!.focus();
     expect(press()).toBe(true);
     expect(document.activeElement).toBe(stops.profile[0]);
-    stops.status[1]!.focus();
+    stops.profile[1]!.focus();
     expect(press()).toBe(true);
     expect(document.activeElement).toBe(stops.recommendations[0]);
   });
@@ -209,8 +209,8 @@ describe('useTileFocusOrder', () => {
   });
 
   it('au bout de l’ordre visuel : départ du dernier arrêt de la mosaïque, sans empêcher Tab', async () => {
-    const { stops } = await setup(layoutOf('status', ['status', 'profile']));
-    stops.profile[1]!.focus();
+    const { stops } = await setup(layoutOf('profile', ['profile', 'ai']));
+    stops.ai[1]!.focus();
     expect(press()).toBe(false);
     // Dernier arrêt de la mosaïque dans l'ordre du document (Recos, présente et non inerte ici).
     expect(document.activeElement).toBe(stops.recommendations[1]);
@@ -245,8 +245,8 @@ describe('useTileFocusOrder', () => {
     press();
     stops.profile[0]!.focus();
     expect(document.activeElement).toBe(stops.profile[0]);
-    stops.status[0]!.focus();
-    expect(document.activeElement).toBe(stops.status[0]);
+    stops.experience[0]!.focus();
+    expect(document.activeElement).toBe(stops.experience[0]);
   });
 
   it('entrée sans Tab (clic, onglet de la barre du haut) : focus inchangé', async () => {

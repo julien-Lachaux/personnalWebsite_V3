@@ -1,7 +1,10 @@
 // Types de la mise en page des tuiles (`layout.ts`). Types seuls : aucun code exécutable.
 
-/** Les cinq sections (SPEC v7 § 2.1, D53). */
-export type TileId = 'profile' | 'status' | 'experience' | 'ai' | 'recommendations';
+/**
+ * Les sections (SPEC v8 § V8-1 et § V8-2, D72, D73) : Statut n'en est plus une, son contenu passe au
+ * Profil ; Projets viendra avec sa section (ordre provisoire, à revalider par Julien).
+ */
+export type TileId = 'profile' | 'experience' | 'ai' | 'recommendations';
 
 /** Rectangle en pixels, dans le repère de la zone des tuiles (origine en haut à gauche). */
 export interface Rect {
@@ -21,7 +24,7 @@ export interface Zone {
  * Hauteur (px) du contenu d'une tuile, hors barre de titre et bordures, composé à la largeur
  * intérieure donnée ; `undefined` tant que la mesure n'est pas faite (la tuile prend alors toute la
  * hauteur). `expanded` : hauteur de la tuile agrandie elle-même, dont le contenu peut changer de forme
- * (Statut complet, L107-01 et RC106-1) ; faux partout ailleurs (vue d'ensemble).
+ * (page IA, L107-01 ; Profil complet, V8-4) ; faux partout ailleurs (vue d'ensemble).
  */
 export type ContentHeight = (
   tile: TileId,
@@ -47,7 +50,7 @@ export interface LayoutInput {
 /**
  * - `mosaic` : place de la mosaïque ;
  * - `expanded` : tuile agrandie ;
- * - `side` : aperçu dans la colonne latérale à droite de la tuile agrandie : les quatre autres tuiles,
+ * - `side` : aperçu dans la colonne latérale à droite de la tuile agrandie : les trois autres tuiles,
  *   de même hauteur, dans l'ordre des sections (D68) ;
  * - `pushed` : sortie de la zone (invisible, non focalisable).
  */

@@ -10,11 +10,11 @@ import AppShell from './AppShell.vue';
 
 // Slot de chaque section (L105-01) : la coquille dit à la section si elle est agrandie (tuile agrandie
 // ou onglet : version complète) ou dans la colonne latérale, et lui donne `open`, qui agrandit sa tuile
-// (bureau, focus sur son contenu) ou active son onglet (mobile, tablette). Titres visibles des onglets
-// Statut et IA (SPEC v7 § 3.1). Largeur simulée par `matchMedia`.
+// (bureau, focus sur son contenu) ou active son onglet (mobile, tablette). Titre visible de l'onglet
+// IA (SPEC v7 § 3.1). Largeur simulée par `matchMedia`.
 
 const PLACEHOLDER = 'contact@example.org';
-const SECTIONS = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
+const SECTIONS = ['profile', 'experience', 'ai', 'recommendations'] as const;
 
 let original = '';
 const mounted: VueWrapper[] = [];
@@ -113,13 +113,13 @@ describe('AppShell : slot des sections en onglets', () => {
     expect(wrapper.get('.bottom-nav [aria-current="true"]').text()).toContain('IA');
   });
 
-  it('titres visibles pour Statut et IA seulement (SPEC v7 § 3.1)', async () => {
+  it('titre visible pour l’IA seulement (SPEC v7 § 3.1)', async () => {
     width(false);
     const wrapper = await mountShell();
 
     const visible = SECTIONS.filter((id) =>
       wrapper.get(`#titre-${id}`).classes().includes('app-shell__section-heading--visible'),
     );
-    expect(visible).toEqual(['status', 'ai']);
+    expect(visible).toEqual(['ai']);
   });
 });

@@ -168,9 +168,9 @@ function span(sizes: number[], gap: number, start: number, end: number): [number
   return [before, inside + gap * (end - start - 1)];
 }
 
-/** Groupes de colonnes de `TileGrid`, dans l'ordre des sections (lot 100, cinq sections). */
+/** Groupes de colonnes de `TileGrid`, dans l'ordre des sections (lot 100 ; Profil seul à gauche, V8-4). */
 const GROUPS: readonly { name: string; tiles: readonly TileId[] }[] = [
-  { name: 'left', tiles: ['profile', 'status'] },
+  { name: 'left', tiles: ['profile'] },
   { name: 'middle', tiles: ['experience'] },
   { name: 'right', tiles: ['ai', 'recommendations'] },
 ];
@@ -296,7 +296,7 @@ describe('TileGrid avant le montage : CSS de la page générée et computeLayout
     });
   }
 
-  it('sous 1024 px, aucune grille : la page générée montre les cinq sections dans le flux', () => {
+  it('sous 1024 px, aucune grille : la page générée montre les quatre sections dans le flux', () => {
     expect(cssRects({ width: BREAKPOINTS.portable - 1, height: 800 })).toBeNull();
     const tile = '.tile-grid .tile-grid__tile';
     expect(declarations(tile, BREAKPOINTS.portable - 1)['display']).toBe('block');
@@ -319,15 +319,12 @@ describe('TileGrid avant le montage : CSS de la page générée et computeLayout
     expect(GROUPS.flatMap((group) => group.tiles)).toEqual(TILE_ORDER);
   });
 
-  it('Profil et Statut à la hauteur de leur contenu, plafonnée (SPEC v7 § 4.1 et § 4.2), aux deux tailles', () => {
+  it('Profil seul dans sa colonne, à la hauteur de son contenu plafonnée à la colonne (SPEC v8 § V8-4), aux deux tailles', () => {
     for (const width of [BREAKPOINTS.portable, BREAKPOINTS.desktop]) {
-      const tile = (id: TileId) => declarations(`${PREMOUNT} [data-tile='${id}']`, width);
-      expect(tile('profile'), `${width}`).toMatchObject({
-        flex: '0 0 auto',
-        'max-height': 'calc(100% - 182px)',
-      });
-      expect(tile('status')['flex'], `${width}`).toBe('0 1 auto');
-      const body = `${PREMOUNT} [data-tile='status'] :deep(.tile__body)`;
+      const tile = declarations(`${PREMOUNT} [data-tile='profile']`, width);
+      expect(tile['flex'], `${width}`).toBe('0 1 auto');
+      expect(tile['max-height'], `${width}`).toBeUndefined();
+      const body = `${PREMOUNT} [data-tile='profile'] :deep(.tile__body)`;
       expect(declarations(body, width)['flex'], `${width}`).toBe('0 1 auto');
     }
   });

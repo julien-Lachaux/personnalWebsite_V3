@@ -8,18 +8,16 @@ import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.j
 // bande de défilement (scroll-hint-band, scroll-hint-focus), pied de la tuile IA (ai-tile-footer*),
 // ouverture de la page IA à la souris et dernier lien du sommaire (status-ai), géométrie de la vue
 // d'ensemble et d'XP agrandie (mosaic). Il vérifie :
-// - l'ordre des cinq sections, nom accessible compris, dans le menu du haut ou les onglets du bas, et
-//   le même ordre de lecture au clavier (Tab) ; dans la mosaïque, l'ordre des tuiles au clavier ;
-// - la tuile Statut courte : pastille et ligne « format · lieu », tout le texte visible sans défiler
-//   (« rien de coupé », texte à 100 %) ;
-// - Profil ou Statut agrandi, l'autre dans la colonne latérale (L110-02) ; XP et IA agrandies sur toute la hauteur, Statut à la
-//   hauteur de son contenu ;
+// - l'ordre des sections (D73 : Profil, XP, IA, Recos ; le Statut n'est plus une section, D72), nom
+//   accessible compris, dans le menu du haut ou les onglets du bas, et le même ordre de lecture au
+//   clavier (Tab) ; dans la mosaïque, l'ordre des tuiles au clavier ;
+// - XP et IA agrandies sur toute la hauteur ;
 // - la colonne latérale : XP montre d'abord le dernier poste, le schéma IA y est visible (aperçu de la
 //   maquette, D63 et D68) ;
 // - la page IA au clavier : « Explorer » (Entrée) ouvre le bloc et y met le focus, sommaire de sept
 //   liens parcourus dans l'ordre (Tab) et suivis (Entrée), cibles de 44 px (onglets) ou 36 px (bureau),
 //   sept parties numérotées, Nopillo en dernier, appel final aux couleurs de la section, pas de
-//   pastille « à relire » ; titres h2 visibles de 30 px des onglets Statut et IA.
+//   pastille « à relire » ; titre h2 visible de 30 px de l'onglet IA.
 // Le mode se déduit de la largeur du projet : chaque test vérifie le comportement de la sienne.
 
 /** Marge et gouttière de la mosaïque (SPEC v7 § 3.4). */
@@ -36,9 +34,9 @@ const LOCALES = {
     path: '/',
     nav: 'Sections',
     overview: 'Vue d’ensemble',
-    tabs: ['Profil', 'Statut', 'XP', 'IA', 'Recos'],
+    tabs: ['Profil', 'XP', 'IA', 'Recos'],
     expand: (name: string) => `Agrandir ${name}`,
-    tileNames: ['Profil', 'Statut', 'Expérience', 'IA', 'Recommandations'],
+    tileNames: ['Profil', 'Expérience', 'IA', 'Recommandations'],
     explore: /Explorer ma méthode IA/,
     toc: 'Sommaire de la page IA',
     contact: 'Lancer l’entretien',
@@ -48,9 +46,9 @@ const LOCALES = {
     path: '/en',
     nav: 'Sections',
     overview: 'Overview',
-    tabs: ['Profile', 'Status', 'XP', 'AI', 'Recs'],
+    tabs: ['Profile', 'XP', 'AI', 'Recs'],
     expand: (name: string) => `Expand ${name}`,
-    tileNames: ['Profile', 'Status', 'Experience', 'AI', 'Recommendations'],
+    tileNames: ['Profile', 'Experience', 'AI', 'Recommendations'],
     explore: /Explore my AI method/,
     toc: 'Contents of the AI page',
     contact: 'Start the interview',
@@ -60,7 +58,7 @@ const LOCALES = {
 
 type LocaleCode = keyof typeof LOCALES;
 
-const TILES = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
 type TileId = (typeof TILES)[number];
 
 interface Box {
@@ -117,7 +115,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
   const locale = LOCALES[code];
 
   test.describe(`recette V7, ${code} (${locale.path})`, () => {
-    test('ordre des cinq sections : navigation et lecture au clavier', async ({ page }) => {
+    test('ordre des sections (D73) : navigation et lecture au clavier', async ({ page }) => {
       await gotoMounted(page, locale.path);
       const names = tabsMode(page) ? [...locale.tabs] : [locale.overview, ...locale.tabs];
       const nav = tabsMode(page)
@@ -139,7 +137,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       expect(visited).toEqual(names);
 
       if (tabsMode(page)) return;
-      // Mosaïque : les tuiles se lisent au clavier dans l'ordre Profil, Statut, XP, IA, Recos.
+      // Mosaïque : les tuiles se lisent au clavier dans l'ordre Profil, XP, IA, Recos.
       await expect(page.locator('[data-tile]')).toHaveCount(TILES.length);
       const order = await page
         .locator('[data-tile]')
@@ -160,76 +158,13 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       }
     });
 
-    test('tuile Statut : pastille et ligne « format · lieu », rien de coupé', async ({ page }) => {
-      if (!(await openMosaic(page, locale.path))) return;
-      const status = tile(page, 'status');
-      const body = status.locator('.tile__body');
-      await expect(status.getByRole('heading', { name: /recherche|looking/i })).toHaveCount(0);
-      await expect(status.locator('.status-pill')).toBeVisible();
-      await expect(status.locator('.status-section__format-short')).toBeVisible();
-      await expect(status.locator('.status-section__place')).toBeVisible();
-      expect(await body.evaluate((element) => element.scrollTop)).toBe(0);
-
-      // Chaque texte visible de la tuile tient dans la partie affichée du corps, sans défiler.
-      const clipped = await body.evaluate((element) => {
-        const frame = element.getBoundingClientRect();
-        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-        const outside: string[] = [];
-        for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-          const text = node.textContent?.trim() ?? '';
-          const parent = node.parentElement;
-          if (text === '' || (parent?.closest('.visually-hidden') ?? null) !== null) {
-            continue;
-          }
-          const range = document.createRange();
-          range.selectNodeContents(node);
-          for (const rect of range.getClientRects()) {
-            if (rect.top < frame.top - 0.5 || rect.bottom > frame.bottom + 0.5) outside.push(text);
-          }
-        }
-        return outside;
-      });
-      expect(clipped).toEqual([]);
-    });
-
-    test('Profil ou Statut agrandi : l’autre reste dans la colonne latérale (L110-02)', async ({
-      page,
-    }) => {
-      for (const [target, other, name] of [
-        ['profile', 'status', locale.tileNames[0]],
-        ['status', 'profile', locale.tileNames[1]],
-      ] as const) {
-        if (!(await openMosaic(page, locale.path))) return;
-        await expand(page, target, locale.expand(name));
-        if (!(await hasSideColumn(page))) {
-          // Pas de colonne latérale : l'autre est poussée hors de la zone.
-          await expect(tile(page, other), `${target}/${other}`).toHaveAttribute('inert');
-          continue;
-        }
-        const expanded = await box(tile(page, target));
-        const side = await box(tile(page, other));
-        const xp = await box(tile(page, 'experience'));
-        await expect(tile(page, other)).toBeVisible();
-        await expect(tile(page, other)).not.toHaveAttribute('inert');
-        // À droite de la tuile agrandie, sans la recouvrir, au-dessus d'XP (ordre des sections, D68).
-        expect(side.left, `${target}/${other}`).toBeGreaterThanOrEqual(expanded.right + GAP - 1);
-        const overlap =
-          Math.max(0, Math.min(side.right, expanded.right) - Math.max(side.left, expanded.left)) *
-          Math.max(0, Math.min(side.bottom, expanded.bottom) - Math.max(side.top, expanded.top));
-        expect(overlap, `${target}/${other}`).toBe(0);
-        expect(side.top, `${target}/${other}`).toBeLessThan(xp.top);
-      }
-    });
-
-    test('hauteur agrandie : toute la zone pour XP et IA, le contenu pour Statut', async ({
-      page,
-    }) => {
+    test('hauteur agrandie : toute la zone pour XP et IA', async ({ page }) => {
       if (!(await openMosaic(page, locale.path))) return;
       const grid = await box(page.locator('.tile-grid'));
 
       for (const [id, name] of [
-        ['experience', locale.tileNames[2]],
-        ['ai', locale.tileNames[3]],
+        ['experience', locale.tileNames[1]],
+        ['ai', locale.tileNames[2]],
       ] as const) {
         await expand(page, id, locale.expand(name));
         const expanded = await box(tile(page, id));
@@ -240,36 +175,6 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         await expect(page.locator('.tile-grid__tile--expanded')).toHaveCount(0);
         await waitForSettledAnimations(page);
       }
-
-      await expand(page, 'status', locale.expand(locale.tileNames[1]));
-      const body = tile(page, 'status').locator('.tile__body');
-      // Hauteur du contenu : le corps ne défile pas et ne laisse aucune bande vide sous le contenu.
-      const fit = await body.evaluate((element) => {
-        const style = getComputedStyle(element);
-        const inner =
-          element.clientHeight -
-          Number.parseFloat(style.paddingTop) -
-          Number.parseFloat(style.paddingBottom);
-        const content = [...element.children].reduce(
-          (sum, child) => Math.max(sum, child.getBoundingClientRect().bottom),
-          element.getBoundingClientRect().top + Number.parseFloat(style.paddingTop),
-        );
-        return {
-          overflow: element.scrollHeight - element.clientHeight,
-          blank:
-            element.getBoundingClientRect().top +
-            Number.parseFloat(style.paddingTop) +
-            inner -
-            content,
-        };
-      });
-      expect(fit.overflow).toBeLessThanOrEqual(1);
-      // Arrondi de la mise en page : contenu mesuré arrondi au pixel supérieur après + 0,5 px (jusqu'à
-      // 1,5 px) et décor de 48,5 px compté 48 (`TILE_CHROME`) : au plus 2 px et une fraction de vide.
-      expect(fit.blank).toBeGreaterThanOrEqual(-1);
-      expect(fit.blank).toBeLessThan(2.5);
-      const status = await box(tile(page, 'status'));
-      expect(status.bottom).toBeLessThan(grid.bottom - GAP - 1);
     });
 
     test('colonne latérale : XP montre d’abord le dernier poste, schéma IA visible', async ({
@@ -283,8 +188,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
 
       for (const [id, name] of [
         ['profile', locale.tileNames[0]],
-        ['status', locale.tileNames[1]],
-        ['recommendations', locale.tileNames[4]],
+        ['recommendations', locale.tileNames[3]],
       ] as const) {
         await expand(page, id, locale.expand(name));
         const xp = tile(page, 'experience');
@@ -326,12 +230,9 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       const ai = page.locator('#section-ai');
 
       if (tabsMode(page)) {
-        // Onglets Statut puis IA : titre h2 visible de 30 px (SPEC v7 § 3.1) ; l'onglet IA est la page.
+        // Onglet IA : titre h2 visible de 30 px (SPEC v7 § 3.1) ; l'onglet IA est la page.
         const nav = page.getByRole('navigation', { name: locale.nav }).last();
-        for (const [index, id] of [
-          [1, '#section-status'],
-          [3, '#section-ai'],
-        ] as const) {
+        for (const [index, id] of [[2, '#section-ai']] as const) {
           await nav.getByRole('button', { name: locale.tabs[index], exact: true }).click();
           await waitForSettledAnimations(page);
           const heading = page

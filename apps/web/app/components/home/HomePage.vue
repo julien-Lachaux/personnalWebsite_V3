@@ -10,9 +10,9 @@
 // - Expérience : la section a sa propre zone qui défile (la liste sous le filtre) ; elle est donnée à la
 //   coquille (`scrollers`) pour la barre d'actions et la flèche, et la section remplit l'onglet XP.
 //   Marges et fondu du bas suivent la mise en page de l'onglet (variables de la section).
-// - Statut et IA (L105-01) : version courte dans la tuile de la mosaïque (et sur la page générée), version
-//   complète dans la tuile agrandie et dans l'onglet (`expanded` du slot) : `StatusSection` `short` /
-//   `full`, `AiTile` / `AiPage`. Le bouton « Explorer » de la tuile IA ouvre la section (`open` du slot :
+// - IA (L105-01) : version courte dans la tuile de la mosaïque (et sur la page générée), version
+//   complète dans la tuile agrandie et dans l'onglet (`expanded` du slot) : `AiTile` / `AiPage`. Le
+//   bouton « Explorer » de la tuile IA ouvre la section (`open` du slot :
 //   tuile agrandie, ou onglet IA). En colonne latérale (`side` du slot), la tuile IA est un aperçu
 //   (D68) : étiquette, schéma (D63) et bouton, sans accroche ni phrase.
 // - IA absente (`view.ai` nul, l'API ne sert pas de section IA) : le placeholder terminal (D27, D28), dans
@@ -31,7 +31,6 @@ import ExperienceSection from '../experience/ExperienceSection.vue';
 import ProfileSection from '../profile/ProfileSection.vue';
 import RecommendationsSection from '../recommendations/RecommendationsSection.vue';
 import AppShell from '../shell/AppShell.vue';
-import StatusSection from '../status/StatusSection.vue';
 
 const { locale, t } = useI18n();
 const localePath = useLocalePath();
@@ -75,9 +74,6 @@ usePageSeo(() => ({
   >
     <template #profile>
       <ProfileSection :profile="view.profile" :links="view.links" />
-    </template>
-    <template #status="{ expanded }">
-      <StatusSection :status="view.status" :variant="expanded ? 'full' : 'short'" />
     </template>
     <template #experience>
       <ExperienceSection

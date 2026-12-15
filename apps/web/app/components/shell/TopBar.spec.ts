@@ -38,17 +38,16 @@ describe('TopBar : structure', () => {
     expect(brand.text()).toBe('>_ julien-lachaux');
   });
 
-  it('contient la navigation « Sections » : vue d’ensemble puis Profil, Statut, XP, IA, Recos', async () => {
+  it('contient la navigation « Sections » : vue d’ensemble puis Profil, XP, IA, Recos (D73)', async () => {
     const wrapper = await mountBar(null);
 
     const nav = wrapper.get('nav');
     expect(nav.attributes('aria-label')).toBe('Sections');
     const buttons = nav.findAll('button');
-    expect(buttons).toHaveLength(6);
+    expect(buttons).toHaveLength(5);
     expect(buttons[0]!.attributes('aria-label')).toBe('Vue d’ensemble');
     expect(buttons.slice(1).map((button) => button.text())).toEqual([
       'Profil',
-      'Statut',
       'XP',
       'IA',
       'Recos',
@@ -64,7 +63,7 @@ describe('TopBar : structure', () => {
         .findAll('nav button')
         .slice(1)
         .map((button) => button.attributes('data-section')),
-    ).toEqual(['profile', 'status', 'experience', 'ai', 'recommendations']);
+    ).toEqual(['profile', 'experience', 'ai', 'recommendations']);
     expect(wrapper.get('nav button').attributes('data-section')).toBeUndefined();
   });
 
@@ -138,7 +137,6 @@ describe('TopBar : section courante', () => {
 
   it.each([
     ['profile', 'Profil'],
-    ['status', 'Statut'],
     ['experience', 'XP'],
     ['ai', 'IA'],
     ['recommendations', 'Recos'],
@@ -160,7 +158,6 @@ describe('TopBar : événements', () => {
 
     expect(wrapper.emitted('select')).toEqual([
       ['profile'],
-      ['status'],
       ['experience'],
       ['ai'],
       ['recommendations'],
@@ -189,7 +186,7 @@ describe('TopBar : anglais', () => {
         .findAll('nav button')
         .slice(1)
         .map((button) => button.text()),
-    ).toEqual(['Profile', 'Status', 'XP', 'AI', 'Recs']);
+    ).toEqual(['Profile', 'XP', 'AI', 'Recs']);
     expect(
       wrapper
         .get('.top-bar__actions')

@@ -4,19 +4,13 @@ import { describe, expect, it } from 'vitest';
 import BottomNav from './BottomNav.vue';
 
 describe('BottomNav', () => {
-  it('est la navigation « Sections » : cinq vrais boutons, icône décorative et libellé', async () => {
+  it('est la navigation « Sections » : quatre vrais boutons, icône décorative et libellé', async () => {
     const wrapper = await mountSuspended(BottomNav, { route: '/', props: { active: 'profile' } });
 
     const nav = wrapper.get('nav');
     expect(nav.attributes('aria-label')).toBe('Sections');
     const buttons = nav.findAll('button');
-    expect(buttons.map((button) => button.text())).toEqual([
-      'Profil',
-      'Statut',
-      'XP',
-      'IA',
-      'Recos',
-    ]);
+    expect(buttons.map((button) => button.text())).toEqual(['Profil', 'XP', 'IA', 'Recos']);
     for (const button of buttons) {
       expect(button.attributes('type')).toBe('button');
       expect(button.get('svg').attributes('aria-hidden')).toBe('true');
@@ -27,15 +21,14 @@ describe('BottomNav', () => {
     const wrapper = await mountSuspended(BottomNav, { route: '/', props: { active: 'profile' } });
 
     const icons = wrapper.findAll('button svg').map((icon) => icon.html());
-    expect(new Set(icons).size).toBe(5);
+    expect(new Set(icons).size).toBe(4);
   });
 
   it('nomme la section de chaque onglet (couleur de section de l’onglet actif)', async () => {
-    const wrapper = await mountSuspended(BottomNav, { route: '/', props: { active: 'status' } });
+    const wrapper = await mountSuspended(BottomNav, { route: '/', props: { active: 'ai' } });
 
     expect(wrapper.findAll('button').map((button) => button.attributes('data-section'))).toEqual([
       'profile',
-      'status',
       'experience',
       'ai',
       'recommendations',
@@ -44,7 +37,6 @@ describe('BottomNav', () => {
 
   it.each([
     ['profile', 'Profil'],
-    ['status', 'Statut'],
     ['experience', 'XP'],
     ['ai', 'IA'],
     ['recommendations', 'Recos'],
@@ -63,7 +55,6 @@ describe('BottomNav', () => {
 
     expect(wrapper.emitted('select')).toEqual([
       ['profile'],
-      ['status'],
       ['experience'],
       ['ai'],
       ['recommendations'],
@@ -75,7 +66,6 @@ describe('BottomNav', () => {
 
     expect(wrapper.findAll('button').map((button) => button.text())).toEqual([
       'Profile',
-      'Status',
       'XP',
       'AI',
       'Recs',
