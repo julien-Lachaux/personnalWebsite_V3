@@ -9,6 +9,19 @@ import {
   tabsMode,
   waitForSettledAnimations,
 } from './support/e2e.js';
+import {
+  breakStackLabel,
+  escapeRegExp,
+  experienceCount,
+  firstEmployment,
+  lookupMessage,
+  message,
+  messages,
+  techCount,
+  techName,
+  type ContentLocale,
+  type MessageParams,
+} from './support/content.js';
 
 // Parcours de la section Expérience (lot F5b, filtre par techno, cartes, easter egg) sur la vraie page,
 // à chaque taille d'écran des maquettes, en français et en anglais, sur les fixtures :
@@ -25,71 +38,94 @@ import {
 // - zone du filtre fixe pendant que la liste défile, cibles de 44 px sous 1024 px, axe WCAG 2.2 AA dans
 //   les quatre palettes (états : repos, panneau déplié, résultats, fenêtre ouverte).
 // Sous 1024 px, la section est celle de l'onglet XP ; au-delà, elle est dans la page avec les autres.
+//
+// Valeurs de contenu lues dans les données du site (P122-1, support/content.ts) : nombres
+// d'expériences et de technos, noms des technos, carte détaillée et puce de l'easter egg dans les
+// fixtures, libellés d'interface dans les messages i18n. Les slugs de l'URL (`kafka`, `typescript`,
+// `docker`, `php`) et la saisie `node` sont les entrées des scénarios.
+
+/** Technos combinées des scénarios « résultats » : un groupe complet et des expériences en partie. */
+const PAIR = ['typescript', 'docker'] as const;
+
+/** Valeurs attendues d'une langue. */
+function localeData(code: ContentLocale, path: string) {
+  const text = (key: string, params: MessageParams = {}, count?: number): string =>
+    message(code, `experience.${key}`, params, count);
+  const total = experienceCount(code);
+  const withPair = experienceCount(code, PAIR);
+  const others = total - withPair;
+  const detailed = firstEmployment(code);
+  return {
+    path,
+    label: text('filter.label'),
+    list: text('list.label'),
+    remove: (name: string) => text('filter.removeChip', { name }),
+    clearAll: text('filter.clearAll'),
+    allTechs: text('drawer.showAll', { n: techCount(code) }),
+    hideAll: text('drawer.hideAll'),
+    mainStack: text('drawer.mainStack'),
+    close: text('drawer.close'),
+    suggestions: text('suggestions.label'),
+    withAll: text('results.withAll', { n: withPair }),
+    withKafka: text('results.withOne', {
+      tech: techName(code, 'kafka'),
+      n: experienceCount(code, ['kafka']),
+    }),
+    showOthers: text('results.show', {}, others),
+    hideOthers: text('results.hide', {}, others),
+    othersTitle: text('results.others', { n: others }),
+    partial: text('results.partial', { techs: techName(code, 'docker') }),
+    empty: text('filter.live.empty'),
+    showAll: text('results.showAll', {}, total),
+    live: text('filter.live.results', {}, experienceCount(code, ['kafka'])),
+    detail: text('card.detailAt', { title: detailed.jobTitle, organisation: detailed.company }),
+    detailItems: detailed.achievements.length,
+    filterBy: (name: string) => text('card.filterBy', { name }),
+    kafka: techName(code, 'kafka'),
+    docker: techName(code, 'docker'),
+    typescript: techName(code, 'typescript'),
+    quick: {
+      docker: new RegExp(`^${escapeRegExp(techName(code, 'docker'))}`),
+      typescript: new RegExp(`^${escapeRegExp(techName(code, 'typescript'))}`),
+      node: new RegExp(`^${escapeRegExp(techName(code, 'nodejs'))}`),
+    },
+    count: {
+      all: total,
+      kafka: experienceCount(code, ['kafka']),
+      pair: withPair,
+      docker: experienceCount(code, ['docker']),
+      // Autres expériences qui n'ont, des deux technos, que Docker (« En partie : Docker »).
+      partialDocker: experienceCount(code, ['docker']) - withPair,
+    },
+    egg: {
+      chip: breakStackLabel(code),
+      back: text('easterEgg.close'),
+      install: text('easterEgg.install'),
+      done: text('easterEgg.done'),
+    },
+    tabs: message(code, 'shell.nav.label'),
+    xpTab: message(code, 'shell.sections.experience'),
+    profileTab: message(code, 'shell.sections.profile'),
+  };
+}
 
 const LOCALES = {
-  fr: {
-    path: '/',
-    label: 'filtrer par techno',
-    list: 'Liste des expériences',
-    remove: (name: string) => `Retirer le filtre ${name}`,
-    clearAll: 'Effacer tous les filtres',
-    allTechs: 'Toutes les technos (34)',
-    hideAll: 'Masquer la liste',
-    mainStack: 'stack principale',
-    close: 'Fermer',
-    withAll: 'Avec toutes ces technos · 2',
-    showOthers: 'Voir les 6 autres expériences',
-    hideOthers: 'Masquer les 6 autres expériences',
-    othersTitle: 'Les autres expériences · 6',
-    partial: 'En partie : Docker',
-    empty: 'Aucune expérience ne combine toutes ces technos',
-    showAll: 'Voir les 8 expériences',
-    live: '2 expériences avec toutes les technos choisies',
-    detail: 'Détail : Senior Software Engineer chez Nopillo',
-    filterBy: (name: string) => `Filtrer par ${name}`,
-    kafka: 'Apache Kafka',
-    egg: {
-      chip: 'Huile de coude',
-      back: 'Retour au CV',
-      done: 'Terminé. 0 vulnérabilité (sauf le dos).',
-    },
-    tabs: 'Sections',
-    xpTab: 'XP',
-    profileTab: 'Profil',
-  },
-  en: {
-    path: '/en',
-    label: 'filter by tech',
-    list: 'List of experiences',
-    remove: (name: string) => `Remove filter ${name}`,
-    clearAll: 'Clear all filters',
-    allTechs: 'All techs (34)',
-    hideAll: 'Hide the list',
-    mainStack: 'main stack',
-    close: 'Close',
-    withAll: 'With all these techs · 2',
-    showOthers: 'Show the 6 other experiences',
-    hideOthers: 'Hide the 6 other experiences',
-    othersTitle: 'The other experiences · 6',
-    partial: 'Partly: Docker',
-    empty: 'No experience combines all these techs',
-    showAll: 'Show the 8 experiences',
-    live: '2 experiences with all the chosen techs',
-    detail: 'Details: Senior Software Engineer at Nopillo',
-    filterBy: (name: string) => `Filter by ${name}`,
-    kafka: 'Apache Kafka',
-    egg: {
-      chip: 'Elbow grease',
-      back: 'Back to the CV',
-      done: 'Done. 0 vulnerabilities (except the back).',
-    },
-    tabs: 'Sections',
-    xpTab: 'XP',
-    profileTab: 'Profile',
-  },
+  fr: localeData('fr', '/'),
+  en: localeData('en', '/en'),
 } as const;
 
 type LocaleCode = keyof typeof LOCALES;
+
+/** Début du nom des puces du champ, dans l'une ou l'autre langue (« Retirer le filtre … »). */
+const REMOVE_ANY = new RegExp(
+  `^(${(['fr', 'en'] as const)
+    .map((code) =>
+      escapeRegExp(
+        lookupMessage(messages(code), 'experience.filter.removeChip').split('{')[0]!.trim(),
+      ),
+    )
+    .join('|')})`,
+);
 
 /** Page chargée, hydratée, sur la section Expérience (onglet XP sous 1024 px) : renvoie la section. */
 async function openExperience(page: Page, code: LocaleCode, query = ''): Promise<Locator> {
@@ -134,7 +170,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       await expect(field(section)).toHaveAccessibleName(locale.label);
       const list = section.getByRole('region', { name: locale.list });
       await expect(list).toHaveAttribute('tabindex', '0');
-      await expect(list.getByRole('article')).toHaveCount(8);
+      await expect(list.getByRole('article')).toHaveCount(locale.count.all);
       await expect(section.getByRole('heading', { level: 3 }).first()).toBeVisible();
       // Zone fixe : le filtre n'est pas dans la liste et ne bouge pas quand elle défile. La mesure de
       // départ attend la fin du glissement de l'onglet (340 ms sous 1024 px, coquille F3a).
@@ -158,15 +194,9 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       await expect(
         section.getByRole('button', { name: locale.remove(locale.kafka) }),
       ).toBeVisible();
-      await expect(section.locator('.result-groups__title').first()).toHaveText(
-        `${code === 'fr' ? 'Avec' : 'With'} ${locale.kafka} · 2`,
-      );
-      await expect(section.getByRole('article')).toHaveCount(2);
-      await expect(section.locator('[aria-live="polite"]')).toHaveText(
-        code === 'fr'
-          ? '2 expériences avec toutes les technos choisies'
-          : '2 experiences with all the chosen techs',
-      );
+      await expect(section.locator('.result-groups__title').first()).toHaveText(locale.withKafka);
+      await expect(section.getByRole('article')).toHaveCount(locale.count.kafka);
+      await expect(section.locator('[aria-live="polite"]')).toHaveText(locale.live);
     });
 
     test('clavier : le focus ouvre le panneau, Entrée choisit, Retour arrière retire, Échap ferme', async ({
@@ -182,7 +212,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
 
       await page.keyboard.type('kafka');
       const suggestions = section.getByRole('group', {
-        name: code === 'fr' ? 'Suggestions de technos' : 'Tech suggestions',
+        name: locale.suggestions,
       });
       await expect(suggestions.getByRole('button')).toHaveCount(1);
       await expect(suggestions.getByRole('button')).toContainText(locale.kafka);
@@ -197,14 +227,14 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       await expect(field(section)).toHaveValue('');
       // Choisir ne ferme pas le panneau : il réapparaît à la place des suggestions.
       expect(await drawerOpen(section)).toBe(true);
-      await expect(section.getByRole('article')).toHaveCount(2);
+      await expect(section.getByRole('article')).toHaveCount(locale.count.kafka);
 
       await page.keyboard.press('Backspace');
       await expect(section.getByRole('button', { name: locale.remove(locale.kafka) })).toHaveCount(
         0,
       );
       await expect(page).not.toHaveURL(/tech=/);
-      await expect(section.getByRole('article')).toHaveCount(8);
+      await expect(section.getByRole('article')).toHaveCount(locale.count.all);
 
       await page.keyboard.press('Escape');
       expect(await drawerOpen(section)).toBe(false);
@@ -223,15 +253,13 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
 
       await page.keyboard.type('node');
       const suggestions = section.getByRole('group', {
-        name: code === 'fr' ? 'Suggestions de technos' : 'Tech suggestions',
+        name: locale.suggestions,
       });
       const first = suggestions.getByRole('button').first();
       await expect(first).toHaveAttribute('aria-disabled', 'true');
       // Entrée n'ajoute pas une techno qui donnerait 0 résultat.
       await page.keyboard.press('Enter');
-      await expect(
-        section.getByRole('button', { name: /^(Retirer le filtre|Remove filter)/ }),
-      ).toHaveCount(2);
+      await expect(section.getByRole('button', { name: REMOVE_ANY })).toHaveCount(PAIR.length);
 
       await page.keyboard.press('Escape');
       await expect(field(section)).toHaveValue('');
@@ -259,9 +287,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       const node = all.locator('button[aria-disabled="true"]').first();
       await expect(node).toBeVisible();
       await node.click({ force: true });
-      await expect(
-        section.getByRole('button', { name: /^(Retirer le filtre|Remove filter)/ }),
-      ).toHaveCount(2);
+      await expect(section.getByRole('button', { name: REMOVE_ANY })).toHaveCount(PAIR.length);
       await expect(all.locator('.tech-chip--dashed').first()).toBeVisible();
       expect(
         await all
@@ -284,16 +310,18 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       const quick = section.locator('.filter-drawer__quick');
       await expect(quick).toBeVisible();
 
-      await quick.getByRole('button', { name: /^Docker/ }).click();
+      await quick.getByRole('button', { name: locale.quick.docker }).click();
 
       await expect(page).toHaveURL(/\?tech=docker$/);
       expect(await drawerOpen(section)).toBe(true);
-      await expect(quick.getByRole('button', { name: /^Docker/ })).toHaveAttribute(
+      await expect(quick.getByRole('button', { name: locale.quick.docker })).toHaveAttribute(
         'aria-pressed',
         'true',
       );
-      await expect(quick.getByRole('button', { name: /^TypeScript/ })).toContainText('2');
-      await expect(quick.getByRole('button', { name: /^Node\.js/ })).toHaveAttribute(
+      await expect(quick.getByRole('button', { name: locale.quick.typescript })).toContainText(
+        String(locale.count.pair),
+      );
+      await expect(quick.getByRole('button', { name: locale.quick.node })).toHaveAttribute(
         'aria-disabled',
         'true',
       );
@@ -318,7 +346,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       const section = await openExperience(page, code, '?tech=typescript,docker');
 
       await expect(section.getByText(locale.withAll, { exact: true })).toBeVisible();
-      await expect(section.getByRole('article')).toHaveCount(2);
+      await expect(section.getByRole('article')).toHaveCount(locale.count.pair);
       const show = section.getByRole('button', { name: locale.showOthers });
       await expect(show).toHaveAttribute('aria-expanded', 'false');
       await show.click();
@@ -328,22 +356,24 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         'true',
       );
       await expect(section.getByText(locale.othersTitle, { exact: true })).toBeVisible();
-      await expect(section.getByRole('article')).toHaveCount(8);
-      await expect(section.getByText(locale.partial, { exact: true })).toHaveCount(2);
+      await expect(section.getByRole('article')).toHaveCount(locale.count.all);
+      await expect(section.getByText(locale.partial, { exact: true })).toHaveCount(
+        locale.count.partialDocker,
+      );
       const dimmed = section.locator('.experience-card--dimmed').first();
       expect(
         Number(await dimmed.evaluate((element) => getComputedStyle(element).opacity)),
       ).toBeLessThan(1);
 
       await section.getByRole('button', { name: locale.hideOthers }).click();
-      await expect(section.getByRole('article')).toHaveCount(2);
+      await expect(section.getByRole('article')).toHaveCount(locale.count.pair);
 
       // Aucune expérience ne combine tout : pas de page vide.
       const empty = await openExperience(page, code, '?tech=typescript,php');
       await expect(empty.getByText(locale.empty, { exact: false }).first()).toBeVisible();
       await expect(empty.getByRole('article')).toHaveCount(0);
       await empty.getByRole('button', { name: locale.showAll }).click();
-      await expect(empty.getByRole('article')).toHaveCount(8);
+      await expect(empty.getByRole('article')).toHaveCount(locale.count.all);
     });
 
     test('carte : accordéon au clavier, aria-expanded et durée de 320 ms', async ({ page }) => {
@@ -362,7 +392,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
 
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
       await expect(panel).toBeVisible();
-      await expect(panel.getByRole('listitem')).toHaveCount(4);
+      await expect(panel.getByRole('listitem')).toHaveCount(locale.detailItems);
       await page.keyboard.press('Space');
       await expect(toggle).toHaveAttribute('aria-expanded', 'false');
       await expect(panel).toBeHidden();
@@ -394,24 +424,26 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       });
 
       const chip = section
-        .getByRole('button', { name: locale.filterBy('Docker'), exact: true })
+        .getByRole('button', { name: locale.filterBy(locale.docker), exact: true })
         .first();
       await chip.click();
 
       await expect(page).toHaveURL(/\?tech=docker$/);
-      await expect(section.getByRole('button', { name: locale.remove('Docker') })).toBeVisible();
       await expect(
-        section.getByRole('button', { name: locale.filterBy('Docker'), exact: true }).first(),
+        section.getByRole('button', { name: locale.remove(locale.docker) }),
+      ).toBeVisible();
+      await expect(
+        section.getByRole('button', { name: locale.filterBy(locale.docker), exact: true }).first(),
       ).toHaveAttribute('aria-pressed', 'true');
       await expect.poll(async () => list.evaluate((element) => element.scrollTop)).toBe(0);
-      await expect(section.getByRole('article')).toHaveCount(4);
+      await expect(section.getByRole('article')).toHaveCount(locale.count.docker);
 
       await section
-        .getByRole('button', { name: locale.filterBy('Docker'), exact: true })
+        .getByRole('button', { name: locale.filterBy(locale.docker), exact: true })
         .first()
         .click();
       await expect(page).not.toHaveURL(/tech=/);
-      await expect(section.getByRole('article')).toHaveCount(8);
+      await expect(section.getByRole('article')).toHaveCount(locale.count.all);
     });
 
     test('effacer, puces du champ : retirer une puce rend le focus au champ sans ouvrir le panneau', async ({
@@ -419,19 +451,19 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
     }) => {
       const section = await openExperience(page, code, '?tech=typescript,docker');
 
-      await section.getByRole('button', { name: locale.remove('TypeScript') }).click();
+      await section.getByRole('button', { name: locale.remove(locale.typescript) }).click();
       await expect(page).toHaveURL(/\?tech=docker$/);
       await expect(field(section)).toBeFocused();
       expect(await drawerOpen(section)).toBe(false);
 
       await section.getByRole('button', { name: locale.clearAll }).click();
       await expect(page).not.toHaveURL(/tech=/);
-      await expect(section.getByRole('article')).toHaveCount(8);
+      await expect(section.getByRole('article')).toHaveCount(locale.count.all);
     });
 
     test('le filtre survit au rechargement et au changement d’onglet', async ({ page }) => {
       const section = await openExperience(page, code, '?tech=kafka');
-      await expect(section.getByRole('article')).toHaveCount(2);
+      await expect(section.getByRole('article')).toHaveCount(locale.count.kafka);
 
       if (tabsMode(page)) {
         const nav = page.getByRole('navigation', { name: locale.tabs });
@@ -439,7 +471,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         await expect(section).toBeHidden();
         await nav.getByRole('button', { name: locale.xpTab, exact: true }).click();
         await expect(section).toBeVisible();
-        await expect(section.getByRole('article')).toHaveCount(2);
+        await expect(section.getByRole('article')).toHaveCount(locale.count.kafka);
       }
       await expect(page).toHaveURL(/\?tech=kafka$/);
 
@@ -451,7 +483,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
           .getByRole('button', { name: locale.xpTab, exact: true })
           .click();
       }
-      await expect(section.getByRole('article')).toHaveCount(2);
+      await expect(section.getByRole('article')).toHaveCount(locale.count.kafka);
       await expect(
         section.getByRole('button', { name: locale.remove(locale.kafka) }),
       ).toBeVisible();
@@ -477,7 +509,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       // Les lignes arrivent une à une : la dernière n'est pas encore là, puis elle apparaît.
       const done = dialog.getByText(locale.egg.done);
       await expect(done).toHaveCSS('opacity', '0');
-      await expect(dialog.getByText('npm install huile-de-coude')).toHaveCSS('opacity', '1', {
+      await expect(dialog.getByText(locale.egg.install)).toHaveCSS('opacity', '1', {
         timeout: 2_000,
       });
       await expect(done).toHaveCSS('opacity', '1', { timeout: 8_000 });
@@ -624,7 +656,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
           const section = await openExperience(page, code, '?tech=typescript,docker');
           await field(section).fill('s');
           const suggestions = section.getByRole('group', {
-            name: code === 'fr' ? 'Suggestions de technos' : 'Tech suggestions',
+            name: locale.suggestions,
           });
           await expect(suggestions).toBeVisible();
           await expectAxeClean(page, `${palette.name}, suggestions`);
@@ -647,7 +679,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
 
           await section.getByRole('button', { name: locale.showAll }).click();
           await section.locator('.accordion__toggle').first().click();
-          await expect(section.getByRole('article')).toHaveCount(8);
+          await expect(section.getByRole('article')).toHaveCount(locale.count.all);
           await expectAxeClean(page, `${palette.name}, accordéon ouvert`);
         });
 
