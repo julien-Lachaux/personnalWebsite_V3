@@ -17,3 +17,17 @@ export type {
   AiTileView,
   AiToolsView,
 } from '../../data/cv-view.js';
+
+// Page IA v8 (SPEC v8 § V8-8, L135-01) : vues de `AiOverviewPage` et de ses parties, à côté de la v7
+// jusqu'à la bascule de `mapAi` sur `pageV8`.
+export type {
+  AiExamplesPartView,
+  AiLevelPartView,
+  AiLoopsPartView,
+  AiMethodPartView,
+  AiPageV8View,
+  AiPartTitleView,
+  AiPrincipleView,
+  AiProductPartView,
+  AiTeamPartView,
+} from '../../data/cv-view.js';
