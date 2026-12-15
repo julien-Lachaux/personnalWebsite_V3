@@ -124,6 +124,16 @@ la plus récente l'emporte là où elles se contredisent. D70 est réservée au 
 | D80 | Recommandations traduites (14 déc., décision de Julien) | Sur la page anglaise, les recommandations sont traduites par défaut, avec un bouton « Translation / Version originale » qui affiche le texte français. **Révise** la règle « les citations ne sont pas traduites » (`docs/04-front-donnees.md`, Recommandations ; brief back-001) (`handoff-v8/SPEC.md#V8-9`). Carte de mise en œuvre : à créer. |
 | D81 | Sélecteur FR / EN (14 déc., décision de Julien) | Changer de langue garde la section ouverte, les filtres d'Expérience et le thème. La forme du bouton (D43) et le moyen de garder l'état entre `/` et `/en` sont des points ouverts du handoff v8 (7 et 8) (`handoff-v8/SPEC.md#V8-10`). Carte de mise en œuvre : à créer. |
 
+### Décision du 15 décembre 2026 (préloader, lot 139)
+
+Carte Trello « Préloader carrés » (décisions de Julien, dernière activité le 14 déc. 2026) ;
+maquettes versées dans `apps/web/design/handoff-v8/preloader/` (provenance et empreintes dans
+son `LISEZMOI.md`). D82 est prise par le lot 137.
+
+| # | Sujet | Décision |
+| --- | --- | --- |
+| D83 | Préloader « carrés » (décision de Julien, carte Trello du 14 déc.) | À **chaque chargement** de page (pas seulement à la première visite), une surcouche anime des carrés vers la mise en page affichée : un carré vert (style de la pastille « senior » : `--sen-bg`, `--neon`, `--sen-sh`) tombe au centre, s'écrase, s'étire, se divise en un rang qui saute, puis chaque carré grandit **sans rebond** vers sa cible (vert → navigation, violets → fenêtres, orange → `ia.md`) avant le fondu ; environ 1,5 s. Texte du bas `$ npm run julien-lachaux --cv`, **identique en français et en anglais**, marqué `lang="en"`, au moins 4,5:1. **Variante selon la disposition affichée**, jamais selon une largeur écrite en dur : navigation en bas → variante mobile (vert vers la zone du bas, un violet vers la section ouverte, les autres tournent et disparaissent), sinon bureau ; cibles et nombre de carrés relevés dans le DOM (`getBoundingClientRect`, `app/domain/preloader.ts`). `transform` et `opacity` seulement (FLIP) ; aucune dépendance ajoutée. Script de tête séparé (`app/domain/preloader-script.ts`, après celui du thème D5, empreinte `PRELOADER_SCRIPT_SHA256` ajoutée à la CSP par `csp-hashes.mjs`, rien d'autre ne change) : il pose la classe `preloading` sur `<html>` avant le premier affichage, seulement si `data-motion="normal"` (rien sous `prefers-reduced-motion` ni « Réduire les animations », rien sans JavaScript), et la retire au plus tard à 1,8 s, à toute touche (Échap compris : une touche ne doit pas déplacer le focus sous la surcouche) et à tout appui. Surcouche `aria-hidden`, rien de focalisable, le focus n'est jamais déplacé ; position fixe, aucun décalage de mise en page. |
+
 ## Structure d'`apps/web`
 
 ```
