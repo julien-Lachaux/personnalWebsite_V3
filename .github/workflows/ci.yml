@@ -409,7 +409,8 @@ jobs:
   # Ici le job fautif se termine normalement, donc « en échec » ; ce job de surveillance, lancé en
   # parallèle, lit les jobs du run toutes les 15 s et, dès qu'un job surveillé est conclu `failure`, écrit
   # un résumé puis annule le run : seuls les jobs encore en cours (et celui-ci) sont annulés. Exclus de la
-  # surveillance : la mutation, la revue et ce job. Pas de checkout (aucun identifiant git) ; `actions:
+  # surveillance : la mutation, son job de sélection des paquets (`changements`, L123 : son échec ne doit
+  # pas annuler le run, la mutation retombe alors sur « tout tourne »), la revue et ce job. Pas de checkout (aucun identifiant git) ; `actions:
   # write` seulement. Non requis par la protection de develop.
   arret-premier-echec:
     name: Arrêt au premier échec
@@ -433,7 +434,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
         run: |
-          watched='select(.name | test("^(Test par mutation|Revue PR|Arrêt au premier échec)") | not)'
+          watched='select(.name | test("^(Test par mutation|Paquets concernés par la mutation|Revue PR|Arrêt au premier échec)") | not)'
           # Lecture de l'API : trois tentatives espacées. Un échec d'infrastructure (API injoignable, JSON
           # illisible) ne rend jamais ce job rouge : avertissement, puis on reprend la surveillance.
           fetch_jobs() {
@@ -485,6 +486,10 @@ jobs:
     # run planifié les compte, en incrémental (`--force` quand les dépendances changent), et enregistre
     # l'incrément. Limite : l'incrémental ne voit pas qu'un test a changé pour un mutant statique.
     # Les seuils sont les mêmes : sur une PR, le score porte sur les mutants non ignorés.
+    # Risque connu (L123, P123-2) : contrats et front reçoivent `--ignoreStatic` mais Stryker leur applique
+    # directement `thresholds.break` (100), sans score hors statiques recalculé comme pour l'API
+    # (merge-mutation-reports.mjs) : un mutant mixte pourrait faire échouer une PR. Jamais observé ;
+    # le seuil ne s'abaisse pas.
     # Une matrice par paquet : le job unique enchaînait les trois paquets et l'API (18 min sur 16 cœurs
     # en local) dépassait les 45 min sur l'exécuteur à 4 cœurs. Stryker n'écrit son incrément qu'en FIN
     # de run : un run interrompu par le délai n'enregistre rien et le suivant repart de zéro. D'où un
