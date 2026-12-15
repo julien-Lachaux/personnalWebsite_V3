@@ -327,7 +327,9 @@ jobs:
     name: Front parcours Playwright + axe (${{ matrix.project }})
     if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # D70 (provisoire, à revalider par Julien) : 1 worker sur l'exécuteur à 4 cœurs ; 810 tests de
+    # desktop-1280 annulés à 20 min (run 49439130019), autres tailles entre 11 et 16 min.
+    timeout-minutes: 35
     permissions:
       contents: read
     strategy:
