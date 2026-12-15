@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { message, profileTitle, type ContentLocale } from './support/content.js';
 import { expectAxeClean, waitForHydration } from './support/e2e.js';
 
 // Pages annexes et référencement (lot F7), à chaque taille d'écran des maquettes :
@@ -54,26 +55,36 @@ async function seo(page: Page) {
   });
 }
 
+// Libellés attendus lus dans les messages i18n, titre de l'accueil dans les données du profil
+// (P122-1, support/content.ts). Les rubriques sont celles du RGAA, dans l'ordre de la page.
+const DECLARATION_SECTIONS = [
+  'status',
+  'standard',
+  'technologies',
+  'tests',
+  'issues',
+  'contact',
+  'remedies',
+] as const;
+
+function declaration(locale: ContentLocale) {
+  return {
+    title: message(locale, 'declaration.title'),
+    back: message(locale, 'declaration.back'),
+    sections: DECLARATION_SECTIONS.map((key) => message(locale, `declaration.${key}.title`)),
+    status: message(locale, 'declaration.status.value'),
+    contact: message(locale, 'declaration.contact.link'),
+    subject: message(locale, 'declaration.contact.subject'),
+  };
+}
+
 const DECLARATIONS = [
   {
     locale: 'fr',
     path: '/accessibilite',
     other: '/en/accessibility',
     home: '/',
-    title: 'Déclaration d’accessibilité',
-    back: 'Retour à l’accueil',
-    sections: [
-      'État de conformité',
-      'Référentiel visé',
-      'Technologies utilisées',
-      'Environnement de test',
-      'Contenus non accessibles',
-      'Retour d’information et contact',
-      'Voies de recours',
-    ],
-    status: 'non conforme',
-    contact: 'M’écrire par e-mail',
-    subject: 'Accessibilité du site',
+    ...declaration('fr'),
     languageLink: 'EN',
   },
   {
@@ -81,20 +92,7 @@ const DECLARATIONS = [
     path: '/en/accessibility',
     other: '/accessibilite',
     home: '/en',
-    title: 'Accessibility statement',
-    back: 'Back to the home page',
-    sections: [
-      'Compliance status',
-      'Target standard',
-      'Technologies used',
-      'Test environment',
-      'Inaccessible content',
-      'Feedback and contact',
-      'How to seek redress',
-    ],
-    status: 'non-compliant',
-    contact: 'Email me',
-    subject: 'Website accessibility',
+    ...declaration('en'),
     languageLink: 'FR',
   },
 ] as const;
@@ -180,19 +178,19 @@ const NOT_FOUND = [
     locale: 'fr',
     path: '/page-inconnue',
     file: '404.html',
-    title: 'Page introuvable',
-    back: 'Retour à l’accueil',
+    title: message('fr', 'notFound.title'),
+    back: message('fr', 'notFound.back'),
     home: '/',
-    homeHeading: 'Développeur full-stack',
+    homeHeading: profileTitle('fr'),
   },
   {
     locale: 'en',
     path: '/en/unknown-page',
     file: 'en/404.html',
-    title: 'Page not found',
-    back: 'Back to the home page',
+    title: message('en', 'notFound.title'),
+    back: message('en', 'notFound.back'),
     home: '/en',
-    homeHeading: 'Full-stack developer',
+    homeHeading: profileTitle('en'),
   },
 ] as const;
 
@@ -328,11 +326,13 @@ const frenchOnly = [
   ),
 ];
 
+// Témoin de la liste : deux libellés propres au français, deux identiques dans les deux langues,
+// lus dans les messages.
 test('les libellés français à chercher dans les pages anglaises sont relevés', () => {
-  expect(frenchOnly).toContain('Aller au contenu');
-  expect(frenchOnly).toContain('Déclaration d’accessibilité');
-  expect(frenchOnly).not.toContain('XP');
-  expect(frenchOnly).not.toContain('CV PDF');
+  expect(frenchOnly).toContain(message('fr', 'common.skipToContent'));
+  expect(frenchOnly).toContain(message('fr', 'declaration.title'));
+  expect(frenchOnly).not.toContain(message('fr', 'shell.sections.experience'));
+  expect(frenchOnly).not.toContain(message('fr', 'shell.actions.cv'));
 });
 
 const ENGLISH_PAGES = [

@@ -131,6 +131,12 @@ la plus récente l'emporte là où elles se contredisent. D70 est réservée au 
 |---|---|---|
 | P136-1 | Aperçu latéral qui défile : région atteignable au clavier (15 déc., lot 136, décision provisoire de l'orchestrateur, **à revalider par Julien**) | Au texte agrandi (115 et 130 %) ou espacé, les aperçus de D76 s'alignent en haut et défilent (WCAG 1.4.4, 1.4.10, 1.4.12) ; sans élément focalisable, ils déclenchent la règle axe `scrollable-region-focusable` (WCAG 2.1.1). Un aperçu **qui défile** devient donc une région atteignable au clavier : `tabindex="0"`, `role="region"`, nom accessible tiré du titre de la tuile, posés seulement quand il défile (réglage `overflow-y: auto` et contenu plus haut que sa boîte, mesurés par `TileGrid`) ; sinon, aucun arrêt de tabulation. L'aperçu ne contient toujours aucun lien ni bouton : l'aperçu XP reste « sans interaction » au sens de D76 (aucun contrôle). À la hauteur de 1280 × 844, où les aperçus sont plus hauts que la tuile, la coupe de D68 est gardée. |
 
+### Décision du 15 décembre 2026 (lot 132)
+
+| # | Sujet | Décision |
+|---|---|---|
+| P122-1 | e2e du front : valeurs de contenu dérivées des données (15 déc., demande de Julien, validée par Julien le 15 déc. ; appliquée à l'API par le lot 122, au front par le lot 132) | Dans un parcours Playwright, une valeur attendue qui vient du contenu (textes, noms, nombres, listes du CV) est lue à la source qui alimente le site généré des parcours (fixtures `app/data/fixtures/cv.<langue>.ts`, données brutes, sans le mapping ni la logique de `domain/` qu'elles servent à tester), jamais recopiée ; un libellé d'interface se lit dans `i18n/locales/<langue>/*.json`. Assistant commun : `apps/web/test/support/content.ts`, exercé par `test/content-support.e2e.ts`. Restent écrits en dur : ce qui n'est pas du contenu (clés de stockage, palettes, tailles d'écran, règles CSP, structure dictée par une décision), les entrées d'un scénario (slugs d'URL, saisies) et un texte qui n'existe que dans un composant. Aucune assertion retirée ni affaiblie : seule change la provenance de la valeur attendue. Passage de `ai-*`, `neon-pills`, `shell`, `status-ai` et `v7-journeys` après les lots 133 et 135. |
+
 ## Structure d'`apps/web`
 
 ```
