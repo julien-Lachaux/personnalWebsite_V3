@@ -8,7 +8,7 @@ let original: string[] = [];
 
 beforeEach(() => {
   original = useRuntimeConfig().public.cvFiles;
-  useRuntimeConfig().public.cvFiles = ['cv-fr.pdf', 'cv-en.pdf'];
+  useRuntimeConfig().public.cvFiles = ['CV-Nom-FR.pdf', 'CV-Nom-EN.pdf'];
 });
 
 afterEach(() => {
@@ -20,7 +20,7 @@ describe('CvButton (D22, D44)', () => {
     for (const route of ['/', '/en']) {
       const wrapper = await mountSuspended(CvButton, {
         route,
-        props: { href: '/cv/cv-fr.pdf' },
+        props: { href: '/cv/CV-Nom-FR.pdf' },
       });
 
       expect(

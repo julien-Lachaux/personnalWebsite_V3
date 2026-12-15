@@ -18,15 +18,15 @@ afterEach(() => {
 
 describe('CvButton, version dont le fichier manque (D44)', () => {
   it('sans CV anglais : l’entrée anglaise reste affichée, inactive, « (bientôt) »', async () => {
-    useRuntimeConfig().public.cvFiles = ['cv-fr.pdf'];
+    useRuntimeConfig().public.cvFiles = ['CV-Nom-FR.pdf'];
 
     const wrapper = await mountSuspended(CvButton, {
       route: '/',
-      props: { href: '/cv/cv-fr.pdf' },
+      props: { href: '/cv/CV-Nom-FR.pdf' },
     });
 
     const [french, english] = wrapper.findAll('li a');
-    expect(french!.attributes('href')).toBe('/cv/cv-fr.pdf');
+    expect(french!.attributes('href')).toBe('/cv/CV-Nom-FR.pdf');
     expect(french!.text()).toBe('Version française');
     expect(english!.text()).toBe('Version anglaise (bientôt)');
     expect(english!.attributes('aria-disabled')).toBe('true');
@@ -37,11 +37,11 @@ describe('CvButton, version dont le fichier manque (D44)', () => {
   });
 
   it('même mention en anglais : « (coming soon) »', async () => {
-    useRuntimeConfig().public.cvFiles = ['cv-fr.pdf'];
+    useRuntimeConfig().public.cvFiles = ['CV-Nom-FR.pdf'];
 
     const wrapper = await mountSuspended(CvButton, {
       route: '/en',
-      props: { href: '/cv/cv-en.pdf' },
+      props: { href: '/cv/CV-Nom-EN.pdf' },
     });
 
     expect(wrapper.findAll('li a').map((link) => link.text())).toEqual([
@@ -51,11 +51,11 @@ describe('CvButton, version dont le fichier manque (D44)', () => {
   });
 
   it('avec les deux CV : deux liens, aucune entrée inactive', async () => {
-    useRuntimeConfig().public.cvFiles = ['cv-en.pdf', 'cv-fr.pdf'];
+    useRuntimeConfig().public.cvFiles = ['CV-Nom-EN.pdf', 'CV-Nom-FR.pdf'];
 
     const wrapper = await mountSuspended(CvButton, {
       route: '/en',
-      props: { href: '/cv/cv-en.pdf' },
+      props: { href: '/cv/CV-Nom-EN.pdf' },
     });
 
     expect(wrapper.findAll('li a[aria-disabled]')).toHaveLength(0);
@@ -67,7 +67,7 @@ describe('CvButton, version dont le fichier manque (D44)', () => {
 
     const wrapper = await mountSuspended(CvButton, {
       route: '/',
-      props: { href: '/cv/cv-fr.pdf' },
+      props: { href: '/cv/CV-Nom-FR.pdf' },
     });
 
     expect(wrapper.findAll('li a[aria-disabled="true"]')).toHaveLength(2);

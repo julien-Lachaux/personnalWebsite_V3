@@ -7,7 +7,7 @@ import DeclarationPage from './accessibilite.vue';
 // Contenus non accessibles (D33, D34, D47) : la liste réelle de `declaration.issues.items`, dans les deux
 // langues. D38 (« placeholder » de la section IA sans `lang`) n'y figure pas : il n'apparaît pas en
 // production. La phrase sur la langue du CV dépend des CV présents au build (`cvFiles`, D47) : français
-// seul tant que `cv-en.pdf` manque, français et anglais dès qu'il est déposé (14 déc. 2026). Le CV est
+// seul tant que `CV-Nom-EN.pdf` manque, français et anglais dès qu'il est déposé (14 déc. 2026). Le CV est
 // balisé depuis le 14 déc. 2026 mais pas conforme PDF/UA (veraPDF) : la mention reste, reformulée (D33).
 // Elle sera retirée avec ce test à la conformité ; le repli « aucun défaut » est vérifié par
 // `accessibilite-issues-empty.spec.ts`.
@@ -52,7 +52,10 @@ async function issues(route: string, heading: string): Promise<{ tag: string; it
 
 describe('déclaration d’accessibilité : liste réelle des contenus non accessibles', () => {
   it('relève les CV du build : le français et l’anglais au dépôt (cas actuel)', () => {
-    expect([...original].sort()).toEqual(['cv-en.pdf', 'cv-fr.pdf']);
+    expect([...original].sort()).toEqual([
+      expect.stringMatching(/-EN\.pdf$/),
+      expect.stringMatching(/-FR\.pdf$/),
+    ]);
   });
 
   it('en français, sous /accessibilite : le CV PDF non conforme PDF/UA, en deux langues, et lui seul', async () => {
@@ -69,8 +72,8 @@ describe('déclaration d’accessibilité : liste réelle des contenus non acces
     });
   });
 
-  it('sans cv-en.pdf : le CV est rédigé en français, y compris pour le site anglais (fr)', async () => {
-    setCvFiles(['cv-fr.pdf']);
+  it('sans CV-Nom-EN.pdf : le CV est rédigé en français, y compris pour le site anglais (fr)', async () => {
+    setCvFiles(['CV-Nom-FR.pdf']);
 
     expect(await issues('/accessibilite', 'Contenus non accessibles')).toEqual({
       tag: 'UL',
@@ -78,8 +81,8 @@ describe('déclaration d’accessibilité : liste réelle des contenus non acces
     });
   });
 
-  it('sans cv-en.pdf : le CV est rédigé en français, y compris pour le site anglais (en)', async () => {
-    setCvFiles(['cv-fr.pdf']);
+  it('sans CV-Nom-EN.pdf : le CV est rédigé en français, y compris pour le site anglais (en)', async () => {
+    setCvFiles(['CV-Nom-FR.pdf']);
 
     expect(await issues('/en/accessibility', 'Inaccessible content')).toEqual({
       tag: 'UL',
