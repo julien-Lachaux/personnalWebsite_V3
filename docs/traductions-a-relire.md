@@ -92,7 +92,7 @@ puis retire la ligne et le commentaire correspondants. Aucune traduction n'est d
 | 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | daily_text | Usage quotidien de l’IA dans ma pratique de développement, développement agentique avec Mastra, veille technique active. | Daily use of AI in my development practice, agentic development with Mastra, active technology watch. |
 | 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | tile_tags[1] | méthode · outils | method · tools |
 | 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | tile_tags[2] | orchestration multi-agents | multi-agent orchestration |
-| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | tile_hook_lead | J’intègre l’IA dans les produits,  | I integrate AI into products,  |
+| 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | tile_hook_lead | J’intègre l’IA dans les produits,  | I build AI into products,  |
 | 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | tile_hook_emphasis | et je code avec une équipe d’agents. | and I code with a team of agents. |
 | 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | tile_text | Ma méthode, mes deux boucles et ce que je construis avec une équipe d’agents. | My method, my two loops and what I build with a team of agents. |
 | 0007_ai_overview.sql | ai_overview_translations | ai-overview (id 1) | tile_button | Explorer ma méthode IA | Explore my AI method |

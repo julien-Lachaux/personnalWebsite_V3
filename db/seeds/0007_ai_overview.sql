@@ -599,7 +599,7 @@ values (
     'multi-agent orchestration'
   ],
   -- EN : à relire
-  'I integrate AI into products, ',
+  'I build AI into products, ',
   -- EN : à relire
   'and I code with a team of agents.',
   '',
