@@ -2,7 +2,11 @@ import { cp, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { AiOverviewPageV8Schema } from '@siteperso/contracts';
+import {
+  aiOverviewPageV8EnExample,
+  aiOverviewPageV8FrExample,
+  AiOverviewPageV8Schema,
+} from '@siteperso/contracts';
 import { type Sql } from 'postgres';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -187,6 +191,19 @@ describe('page IA v8 (BF-31)', () => {
       expect(texts).toContain('Un projet où l’IA peut aider, sans perdre la main ?');
       expect(texts.join(' ')).toContain('« quel modèle pour quel type de tâche »');
     });
+
+    it.each([
+      ['fr', aiOverviewPageV8FrExample],
+      ['en', aiOverviewPageV8EnExample],
+    ] as const)(
+      'reprend mot pour mot la fixture du contrat (%s), aux insécables près',
+      async (locale, fixture) => {
+        const spaced = (value: unknown): unknown =>
+          JSON.parse(JSON.stringify(value).replaceAll(' ', ' '));
+
+        expect(spaced((await row(locale)).page_v8)).toStrictEqual(spaced(fixture));
+      },
+    );
 
     it('n’ajoute aucune espace insécable en anglais', async () => {
       expect(strings((await row('en')).page_v8).join(' ')).not.toContain(' ');
