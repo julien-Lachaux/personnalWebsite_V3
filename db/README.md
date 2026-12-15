@@ -65,8 +65,8 @@ quel langage (le portage Rust reprendra ces fichiers tels quels).
     `ALLOW_PRODUCTION_PURGE=yes`.
 - Lignes uniques sans slug : `profile` et `ai_overview` (id = 1) s'écrivent par `on conflict (id)`. La section IA
   n'a pas de `published` : elle est servie tant qu'elle n'est pas marquée supprimée et qu'elle a une traduction `fr`.
-- Une entité sans traduction `en` est valide (repli sur la ligne `fr` entière) : c'est le cas des recommandations,
-  dont les citations ne sont pas traduites.
+- Une entité sans traduction `en` est valide (repli sur la ligne `fr` entière). Les recommandations ont
+  désormais leur traduction `en` (BF-25) ; leur langue d'écriture est `recommendations.original_locale`.
 - Les seeds référencent les lignes par `slug` (sous-requêtes), jamais par id numérique.
 - Aucune donnée personnelle de contact (e-mail, téléphone) : le contact est géré par le front.
 - Traductions `fr` obligatoires, `en` fournies et marquées « à relire » dans un commentaire SQL

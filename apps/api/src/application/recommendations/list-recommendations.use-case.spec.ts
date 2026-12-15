@@ -13,6 +13,8 @@ const recommendation = (slug: string, locale: 'fr' | 'en'): Recommendation => ({
   recommendedOn: '2025-12-08',
   paragraphs: [`Paragraphe 1 ${slug}`, `Paragraphe 2 ${slug}`],
   locale,
+  originalLocale: 'fr',
+  originalParagraphs: [`Original ${slug}`],
 });
 
 /** Dépôt en mémoire : tri, filtrage et repli sont la tâche du dépôt. */
@@ -43,6 +45,7 @@ describe('ListRecommendationsUseCase (BF-4)', () => {
         recommendedOn: '2025-12-08',
         paragraphs: ['Paragraphe 1 b', 'Paragraphe 2 b'],
         locale: 'en',
+        original: { locale: 'fr', paragraphs: ['Original b'] },
       },
       {
         slug: 'a',
@@ -52,6 +55,7 @@ describe('ListRecommendationsUseCase (BF-4)', () => {
         recommendedOn: '2025-12-08',
         paragraphs: ['Paragraphe 1 a', 'Paragraphe 2 a'],
         locale: 'fr',
+        original: null,
       },
     ]);
   });

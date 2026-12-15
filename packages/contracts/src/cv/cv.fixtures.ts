@@ -13,6 +13,7 @@ export const skillExample = {
   iconPath: null,
   groupSlug: 'langages',
   mainStackOrder: 1,
+  mainStackNote: null,
 };
 
 export const cvExample: Cv = {
@@ -136,6 +137,7 @@ export const cvExample: Cv = {
       recommendedOn: '2025-12-08',
       paragraphs: ['Premier paragraphe.', 'Second paragraphe.'],
       locale: 'fr',
+      original: null,
     },
   ],
   aiOverview: {

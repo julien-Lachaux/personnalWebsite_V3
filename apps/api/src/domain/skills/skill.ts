@@ -12,4 +12,6 @@ export interface Skill {
   readonly groupSlug: string;
   /** Rang dans la stack principale (1 = premier) ; `null` hors de la stack principale. */
   readonly mainStackOrder: number | null;
+  /** Précision affichée après le nom dans la stack principale, traduite ; `null` sans précision. */
+  readonly mainStackNote: string | null;
 }

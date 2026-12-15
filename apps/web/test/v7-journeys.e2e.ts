@@ -14,7 +14,8 @@ import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.j
 //   (« rien de coupé », texte à 100 %) ;
 // - Profil ou Statut agrandi, l'autre dans la colonne latérale (L110-02) ; XP et IA agrandies sur toute la hauteur, Statut à la
 //   hauteur de son contenu ;
-// - la colonne latérale : XP montre d'abord le dernier poste, le schéma IA n'y est jamais visible ;
+// - la colonne latérale : XP montre d'abord le dernier poste, le schéma IA y est visible (aperçu de la
+//   maquette, D63 et D68) ;
 // - la page IA au clavier : « Explorer » (Entrée) ouvre le bloc et y met le focus, sommaire de sept
 //   liens parcourus dans l'ordre (Tab) et suivis (Entrée), cibles de 44 px (onglets) ou 36 px (bureau),
 //   sept parties numérotées, Nopillo en dernier, appel final aux couleurs de la section, pas de
@@ -210,13 +211,13 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         const xp = await box(tile(page, 'experience'));
         await expect(tile(page, other)).toBeVisible();
         await expect(tile(page, other)).not.toHaveAttribute('inert');
-        // À droite de la tuile agrandie, sans la recouvrir, sous XP.
+        // À droite de la tuile agrandie, sans la recouvrir, au-dessus d'XP (ordre des sections, D68).
         expect(side.left, `${target}/${other}`).toBeGreaterThanOrEqual(expanded.right + GAP - 1);
         const overlap =
           Math.max(0, Math.min(side.right, expanded.right) - Math.max(side.left, expanded.left)) *
           Math.max(0, Math.min(side.bottom, expanded.bottom) - Math.max(side.top, expanded.top));
         expect(overlap, `${target}/${other}`).toBe(0);
-        expect(side.top, `${target}/${other}`).toBeGreaterThan(xp.top);
+        expect(side.top, `${target}/${other}`).toBeLessThan(xp.top);
       }
     });
 
@@ -271,7 +272,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       expect(status.bottom).toBeLessThan(grid.bottom - GAP - 1);
     });
 
-    test('colonne latérale : XP montre d’abord le dernier poste, schéma IA jamais visible', async ({
+    test('colonne latérale : XP montre d’abord le dernier poste, schéma IA visible', async ({
       page,
     }) => {
       if (!(await openMosaic(page, locale.path))) return;
@@ -300,7 +301,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         );
         expect(title.bottom).toBeLessThanOrEqual(frame.bottom + 0.5);
 
-        // IA : aucun pixel du schéma dans la tuile telle qu'elle est affichée.
+        // IA : le schéma est dans la tuile telle qu'elle est affichée (aperçu, D63 et D68).
         const visibleDiagram = await tile(page, 'ai').evaluate((element) => {
           const diagram = element.querySelector('.ai-tile__diagram');
           if (diagram === null) return 0;
@@ -312,7 +313,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
             Math.min(frameBox.bottom, boxes.bottom) - Math.max(frameBox.top, boxes.top);
           return Math.max(0, width) * Math.max(0, height);
         });
-        expect(visibleDiagram, `${id} agrandi : schéma IA visible`).toBe(0);
+        expect(visibleDiagram, `${id} agrandi : schéma IA visible`).toBeGreaterThan(0);
 
         await page.getByRole('button', { name: locale.overview, exact: true }).click();
         await expect(page.locator('.tile-grid__tile--expanded')).toHaveCount(0);

@@ -59,6 +59,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: 1,
+          mainStackNote: null,
         },
         {
           slug: 'javascript',
@@ -68,6 +69,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'nodejs',
@@ -77,6 +79,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: 2,
+          mainStackNote: null,
         },
         {
           slug: 'nestjs',
@@ -86,6 +89,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: 3,
+          mainStackNote: null,
         },
         {
           slug: 'vuejs',
@@ -95,6 +99,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: 4,
+          mainStackNote: null,
         },
         {
           slug: 'php',
@@ -104,6 +109,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'symfony',
@@ -113,6 +119,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'elysia',
@@ -122,6 +129,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'solidjs',
@@ -131,6 +139,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'html5',
@@ -140,6 +149,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'css',
@@ -149,6 +159,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
         },
       ],
     },
@@ -165,6 +176,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: 5,
+          mainStackNote: null,
         },
         {
           slug: 'mysql',
@@ -174,6 +186,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'redis',
@@ -183,6 +196,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'kafka',
@@ -192,6 +206,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: 6,
+          mainStackNote: null,
         },
         {
           slug: 'rabbitmq',
@@ -201,6 +216,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'mongodb',
@@ -210,6 +226,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
         },
       ],
     },
@@ -226,6 +243,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'integration-etl',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'rest-api',
@@ -235,6 +253,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'integration-etl',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'ecommerce-integrations',
@@ -244,6 +263,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'integration-etl',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'magento',
@@ -253,6 +273,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'integration-etl',
           mainStackOrder: null,
+          mainStackNote: null,
         },
       ],
     },
@@ -269,6 +290,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'analytics',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'google-analytics',
@@ -278,6 +300,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'analytics',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'adobe-analytics',
@@ -287,6 +310,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'analytics',
           mainStackOrder: null,
+          mainStackNote: null,
         },
       ],
     },
@@ -303,6 +327,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'applied-ai',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'ocr',
@@ -312,6 +337,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'applied-ai',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'agentic-development',
@@ -321,6 +347,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'applied-ai',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'mastra',
@@ -330,6 +357,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'applied-ai',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'ai-daily-use',
@@ -339,6 +367,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'applied-ai',
           mainStackOrder: null,
+          mainStackNote: null,
         },
       ],
     },
@@ -355,6 +384,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'devops',
           mainStackOrder: 7,
+          mainStackNote: null,
         },
         {
           slug: 'managed-cloud-deployment',
@@ -364,6 +394,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'devops',
           mainStackOrder: null,
+          mainStackNote: null,
         },
       ],
     },
@@ -380,6 +411,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'practices',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'git',
@@ -389,6 +421,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'practices',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'production-operations',
@@ -398,6 +431,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'practices',
           mainStackOrder: null,
+          mainStackNote: null,
         },
       ],
     },
@@ -435,6 +469,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: 1,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -445,6 +480,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -455,6 +491,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -465,6 +502,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'applied-ai',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -475,6 +513,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'analytics',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -485,6 +524,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'devops',
           mainStackOrder: 7,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -495,6 +535,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'applied-ai',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: false,
         },
         {
@@ -505,6 +546,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'applied-ai',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: false,
         },
       ],
@@ -559,6 +601,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: 1,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -569,6 +612,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: 3,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -579,6 +623,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: 4,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -589,6 +634,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: 5,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -599,6 +645,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: 6,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -609,6 +656,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -619,6 +667,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'devops',
           mainStackOrder: 7,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -629,6 +678,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'analytics',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: false,
         },
         {
@@ -639,6 +689,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'analytics',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: false,
         },
         {
@@ -649,6 +700,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'practices',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: false,
         },
       ],
@@ -684,6 +736,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -694,6 +747,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -704,6 +758,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'integration-etl',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -714,6 +769,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -724,6 +780,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -734,6 +791,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'integration-etl',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -744,6 +802,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'devops',
           mainStackOrder: 7,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -754,6 +813,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'integration-etl',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: false,
         },
         {
@@ -764,6 +824,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'practices',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: false,
         },
       ],
@@ -799,6 +860,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'integration-etl',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -809,6 +871,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: 6,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -819,6 +882,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -829,6 +893,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -839,6 +904,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'devops',
           mainStackOrder: 7,
+          mainStackNote: null,
           shownInStack: true,
         },
       ],
@@ -871,6 +937,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -881,6 +948,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
       ],
@@ -917,6 +985,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -927,6 +996,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -937,6 +1007,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: 2,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -947,6 +1018,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'data-messaging',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -957,6 +1029,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -967,6 +1040,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -977,6 +1051,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'integration-etl',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: false,
         },
       ],
@@ -1009,6 +1084,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -1019,6 +1095,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -1029,6 +1106,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
         {
@@ -1039,6 +1117,7 @@ export const cvFr: Cv = {
           iconPath: null,
           groupSlug: 'languages-frameworks',
           mainStackOrder: null,
+          mainStackNote: null,
           shownInStack: true,
         },
       ],
@@ -1217,6 +1296,7 @@ export const cvFr: Cv = {
         'Cette mission a été un gros succès pour Contentsquare.',
       ],
       locale: 'fr',
+      original: null,
     },
     {
       slug: 'steeve-chevry',
@@ -1231,6 +1311,7 @@ export const cvFr: Cv = {
         "Pour conclure, je recommanderais fortement Julien, surtout qu'il sait être autonome et être force de proposition, et est très efficace en télétravail, ce qui est une vrai force et une qualité indéniable de nos jours.",
       ],
       locale: 'fr',
+      original: null,
     },
     {
       slug: 'eric-bisceglia',
@@ -1242,6 +1323,7 @@ export const cvFr: Cv = {
         "Pendant le temps que j'ai eu Julien dans mon équipe, j'ai été systématiquement impressionné par sa capacité à prendre en main des sujets qui lui sont étrangers. Il a par exemple su devenir notre expert Streamsets en quelques mois d'utilisation de la plateforme, ou travailler efficacement avec du legacy iOS en une journée alors qu'il n'y connaissait rien. Via ce talent d'adaptabilité, de montée en compétence express, et de debug de l'impossible, il a sauvé plus d'une fois la peau de notre équipe TMA, qui devait régulièrement prendre dans son scope sans avertissement préalable de nouveaux sujets complexes sur lesquels nous n'avions pas encore eu le temps de monter en expertise.",
       ],
       locale: 'fr',
+      original: null,
     },
   ],
   aiOverview: {
@@ -1264,6 +1346,7 @@ export const cvFr: Cv = {
         iconPath: null,
         groupSlug: 'applied-ai',
         mainStackOrder: null,
+        mainStackNote: null,
       },
       {
         slug: 'agentic-development',
@@ -1273,6 +1356,7 @@ export const cvFr: Cv = {
         iconPath: null,
         groupSlug: 'applied-ai',
         mainStackOrder: null,
+        mainStackNote: null,
       },
     ],
     tile: {

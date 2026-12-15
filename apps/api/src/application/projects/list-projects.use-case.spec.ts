@@ -25,6 +25,7 @@ function project(overrides: Partial<Project> = {}): Project {
         iconPath: null,
         groupSlug: 'langages',
         mainStackOrder: 1,
+        mainStackNote: null,
       },
     ],
     status: 'done',
@@ -75,6 +76,7 @@ describe('ListProjectsUseCase', () => {
       iconPath: null,
       groupSlug: 'g',
       mainStackOrder: null,
+      mainStackNote: null,
     }));
     const repository = new InMemoryProjectsRepository([
       project({ slug: 'z-premier', skills }),

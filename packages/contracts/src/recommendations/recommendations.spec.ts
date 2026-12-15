@@ -11,6 +11,7 @@ const valid = {
   recommendedOn: '2025-12-08',
   paragraphs: ['Premier paragraphe.', 'Second paragraphe.'],
   locale: 'fr',
+  original: null,
 };
 
 type Key = keyof typeof valid;

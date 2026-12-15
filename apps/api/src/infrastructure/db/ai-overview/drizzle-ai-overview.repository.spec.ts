@@ -42,8 +42,8 @@ function clientDouble(withOverview: boolean) {
       if (query.includes('from "skills"')) {
         return Promise.resolve({
           rows: [
-            ['mastra', 'Mastra', 3, 'mastra', null, 'ia', null],
-            ['agentic-development', 'Développement agentique', 3, 'agent', null, 'ia', null],
+            ['mastra', 'Mastra', 3, 'mastra', null, 'ia', null, null],
+            ['agentic-development', 'Développement agentique', 3, 'agent', null, 'ia', null, null],
           ],
         });
       }
@@ -80,6 +80,7 @@ describe('DrizzleAiOverviewRepository (BF-5)', () => {
           iconPath: null,
           groupSlug: 'ia',
           mainStackOrder: null,
+          mainStackNote: null,
         },
         {
           slug: 'agentic-development',
@@ -89,6 +90,7 @@ describe('DrizzleAiOverviewRepository (BF-5)', () => {
           iconPath: null,
           groupSlug: 'ia',
           mainStackOrder: null,
+          mainStackNote: null,
         },
       ],
       tile: {

@@ -14,6 +14,7 @@ const skills: Skill[] = [
     iconPath: null,
     groupSlug: 'langages',
     mainStackOrder: 1,
+    mainStackNote: null,
   },
   {
     slug: 'kafka',
@@ -23,6 +24,7 @@ const skills: Skill[] = [
     iconPath: '/icons/kafka.svg',
     groupSlug: 'donnees',
     mainStackOrder: null,
+    mainStackNote: null,
   },
 ];
 

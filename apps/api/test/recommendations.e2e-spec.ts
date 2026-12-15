@@ -17,6 +17,29 @@ const RecommendationsSchema = z.array(RecommendationSchema);
 const seeded = (lang: 'fr' | 'en' = 'fr') =>
   fromDatabase((sql) => expectedRecommendations(sql, lang));
 
+/**
+ * Avec la version originale attendue (docs/01), lue en base : la ligne de la langue d'origine, ou
+ * null si la ligne servie est déjà dans cette langue ou si elle manque.
+ */
+async function seededWithOriginal(lang: 'fr' | 'en' = 'fr'): Promise<Recommendation[]> {
+  const rows = await seeded(lang);
+  const origins = await fromDatabase(
+    (sql) => sql<{ slug: string; locale: 'fr' | 'en'; paragraphs: string[] }[]>`
+      select e.slug, t.locale, t.paragraphs
+      from recommendations e
+      join recommendations_translations t
+        on t.recommendation_id = e.id and t.locale = e.original_locale`,
+  );
+  return rows.map((row) => {
+    const origin = origins.find((found) => found.slug === row.slug);
+    const original =
+      origin === undefined || origin.locale === row.locale
+        ? null
+        : { locale: origin.locale, paragraphs: origin.paragraphs };
+    return { ...row, original };
+  });
+}
+
 /** Slugs de la base, dans l'ordre d'affichage : au moins trois pour les cas qui les modifient. */
 async function seededSlugs(): Promise<[string, string, string, ...string[]]> {
   const [first, second, third, ...others] = (await seeded()).map((r) => r.slug);
@@ -60,16 +83,16 @@ describe('GET /api/v1/recommendations (BF-4)', () => {
   describe('base seedée', () => {
     it('sert les recommandations de la base en français, par sort_order, avec leurs dates', async () => {
       const recommendations = await list();
-      const rows = await seeded();
+      const rows = await seededWithOriginal();
 
       expect(rows.length).toBeGreaterThan(0);
-      expect(recommendations).toMatchObject(rows);
+      expect(recommendations).toStrictEqual(rows);
       expect(recommendations.every((r) => r.locale === 'fr')).toBe(true);
       expect(await list('fr')).toStrictEqual(recommendations);
     });
 
     it('?lang=en sert la ligne en de la base, sinon la ligne fr entière, locale fr', async () => {
-      expect(await list('en')).toMatchObject(await seeded('en'));
+      expect(await list('en')).toStrictEqual(await seededWithOriginal('en'));
       // La prémisse est fabriquée : aucune citation traduite.
       await alter((sql) => sql`delete from recommendations_translations where locale = 'en'`);
       try {
@@ -129,6 +152,7 @@ describe('GET /api/v1/recommendations (BF-4)', () => {
             (recommendation_id, locale, author_role, relationship, paragraphs)
           select id, 'en', 'Interim CTO', 'Direct manager', array['First.', 'Second.']
           from recommendations where slug = ${translated}`;
+        await sql`update recommendations set original_locale = 'fr' where slug = ${translated}`;
       });
 
       const fr = await list('fr');
@@ -140,6 +164,7 @@ describe('GET /api/v1/recommendations (BF-4)', () => {
         relationship: 'Direct manager',
         paragraphs: ['First.', 'Second.'],
         locale: 'en',
+        original: { locale: 'fr', paragraphs: fr[1]?.paragraphs },
       });
       expect(fr[1]?.locale).toBe('fr');
       expect([en[0], en[2]]).toStrictEqual([fr[0], fr[2]]);
