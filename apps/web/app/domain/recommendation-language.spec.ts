@@ -4,7 +4,6 @@ import {
   DEFAULT_QUOTE_VERSION,
   displayedQuote,
   hasQuoteVersionToggle,
-  ORIGINAL_VERSION_LABEL,
   QUOTE_VERSIONS,
   type QuoteSource,
   TOGGLE_PAGE_LOCALE,
@@ -27,10 +26,6 @@ describe('constantes de la bascule', () => {
     expect(QUOTE_VERSIONS).toEqual(['translation', 'original']);
     expect(DEFAULT_QUOTE_VERSION).toBe('translation');
     expect(TOGGLE_PAGE_LOCALE).toBe('en');
-  });
-
-  it('écrit le libellé de l’original en français (V8-9)', () => {
-    expect(ORIGINAL_VERSION_LABEL).toEqual({ lang: 'fr', text: 'Version originale' });
   });
 });
 

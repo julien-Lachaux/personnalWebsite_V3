@@ -10,7 +10,7 @@
 //
 // Recommandations traduites (D80, handoff v8 § V8-9) : sur la page anglaise, une citation servie
 // traduite (`original` non nul) s'affiche traduite par défaut ; une bascule à deux boutons
-// `aria-pressed` (« Translation », « Version originale » en `lang="fr"`) affiche le texte d'origine,
+// `aria-pressed` (« Translation », « See original », libellés traduits) affiche le texte d'origine,
 // et la note qui la suit, région `aria-live`, annonce le changement sans déplacer le focus. Seuls les
 // paragraphes basculent : le contrat ne sert pas le rôle ni la relation d'origine.
 import { computed, ref, useI18n } from '#imports';
@@ -20,7 +20,6 @@ import {
   DEFAULT_QUOTE_VERSION,
   displayedQuote,
   hasQuoteVersionToggle,
-  ORIGINAL_VERSION_LABEL,
   QUOTE_VERSIONS,
   type QuoteText,
   type QuoteVersion,
@@ -47,7 +46,7 @@ const versionOptions = computed<SegmentedOption<QuoteVersion>[]>(() =>
     value,
     label:
       value === 'original'
-        ? ORIGINAL_VERSION_LABEL.text
+        ? t('recommendations.language.original')
         : t('recommendations.language.translation'),
   })),
 );
@@ -71,13 +70,7 @@ const versionOptions = computed<SegmentedOption<QuoteVersion>[]>(() =>
         class="recos__versions"
         :options="versionOptions"
         :label="t('recommendations.language.label')"
-      >
-        <template #option="{ option }">
-          <span :lang="option.value === 'original' ? ORIGINAL_VERSION_LABEL.lang : undefined">{{
-            option.label
-          }}</span>
-        </template>
-      </BaseSegmentedControl>
+      />
       <p class="recos__note" aria-live="polite">
         {{
           version === 'original'

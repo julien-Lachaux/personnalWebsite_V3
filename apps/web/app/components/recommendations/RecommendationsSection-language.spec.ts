@@ -72,11 +72,12 @@ describe('RecommendationsSection, version traduite ou originale (page anglaise)'
     const group = wrapper.get('[role="group"]');
     expect(group.attributes('aria-label')).toBe('Language of the recommendations');
     const buttons = group.findAll('button');
-    expect(buttons.map((button) => button.text())).toEqual(['Translation', 'Version originale']);
+    expect(buttons.map((button) => button.text())).toEqual(['Translation', 'See original']);
     expect(buttons.map((button) => button.attributes('type'))).toEqual(['button', 'button']);
     expect(buttons.map((button) => button.attributes('aria-pressed'))).toEqual(['true', 'false']);
+    // Libellés dans la langue de la page (décision de Julien du 15 déc.) : aucun `lang` propre.
     expect(buttons[0]!.find('[lang]').exists()).toBe(false);
-    expect(buttons[1]!.get('span').attributes('lang')).toBe('fr');
+    expect(buttons[1]!.find('[lang]').exists()).toBe(false);
 
     const note = wrapper.get('.recos__note');
     expect(note.text()).toBe('Translated from French. The original texts are on LinkedIn.');

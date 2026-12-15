@@ -1,6 +1,6 @@
 // Recommandations traduites (D80, handoff v8 § V8-9) : sur la page anglaise, les citations rédigées en
 // français sont affichées traduites par défaut, et une bascule à deux positions (« Translation »,
-// « Version originale ») affiche le texte d'origine. Sur la page française, rien ne change : textes
+// « See original », libellés traduits par l'interface) affiche le texte d'origine. Sur la page française, rien ne change : textes
 // originaux, pas de bascule. Module pur : le composant garde la position choisie et affiche.
 
 /** Position de la bascule : traduction (par défaut) ou texte d'origine. */
@@ -14,13 +14,6 @@ export const DEFAULT_QUOTE_VERSION: QuoteVersion = 'translation';
 
 /** Page sur laquelle la bascule est proposée (les originaux sont en français). */
 export const TOGGLE_PAGE_LOCALE = 'en';
-
-/**
- * Libellé du bouton « Version originale », écrit dans la langue des originaux et non traduit (V8-9 :
- * « ce dernier en `lang="fr"` ») : comme le nom d'une langue dans un sélecteur, il désigne le texte
- * dans sa propre langue, identique quelle que soit la page.
- */
-export const ORIGINAL_VERSION_LABEL = { lang: 'fr', text: 'Version originale' } as const;
 
 /** Texte d'une citation : sa langue (attribut `lang`) et ses paragraphes. */
 export interface QuoteText {

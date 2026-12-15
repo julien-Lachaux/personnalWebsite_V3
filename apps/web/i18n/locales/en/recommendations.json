@@ -5,6 +5,7 @@
     "language": {
       "label": "Language of the recommendations",
       "translation": "Translation",
+      "original": "See original",
       "translatedNote": "Translated from French. The original texts are on LinkedIn.",
       "originalNote": "Original text, in French, as published on LinkedIn."
     }
