@@ -15,6 +15,7 @@ import {
   SERVER_ERROR_PAGES,
   standaloneErrorPage,
 } from './app/domain/server-error-page';
+import { preloaderScript } from './app/domain/preloader-script';
 import { seoFiles, SITEMAP_FILE } from './app/domain/sitemap';
 import { themeScript } from './app/domain/theme-script';
 
@@ -120,7 +121,12 @@ export default defineNuxtConfig({
       // Script de thème sans flash (D5) : en tête, avant les feuilles de style et tout module, il pose
       // les attributs de <html> (thème, réglages d'accessibilité) depuis le réglage enregistré et le
       // système, avant le premier affichage. Texte et empreinte CSP : app/domain/theme-script.ts.
-      script: [{ key: 'theme', innerHTML: themeScript(), tagPriority: 'critical' }],
+      // Script du préloader (D83, lot 139), juste après : il lit le `data-motion` posé par le script de
+      // thème et pose la classe qui affiche la surcouche (app/domain/preloader-script.ts, son empreinte).
+      script: [
+        { key: 'theme', innerHTML: themeScript(), tagPriority: 'critical' },
+        { key: 'preloader', innerHTML: preloaderScript(), tagPriority: 'critical' },
+      ],
       // Seule la police du texte courant (Space Grotesk, sous-ensemble latin) est préchargée ; même
       // URL que son @font-face (fonts.css), `crossorigin` exigé pour une police. JetBrains Mono et
       // Atkinson Hyperlegible ne se téléchargent qu'à l'usage (F1-02).
