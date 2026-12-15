@@ -253,6 +253,17 @@ describe('test/support/e2e-run.mjs : enveloppe des parcours Playwright', () => {
     expect(run.log[0]).toMatchObject({ statut: 'échec', code: 1, autresEchecs: 1 });
   });
 
+  it('délai dépassé avec une erreur globale (webServer, teardown) : code de Playwright, sans relance proposée', () => {
+    const withGlobalError = JSON.stringify({
+      ...(JSON.parse(report([timedOut])) as object),
+      errors: [{ message: 'Error: Timed out waiting 30000ms from config.webServer.' }],
+    });
+    const run = runWrapper({ fakeReport: withGlobalError, fakeStatus: 1 });
+    expect(run.status).toBe(1);
+    expect(run.stderr).not.toContain('Relance proposée');
+    expect(run.log[0]).toMatchObject({ statut: 'échec', code: 1, erreursGlobales: 1 });
+  });
+
   it('sans rapport (configuration invalide) : code de Playwright, journalisé', () => {
     const run = runWrapper({ fakeReport: '', fakeStatus: 3 });
     expect(run.status).toBe(3);

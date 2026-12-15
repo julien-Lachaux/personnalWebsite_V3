@@ -10,11 +10,13 @@
 //   à Julien (AGENTS.md) ; la relance proposée allonge TEST_MAX_TEST_TIMEOUT de 30 s et compte les
 //   relances (TEST_TIMEOUT_RETRY), jusqu'à TEST_MAX_TIMEOUT_RETRIES (défaut : ./e2e-limits.ts) ;
 //   au-delà : code 1, plus de relance proposée, ce n'est plus la charge ;
-// - tout autre échec : code de Playwright, ligne au journal.
+// - tout autre échec, dont une erreur globale du rapport (`errors` : webServer, globalSetup,
+//   teardown…) même si les tests n'ont échoué que par délai (L116-07) : code de Playwright, ligne
+//   au journal.
 // Aucune relance automatique : le délai configuré reste la référence.
 //
 // Journal : une ligne JSON par passe (date, statut, délai essayé, durée, charge machine, tests en
-// échec par délai, autres échecs, tests non lancés), dans `E2E_RUN_LOG` ou `apps/web/e2e-runs.log`.
+// échec par délai, autres échecs, erreurs globales, tests non lancés), dans `E2E_RUN_LOG` ou `apps/web/e2e-runs.log`.
 // `E2E_PLAYWRIGHT_CLI` désigne le lanceur (défaut : le `cli.js` de @playwright/test).
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -93,9 +95,12 @@ function collectTests(suite, out = []) {
 }
 
 let tests;
+// Erreurs hors des tests (webServer, globalSetup, teardown…) : `errors` au niveau supérieur du rapport.
+let globalErrors = 0;
 if (existsSync(reportFile)) {
   const report = JSON.parse(readFileSync(reportFile, 'utf8'));
   tests = (report.suites ?? []).flatMap((suite) => collectTests(suite));
+  globalErrors = (report.errors ?? []).length;
 }
 rmSync(reportDir, { recursive: true, force: true });
 
@@ -115,7 +120,7 @@ if (status === 0) {
   outcome = 'réussite';
 } else if (tests === undefined) {
   outcome = 'échec sans rapport';
-} else if (timedOut.length > 0 && otherFailures === 0) {
+} else if (timedOut.length > 0 && otherFailures === 0 && globalErrors === 0) {
   const next = timeout + TIMEOUT_STEP;
   const lines = [
     '',
@@ -160,6 +165,7 @@ appendFileSync(
     arguments: args,
     testsDelaiDepasse: timedOut,
     autresEchecs: otherFailures,
+    erreursGlobales: globalErrors,
     nonLances: notRun,
   })}\n`,
 );
