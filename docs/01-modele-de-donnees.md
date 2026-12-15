@@ -121,6 +121,9 @@ défaut `fr` (BF-25) : langue d'écriture ; les lignes des autres langues sont d
 recommendations_translations : author_role, relationship, paragraphs `text[]` (au moins un paragraphe, aucun
 vide). Tous les textes sont non vides. Recommandations publiques sur LinkedIn : `published = true` (décision
 du 19 nov. 2026). Le lien vers la page LinkedIn des recommandations est un social_link (BF-6).
+Champ `original` servi (BF-26) : `{ locale, paragraphs }`, la ligne de la langue d'origine, quand la ligne
+servie est dans une autre langue ; `null` quand la ligne servie est dans la langue d'origine, et aussi quand
+la ligne de la langue d'origine manque (la recommandation reste servie).
 
 ### ai_overview (une seule ligne, id = 1, BF-5)
 id, deleted_at ; pas de `published` (comme profile).
