@@ -34,7 +34,7 @@ export const cvExample: Cv = {
     seekingFormatShort: 'Temps partiel court',
     seekingLocation: 'Paris · hybride',
     seekingAvailability: 'Immédiate',
-    cvPath: '/cv/cv-fr.pdf',
+    cvPath: '/cv/CV-Nom-FR.pdf',
   },
   socialLinks: [
     { slug: 'github', kind: 'github', url: 'https://github.com/example', label: 'GitHub' },

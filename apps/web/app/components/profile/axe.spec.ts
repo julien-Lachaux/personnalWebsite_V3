@@ -58,7 +58,7 @@ const profile: ProfileView = {
   taglines: ['NestJS, Vue.js : données et analytics', 'Développement assisté par IA'],
   intro: 'Depuis 2017, je conçois des API et des flux de données fiables.',
   mission: 'Je souhaite servir des structures utiles.',
-  cvPath: '/cv/cv-fr.pdf',
+  cvPath: '/cv/CV-Nom-FR.pdf',
 };
 const links: LinksView = {
   linkedin: { url: 'https://www.linkedin.com/in/example', label: 'LinkedIn' },
