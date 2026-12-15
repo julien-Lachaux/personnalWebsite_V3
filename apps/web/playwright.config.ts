@@ -83,7 +83,7 @@ const maxFailures =
   maxFailuresSetting === '' ? DEFAULT_MAX_FAILURES : Number.parseInt(maxFailuresSetting, 10);
 
 // Rapport JSON des résultats, écrit seulement quand E2E_JSON_REPORT donne son chemin : l'enveloppe
-// `scripts/e2e-run.mjs` y lit les tests en échec par délai dépassé (D70).
+// `test/support/e2e-run.mjs` y lit les tests en échec par délai dépassé (D70).
 const jsonReport = process.env['E2E_JSON_REPORT'] ?? '';
 const reporters: ReporterDescription[] = [
   ['list'],
