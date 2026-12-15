@@ -11,7 +11,7 @@ ne cite pas reste régi par la spec v6 (`../handoff-v6/SPEC.md`), en particulier
 la carte d'expérience (§ 6), les fenêtres (§ 8), la sécurité (§ 11). **Règle provisoire, en
 attendant la réponse de Julien** (`DECISIONS-OUVERTES.md`, point 11) : les décisions D9 à D51 de
 `docs/05-front-organisation.md` (écarts voulus au handoff v6 : Profil non réduit D41, tuiles
-repliées D42, contrôles de l'en-tête D43, menu du CV D44, tailles D45…) sont appliquées de
+repliées D42 (remplacée par D68), contrôles de l'en-tête D43, menu du CV D44, tailles D45…) sont appliquées de
 préférence aux planches. **Exception** : D60 (correction 4, validée) remplace D29 pour le texte de
 l'en-tête mobile (§ 3.1, § 13.4). Les décisions D52 à D62 portent les évolutions de cette spec. Une
 contradiction entre spec et planches remonte à Julien (`DECISIONS-OUVERTES.md`).
@@ -127,12 +127,12 @@ Règles de la spec v6 § 4.2 (largeur `min(largeur dispo, 868 px)`, colonne lat�
   bas, et l'animation d'agrandissement et de repli reste celle des autres tuiles.
 - **Pas de tuile partenaire** (L110-02, décision de Julien du 11 déc. 2026, D65) : rien ne se pose
   sous la tuile agrandie. Profil agrandi, le Statut reste dans la colonne latérale avec XP, IA et
-  Recos (replié sur sa barre de titre, D42) ; Statut agrandi, de même pour le Profil. Sans colonne
+  Recos (en aperçu, D68) ; Statut agrandi, de même pour le Profil. Sans colonne
   latérale, l'autre est poussée hors de la zone comme les autres tuiles.
-- **Colonne latérale** : les planches répartissent la hauteur à parts égales entre les tuiles de la
-  colonne. D42 (tuiles secondaires repliées sur leur barre de titre, XP prend la hauteur libérée)
-  reste en vigueur tant que Julien n'en a pas décidé autrement (`DECISIONS-OUVERTES.md`, point 6).
-  Ce que montre une tuile dans la colonne : § 13.6.
+- **Colonne latérale** (décision de Julien du 14 déc. 2026, docs/05 D68, maquette « Pastilles
+  animées ») : les quatre autres tuiles y sont des aperçus de même hauteur, dans l'ordre des
+  sections, rognés sans défilement ; plus aucune tuile repliée (D42 remplacée,
+  `DECISIONS-OUVERTES.md`, point 6 clos). Ce que montre une tuile dans la colonne : § 13.6.
 - Le menu du haut agrandit la tuile de sa section ; « vue d'ensemble » revient à la mosaïque.
 
 ## 5. Section Statut
@@ -172,9 +172,8 @@ Une accroche qui mène à la page IA :
 - étiquette JetBrains Mono 13 px en `--ia` : « méthode · outils / orchestration multi-agents » ;
 - à droite, un petit schéma animé (un nœud qui distribue vers quatre agents, flux en pointillés),
   décoratif, 104 × 56 px ; **visible en mosaïque**, dans le bloc agrandi et dans l'onglet IA sous
-  1024 px (à côté du titre), avec un néon en thème sombre (§ 13.6) ; plus masqué par le composant en
-  colonne latérale, où la tuile IA reste repliée sur sa barre de titre (docs/05 D42), schéma non
-  visible : son affichage dans une colonne latérale ouverte est renvoyé au lot 111 ;
+  1024 px (à côté du titre), avec un néon en thème sombre (§ 13.6) ; visible aussi dans l'aperçu de
+  la colonne latérale (docs/05 D68), qui garde étiquette, schéma et bouton, sans titre ni phrase ;
 - titre (20 px) « J'intègre l'IA dans les produits, *et je code avec une équipe d'agents.* »
   (seconde moitié en `--ia`) et une phrase en `--muted` ;
 - bouton plein « **Explorer ma méthode IA →** » (fond `--ia`, texte `--ia-on`, 46 px de haut,
@@ -292,11 +291,10 @@ audité) » (§ 10.1).
 ### 13.6 Cible, étiquette, colonne latérale
 Lien « Déclaration d'accessibilité » à 44 px (§ 10.1) ; l'étiquette `format` a le même style que
 `lieu` (§ 5.2) ; dans la colonne latérale, **XP masque sa zone de filtre et montre d'abord le
-dernier poste** (§ 6.1). Schéma IA (décision de Julien du 11 déc. 2026, docs/05 D63) : **visible**
+dernier poste** (§ 6.1) ; le Statut y est centré verticalement, l'IA n'y montre ni titre ni
+phrase (docs/05 D68). Schéma IA (décision de Julien du 11 déc. 2026, docs/05 D63) : **visible**
 en mosaïque (104 × 56 px, à droite de l'étiquette), dans le bloc agrandi et dans l'onglet IA sous
-1024 px (à côté du titre) ; plus masqué par le composant en colonne latérale, où la tuile IA reste
-repliée sur sa barre de titre (docs/05 D42) : son affichage dans une colonne latérale ouverte est
-renvoyé au lot 111 ; en thème sombre seulement, néon fixe (double halo court en
+1024 px (à côté du titre) et dans l'aperçu de la colonne latérale (docs/05 D68) ; en thème sombre seulement, néon fixe (double halo court en
 `--ia`), gardé sous « réduire les animations ».
 
 ## 14. Cartes de la série et paragraphes
