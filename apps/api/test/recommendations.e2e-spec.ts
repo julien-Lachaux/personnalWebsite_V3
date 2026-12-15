@@ -8,13 +8,21 @@ import { RECOMMENDATIONS_REPOSITORY } from '../src/application/recommendations/p
 import { openTestSql, resetTestDatabase } from './support/database.js';
 import { appWithOverrides } from './support/override-app.js';
 import { expectProblem } from './support/problem.js';
+import { expectedRecommendations, fromDatabase, required } from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 import { validate } from './support/validate.js';
 
 const RecommendationsSchema = z.array(RecommendationSchema);
 
-/** Les trois recommandations seedées (BF-4), dans l'ordre de `sort_order`. */
-const SEEDED = ['alexis-coudeyras', 'steeve-chevry', 'eric-bisceglia'];
+const seeded = (lang: 'fr' | 'en' = 'fr') =>
+  fromDatabase((sql) => expectedRecommendations(sql, lang));
+
+/** Slugs de la base, dans l'ordre d'affichage : au moins trois pour les cas qui les modifient. */
+async function seededSlugs(): Promise<[string, string, string, ...string[]]> {
+  const [first, second, third, ...others] = (await seeded()).map((r) => r.slug);
+  const premise = 'trois recommandations';
+  return [required(first, premise), required(second, premise), required(third, premise), ...others];
+}
 
 describe('GET /api/v1/recommendations (BF-4)', () => {
   let app: NestFastifyApplication;
@@ -50,28 +58,25 @@ describe('GET /api/v1/recommendations (BF-4)', () => {
   }
 
   describe('base seedée', () => {
-    it('sert les trois recommandations en français, par sort_order, avec leurs dates', async () => {
+    it('sert les recommandations de la base en français, par sort_order, avec leurs dates', async () => {
       const recommendations = await list();
+      const rows = await seeded();
 
-      expect(recommendations.map((r) => [r.slug, r.recommendedOn, r.locale])).toEqual([
-        ['alexis-coudeyras', '2025-12-08', 'fr'],
-        ['steeve-chevry', '2020-11-04', 'fr'],
-        ['eric-bisceglia', '2020-09-25', 'fr'],
-      ]);
-      expect(recommendations.map((r) => r.paragraphs.length)).toEqual([6, 4, 1]);
-      expect(recommendations[0]).toMatchObject({
-        authorName: 'Alexis Coudeyras',
-        authorRole: 'CTO',
-        relationship: 'Responsable direct de Julien',
-      });
-      expect(recommendations[0]?.paragraphs.at(-1)).toBe(
-        'Cette mission a été un gros succès pour Contentsquare.',
-      );
+      expect(rows.length).toBeGreaterThan(0);
+      expect(recommendations).toMatchObject(rows);
+      expect(recommendations.every((r) => r.locale === 'fr')).toBe(true);
       expect(await list('fr')).toStrictEqual(recommendations);
     });
 
-    it('?lang=en sert la ligne fr entière (citations non traduites), locale fr', async () => {
-      expect(await list('en')).toStrictEqual(await list('fr'));
+    it('?lang=en sert la ligne en de la base, sinon la ligne fr entière, locale fr', async () => {
+      expect(await list('en')).toMatchObject(await seeded('en'));
+      // La prémisse est fabriquée : aucune citation traduite.
+      await alter((sql) => sql`delete from recommendations_translations where locale = 'en'`);
+      try {
+        expect(await list('en')).toStrictEqual(await list('fr'));
+      } finally {
+        await resetTestDatabase();
+      }
     });
 
     it.each(['fr', 'en'] as const)(
@@ -116,13 +121,15 @@ describe('GET /api/v1/recommendations (BF-4)', () => {
     });
 
     it('une ligne en existante est servie entière en ?lang=en, avec locale en', async () => {
-      await alter(
-        (sql) => sql`
+      const [, translated] = await seededSlugs();
+      await alter(async (sql) => {
+        await sql`delete from recommendations_translations where locale = 'en'`;
+        await sql`
           insert into recommendations_translations
             (recommendation_id, locale, author_role, relationship, paragraphs)
           select id, 'en', 'Interim CTO', 'Direct manager', array['First.', 'Second.']
-          from recommendations where slug = 'steeve-chevry'`,
-      );
+          from recommendations where slug = ${translated}`;
+      });
 
       const fr = await list('fr');
       const en = await list('en');
@@ -141,43 +148,54 @@ describe('GET /api/v1/recommendations (BF-4)', () => {
     });
 
     it('suit sort_order, puis id à égalité', async () => {
-      await alter(
-        (sql) => sql`
-          update recommendations set sort_order = case slug
-            when 'eric-bisceglia' then 0 when 'alexis-coudeyras' then 5 else 0 end`,
-      );
+      // Trois lignes prises dans l'ordre de leurs identifiants : la première passe après les deux
+      // autres, à égalité entre elles.
+      const [first, second, third] = await seededSlugs();
+      const byId = await fromDatabase(async (sql) => {
+        const rows = await sql<{ slug: string }[]>`
+          select slug from recommendations where slug in ${sql([first, second, third])} order by id`;
+        return rows.map((row) => row.slug);
+      });
+      const [low, middle, high] = byId;
+      await alter(async (sql) => {
+        await sql`update recommendations set sort_order = 100`;
+        await sql`
+          update recommendations set sort_order = case slug when ${low!} then 5 else 0 end
+          where slug in ${sql(byId)}`;
+      });
 
-      expect((await list()).map((r) => r.slug)).toEqual([
-        'steeve-chevry',
-        'eric-bisceglia',
-        'alexis-coudeyras',
-      ]);
+      expect((await list()).map((r) => r.slug).slice(0, 3)).toEqual([middle, high, low]);
     });
 
     it('exclut une recommandation non publiée, de la route comme de /cv', async () => {
+      const slugs = await seededSlugs();
+      const hidden = slugs[1];
       await alter(
-        (sql) => sql`update recommendations set published = false where slug = 'steeve-chevry'`,
+        (sql) => sql`update recommendations set published = false where slug = ${hidden}`,
       );
+      const remaining = slugs.filter((slug) => slug !== hidden);
 
-      expect((await list()).map((r) => r.slug)).toEqual(['alexis-coudeyras', 'eric-bisceglia']);
+      expect((await list()).map((r) => r.slug)).toEqual(remaining);
       const cv = validate(CvSchema, (await get('/api/v1/cv')).json());
-      expect(cv.recommendations.map((r) => r.slug)).toEqual(['alexis-coudeyras', 'eric-bisceglia']);
+      expect(cv.recommendations.map((r) => r.slug)).toEqual(remaining);
     });
 
     it('n’envoie jamais une recommandation marquée deleted_at, ni sa traduction en', async () => {
+      const [deleted, ...remaining] = await seededSlugs();
       await alter(async (sql) => {
+        await sql`delete from recommendations_translations where locale = 'en'`;
         await sql`
           insert into recommendations_translations
             (recommendation_id, locale, author_role, relationship, paragraphs)
           select id, 'en', 'Role', 'Relation', array['Text.']
-          from recommendations where slug = 'alexis-coudeyras'`;
-        await sql`update recommendations set deleted_at = now() where slug = 'alexis-coudeyras'`;
+          from recommendations where slug = ${deleted}`;
+        await sql`update recommendations set deleted_at = now() where slug = ${deleted}`;
       });
 
       for (const lang of ['fr', 'en'] as const) {
-        expect((await list(lang)).map((r) => r.slug)).toEqual(SEEDED.slice(1));
+        expect((await list(lang)).map((r) => r.slug)).toEqual(remaining);
         const cv = validate(CvSchema, (await get(`/api/v1/cv?lang=${lang}`)).json());
-        expect(cv.recommendations.map((r) => r.slug)).toEqual(SEEDED.slice(1));
+        expect(cv.recommendations.map((r) => r.slug)).toEqual(remaining);
       }
     });
 

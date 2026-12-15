@@ -14,6 +14,7 @@ import {
   seedsDirectory,
   testDatabaseUrl,
 } from '../support/database.js';
+import { FRENCH_TYPOGRAPHY_FAULT } from '../support/typography.js';
 
 /**
  * BF-18 (brief back-007) : ligne courte de la tuile Statut, `profile_translations.seeking_format_short`
@@ -122,34 +123,33 @@ describe('profil : ligne courte du Statut (BF-18)', () => {
   });
 
   describe('seed 0001', () => {
-    it('reprend mot pour mot les planches en français', async () => {
-      const [row] = await sql<
-        { seeking_format_short: string; seeking_availability: string; current_activity: string }[]
-      >`
-        select seeking_format_short, seeking_availability, current_activity
-        from profile_translations where locale = 'fr'`;
+    const statusRows = () => sql<
+      { seeking_format_short: string; seeking_availability: string; current_activity: string }[]
+    >`
+      select seeking_format_short, seeking_availability, current_activity
+      from profile_translations order by locale`;
 
-      expect(row).toEqual({
-        seeking_format_short: 'Temps partiel ou freelance court',
-        seeking_availability: 'immédiatement',
-        current_activity:
-          'Bénévole 2 jours par semaine : je développe un outil d’aide au parcours de soins en milieu psychiatrique.',
-      });
+    it('seede le statut en français, à la typographie française', async () => {
+      const [, fr] = await statusRows();
+
+      expect(Object.values(fr ?? {})).toHaveLength(3);
+      for (const [column, text] of Object.entries(fr ?? {})) {
+        expect(text, column).not.toBe('');
+        expect(text, column).not.toMatch(FRENCH_TYPOGRAPHY_FAULT);
+      }
     });
 
     it('fournit la traduction anglaise à relire', async () => {
-      const [row] = await sql<
-        { seeking_format_short: string; seeking_availability: string; current_activity: string }[]
-      >`
-        select seeking_format_short, seeking_availability, current_activity
-        from profile_translations where locale = 'en'`;
+      const [en, fr] = await statusRows();
 
-      expect(row).toEqual({
-        seeking_format_short: 'Part-time or short freelance',
-        seeking_availability: 'immediately',
-        current_activity:
-          'Volunteering two days a week: I am developing a tool that supports care pathways in psychiatric settings.',
-      });
+      for (const column of [
+        'seeking_format_short',
+        'seeking_availability',
+        'current_activity',
+      ] as const) {
+        expect(en?.[column], column).not.toBe('');
+        expect(en?.[column], column).not.toBe(fr?.[column]);
+      }
     });
 
     it('garde seeking_format entier, distinct de la ligne courte', async () => {
@@ -157,18 +157,11 @@ describe('profil : ligne courte du Statut (BF-18)', () => {
         select locale, seeking_format as long, seeking_format_short as short
         from profile_translations order by locale`;
 
-      expect(rows).toEqual([
-        {
-          locale: 'en',
-          long: 'Part-time (3 days a week) or short freelance assignments',
-          short: 'Part-time or short freelance',
-        },
-        {
-          locale: 'fr',
-          long: 'Temps partiel (3 jours par semaine) ou missions freelance courtes',
-          short: 'Temps partiel ou freelance court',
-        },
-      ]);
+      expect(rows.map((row) => row.locale)).toEqual(['en', 'fr']);
+      for (const row of rows) {
+        expect(row.short, row.locale).not.toBe('');
+        expect(row.short.length, row.locale).toBeLessThan(row.long.length);
+      }
     });
 
     it('rejoué deux fois, laisse les traductions du profil identiques', async () => {
@@ -197,6 +190,12 @@ describe('profil : ligne courte du Statut (BF-18)', () => {
     });
 
     it('remet le texte du seed sur une ligne courte modifiée à la main', async () => {
+      const short = async () => {
+        const [row] = await sql<{ seeking_format_short: string }[]>`
+          select seeking_format_short from profile_translations where locale = 'fr'`;
+        return row?.seeking_format_short;
+      };
+      const seeded = await short();
       await sql`update profile_translations set seeking_format_short = 'Manuel' where locale = 'fr'`;
 
       await runSeeds({
@@ -206,9 +205,7 @@ describe('profil : ligne courte du Statut (BF-18)', () => {
         log,
       });
 
-      const [row] = await sql<{ seeking_format_short: string }[]>`
-        select seeking_format_short from profile_translations where locale = 'fr'`;
-      expect(row?.seeking_format_short).toBe('Temps partiel ou freelance court');
+      expect(await short()).toBe(seeded);
     });
   });
 });

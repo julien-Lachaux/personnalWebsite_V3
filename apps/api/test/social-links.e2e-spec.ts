@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { openTestSql, resetTestDatabase } from './support/database.js';
+import { expectedSocialLinks, fromDatabase } from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 
 const SocialLinksSchema = z.array(SocialLinkSchema);
@@ -32,7 +33,9 @@ describe('GET /api/v1/social-links', () => {
     expect(response.statusCode).toBe(200);
     expect(response.headers['content-type']).toContain('application/json');
     const links = SocialLinksSchema.parse(response.json());
-    expect(links.map((link) => link.slug)).toContain('linkedin');
+    const expected = await fromDatabase((sql) => expectedSocialLinks(sql));
+    expect(expected.length).toBeGreaterThan(0);
+    expect(links).toMatchObject(expected);
   });
 
   it('?lang=de répond 400 problem+json', async () => {
@@ -43,9 +46,12 @@ describe('GET /api/v1/social-links', () => {
   });
 
   describe('avec des fixtures', () => {
+    let seededSlugs: string[];
+
     beforeAll(async () => {
       const sql = openTestSql();
       try {
+        seededSlugs = (await expectedSocialLinks(sql)).map((link) => link.slug);
         await sql`
           insert into social_links (slug, kind, url, sort_order, published) values
             ('test-premier', 'github', 'https://example.com/premier', -2, true),
@@ -68,12 +74,7 @@ describe('GET /api/v1/social-links', () => {
       const slugs = links.map((link) => link.slug);
 
       expect(slugs).not.toContain('test-masque');
-      expect(slugs).toEqual([
-        'test-premier',
-        'linkedin',
-        'linkedin-recommendations',
-        'test-sans-en',
-      ]);
+      expect(slugs).toEqual(['test-premier', ...seededSlugs, 'test-sans-en']);
     });
 
     it('?lang=en traduit quand la ligne en existe, sinon se replie sur le français', async () => {

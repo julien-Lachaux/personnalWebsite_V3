@@ -7,6 +7,7 @@ import { AI_OVERVIEW_REPOSITORY } from '../src/application/ai-overview/ports/ai-
 import { openTestSql, resetTestDatabase } from './support/database.js';
 import { appWithOverrides } from './support/override-app.js';
 import { expectProblem } from './support/problem.js';
+import { expectedAiOverview, fromDatabase, required } from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 import { validate } from './support/validate.js';
 
@@ -48,19 +49,22 @@ describe('GET /api/v1/ai-overview (BF-5)', () => {
     }
   }
 
-  describe('base seedée', () => {
-    it('sert la section en français par défaut, avec ses deux compétences ordonnées', async () => {
-      const fr = await overview();
+  const seeded = (lang: 'fr' | 'en' = 'fr') => fromDatabase((sql) => expectedAiOverview(sql, lang));
 
-      expect(fr).toMatchObject({
-        title: 'L’IA, dans le produit et au quotidien',
-        inProductLabel: 'dans le produit · Nopillo, 2026',
-        dailyLabel: 'au quotidien',
-      });
-      expect(fr.inProductItems).toHaveLength(3);
-      expect(fr.inProductItems[0]).toBe('OCR pour les tickets de caisse et les factures');
-      expect(fr.dailyText).toMatch(/^Usage quotidien de l’IA/);
-      expect(fr.skills.map((skill) => skill.slug)).toEqual(['mastra', 'agentic-development']);
+  /** Compétences liées à la section, dans l'ordre : au moins deux pour les cas qui les modifient. */
+  async function linkedSkills(): Promise<[string, string, ...string[]]> {
+    const [first, second, ...others] = (await seeded()).skills.map((skill) => skill.slug);
+    const premise = 'deux compétences liées à la section IA';
+    return [required(first, premise), required(second, premise), ...others];
+  }
+
+  describe('base seedée', () => {
+    it('sert la section en français par défaut, avec ses compétences ordonnées', async () => {
+      const fr = await overview();
+      const expected = await seeded();
+
+      expect(expected.skills.length).toBeGreaterThan(0);
+      expect(fr).toMatchObject(expected);
       expect(await overview('fr')).toStrictEqual(fr);
     });
 
@@ -68,9 +72,10 @@ describe('GET /api/v1/ai-overview (BF-5)', () => {
       const fr = await overview('fr');
       const en = await overview('en');
 
-      expect(en.title).toBe('AI, in the product and day to day');
-      expect(en.dailyLabel).toBe('day to day');
-      expect(en.inProductItems).toHaveLength(3);
+      expect(en).toMatchObject(await seeded('en'));
+      expect(en.title).not.toBe(fr.title);
+      expect(en.dailyLabel).not.toBe(fr.dailyLabel);
+      expect(en.inProductItems).toHaveLength(fr.inProductItems.length);
       for (const key of ['inProductLabel', 'dailyText'] as const) {
         expect(en[key], key).not.toBe(fr[key]);
       }
@@ -110,7 +115,7 @@ describe('GET /api/v1/ai-overview (BF-5)', () => {
       const fr = await overview('fr');
       const en = await overview('en');
 
-      expect(en.title).toBe('L’IA, dans le produit et au quotidien');
+      expect(en.title).toBe((await seeded('fr')).title);
       const { skills: enSkills, ...enRest } = en;
       const { skills: frSkills, ...frRest } = fr;
       expect(enRest).toStrictEqual(frRest);
@@ -119,32 +124,38 @@ describe('GET /api/v1/ai-overview (BF-5)', () => {
     });
 
     it('suit ai_overview_skills.sort_order', async () => {
+      const [first, ...others] = await linkedSkills();
       await alter(
         (sql) => sql`
-          update ai_overview_skills set sort_order = 10
-          where skill_id = (select id from skills where slug = 'mastra')`,
+          update ai_overview_skills set sort_order = 10000
+          where skill_id = (select id from skills where slug = ${first})`,
       );
 
-      expect((await overview()).skills.map((skill) => skill.slug)).toEqual([
-        'agentic-development',
-        'mastra',
-      ]);
+      expect((await overview()).skills.map((skill) => skill.slug)).toEqual([...others, first]);
     });
 
     it.each([
-      ['non publiée', "update skills set published = false where slug = 'mastra'"],
-      ['marquée deleted_at', "update skills set deleted_at = now() where slug = 'mastra'"],
+      [
+        'non publiée',
+        (sql: Sql, slug: string) => sql`update skills set published = false where slug = ${slug}`,
+      ],
+      [
+        'marquée deleted_at',
+        (sql: Sql, slug: string) => sql`update skills set deleted_at = now() where slug = ${slug}`,
+      ],
       [
         'd’un groupe non publié',
-        `update skill_groups set published = false
-         where id = (select group_id from skills where slug = 'mastra')`,
+        (sql: Sql, slug: string) => sql`
+          update skill_groups set published = false
+          where id = (select group_id from skills where slug = ${slug})`,
       ],
-    ])('écarte une compétence %s, de la route comme de /cv', async (_label, statement) => {
-      await alter((sql) => sql.unsafe(statement));
+    ])('écarte une compétence %s, de la route comme de /cv', async (_label, hide) => {
+      const [target] = await linkedSkills();
+      await alter((sql) => hide(sql, target));
 
       for (const lang of ['fr', 'en'] as const) {
-        expect((await overview(lang)).skills.map((skill) => skill.slug)).not.toContain('mastra');
-        expect((await cvOverview(lang))?.skills.map((skill) => skill.slug)).not.toContain('mastra');
+        expect((await overview(lang)).skills.map((skill) => skill.slug)).not.toContain(target);
+        expect((await cvOverview(lang))?.skills.map((skill) => skill.slug)).not.toContain(target);
       }
     });
 

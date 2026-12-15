@@ -7,6 +7,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { openTestSql, resetTestDatabase } from './support/database.js';
+import { expectedProfile, fromDatabase } from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 
 describe('GET /api/v1/profile', () => {
@@ -28,7 +29,7 @@ describe('GET /api/v1/profile', () => {
     expect(response.statusCode).toBe(200);
     expect(response.headers['content-type']).toContain('application/json');
     const profile = ProfileSchema.parse(response.json());
-    expect(profile.title).toBe('Développeur full-stack');
+    expect(profile).toMatchObject(await fromDatabase((sql) => expectedProfile(sql, 'fr')));
     expect(profile.picture.alt).not.toBe('');
   });
 
@@ -41,7 +42,7 @@ describe('GET /api/v1/profile', () => {
     expect(response.statusCode).toBe(200);
     const en = ProfileSchema.parse(response.json());
     expect(en.title).not.toBe(fr.title);
-    expect(en.title).toMatch(/full-stack/i);
+    expect(en.title).toBe((await fromDatabase((sql) => expectedProfile(sql, 'en'))).title);
     expect(en.firstName).toBe(fr.firstName);
   });
 

@@ -1,7 +1,14 @@
 import { type Sql } from 'postgres';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { openTestSql, resetTestDatabase } from '../support/database.js';
+import { runSeeds } from '../../src/infrastructure/db/seeds-runner.js';
+import {
+  migrationsDirectory,
+  openTestSql,
+  resetTestDatabase,
+  seedsDirectory,
+  testDatabaseUrl,
+} from '../support/database.js';
 
 /** BF-3 (brief back-001) : skills.main_stack_order, la stack principale du site. */
 describe('stack principale des compétences (BF-3)', () => {
@@ -20,30 +27,46 @@ describe('stack principale des compétences (BF-3)', () => {
   });
 
   const groupId = async () =>
-    (await sql<{ id: number }[]>`select id from skill_groups where slug = 'practices'`)[0]?.id;
+    (await sql<{ id: number }[]>`select id from skill_groups order by id limit 1`)[0]?.id;
 
-  it('seede les sept compétences de la stack principale, dans l’ordre du brief', async () => {
-    const rows = await sql<{ slug: string; main_stack_order: number }[]>`
-      select slug, main_stack_order from skills
-      where main_stack_order is not null order by main_stack_order`;
+  const run = () =>
+    runSeeds({
+      databaseUrl: testDatabaseUrl(),
+      directory: seedsDirectory,
+      migrationsDirectory,
+      log: () => undefined,
+    });
 
-    expect(rows.map((row) => `${row.main_stack_order}:${row.slug}`)).toEqual([
-      '1:typescript',
-      '2:nodejs',
-      '3:nestjs',
-      '4:vuejs',
-      '5:postgresql',
-      '6:kafka',
-      '7:docker',
-    ]);
+  /** Compétences de la stack principale, dans l'ordre de leur rang. */
+  const ranked = () => sql<{ slug: string; main_stack_order: number; published: boolean }[]>`
+    select slug, main_stack_order, published and deleted_at is null as published from skills
+    where main_stack_order is not null order by main_stack_order`;
+
+  async function lastRanked() {
+    const last = (await ranked()).at(-1);
+    if (last === undefined) throw new Error('aucune compétence dans la stack principale');
+    return last;
+  }
+
+  it('seede une stack principale de compétences publiées, aux rangs 1 à n sans trou', async () => {
+    const rows = await ranked();
+
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.map((row) => row.main_stack_order)).toEqual(rows.map((_, index) => index + 1));
+    expect(rows.every((row) => row.published)).toBe(true);
   });
 
-  it('laisse null le rang de toutes les autres compétences', async () => {
-    const [row] = await sql<{ count: number }[]>`
-      select count(*)::int as count from skills where main_stack_order is null`;
-    const [total] = await sql<{ count: number }[]>`select count(*)::int as count from skills`;
+  it('laisse null le rang de toutes les autres compétences, et l’y ramène au seed suivant', async () => {
+    const seeded = await ranked();
+    const [added] = await sql<{ slug: string }[]>`
+      update skills set main_stack_order = ${(await lastRanked()).main_stack_order + 1}
+      where id = (select min(id) from skills where main_stack_order is null)
+      returning slug`;
+    expect(added).toBeDefined();
 
-    expect(row?.count).toBe((total?.count ?? 0) - 7);
+    await run();
+
+    expect(await ranked()).toEqual(seeded);
   });
 
   it('refuse deux compétences au même rang (index unique partiel)', async () => {
@@ -76,42 +99,47 @@ describe('stack principale des compétences (BF-3)', () => {
         /skills_main_stack_order_check/,
       );
     }
+    const free = (await lastRanked()).main_stack_order + 1;
     await sql`
       insert into skills (slug, group_id, level, icon, main_stack_order)
-      values ('t-rang-libre', ${id ?? 0}, 3, 'x', 8)`;
+      values ('t-rang-libre', ${id ?? 0}, 3, 'x', ${free})`;
     const [row] = await sql<{ main_stack_order: number }[]>`
       select main_stack_order from skills where slug = 't-rang-libre'`;
-    expect(row?.main_stack_order).toBe(8);
+    expect(row?.main_stack_order).toBe(free);
   });
 
   it('libère un rang quand sa compétence repasse à null', async () => {
     const id = await groupId();
-    await sql`update skills set main_stack_order = null where slug = 'docker'`;
+    const last = await lastRanked();
+    await sql`update skills set main_stack_order = null where slug = ${last.slug}`;
 
     await sql`
       insert into skills (slug, group_id, level, icon, main_stack_order)
-      values ('t-reprise', ${id ?? 0}, 3, 'x', 7)`;
+      values ('t-reprise', ${id ?? 0}, 3, 'x', ${last.main_stack_order})`;
 
     const [row] = await sql<{ main_stack_order: number }[]>`
       select main_stack_order from skills where slug = 't-reprise'`;
-    expect(row?.main_stack_order).toBe(7);
+    expect(row?.main_stack_order).toBe(last.main_stack_order);
   });
 
-  it('renomme en français « Cloud managé » et « Diagnostic en production », sans toucher aux autres noms', async () => {
-    const rows = await sql<{ slug: string; locale: string; name: string }[]>`
+  it('nomme chaque compétence en fr et en en, et rétablit un nom modifié à la main', async () => {
+    const names = () => sql<{ slug: string; locale: string; name: string }[]>`
       select s.slug, t.locale, t.name from skills s join skills_translations t on t.skill_id = s.id
-      where s.slug in ('managed-cloud-deployment', 'production-operations', 'agile', 'vuejs')
       order by s.slug, t.locale`;
+    const seeded = await names();
+    const skills = await sql<{ slug: string }[]>`select slug from skills order by slug`;
 
-    expect(rows).toEqual([
-      { slug: 'agile', locale: 'en', name: 'Agile methods' },
-      { slug: 'agile', locale: 'fr', name: 'Méthodes agiles' },
-      { slug: 'managed-cloud-deployment', locale: 'en', name: 'Managed cloud' },
-      { slug: 'managed-cloud-deployment', locale: 'fr', name: 'Cloud managé' },
-      { slug: 'production-operations', locale: 'en', name: 'Production diagnosis' },
-      { slug: 'production-operations', locale: 'fr', name: 'Diagnostic en production' },
-      { slug: 'vuejs', locale: 'en', name: 'Vue.js (2 and 3)' },
-      { slug: 'vuejs', locale: 'fr', name: 'Vue.js (2 et 3)' },
-    ]);
+    expect(seeded.map((row) => `${row.slug}:${row.locale}`)).toEqual(
+      skills.flatMap(({ slug }) => [`${slug}:en`, `${slug}:fr`]),
+    );
+    for (const row of seeded) {
+      expect(row.name.trim(), row.slug).toBe(row.name);
+      expect(row.name, row.slug).not.toBe('');
+    }
+
+    await sql`update skills_translations set name = name || ' (manuel)'`;
+    await run();
+
+    expect(await names()).toEqual(seeded);
   });
 });

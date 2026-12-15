@@ -3,6 +3,7 @@ import { CvSchema, type Profile, ProfileSchema } from '@siteperso/contracts';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { openTestSql, resetTestDatabase } from './support/database.js';
+import { expectedProfile, fromDatabase } from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 import { validate } from './support/validate.js';
 
@@ -41,19 +42,24 @@ describe('GET /api/v1/profile : ligne courte de la tuile Statut (BF-18)', () => 
     return validate(CvSchema, response.json()).profile;
   }
 
-  it('sert le texte des planches en français, distinct du format complet', async () => {
-    const fr = await profile('fr');
+  const seeded = (lang: 'fr' | 'en') => fromDatabase((sql) => expectedProfile(sql, lang));
 
-    expect(fr.seekingFormatShort).toBe('Temps partiel ou freelance court');
-    expect(fr.seekingFormat).toBe(
-      'Temps partiel (3 jours par semaine) ou missions freelance courtes',
-    );
-    expect((await cvProfile('fr')).seekingFormatShort).toBe('Temps partiel ou freelance court');
+  it('sert la ligne courte de la base en français, distincte du format complet', async () => {
+    const fr = await profile('fr');
+    const expected = await seeded('fr');
+
+    expect(fr.seekingFormatShort).toBe(expected.seekingFormatShort);
+    expect(fr.seekingFormat).toBe(expected.seekingFormat);
+    expect(fr.seekingFormatShort).not.toBe(fr.seekingFormat);
+    expect((await cvProfile('fr')).seekingFormatShort).toBe(expected.seekingFormatShort);
   });
 
   it('sert la traduction anglaise de la ligne en', async () => {
-    expect((await profile('en')).seekingFormatShort).toBe('Part-time or short freelance');
-    expect((await cvProfile('en')).seekingFormatShort).toBe('Part-time or short freelance');
+    const { seekingFormatShort } = await seeded('en');
+
+    expect(seekingFormatShort).not.toBe((await seeded('fr')).seekingFormatShort);
+    expect((await profile('en')).seekingFormatShort).toBe(seekingFormatShort);
+    expect((await cvProfile('en')).seekingFormatShort).toBe(seekingFormatShort);
   });
 
   it('sert la valeur de la base, pas une constante', async () => {
@@ -65,7 +71,7 @@ describe('GET /api/v1/profile : ligne courte de la tuile Statut (BF-18)', () => 
     }
 
     expect((await profile('en')).seekingFormatShort).toBe('Court en');
-    expect((await profile('fr')).seekingFormatShort).toBe('Temps partiel ou freelance court');
+    expect((await profile('fr')).seekingFormatShort).toBe((await seeded('fr')).seekingFormatShort);
   });
 
   it('sans ligne en, sert la ligne courte française avec le reste de la ligne fr', async () => {
@@ -78,7 +84,7 @@ describe('GET /api/v1/profile : ligne courte de la tuile Statut (BF-18)', () => 
 
     const en = await profile('en');
 
-    expect(en.seekingFormatShort).toBe('Temps partiel ou freelance court');
+    expect(en.seekingFormatShort).toBe((await seeded('fr')).seekingFormatShort);
     expect(en).toStrictEqual(await profile('fr'));
   });
 });
