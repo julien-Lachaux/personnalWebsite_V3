@@ -212,9 +212,10 @@ apps/web/
 - Réglages des parcours (D70), lus comme `TEST_MAX_WORKERS`, entiers positifs validés, défauts dans
   `apps/web/test/support/e2e-limits.ts`, valeurs de la CI dans ses workflows : `TEST_MAX_TEST_TIMEOUT`
   (délai d'un test, 60000 ms ; `--timeout` l'emporte), `TEST_MAX_FAILURES` (`maxFailures`, 3 ; 1 en
-  CI), `TEST_MAX_TIMEOUT_RETRIES` (5). `test:e2e` passe par `scripts/e2e-run.mjs` : délai dépassé =
-  code 75, journal `apps/web/e2e-runs.log`, relance proposée à +30 s, l'agent s'arrête et demande à
-  Julien (AGENTS.md) ; au-delà du plafond, code 1.
+  CI), `TEST_MAX_TIMEOUT_RETRIES` (5). `test:e2e` passe par `test/support/e2e-run.mjs` : délai
+  dépassé = code 75, journal `apps/web/e2e-runs.log`, relance proposée à +30 s, l'agent s'arrête et
+  demande à Julien (AGENTS.md) ; au-delà du plafond, code 1. Pas de code 75 quand le rapport porte
+  une erreur globale (hors d'un test) : ce n'est pas un délai dépassé.
 
 ```sh
 pnpm --filter @siteperso/web generate        # pages statiques fr et en dans apps/web/.output/public
