@@ -188,9 +188,10 @@ describe('SitePreloader', () => {
         opacity: 1,
       });
     }
-    const [captionFade] = playedOn('.site-preloader__caption');
-    expect(captionFade!.frames).toEqual([{ opacity: 1 }, { opacity: 0 }]);
-    expect(captionFade!.options).toMatchObject({ delay: split - 150, duration: 150 });
+    // Texte du bas : effacé d'un coup à la division, sans opacité intermédiaire (contraste).
+    const [captionHide] = playedOn('.site-preloader__caption');
+    expect(captionHide!.frames).toEqual([{ opacity: 0 }, { opacity: 0 }]);
+    expect(captionHide!.options).toMatchObject({ delay: split, duration: fly - split });
     const [fading] = playedOn('.site-preloader');
     expect(fading!.frames).toEqual([{ opacity: 1 }, { opacity: 0 }]);
     expect(fading!.options).toMatchObject({ delay: fly, duration: fade - fly });

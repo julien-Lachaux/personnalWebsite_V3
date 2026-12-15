@@ -167,7 +167,9 @@ async function start(): Promise<void> {
       PRELOADER_EASING,
     );
   }
-  play(caption.value!, [{ opacity: 1 }, { opacity: 0 }], split - 150, split);
+  // Texte du bas effacé d'un coup à la division, jamais en fondu : une opacité partielle le rendrait
+  // illisible (contraste sous 4,5:1, relevé par axe pendant le chargement).
+  play(caption.value!, [{ opacity: 0 }, { opacity: 0 }], split, fly);
   play(overlay.value!, [{ opacity: 1 }, { opacity: 0 }], fly, fade).finished.then(
     close,
     () => undefined,
