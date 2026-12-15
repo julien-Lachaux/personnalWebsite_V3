@@ -38,6 +38,10 @@
  *
  * Flèche « faire défiler » (handoff v7, `motion.scrollBounce`, RC106-2) : un rebond en
  * `--dur-scroll-bounce` (1,4 s), réduit et coupé de même.
+ *
+ * Préloader « carrés » (D83, lot 139) : chute du carré vert en `--dur-preloader-drop` (450 ms), premier
+ * jalon de `PRELOADER_TIMELINE` (app/domain/preloader.ts, qui le vérifie). Sous mouvement réduit, la
+ * surcouche ne s'affiche pas (script de tête) ; la durée est réduite comme les autres.
  */
 :root {
   --dur-slide: 340ms;
@@ -50,6 +54,7 @@
   --dur-ia-nudge: 1600ms;
   --dur-ia-pulse: 2200ms;
   --dur-scroll-bounce: 1400ms;
+  --dur-preloader-drop: 450ms;
 }
 
 /* Mouvement réduit : mêmes sélecteurs que les durées de tokens.css. */
@@ -63,6 +68,7 @@
   --dur-ia-nudge: 0.01ms;
   --dur-ia-pulse: 0.01ms;
   --dur-scroll-bounce: 0.01ms;
+  --dur-preloader-drop: 0.01ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -76,5 +82,6 @@
     --dur-ia-nudge: 0.01ms;
     --dur-ia-pulse: 0.01ms;
     --dur-scroll-bounce: 0.01ms;
+    --dur-preloader-drop: 0.01ms;
   }
 }
