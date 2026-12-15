@@ -318,36 +318,42 @@ describe('section IA v7 (BF-20)', () => {
       },
     );
 
-    it('page_parts : aucune liste vide, et autant d’éléments en anglais qu’en français', async () => {
-      const counts = async (locale: 'fr' | 'en') => {
-        const parts = (await row(locale)).page_parts;
-        const length = (path: string) => (at(parts, path) as Json[]).length;
-        const lengths = (path: string, inner: string) =>
-          (at(parts, path) as Json[]).map((_, index) => length(`${path}[${index}].${inner}`));
+    it.each([
+      ['fr', 'en'],
+      ['en', 'fr'],
+    ] as const)(
+      'page_parts (%s) : aucune liste vide, autant d’éléments qu’en %s',
+      async (locale, other) => {
+        const counts = async (locale: 'fr' | 'en') => {
+          const parts = (await row(locale)).page_parts;
+          const length = (path: string) => (at(parts, path) as Json[]).length;
+          const lengths = (path: string, inner: string) =>
+            (at(parts, path) as Json[]).map((_, index) => length(`${path}[${index}].${inner}`));
 
-        return {
-          steps: length('method.steps'),
-          families: lengths('team.agents.families', 'roles'),
-          checks: length('team.checks.items'),
-          principles: length('team.principles'),
-          guardrails: length('guardrails.items'),
-          tools: lengths('tools.groups', 'tools'),
-          figures: length('example.figures'),
-          highlights: length('example.highlights'),
-          levels: length('level.levels'),
-          nextSteps: length('level.nextSteps'),
-          product: length('product.items'),
+          return {
+            steps: length('method.steps'),
+            families: lengths('team.agents.families', 'roles'),
+            checks: length('team.checks.items'),
+            principles: length('team.principles'),
+            guardrails: length('guardrails.items'),
+            tools: lengths('tools.groups', 'tools'),
+            figures: length('example.figures'),
+            highlights: length('example.highlights'),
+            levels: length('level.levels'),
+            nextSteps: length('level.nextSteps'),
+            product: length('product.items'),
+          };
         };
-      };
-      const fr = await counts('fr');
+        const found = await counts(locale);
 
-      for (const [name, count] of Object.entries(fr)) {
-        const all = [count].flat();
-        expect(all.length, name).toBeGreaterThan(0);
-        expect(Math.min(...all), name).toBeGreaterThan(0);
-      }
-      expect(await counts('en')).toEqual(fr);
-    });
+        for (const [name, count] of Object.entries(found)) {
+          const all = [count].flat();
+          expect(all.length, name).toBeGreaterThan(0);
+          expect(Math.min(...all), name).toBeGreaterThan(0);
+        }
+        expect(found).toEqual(await counts(other));
+      },
+    );
 
     it('donne à la traduction anglaise exactement la structure du français', async () => {
       const fr = await row('fr');
