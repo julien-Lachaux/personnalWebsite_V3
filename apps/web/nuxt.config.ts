@@ -127,15 +127,24 @@ export default defineNuxtConfig({
         { key: 'theme', innerHTML: themeScript(), tagPriority: 'critical' },
         { key: 'preloader', innerHTML: preloaderScript(), tagPriority: 'critical' },
       ],
-      // Seule la police du texte courant (Space Grotesk, sous-ensemble latin) est préchargée ; même
-      // URL que son @font-face (fonts.css), `crossorigin` exigé pour une police. JetBrains Mono et
-      // Atkinson Hyperlegible ne se téléchargent qu'à l'usage (F1-02).
+      // Polices préchargées (sous-ensembles latins), même URL que leur @font-face (fonts.css),
+      // `crossorigin` exigé pour une police : Space Grotesk (texte courant) et JetBrains Mono (noms de
+      // fichier des barres, texte du préloader D83 ; lot 139 : sans préchargement, sa bascule sous la
+      // surcouche décalait le texte de la page à 390 px). Atkinson Hyperlegible ne se télécharge qu'à
+      // l'usage (F1-02).
       link: [
         {
           rel: 'preload',
           as: 'font',
           type: 'font/woff2',
           href: '/fonts/space-grotesk/space-grotesk-latin-wght-normal.woff2',
+          crossorigin: '',
+        },
+        {
+          rel: 'preload',
+          as: 'font',
+          type: 'font/woff2',
+          href: '/fonts/jetbrains-mono/jetbrains-mono-latin-wght-normal.woff2',
           crossorigin: '',
         },
       ],
