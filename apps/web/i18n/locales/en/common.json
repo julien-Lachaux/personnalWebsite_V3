@@ -87,5 +87,14 @@
     "next": "Nothing is lost: please try again in a few moments, or come back a little later.",
     "retry": "Try again",
     "back": "Back to the home page"
+  },
+  "preview": {
+    "experience": {
+      "heading": "Recent positions",
+      "summary": "{n} experience since {year} | {n} experiences since {year}"
+    },
+    "recommendations": {
+      "count": "{n} recommendation published on LinkedIn | {n} recommendations published on LinkedIn"
+    }
   }
 }
