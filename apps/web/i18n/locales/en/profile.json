@@ -1,5 +1,16 @@
 {
   "profile": {
+    "titleAccent": "first",
+    "more": "Read my background and stack",
+    "situation": {
+      "title": "Status",
+      "seeking": "what I’m looking for",
+      "now": "right now"
+    },
+    "stack": {
+      "title": "tech stack",
+      "deepening": "{tech} · deepening my skills"
+    },
     "social": {
       "label": "Social links"
     }

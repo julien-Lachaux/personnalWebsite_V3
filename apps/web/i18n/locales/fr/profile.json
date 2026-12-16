@@ -1,5 +1,16 @@
 {
   "profile": {
+    "titleAccent": "last",
+    "more": "Lire mon parcours et ma stack",
+    "situation": {
+      "title": "Statut",
+      "seeking": "ce que je cherche",
+      "now": "en ce moment"
+    },
+    "stack": {
+      "title": "stack technique",
+      "deepening": "{tech} · en cours d'approfondissement"
+    },
     "social": {
       "label": "Réseaux"
     }
