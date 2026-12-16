@@ -110,7 +110,6 @@ const SAME_IN_BOTH = new Map<string, string>([
   ['experience.easterEgg.muscles', 'muscles'],
   ['experience.easterEgg.patience', 'patience'],
   ['profile.stack.title', 'stack'],
-  ['status.seeking.format', 'format'],
   ['shell.nav.label', 'Sections'],
   ['shell.sections.experience', 'XP'],
   ['shell.actions.cv', 'CV PDF'],

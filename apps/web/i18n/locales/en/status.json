@@ -1,8 +1,5 @@
 {
   "status": {
-    "pill": "available · {availability}",
-    "seeking": {
-      "format": "format"
-    }
+    "pill": "available · {availability}"
   }
 }
