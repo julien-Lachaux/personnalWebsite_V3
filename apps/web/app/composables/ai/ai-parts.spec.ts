@@ -1,27 +1,6 @@
-import { aiOverviewPageFrExample } from '@siteperso/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { AI_PART_KEYS, levelMark, partNumber } from './ai-parts.js';
-
-describe('parties de la page IA', () => {
-  it('suivent l’ordre du sommaire, « dans le produit » en dernier (SPEC v7 § 6.2)', () => {
-    expect(AI_PART_KEYS).toEqual([
-      'method',
-      'team',
-      'guardrails',
-      'tools',
-      'example',
-      'level',
-      'product',
-    ]);
-  });
-
-  it('désignent chacune une partie du contenu servi', () => {
-    for (const key of AI_PART_KEYS) {
-      expect(aiOverviewPageFrExample[key].navLabel).not.toBe('');
-    }
-  });
-});
+import { levelMark, partNumber } from './ai-parts.js';
 
 describe('partNumber', () => {
   it.each([

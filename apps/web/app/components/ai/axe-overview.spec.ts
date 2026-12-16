@@ -1,15 +1,14 @@
 import { createRequire } from 'node:module';
 
-import { aiOverviewPageFrExample, aiOverviewTileFrExample } from '@siteperso/contracts';
+import { aiOverviewTileFrExample } from '@siteperso/contracts';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { h, type VNode } from 'vue';
 
-import AiPage from './AiPage.vue';
 import AiTile from './AiTile.vue';
 
-// Contrôle axe (WCAG 2.2 AA) de la tuile et de la page IA montées seules, dans le DOM de test, même
+// Contrôle axe (WCAG 2.2 AA) de la tuile IA montée seule, dans le DOM de test, même
 // méthode que `axe.spec.ts` : axe-core vient de `@axe-core/playwright`. Pas de mise en page ici :
 // contraste et taille de cible sont contrôlés ailleurs (tokens.spec.ts, parcours Playwright).
 const resolveFromPlaywrightPackage = createRequire(
@@ -52,13 +51,13 @@ afterEach(() => {
   for (const host of hosts.splice(0)) host.remove();
 });
 
-describe('axe sur la tuile et la page IA', () => {
-  it('détecte bien une violation (témoin : lien du sommaire sans nom accessible)', async () => {
-    const host = await mountInPage(() => h('nav', [h('a', { href: '#x' })]));
+describe('axe sur la tuile IA', () => {
+  it('détecte bien une violation (témoin : image sans texte de remplacement)', async () => {
+    const host = await mountInPage(() => h('img', { src: 'x.png' }));
 
     const violations = await violationsIn(host);
 
-    expect(violations.some((violation) => violation.startsWith('link-name'))).toBe(true);
+    expect(violations.some((violation) => violation.startsWith('image-alt'))).toBe(true);
   });
 
   it('ne signale rien sur la tuile', async () => {
@@ -69,18 +68,6 @@ describe('axe sur la tuile et la page IA', () => {
 
   it('ne signale rien sur la tuile de la colonne latérale', async () => {
     const host = await mountInPage(() => h(AiTile, { tile: aiOverviewTileFrExample, side: true }));
-
-    expect(await violationsIn(host)).toEqual([]);
-  });
-
-  it('ne signale rien sur la page', async () => {
-    const host = await mountInPage(() => h(AiPage, { page: aiOverviewPageFrExample }));
-
-    expect(await violationsIn(host)).toEqual([]);
-  });
-
-  it('ne signale rien sur la page anglaise', async () => {
-    const host = await mountInPage(() => h(AiPage, { page: aiOverviewPageFrExample }), '/en');
 
     expect(await violationsIn(host)).toEqual([]);
   });

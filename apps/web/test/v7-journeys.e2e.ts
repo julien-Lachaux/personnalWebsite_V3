@@ -16,10 +16,9 @@ import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.j
 //   hauteur de son contenu ;
 // - la colonne latérale : XP montre d'abord le dernier poste, le schéma IA y est visible (aperçu de la
 //   maquette, D63 et D68) ;
-// - la page IA au clavier : « Explorer » (Entrée) ouvre le bloc et y met le focus, sommaire de sept
-//   liens parcourus dans l'ordre (Tab) et suivis (Entrée), cibles de 44 px (onglets) ou 36 px (bureau),
-//   sept parties numérotées, Nopillo en dernier, appel final aux couleurs de la section, pas de
-//   pastille « à relire » ; titres h2 visibles de 30 px des onglets Statut et IA.
+// - la page IA au clavier : « Explorer » (Entrée) ouvre le bloc et y met le focus, accroche en h2 sans
+//   sommaire, six parties numérotées 01 à 06, Nopillo en dernier, appel final atteint par Tab et aux
+//   couleurs de la section, pas de pastille « à relire » ; titres h2 visibles de 30 px des onglets Statut et IA.
 // Le mode se déduit de la largeur du projet : chaque test vérifie le comportement de la sienne.
 
 /** Marge et gouttière de la mosaïque (SPEC v7 § 3.4). */
@@ -322,7 +321,9 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       }
     });
 
-    test('page IA au clavier : Explorer, sommaire, sept parties, appel final', async ({ page }) => {
+    test('page IA au clavier : Explorer, accroche h2, six parties 01 à 06, appel final', async ({
+      page,
+    }) => {
       await gotoMounted(page, locale.path);
       const ai = page.locator('#section-ai');
 
@@ -350,43 +351,39 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         await expect(ai).toBeFocused();
       }
 
-      // Sommaire : sept liens, parcourus dans l'ordre au clavier.
-      const toc = ai.getByRole('navigation', { name: locale.toc });
-      const links = toc.getByRole('link');
-      await expect(links).toHaveCount(7);
-      const height = tabsMode(page) ? 44 : 36;
-      for (let index = 0; index < 7; index += 1) {
-        expect((await box(links.nth(index))).height).toBeGreaterThanOrEqual(height - 0.5);
-      }
-      await links.first().focus();
-      for (let index = 1; index < 7; index += 1) {
-        await page.keyboard.press('Tab');
-        await expect(links.nth(index)).toBeFocused();
-      }
+      // Pas de sommaire (SPEC v8 § V8-8) : l'accroche est un h2, puis six parties.
+      await expect(ai.getByRole('navigation', { name: locale.toc })).toHaveCount(0);
+      await expect(ai.locator('.ai-page').getByRole('heading', { level: 2 })).toHaveCount(1);
+      const parts = ai.locator('section.ai-part');
+      await expect(parts).toHaveCount(6);
 
-      // Chaque lien mène à sa partie : étiquette numérotée et titre h3 de 24 px sous 1024 px, 22 px au
-      // bureau (planches, décision de Julien du 11 déc. 2026, L106-09).
-      const parts: string[] = [];
-      for (let index = 0; index < 7; index += 1) {
-        const link = links.nth(index);
-        const href = (await link.getAttribute('href')) ?? '';
-        expect(href).toMatch(/^#./);
-        await link.focus();
-        await page.keyboard.press('Enter');
-        await expect(page).toHaveURL(new RegExp(`${href}$`));
-        const target = page.locator(href);
-        await expect(target).toBeInViewport();
+      // Six parties numérotées 01 à 06, titre h3 de 24 px sous 1024 px, 22 px au bureau (planches,
+      // décision de Julien du 11 déc. 2026, L106-09), Nopillo (« dans le produit ») en dernier.
+      for (let index = 0; index < 6; index += 1) {
+        const target = parts.nth(index);
+        await target.scrollIntoViewIfNeeded();
         await expect(target).toContainText(new RegExp(`^\\s*0${index + 1} · `));
         const title = target.getByRole('heading', { level: 3 }).first();
         await expect(title).toHaveCSS('font-size', tabsMode(page) ? '24px' : '22px');
-        parts.push(href);
       }
-      // Nopillo, « dans le produit », en dernier.
-      expect(parts.at(-1)).toMatch(/product$/);
+      await expect(parts.last()).toHaveAttribute('id', /product$/);
 
-      // Appel final aux couleurs de la section ; pas de pastille « à relire ».
+      // Au clavier, le premier contrôle de la page est l'appel final : les parties n'en ont aucun, et
+      // le bouton Projets n'existe pas tant que la section Projets n'est pas affichée.
       const contact = ai.getByRole('link', { name: locale.contact });
       await expect(contact).toHaveCount(1);
+      await expect(ai.locator('.ai-overview__projects')).toHaveCount(0);
+      await page.evaluate(() => {
+        const start = document.querySelector('#section-ai');
+        if (start instanceof HTMLElement) {
+          start.setAttribute('tabindex', '-1');
+          start.focus();
+        }
+      });
+      await page.keyboard.press('Tab');
+      await expect(contact).toBeFocused();
+
+      // Appel final aux couleurs de la section ; pas de pastille « à relire ».
       const colors = await contact.evaluate((element) => {
         const probe = (variable: string): string => {
           const span = document.createElement('span');

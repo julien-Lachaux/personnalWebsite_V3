@@ -64,7 +64,9 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       await expect(page.getByRole('banner')).toHaveCount(1);
       await expect(page.getByRole('main')).toHaveCount(1);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(locale.heading);
-      const headings = page.locator('main section h2');
+      // Titres de section seuls (`titre-<id>`) : la page IA porte en plus son accroche en h2 (SPEC v8
+      // § V8-8).
+      const headings = page.locator('main section h2[id^="titre-"]');
       await expect(headings).toHaveText([...locale.sections]);
       if (tabsMode(page)) {
         // Mobile et tablette : en-tête mobile, barre d'actions et navigation du bas ; h2 masqués.
@@ -99,7 +101,9 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
             .nth(index)
             .click();
           await expect(
-            page.getByRole('heading', { level: 2, name: locale.sections[index] ?? '' }),
+            page
+              .getByRole('heading', { level: 2, name: locale.sections[index] ?? '', exact: true })
+              .and(page.locator('[id^="titre-"]')),
           ).toHaveCount(1);
           await expectAxeClean(page, `${palette.name}, onglet ${tab}`);
         }

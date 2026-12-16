@@ -37,9 +37,9 @@ const literalDurations = (declaration: string): string[] => {
 
 describe('durées des animations des sections IA et Statut', () => {
   it('anime le flux du schéma d’équipe au rythme du token --dur-ia-flow', () => {
-    const [team] = components('./').filter(({ name }) => name === './AiPartTeam.vue');
+    const [team] = components('./').filter(({ name }) => name === './AiTeamDiagram.vue');
     expect(motionDeclarations(team!.style)).toContain(
-      'animation: ai-team-flow var(--dur-ia-flow) linear infinite',
+      'animation: ai-crew-flow var(--dur-ia-flow) linear infinite',
     );
   });
 
