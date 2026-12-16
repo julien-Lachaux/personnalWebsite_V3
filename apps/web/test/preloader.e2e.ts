@@ -8,6 +8,7 @@ import { analyzeWcag22AA, expectAxeClean, PALETTES, storePreferences } from './s
 // - variante selon la disposition affichée : navigation en bas → mobile (le vert part en bas, une
 //   seule fenêtre reçoit un carré), sinon bureau (le vert part en haut, chaque fenêtre reçoit le sien) ;
 // - toute touche (Échap) le ferme sans déplacer le focus ;
+// - absent dans un navigateur piloté (`navigator.webdriver`), que cette suite remet à faux ;
 // - absent sous `prefers-reduced-motion`, avec « Réduire les animations » et sans JavaScript ;
 // - axe (WCAG 2.2 AA) pendant la surcouche (horloge de la page arrêtée) et après, par thème et langue.
 
@@ -63,7 +64,23 @@ async function waitClosed(page: Page): Promise<void> {
   await page.waitForFunction((cls) => !document.documentElement.classList.contains(cls), CLASS);
 }
 
+test('jamais posé dans un navigateur piloté (`navigator.webdriver`)', async ({ page }) => {
+  await record(page);
+  await page.goto('/');
+  await page.waitForLoadState('load');
+  expect((await recorded(page)).added).toEqual([]);
+  await expect(page.locator('.site-preloader')).toBeHidden();
+});
+
 test.describe('préloader', () => {
+  // Le script de tête saute le préloader dans un navigateur piloté (`navigator.webdriver`) : cette suite
+  // se présente comme un navigateur ordinaire pour le tester.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
+    });
+  });
+
   test('posé à chaque chargement, fermé en 4 s au plus, sans décalage de mise en page', async ({
     page,
   }) => {
