@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { analyzeWcag22AA, expectAxeClean, PALETTES, storePreferences } from './support/e2e.js';
 
 // Préloader « carrés » (D83, lot 139) sur la page générée, à chaque taille d'écran des projets :
-// - posé à chaque chargement (rechargement compris, pages annexes comprises), fermé en 2 s au plus,
+// - posé à chaque chargement (rechargement compris, pages annexes comprises), fermé en 4 s au plus,
 //   sans décalage de mise en page venant de la surcouche ;
 // - variante selon la disposition affichée : navigation en bas → mobile (le vert part en bas, une
 //   seule fenêtre reçoit un carré), sinon bureau (le vert part en haut, chaque fenêtre reçoit le sien) ;
@@ -12,8 +12,8 @@ import { analyzeWcag22AA, expectAxeClean, PALETTES, storePreferences } from './s
 // - axe (WCAG 2.2 AA) pendant la surcouche (horloge de la page arrêtée) et après, par thème et langue.
 
 const CLASS = 'preloading';
-/** Fermeture au plus tard (carte Trello) ; le script de tête ferme à 1,8 s. */
-const MAX_MS = 2000;
+/** Fermeture au plus tard (D83 révisée le 16 déc., durées des maquettes) ; le script de tête ferme à 3,8 s. */
+const MAX_MS = 4000;
 /** Navigation affichée, comme la lit le préloader (barre du haut, barre d'actions, onglets du bas). */
 const NAV = '.top-bar, .action-bar, .bottom-nav, .annex-layout__header';
 
@@ -64,7 +64,7 @@ async function waitClosed(page: Page): Promise<void> {
 }
 
 test.describe('préloader', () => {
-  test('posé à chaque chargement, fermé en 2 s au plus, sans décalage de mise en page', async ({
+  test('posé à chaque chargement, fermé en 4 s au plus, sans décalage de mise en page', async ({
     page,
   }) => {
     await record(page);

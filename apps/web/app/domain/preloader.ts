@@ -1,7 +1,8 @@
 // Préloader « carrés » (D83, lot 139, maquettes `design/handoff-v8/preloader/`) : la navigation (carré
-// vert) tombe au centre, se divise en un rang de carrés, un par fenêtre (violets, orange pour l'IA), qui
-// sautent puis filent chacun vers sa cible, sans rebond à l'arrivée ; la surcouche s'efface enfin sur la
-// vraie page. Module pur : il reçoit les rectangles relevés dans le DOM (navigation, fenêtres, fenêtre du
+// vert), posée au centre, s'écrase et s'étire sur place, puis se divise en un rang de carrés, un par
+// fenêtre (violets, orange pour l'IA), qui sautent puis filent chacun vers sa cible, sans rebond à
+// l'arrivée ; la surcouche s'efface enfin sur la vraie page. Chorégraphie et durées : celles des
+// `@keyframes` des maquettes (cycle de 4,8 s, une seule fois ici). Module pur : il reçoit les rectangles relevés dans le DOM (navigation, fenêtres, fenêtre du
 // navigateur) et rend le plan de l'animation, puis les images clés (`transform` et `opacity` seulement,
 // technique FLIP). Rien n'y dépend d'une largeur d'écran écrite en dur : la variante suit la position de
 // la navigation affichée (en bas : mobile ; en haut ou absente : bureau).
@@ -65,21 +66,37 @@ export interface PreloaderPlan {
 
 /**
  * Jalons de l'animation, en ms depuis le début du chargement de la page (origine de
- * `document.timeline`) : chute du carré vert (CSS, `--dur-preloader-drop` de motion.css), division et
- * saut en rang, vol vers les cibles, fondu de la surcouche. Environ 1,5 s (carte Trello, D83).
+ * `document.timeline`), relevés sur les `@keyframes` des maquettes (pourcentages d'un cycle de 4,8 s) :
+ * - `intro` (18 %) : fin de l'attente, de l'écrasement et de l'étirement du carré vert sur place (CSS,
+ *   `--dur-preloader-intro` de motion.css) ;
+ * - `land` (37 %) : division, saut et atterrissage du rang ;
+ * - `vanish` (46 %) : fin de la disparition des carrés sans cible (mobile) ;
+ * - `caption` (40 %) : texte du bas effacé ;
+ * - `arrive` (52 %) : fin du vol vers les cibles ;
+ * - `fade` (57 %) puis `end` (70 %) : fondu de la surcouche. Environ 3,4 s (D83, révisée le 16 déc.).
  */
 export const PRELOADER_TIMELINE = Object.freeze({
-  drop: 450,
-  split: 850,
-  fly: 1250,
-  fade: 1500,
+  intro: 864,
+  land: 1776,
+  caption: 1920,
+  vanish: 2208,
+  arrive: 2496,
+  fade: 2736,
+  end: 3360,
 });
+
+/** Nombre de caractères de la commande tapée sous l'animation (`npm run julien-lachaux --cv`). */
+export const PRELOADER_COMMAND_LENGTH = 27;
+
+/** Décalage (ms) entre deux carrés du rang, le vert d'abord (maquettes : 0,03 s). */
+export const PRELOADER_STAGGER = 30;
 
 /**
  * Fermeture de secours (ms depuis le chargement) : le script de tête retire le marqueur même si
- * l'animation n'a pas fini ou ne s'est jamais lancée (application non chargée). Au plus tard 2 s (D83).
+ * l'animation n'a pas fini ou ne s'est jamais lancée (application non chargée). Après la fin du fondu
+ * et du dernier décalage, au plus tard 4 s (D83).
  */
-export const PRELOADER_MAX_MS = 1800;
+export const PRELOADER_MAX_MS = 3800;
 
 /** Classe posée sur `<html>` par le script de tête tant que la surcouche est affichée. */
 export const PRELOADER_CLASS = 'preloading';
@@ -116,16 +133,28 @@ export function preloaderLayout(nav: Rect | null, viewport: Viewport): Preloader
   return nav.y + nav.height / 2 > viewport.height / 2 ? 'mobile' : 'desktop';
 }
 
-/** Hauteur du saut d'un carré, d'autant plus bas qu'il est loin du carré vert. */
-function jumpHeight(square: number, distance: number): number {
-  return square * Math.max(0.5, 1.25 - 0.25 * distance);
+/**
+ * Hauteur du saut, en côtés de carré, selon la distance au milieu du rang (maquettes : 90, 70 et 50 px
+ * pour un carré de 80 au bureau ; 100, 75 et 50 px pour un carré de 60 en mobile).
+ */
+const JUMP: Record<PreloaderLayout, { top: number; step: number }> = {
+  desktop: { top: 1.25, step: 0.25 },
+  mobile: { top: 5 / 3, step: 5 / 12 },
+};
+
+/** Hauteur du saut d'un carré, d'autant plus bas qu'il est loin du milieu du rang. */
+function jumpHeight(square: number, distance: number, layout: PreloaderLayout): number {
+  const { top, step } = JUMP[layout];
+  return square * Math.max(0.5, top - step * distance);
 }
 
 /**
  * Plan de l'animation : un carré par fenêtre et un pour la navigation, le vert au milieu du rang
- * (à gauche du milieu pour un nombre pair), les fenêtres dans l'ordre du DOM autour de lui. Chaque carré
- * vise la partie visible de sa fenêtre (la navigation : l'ensemble de ses éléments visibles) ; un carré
- * dont la fenêtre n'est pas visible (onglets mobiles masqués) tourne et disparaît.
+ * (à gauche du milieu pour un nombre pair), les fenêtres dans l'ordre du DOM autour de lui. En mobile,
+ * comme sur la maquette, le carré de la section affichée se pose juste à droite du vert (il grandit pour
+ * l'ouvrir) et les autres gardent l'ordre du DOM. Chaque carré vise la partie visible de sa fenêtre (la
+ * navigation : l'ensemble de ses éléments visibles) ; un carré dont la fenêtre n'est pas visible
+ * (onglets mobiles masqués) tourne et disparaît.
  */
 export function planPreloader(input: PreloaderInput): PreloaderPlan {
   const { viewport, square } = input;
@@ -145,18 +174,22 @@ export function planPreloader(input: PreloaderInput): PreloaderPlan {
     tone: window.ai ? 'ai' : 'window',
     target: visiblePart(window.rect, viewport),
   }));
+  const shown = layout === 'mobile' ? windows.filter((window) => window.target !== null) : [];
+  const rest = windows.filter((window) => !shown.includes(window));
   const row = [
-    ...windows.slice(0, green),
+    ...rest.slice(0, green),
     { tone: 'nav' as const, target: nav },
-    ...windows.slice(green),
+    ...shown,
+    ...rest.slice(green),
   ];
+  const middle = (count - 1) / 2;
   return {
     layout,
     scale,
     squares: row.map((entry, index) => ({
       ...entry,
-      offset: (index - (count - 1) / 2) * step,
-      jump: jumpHeight(square * scale, Math.abs(index - green)),
+      offset: (index - middle) * step,
+      jump: jumpHeight(square * scale, Math.abs(index - middle), layout),
     })),
   };
 }
@@ -165,21 +198,46 @@ export function planPreloader(input: PreloaderInput): PreloaderPlan {
 export type Frame = Readonly<Record<string, string | number>>;
 
 /**
- * Division et saut (de `split` à `drop`) : depuis le centre, le carré monte puis se pose à sa place dans
- * le rang, s'écrase un instant à l'atterrissage (le saut, pas l'arrivée à la cible) ; les carrés autres
- * que le vert apparaissent en sortant de lui.
+ * Repères de la division (de `intro` à `land`), en fraction de la phase, relevés sur les maquettes :
+ * apparition des carrés (19 %), sommet du saut à leur place (26 %), atterrissage (32 %), écrasement
+ * (34 %), forme rendue (37 %).
+ */
+const SPLIT_SPAN = PRELOADER_TIMELINE.land - PRELOADER_TIMELINE.intro;
+export const SPLIT_OFFSETS = Object.freeze({
+  appear: 48 / SPLIT_SPAN,
+  apex: 384 / SPLIT_SPAN,
+  touch: 672 / SPLIT_SPAN,
+  squash: 768 / SPLIT_SPAN,
+});
+
+/** Écrasement à l'atterrissage (maquettes : 93 × 70 pour un carré de 80), posé sur sa base. */
+const SQUASH = { x: 1.1625, y: 0.875 };
+
+/**
+ * Division et saut (de `intro` à `land`) : les carrés autres que le vert apparaissent en sortant de lui,
+ * puis chacun monte jusqu'au-dessus de sa place dans le rang, retombe, s'écrase un instant sur sa base à
+ * l'atterrissage (le saut, pas l'arrivée à la cible) et reprend sa forme. Courbe des maquettes sur chaque
+ * segment.
  */
 export function splitFrames(square: PlannedSquare, scale: number): Frame[] {
-  const at = (x: number, y: number, sx: number, sy: number): string =>
-    `translate(${x}px, ${y}px) scale(${sx * scale}, ${sy * scale})`;
+  const easing = PRELOADER_EASING;
+  const at = (x: number, y: string, sx: number, sy: number): string =>
+    `translate(${x}px, ${y}) scale(${sx * scale}, ${sy * scale})`;
   const appear = square.tone === 'nav' ? 1 : 0;
+  const start = 'translate(0px, 0px) scale(1, 1)';
+  // Écrasé sur sa base : le centre descend de la moitié de la hauteur perdue (en % du carré).
+  const sink = `${(scale * (1 - SQUASH.y) * 100) / 2}%`;
   return [
-    { offset: 0, transform: `translate(0px, 0px) scale(1, 1)`, opacity: appear },
-    { offset: 0.1, opacity: 1 },
-    { offset: 0.5, transform: at(square.offset / 2, -square.jump, 1, 1) },
-    { offset: 0.8, transform: at(square.offset, 0, 1, 1) },
-    { offset: 0.9, transform: at(square.offset, 0, 1.15, 0.85) },
-    { offset: 1, transform: at(square.offset, 0, 1, 1), opacity: 1 },
+    { offset: 0, transform: start, opacity: appear, easing },
+    { offset: SPLIT_OFFSETS.appear, transform: start, opacity: 1, easing },
+    { offset: SPLIT_OFFSETS.apex, transform: at(square.offset, `${-square.jump}px`, 1, 1), easing },
+    { offset: SPLIT_OFFSETS.touch, transform: at(square.offset, '0px', 1, 1), easing },
+    {
+      offset: SPLIT_OFFSETS.squash,
+      transform: at(square.offset, sink, SQUASH.x, SQUASH.y),
+      easing,
+    },
+    { offset: 1, transform: at(square.offset, '0px', 1, 1), opacity: 1 },
   ];
 }
 

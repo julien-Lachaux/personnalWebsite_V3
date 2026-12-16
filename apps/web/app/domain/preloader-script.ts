@@ -39,4 +39,4 @@ export function preloaderScript(): string {
 }
 
 /** Empreinte du script pour la CSP : SHA-256 du texte exact, en base64 (recalculée par le test). */
-export const PRELOADER_SCRIPT_SHA256 = 'sha256-Sz4g5tS0H76Nla8bbPsl10RFHKDXcP1ihw7Pk1tjmaA=';
+export const PRELOADER_SCRIPT_SHA256 = 'sha256-RScr1n802I4jzLbSyY9gGktJ3EBRuzZrnpcUoOsbOfw=';

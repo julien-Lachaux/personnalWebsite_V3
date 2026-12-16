@@ -2,13 +2,16 @@
 // Préloader « carrés » (D83, lot 139, maquettes `design/handoff-v8/preloader/`) : surcouche posée par
 // app.vue sur chaque page, affichée seulement si le script de tête (`domain/preloader-script.ts`) a posé
 // `PRELOADER_CLASS` sur `<html>` avant le premier affichage ; sans JavaScript ou avec moins d'animations,
-// elle reste cachée. Dès le premier affichage, la CSS fait tomber le carré vert au centre ; au montage, le
+// elle reste cachée. Dès le premier affichage, la CSS pose le carré vert au centre, l'y fait attendre, s'écraser
+// et s'étirer ; au montage, le
 // composant relève dans le DOM la navigation et les fenêtres, calcule le plan (`planPreloader`) et anime
 // les carrés par l'API Web Animations, `transform` et `opacity` seulement (FLIP) : division en rang, saut,
 // relève par des carrés de vol nés invisibles sur leurs cibles (aucun élément affiché ne change de place :
-// décalage de mise en page nul), vol, puis fondu de la surcouche, qu'il ferme en retirant le marqueur. Les jalons sont
-// comptés depuis le début du chargement (`startTime` 0 de `document.timeline`) : un montage tardif
-// rattrape l'animation, au-delà du vol il ferme sans animer. La fermeture de secours (au plus tard 1,8 s),
+// décalage de mise en page nul), vol, attente, puis fondu de la surcouche, qu'il ferme en retirant le
+// marqueur. Chaque carré autre que le vert part `PRELOADER_STAGGER` ms après le précédent (maquettes).
+// Les jalons sont comptés depuis le début du chargement (`startTime` 0 de `document.timeline`) : un
+// montage tardif rattrape l'animation, au-delà du vol il ferme sans animer. La fermeture de secours (au
+// plus tard 3,8 s),
 // Échap, toute touche et tout appui appartiennent au script de tête : ils marchent avant le montage ;
 // le composant arrête alors ses animations.
 //
@@ -24,6 +27,7 @@ import {
   planPreloader,
   PRELOADER_CLASS,
   PRELOADER_EASING,
+  PRELOADER_STAGGER,
   PRELOADER_TIMELINE,
   rowRect,
   splitFrames,
@@ -34,8 +38,14 @@ import {
   type Rect,
 } from '../../domain/preloader.js';
 
-/** Texte du bas (carte Trello, D83) : le même en français et en anglais. */
-const COMMAND = `$ npm run ${SITE_HANDLE} --cv`;
+/**
+ * Texte du bas (carte Trello, D83) : le même en français et en anglais. L'invite `$ ` est là dès le
+ * premier affichage, la commande s'écrit lettre à lettre (`--dur-preloader-type`, une étape par
+ * caractère, `PRELOADER_COMMAND_LENGTH` de `domain/preloader.ts`), puis se lance à la fin de
+ * l'introduction : le curseur s'éteint quand le carré vert se divise.
+ */
+const PROMPT = '$ ';
+const COMMAND = `npm run ${SITE_HANDLE} --cv`;
 
 /** Navigation affichée : barre du haut (bureau, pages annexes), barre d'actions et onglets du bas. */
 const NAV_SELECTOR = '.top-bar, .action-bar, .bottom-nav, .annex-layout__header';
@@ -78,10 +88,11 @@ function play(
   frames: Frame[],
   from: number,
   to: number,
-  easing = 'ease-in-out',
+  easing = 'linear',
+  lag = 0,
 ): Animation {
   const animation = element.animate(frames, {
-    delay: from,
+    delay: from + lag,
     duration: to - from,
     easing,
     fill: 'forwards',
@@ -142,35 +153,33 @@ async function start(): Promise<void> {
     });
   });
   const rest = squaresOf('row');
-  const { drop, split, fly, fade } = PRELOADER_TIMELINE;
+  const { intro, land, caption: hide, vanish, arrive, fade, end } = PRELOADER_TIMELINE;
+  let rank = 0;
   for (const square of plan.squares) {
     const row = square.tone === 'nav' ? element : rest.shift()!;
-    play(row, splitFrames(square, plan.scale), drop, split);
+    // Courbe portée par chaque image clé de la division (`splitFrames`).
+    const lag = square.tone === 'nav' ? 0 : ++rank * PRELOADER_STAGGER;
+    play(row, splitFrames(square, plan.scale), intro, land, 'linear', lag);
     if (square.target === null) {
-      play(
-        row,
-        vanishFrames(square, plan.scale),
-        split,
-        split + (fly - split) * 0.6,
-        PRELOADER_EASING,
-      );
+      play(row, vanishFrames(square, plan.scale), land, vanish, PRELOADER_EASING, lag);
       continue;
     }
     // Relève : le carré du rang s'efface quand son carré de vol paraît à sa place, puis vole.
-    play(row, [{ opacity: 0 }, { opacity: 0 }], split, fly);
+    play(row, [{ opacity: 0 }, { opacity: 0 }], land, arrive, 'linear', lag);
     const frames = flyFrames(rowRect(center, square, plan.scale), square.target);
     play(
       flyers.shift()!,
       frames.map((frame) => ({ ...frame, opacity: 1 })),
-      split,
-      fly,
+      land,
+      arrive,
       PRELOADER_EASING,
+      lag,
     );
   }
-  // Texte du bas effacé d'un coup à la division, jamais en fondu : une opacité partielle le rendrait
-  // illisible (contraste sous 4,5:1, relevé par axe pendant le chargement).
-  play(caption.value!, [{ opacity: 0 }, { opacity: 0 }], split, fly);
-  play(overlay.value!, [{ opacity: 1 }, { opacity: 0 }], fly, fade).finished.then(
+  // Texte du bas effacé d'un coup pendant le vol (maquettes : 40 %), jamais en fondu : une opacité
+  // partielle le rendrait illisible (contraste sous 4,5:1, relevé par axe pendant le chargement).
+  play(caption.value!, [{ opacity: 0 }, { opacity: 0 }], hide, end);
+  play(overlay.value!, [{ opacity: 1 }, { opacity: 0 }], fade, end, PRELOADER_EASING).finished.then(
     close,
     () => undefined,
   );
@@ -179,7 +188,7 @@ async function start(): Promise<void> {
 onMounted(() => {
   const root = document.documentElement;
   if (!root.classList.contains(PRELOADER_CLASS)) return;
-  if (Number(document.timeline.currentTime) >= PRELOADER_TIMELINE.fly) {
+  if (Number(document.timeline.currentTime) >= PRELOADER_TIMELINE.arrive) {
     close();
     return;
   }
@@ -203,7 +212,7 @@ onBeforeUnmount(stop);
     ></span>
     <span
       ref="green"
-      class="site-preloader__square site-preloader__square--nav site-preloader__square--drop"
+      class="site-preloader__square site-preloader__square--nav site-preloader__square--origin"
     ></span>
     <span
       v-for="(square, index) in flights"
@@ -212,7 +221,10 @@ onBeforeUnmount(stop);
       :class="`site-preloader__square--${square.tone}`"
     ></span>
     <p ref="caption" class="site-preloader__caption" lang="en">
-      {{ COMMAND }}<span class="site-preloader__cursor"></span>
+      <span class="site-preloader__line"
+        >{{ PROMPT }}<span class="site-preloader__typed">{{ COMMAND }}</span
+        ><span class="site-preloader__cursor"></span
+      ></span>
     </p>
   </div>
 </template>
@@ -254,10 +266,10 @@ onBeforeUnmount(stop);
   box-shadow: var(--sen-sh);
 }
 
-/* Carré vert du départ : visible dès le premier affichage, il tombe au centre. */
-.site-preloader__square--drop {
+/* Carré vert du départ : visible dès le premier affichage au centre, il attend, s'écrase et s'étire. */
+.site-preloader__square--origin {
   opacity: 1;
-  animation: site-preloader-drop var(--dur-preloader-drop) ease-in both;
+  animation: site-preloader-intro var(--dur-preloader-intro) cubic-bezier(0.5, 0, 0.3, 1) both;
 }
 
 /* Violet : barre de titre des fenêtres. */
@@ -281,6 +293,12 @@ onBeforeUnmount(stop);
   transform-origin: 0 0;
 }
 
+/* Le vert vole au-dessus des fenêtres (maquettes : dessiné en dernier) : en mobile, la section ouverte
+   déborde sous la zone du bas, qui reste visible. */
+.site-preloader__square--flying.site-preloader__square--nav {
+  z-index: 1;
+}
+
 .site-preloader__caption {
   position: absolute;
   top: calc(50% + var(--preloader-square) * 1.125);
@@ -294,6 +312,26 @@ onBeforeUnmount(stop);
   text-align: center;
 }
 
+/* Ligne de commande : largeur fixe (invite, commande et curseur, police à chasse fixe), alignée à gauche
+   et centrée en bloc, pour que le texte ne se recentre pas à chaque lettre tapée. */
+.site-preloader__line {
+  display: inline-block;
+  width: calc(29ch + 0.7em);
+  max-width: 100%;
+  text-align: left;
+}
+
+/* Commande tapée : révélée caractère par caractère (27 étapes, une par caractère), jamais en fondu. */
+.site-preloader__typed {
+  display: inline-block;
+  overflow: hidden;
+  width: 0;
+  vertical-align: bottom;
+  white-space: nowrap;
+  animation: site-preloader-type var(--dur-preloader-type) steps(27, end)
+    var(--dur-preloader-type-delay) forwards;
+}
+
 .site-preloader__cursor {
   display: inline-block;
   width: 0.6em;
@@ -301,29 +339,42 @@ onBeforeUnmount(stop);
   margin-left: 0.1em;
   background: currentcolor;
   vertical-align: text-bottom;
-  animation: site-preloader-blink var(--dur-cursor-blink) steps(1) infinite;
+  animation:
+    site-preloader-blink var(--dur-cursor-blink) steps(1) infinite,
+    site-preloader-enter 1ms var(--dur-preloader-intro) forwards;
 }
 
-/* Chute, écrasement puis étirement du carré vert (transform seulement). */
-@keyframes site-preloader-drop {
-  0% {
-    transform: translateY(-50vh);
+/* Attente, écrasement sur sa base (96 × 64 pour 80) puis étirement vers le haut (67 × 96, levé de 30 px),
+   relevés sur les maquettes (0 à 18 % du cycle) ; transform seulement. */
+@keyframes site-preloader-intro {
+  0%,
+  33.333% {
+    transform: none;
   }
 
-  55% {
-    transform: translateY(0) scale(1, 1);
-  }
-
-  70% {
+  55.556% {
     transform: translateY(10%) scale(1.2, 0.8);
   }
 
-  85% {
-    transform: translateY(-10%) scale(0.84, 1.2);
+  77.778% {
+    transform: translateY(-27.5%) scale(0.8375, 1.2);
   }
 
   100% {
     transform: none;
+  }
+}
+
+@keyframes site-preloader-type {
+  to {
+    width: 27ch;
+  }
+}
+
+/* Commande lancée (Entrée) : le curseur s'éteint. */
+@keyframes site-preloader-enter {
+  to {
+    visibility: hidden;
   }
 }
 

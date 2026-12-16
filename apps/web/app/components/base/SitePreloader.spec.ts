@@ -1,7 +1,12 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PRELOADER_CLASS, PRELOADER_EASING, PRELOADER_TIMELINE } from '../../domain/preloader.js';
+import {
+  PRELOADER_CLASS,
+  PRELOADER_EASING,
+  PRELOADER_STAGGER,
+  PRELOADER_TIMELINE,
+} from '../../domain/preloader.js';
 import SitePreloader from './SitePreloader.vue';
 
 /** Animation simulée : son `finished` se résout ou se rejette à la demande du test. */
@@ -107,7 +112,7 @@ describe('SitePreloader', () => {
 
   it('ferme sans animer un montage arrivé après le vol', async () => {
     document.documentElement.classList.add(PRELOADER_CLASS);
-    currentTime = PRELOADER_TIMELINE.fly;
+    currentTime = PRELOADER_TIMELINE.arrive;
 
     await mountSuspended(SitePreloader);
     await settle();
@@ -118,7 +123,7 @@ describe('SitePreloader', () => {
 
   it('divise le carré en rang, relaie chaque carré par un carré de vol posé sur sa fenêtre, puis ferme après le fondu', async () => {
     document.documentElement.classList.add(PRELOADER_CLASS);
-    currentTime = PRELOADER_TIMELINE.fly - 1;
+    currentTime = PRELOADER_TIMELINE.arrive - 1;
     add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
     add('section', { 'data-tile': 'profile' }, [10, 60, 400, 300]);
     add('section', { 'data-tile': 'ai' }, [420, 60, 300, 200]);
@@ -132,7 +137,7 @@ describe('SitePreloader', () => {
     const element = (selector: string): HTMLElement[] =>
       wrapper.findAll(selector).map((found) => found.element as HTMLElement);
     const rows = element('.site-preloader__square--row');
-    const [green] = element('.site-preloader__square--drop');
+    const [green] = element('.site-preloader__square--origin');
     const flyers = element('.site-preloader__square--flying');
     const tones = (list: HTMLElement[]): string[] =>
       list.map((item) => [...item.classList].at(-1)!.replace('site-preloader__square--', ''));
@@ -150,16 +155,23 @@ describe('SitePreloader', () => {
     expect(aiFlyer!.style.left).toBe('420px');
     for (const square of [...rows, green]) expect(square!.style.left).toBe('');
 
-    const { drop, split, fly, fade } = PRELOADER_TIMELINE;
+    const { intro, land, caption, arrive, fade, end } = PRELOADER_TIMELINE;
     expect(played.every((animation) => animation.startTime === 0)).toBe(true);
     const on = (target: HTMLElement): Played[] =>
       played.filter((animation) => animation.element === target);
     const [profileRow, aiRow, offscreenRow] = rows;
+    // Décalage des maquettes : le vert d'abord, puis chaque carré du rang 30 ms après le précédent.
+    const lag = new Map([
+      [profileRow, PRELOADER_STAGGER],
+      [green, 0],
+      [aiRow, 2 * PRELOADER_STAGGER],
+      [offscreenRow, 3 * PRELOADER_STAGGER],
+    ]);
     for (const row of [profileRow, green, aiRow, offscreenRow]) {
       expect(on(row!)[0]!.options).toEqual({
-        delay: drop,
-        duration: split - drop,
-        easing: 'ease-in-out',
+        delay: intro + lag.get(row)!,
+        duration: land - intro,
+        easing: 'linear',
         fill: 'forwards',
       });
     }
@@ -169,16 +181,23 @@ describe('SitePreloader', () => {
     expect(on(aiRow!)[0]!.frames.at(-1)!['transform']).toMatch(/^translate\(41.25px, 0px\)/);
     for (const row of [profileRow, green, aiRow]) {
       expect(on(row!)[1]!.frames).toEqual([{ opacity: 0 }, { opacity: 0 }]);
-      expect(on(row!)[1]!.options).toMatchObject({ delay: split, duration: fly - split });
+      expect(on(row!)[1]!.options).toMatchObject({
+        delay: land + lag.get(row)!,
+        duration: arrive - land,
+      });
     }
     const vanish = on(offscreenRow!)[1]!;
-    expect(vanish.options).toMatchObject({ delay: split, easing: PRELOADER_EASING });
+    expect(vanish.options).toMatchObject({
+      delay: land + 3 * PRELOADER_STAGGER,
+      easing: PRELOADER_EASING,
+    });
     expect(vanish.frames.at(-1)).toMatchObject({ opacity: 0 });
-    for (const flyer of flyers) {
+    const flightLags = [PRELOADER_STAGGER, 0, 2 * PRELOADER_STAGGER];
+    for (const [index, flyer] of flyers.entries()) {
       const [move] = on(flyer);
       expect(move!.options).toEqual({
-        delay: split,
-        duration: fly - split,
+        delay: land + flightLags[index]!,
+        duration: arrive - land,
         easing: PRELOADER_EASING,
         fill: 'forwards',
       });
@@ -188,13 +207,13 @@ describe('SitePreloader', () => {
         opacity: 1,
       });
     }
-    // Texte du bas : effacé d'un coup à la division, sans opacité intermédiaire (contraste).
+    // Texte du bas : effacé d'un coup pendant le vol, sans opacité intermédiaire (contraste).
     const [captionHide] = playedOn('.site-preloader__caption');
     expect(captionHide!.frames).toEqual([{ opacity: 0 }, { opacity: 0 }]);
-    expect(captionHide!.options).toMatchObject({ delay: split, duration: fly - split });
+    expect(captionHide!.options).toMatchObject({ delay: caption, duration: end - caption });
     const [fading] = playedOn('.site-preloader');
     expect(fading!.frames).toEqual([{ opacity: 1 }, { opacity: 0 }]);
-    expect(fading!.options).toMatchObject({ delay: fly, duration: fade - fly });
+    expect(fading!.options).toMatchObject({ delay: fade, duration: end - fade });
     expect(played).toHaveLength(4 + 4 + 3 + 2);
     expect(document.documentElement.classList.contains(PRELOADER_CLASS)).toBe(true);
 
