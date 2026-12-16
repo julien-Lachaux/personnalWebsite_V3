@@ -315,12 +315,13 @@ describe('mapRecommendations', () => {
       context: 'Responsable direct de Julien · 8 décembre 2025',
       paragraphs: cvFr.recommendations[0]?.paragraphs,
       lang: 'fr',
+      original: null,
     });
     expect(third?.context).toBe('Responsable direct de Julien · 25 septembre 2020');
   });
 
-  it('sur la page anglaise, la citation reste française : lang fr et date dans sa langue', () => {
-    const views = mapRecommendations(cvEn.recommendations);
+  it('sur la page anglaise, une citation servie en français (non traduite) reste française : lang fr et date dans sa langue', () => {
+    const views = mapRecommendations(cvFr.recommendations);
 
     expect(views.map((view) => view.lang)).toEqual(['fr', 'fr', 'fr']);
     expect(views[1]?.context).toBe('Responsable direct de Julien · 4 novembre 2020');

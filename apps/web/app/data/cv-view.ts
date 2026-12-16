@@ -90,6 +90,11 @@ export interface RecommendationView {
   readonly paragraphs: readonly string[];
   /** Langue du texte de la carte (`fr` en repli, même sur la page `en`) : attribut `lang`. */
   readonly lang: Locale;
+  /**
+   * Version originale d'une citation servie traduite (BF-24) : sa langue (attribut `lang`) et ses
+   * paragraphes ; `null` quand la citation est servie dans sa langue d'origine.
+   */
+  readonly original: { readonly lang: Locale; readonly paragraphs: readonly string[] } | null;
 }
 
 /**
