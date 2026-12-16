@@ -126,14 +126,15 @@ gardés tels quels et datés du 30 nov. 2026. Les textes des planches v7 font fo
 ### Statut (BF-18)
 
 Depuis la v8 (D72), il n'y a plus de section ni de tuile Statut : la pastille et un encadré « Statut »
-sont affichés dans le Profil. Ce tableau prime sur les lignes « Statut » du tableau v7 ci-dessus.
+sont affichés dans le Profil. Ce tableau prime sur les lignes « Statut » et sur la ligne « encadré du
+Profil » (D56) du tableau v7 ci-dessus.
 
 | Affiché | Source API |
 |---|---|
 | pastille « disponible · immédiatement » | libellé « disponible · » du front + `profile.seekingAvailability` (seed aligné sur la planche : « immédiatement ») |
 | encadré, « ce que je cherche » : format | `profile.seekingFormat` ; la précision entre parenthèses, en retrait, n'a pas de champ propre : le front la découpe dans le texte |
 | encadré, « ce que je cherche » : lieu | `profile.seekingLocation` |
-| encadré, « ce que je cherche » : phrase | `ProfileView.mission` |
+| encadré, « ce que je cherche » : phrase | `profile.mission` |
 | encadré, « en ce moment » | `profile.currentActivity` |
 | non affiché | `profile.seekingFormatShort` (ancienne ligne de la tuile Statut), encore servi par l'API et mappé |
 | titres « Statut » (masqué), « ce que je cherche », « en ce moment » | front (i18n, `profile.situation`) |
