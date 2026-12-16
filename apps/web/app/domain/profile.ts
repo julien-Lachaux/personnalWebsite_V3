@@ -84,10 +84,13 @@ export function situationFields(situation: SituationInput): SituationFields {
   };
 }
 
-/** Format coupé aux parenthèses : « Temps partiel » puis « (3 jours par semaine) » en retrait, etc. */
+/**
+ * Format coupé aux parenthèses : « Temps partiel » puis « (3 jours par semaine) » en retrait, etc. Le
+ * `split` à groupe capturant place chaque groupe fermé à un indice impair : c'est lui qui est en retrait.
+ */
 export function formatSegments(format: string): FormatSegment[] {
   return format
     .split(/(\([^)]*\))/)
-    .filter((part) => part !== '')
-    .map((part) => ({ text: part, muted: /^\([^)]*\)$/.test(part) }));
+    .map((part, index) => ({ text: part, muted: index % 2 === 1 }))
+    .filter((segment) => segment.text !== '');
 }
