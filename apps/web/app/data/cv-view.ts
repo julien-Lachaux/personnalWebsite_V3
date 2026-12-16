@@ -35,6 +35,15 @@ export interface LinksView {
   readonly linkedinRecommendations: LinkView | null;
 }
 
+/**
+ * Techno de la stack principale du Profil (SPEC v8 V8-4) ; `deepening` : en cours d'approfondissement
+ * (`Skill.mainStackNote` renseigné), puce en pointillé. Le texte de la précision est un libellé du front.
+ */
+export interface StackItemView {
+  readonly label: string;
+  readonly deepening: boolean;
+}
+
 /** Puce de la pile d'une expérience. */
 export interface StackChipView {
   /** Slug de la techno ; `null` pour la puce de l'expérience `break` (ouvre l'easter egg). */
@@ -241,6 +250,8 @@ export interface CvView {
   /** Vide si aucune recommandation n'est publiée (état vide prévu par la section). */
   readonly recommendations: readonly RecommendationView[];
   readonly status: StatusView;
+  /** Stack principale du Profil agrandi et de l'onglet (SPEC v8 V8-4), par rang. */
+  readonly stack: readonly StackItemView[];
   /** `null` si la section IA est absente ou supprimée (placeholder D27). */
   readonly ai: AiOverviewView | null;
 }
