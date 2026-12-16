@@ -6,6 +6,7 @@ import { cvEn } from './fixtures/cv.en.js';
 import { cvFr } from './fixtures/cv.fr.js';
 import {
   mapAi,
+  mapAiPage,
   mapCv,
   mapExperiences,
   mapLinks,
@@ -315,12 +316,13 @@ describe('mapRecommendations', () => {
       context: 'Responsable direct de Julien · 8 décembre 2025',
       paragraphs: cvFr.recommendations[0]?.paragraphs,
       lang: 'fr',
+      original: null,
     });
     expect(third?.context).toBe('Responsable direct de Julien · 25 septembre 2020');
   });
 
-  it('sur la page anglaise, la citation reste française : lang fr et date dans sa langue', () => {
-    const views = mapRecommendations(cvEn.recommendations);
+  it('sur la page anglaise, une citation servie en français (non traduite) reste française : lang fr et date dans sa langue', () => {
+    const views = mapRecommendations(cvFr.recommendations);
 
     expect(views.map((view) => view.lang)).toEqual(['fr', 'fr', 'fr']);
     expect(views[1]?.context).toBe('Responsable direct de Julien · 4 novembre 2020');
@@ -378,7 +380,11 @@ describe('mapAi', () => {
   it('reprend la tuile et la page servies, sans les anciens champs', () => {
     const view = mapAi(cvFr.aiOverview);
 
-    expect(view).toEqual({ tile: cvFr.aiOverview!.tile, page: cvFr.aiOverview!.page });
+    expect(view).toEqual({
+      tile: cvFr.aiOverview!.tile,
+      page: mapAiPage(cvFr.aiOverview!.pageV8),
+    });
+    expect(view!.page).toEqual(cvFr.aiOverview!.pageV8);
     expect(Object.keys(view!)).toEqual(['tile', 'page']);
     expect(view!.tile.button).toBe('Explorer ma méthode IA');
   });

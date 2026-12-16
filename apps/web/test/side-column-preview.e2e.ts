@@ -75,13 +75,13 @@ async function scrollers(page: Page, id: Tile): Promise<string[]> {
   }, id);
 }
 
-/** Décalages de défilement non nuls dans la tuile `id`. */
-async function scrolled(page: Page, id: Tile): Promise<number> {
+/** Éléments de la tuile `id` (elle comprise) dont le défilement n'est pas à zéro. */
+async function scrolled(page: Page, id: Tile): Promise<string[]> {
   return page.evaluate((tileId) => {
     const tile = document.querySelector<HTMLElement>(`[data-tile="${tileId}"]`)!;
-    return [tile, ...tile.querySelectorAll<HTMLElement>('*')].filter(
-      (element) => element.scrollTop !== 0 || element.scrollLeft !== 0,
-    ).length;
+    return [tile, ...tile.querySelectorAll<HTMLElement>('*')]
+      .filter((element) => element.scrollTop !== 0 || element.scrollLeft !== 0)
+      .map((element) => `${element.tagName.toLowerCase()}.${element.className}`);
   }, id);
 }
 
@@ -105,10 +105,13 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         const column = await sideColumn(page, target);
         expect(column).toEqual(TILES.filter((id) => id !== target));
         const open = page.locator('.tile-grid__tile--side');
-        await expect(open).toHaveCount(4);
+        await expect(open).toHaveCount(3);
 
+        // D76 : au texte agrandi (130 %), l'aperçu limité s'aligne en haut et défile ; il est le seul
+        // élément qui défile dans sa tuile.
+        const allowed = (): string[] => (textSize === 130 ? ['div.tile-grid__preview'] : []);
         for (const id of column) {
-          expect(await scrollers(page, id), id).toEqual([]);
+          expect(await scrollers(page, id), id).toEqual(allowed());
           await page.locator(`[data-tile="${id}"]`).hover();
           await page.mouse.wheel(0, 600);
         }
@@ -119,7 +122,9 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
           );
         }
         for (const id of column) {
-          expect(await scrolled(page, id), `${id} défilée`).toBe(0);
+          // Seul l'aperçu autorisé à défiler a pu bouger sous la molette.
+          const moved = (await scrolled(page, id)).filter((name) => !allowed().includes(name));
+          expect(moved, `${id} défilée`).toEqual([]);
         }
 
         // La tuile agrandie défile toujours (XP : sa liste).
@@ -185,13 +190,14 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         ).toBeHidden();
       }
       if (column.includes('ai')) {
-        // IA : étiquette, schéma et bouton ; ni accroche ni phrase (maquette, D63).
+        // IA (D76) : aperçu limité avec le schéma, l'accroche et le bouton, sans étiquette.
         const ai = page.locator('[data-tile="ai"]');
-        await expect(ai.locator('.ai-tile__tags')).toBeVisible();
-        await expect(ai.locator('.ai-tile__diagram')).toBeVisible();
-        await expect(ai.locator('.ai-tile__button')).toBeInViewport({ ratio: 1 });
-        await expect(ai.locator('.ai-tile__hook')).toHaveCount(0);
-        await expect(ai.locator('.ai-tile__text')).toHaveCount(0);
+        await expect(ai.locator('[data-preview] .ai-diagram')).toBeVisible();
+        await expect(ai.locator('[data-preview] .ai-preview__hook')).toBeVisible();
+        await expect(ai.locator('[data-preview] .ai-preview__button')).toBeInViewport({
+          ratio: 1,
+        });
+        await expect(ai.locator('.ai-tile__tags')).toBeHidden();
       }
     });
 

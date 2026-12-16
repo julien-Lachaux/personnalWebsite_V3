@@ -15,10 +15,14 @@
 //   coquille (`scrollers`) pour la barre d'actions et la flèche, et la section remplit l'onglet XP.
 //   Marges et fondu du bas suivent la mise en page de l'onglet (variables de la section).
 // - IA (L105-01) : version courte dans la tuile de la mosaïque (et sur la page générée), version
-//   complète dans la tuile agrandie et dans l'onglet (`expanded` du slot) : `AiTile` / `AiPage`. Le
+//   complète dans la tuile agrandie et dans l'onglet (`expanded` du slot) : `AiTile` / `AiOverviewPage`. Le
 //   bouton « Explorer » de la tuile IA ouvre la section (`open` du slot :
 //   tuile agrandie, ou onglet IA). En colonne latérale (`side` du slot), la tuile IA est un aperçu
 //   (D68) : étiquette, schéma (D63) et bouton, sans accroche ni phrase.
+// - Colonne latérale (D76, SPEC v8 § V8-5) : Profil, XP, IA et Recos y montrent leur aperçu limité
+//   (slots `<section>-preview`), à la place de leur corps ; le contenu de la tuile reste monté, dans sa
+//   forme de la mosaïque. L'aperçu XP et la citation de l'aperçu Recos sont tirés des données
+//   (`experiencePreview` sur le contrat, `previewQuote` désignée par `RECOMMENDATION_PREVIEW`).
 // - IA absente (`view.ai` nul, l'API ne sert pas de section IA) : le placeholder terminal (D27, D28), dans
 //   la tuile comme dans l'onglet, jamais une tuile ou un onglet vide.
 import { computed, useTemplateRef } from 'vue';
@@ -27,12 +31,18 @@ import { useI18n, useLocalePath } from '#imports';
 import { usePageSeo } from '../../composables/seo/useSeo.js';
 import { useCv } from '../../composables/use-cv.js';
 import { mapCv } from '../../data/map-cv.js';
+import { RECOMMENDATION_PREVIEW } from '../../data/recommendation-preview.js';
 import { inlineTitle } from '../../domain/format.js';
-import AiPage from '../ai/AiPage.vue';
+import { experiencePreview, previewQuote } from '../../domain/previews.js';
+import AiOverviewPage from '../ai/AiOverviewPage.vue';
 import AiPlaceholder from '../ai/AiPlaceholder.vue';
+import AiPreview from '../ai/AiPreview.vue';
 import AiTile from '../ai/AiTile.vue';
+import ExperiencePreview from '../experience/ExperiencePreview.vue';
 import ExperienceSection from '../experience/ExperienceSection.vue';
+import ProfilePreview from '../profile/ProfilePreview.vue';
 import ProfileSection from '../profile/ProfileSection.vue';
+import RecommendationsPreview from '../recommendations/RecommendationsPreview.vue';
 import RecommendationsSection from '../recommendations/RecommendationsSection.vue';
 import AppShell from '../shell/AppShell.vue';
 
@@ -47,6 +57,12 @@ const view = computed(() =>
     workMode: (value) => t(`experience.workMode.${value}`),
     contractType: (value) => t(`experience.contractType.${value}`),
   }),
+);
+
+/** Aperçus limités de la colonne latérale (D76), tirés des données. */
+const experienceOverview = experiencePreview(cv.experiences);
+const recommendationQuote = computed(() =>
+  previewQuote(view.value.recommendations, RECOMMENDATION_PREVIEW),
 );
 
 /** Ce que la section Expérience expose (`defineExpose`). */
@@ -102,8 +118,20 @@ usePageSeo(() => ({
     </template>
     <template #ai="{ expanded, side, open }">
       <AiPlaceholder v-if="view.ai === null" />
-      <AiPage v-else-if="expanded" :page="view.ai.page" />
+      <AiOverviewPage v-else-if="expanded" :page="view.ai.page" />
       <AiTile v-else :tile="view.ai.tile" :side="side" @explore="open" />
+    </template>
+    <template #profile-preview>
+      <ProfilePreview :profile="view.profile" :availability="view.status.availability" />
+    </template>
+    <template #experience-preview>
+      <ExperiencePreview :preview="experienceOverview" />
+    </template>
+    <template v-if="view.ai !== null" #ai-preview="{ open }">
+      <AiPreview :tile="view.ai.tile" @explore="open" />
+    </template>
+    <template #recommendations-preview>
+      <RecommendationsPreview :quote="recommendationQuote" :count="view.recommendations.length" />
     </template>
   </AppShell>
 </template>

@@ -52,8 +52,8 @@ apps/web/
                           des préférences), control-tokens.css (tokens ajoutés par décision :
                           bordure des contrôles D12, cible minimale D17), base.css (reset, focus,
                           réglages), motion.css (@keyframes partagés : glissement des onglets ;
-                          durées hors handoff --dur-slide, --dur-egg-line, --dur-egg-bar, réduites
-                          avec les autres) ; fichiers partagés
+                          durées hors handoff --dur-slide, --dur-egg-line, --dur-egg-bar,
+                          --dur-preloader-drop, réduites avec les autres) ; fichiers partagés
   i18n/locales/<langue>/  libellés d'interface, fr/ et en/ : common.json (partagé) et un fichier
                           par section (shell, profile, status, experience, recommendations, ai) qui ne
                           porte que son espace de clés ; mêmes clés dans les deux langues
@@ -126,7 +126,8 @@ apps/web/
   `--ease-*`), jamais une couleur, une police ou une durée écrite en dur ; aucune taille de texte en
   px (vérifié par `app/assets/css/tokens.spec.ts`, avec la fidélité au handoff et les contrastes des
   quatre palettes). Classes globales : `.skip-link` (lien d'évitement, visible au focus) et
-  `.visually-hidden`. Polices dans `public/fonts/` (Fontsource 5.3.0, OFL), aucune requête tierce.
+  `.visually-hidden`. Polices dans `public/fonts/` (Fontsource 5.3.0, OFL), aucune requête tierce ;
+  Space Grotesk et JetBrains Mono (sous-ensembles latins) préchargées par `nuxt.config.ts`.
   Polices de repli ajustées (D51 (4)) : faces `local()` de `fonts.css` (« Space Grotesk
   Fallback », « … Fallback Roboto », « JetBrains Mono Fallback »), descripteurs calculés par capsize
   et recalculés par `fonts-fallback.spec.ts` (jamais réglés à l'œil) ; citées par les piles
@@ -156,6 +157,14 @@ apps/web/
   unique de `app/domain/root-attributes.ts` (partagée avec `usePreferencesSync`). Toute modification
   du script change son empreinte `THEME_SCRIPT_SHA256` (vérifiée par un test) ; la CSP la reçoit
   par `scripts/deploy/csp-hashes.mjs`, qui relève les empreintes sur les pages générées.
+- **Préloader (D83)** : second script de tête (`app/domain/preloader-script.ts`, posé juste après
+  celui du thème, empreinte `PRELOADER_SCRIPT_SHA256` vérifiée par un test) : classe `preloading`
+  posée sur `<html>` seulement si `data-motion="normal"`, retirée au plus tard à 1,8 s, à toute
+  touche et à tout appui ; surcouche `components/base/SitePreloader.vue` (app.vue, après
+  `<NuxtLayout>`), plan calculé dans `app/domain/preloader.ts` depuis le DOM affiché. `transform` et
+  `opacity` seulement ; aucun élément affiché ne change de place (carrés de vol nés sur leur cible) ;
+  aucun texte en opacité partielle (contraste relevé par axe pendant le chargement). Parcours :
+  `test/preloader.e2e.ts`.
 - **Mosaïque avant le montage (D49)** : tant que la coquille n'a pas de mode (page générée,
   sans JavaScript), `AppShell` rend `TileGrid`, que sa CSS place en grille aux rectangles de la vue
   d'ensemble de `computeLayout` (px, `round()`, requêtes média aux seuils de `BREAKPOINTS`) ; sous

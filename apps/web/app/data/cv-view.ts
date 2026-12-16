@@ -99,6 +99,11 @@ export interface RecommendationView {
   readonly paragraphs: readonly string[];
   /** Langue du texte de la carte (`fr` en repli, même sur la page `en`) : attribut `lang`. */
   readonly lang: Locale;
+  /**
+   * Version originale d'une citation servie traduite (BF-24) : sa langue (attribut `lang`) et ses
+   * paragraphes ; `null` quand la citation est servie dans sa langue d'origine.
+   */
+  readonly original: { readonly lang: Locale; readonly paragraphs: readonly string[] } | null;
 }
 
 /**
@@ -146,93 +151,101 @@ export interface AiTileView {
   readonly button: string;
 }
 
-/** En-tête commun aux sept parties : pastille du sommaire, étiquette (sans numéro), titre. */
-export interface AiPartHeaderView {
-  readonly navLabel: string;
+/** Section IA servie : tuile de la mosaïque et page (bloc agrandi, onglet). */
+export interface AiOverviewView {
+  readonly tile: AiTileView;
+  readonly page: AiPageV8View;
+}
+
+// Page IA v8 (SPEC v8 § V8-8), calquée sur `AiOverviewPageV8` du contrat (BF-30).
+
+/** En-tête commun aux six parties : étiquette (sans numéro, il vient de la position) et titre. */
+export interface AiPartTitleView {
   readonly label: string;
   readonly title: string;
 }
 
-export interface AiMethodView extends AiPartHeaderView {
-  readonly steps: readonly AiEntryView[];
-  readonly note: string;
-}
-
-export interface AiTeamView extends AiPartHeaderView {
-  /** Nom accessible du schéma de l'organisation. */
-  readonly diagramLabel: string;
-  readonly lead: AiEntryView;
-  readonly coordinator: AiEntryView;
-  readonly agents: {
-    readonly title: string;
-    readonly families: readonly { readonly name: string; readonly roles: readonly string[] }[];
-  };
-  readonly checks: {
-    readonly title: string;
-    readonly items: readonly string[];
-    readonly conclusion: AiHighlightedTextView;
-  };
-  readonly principles: readonly AiEntryView[];
-}
-
-export interface AiGuardrailsView extends AiPartHeaderView {
-  readonly items: readonly AiEntryView[];
-  readonly note: string;
-}
-
-export interface AiToolsView extends AiPartHeaderView {
-  readonly groups: readonly { readonly name: string; readonly tools: readonly AiEntryView[] }[];
-}
-
-export interface AiExampleView extends AiPartHeaderView {
-  readonly figures: readonly { readonly value: string; readonly text: string }[];
-  readonly highlights: readonly AiEntryView[];
-  readonly source: { readonly note: string; readonly linkLabel: string; readonly url: string };
-}
-
-export interface AiLevelView extends AiPartHeaderView {
-  /** Nom accessible de l'échelle. */
+/** 01 · où j'en suis : échelle des niveaux et niveau marqué. */
+export interface AiLevelPartView extends AiPartTitleView {
+  /** Nom accessible de l'échelle (`<ol>`). */
   readonly scaleLabel: string;
   /** Niveaux, du premier au dernier (au moins deux). */
-  readonly levels: readonly AiEntryView[];
+  readonly levels: readonly string[];
   /** Rang (à partir de 1) du niveau marqué, au plus le nombre de niveaux. */
   readonly currentLevel: number;
   readonly currentLabel: string;
   /** Marque du niveau suivant, absente du rendu quand le niveau marqué est le dernier. */
   readonly nextLabel: string;
-  readonly nextTitle: string;
-  readonly nextSteps: readonly AiEntryView[];
   readonly note: string;
 }
 
-export interface AiProductView extends AiPartHeaderView {
-  readonly items: readonly {
-    readonly meta: string;
+/** 02 · ma méthode : étapes, dans l'ordre. */
+export interface AiMethodPartView extends AiPartTitleView {
+  readonly steps: readonly AiEntryView[];
+}
+
+/** 03 · deux boucles : développement (schéma) et amélioration (liste). */
+export interface AiLoopsPartView extends AiPartTitleView {
+  readonly development: {
+    readonly title: string;
+    readonly frequency: string;
+    /** Temps du schéma, dans l'ordre ; les flèches sont rendues par le front. */
+    readonly stages: readonly string[];
+    /** Reprise de la boucle, après le dernier temps. */
+    readonly repeatLabel: string;
+    readonly text: string;
+  };
+  readonly improvement: {
+    readonly title: string;
+    readonly frequency: string;
+    readonly items: readonly string[];
+  };
+}
+
+/** Principe de l'équipe : « titre » en gras puis « texte », qui peut être vide. */
+export interface AiPrincipleView {
+  readonly title: string;
+  readonly text: string;
+}
+
+/** 04 · mon équipe d'agents : schéma à trois cases (moi, agent principal, agents) et principes. */
+export interface AiTeamPartView extends AiPartTitleView {
+  /** Nom accessible du schéma (`role="group"`). */
+  readonly diagramLabel: string;
+  readonly lead: AiEntryView;
+  readonly coordinator: AiEntryView;
+  readonly agents: {
     readonly title: string;
     readonly text: string;
-  }[];
-  readonly note: string;
+    readonly tags: readonly string[];
+  };
+  readonly principles: readonly AiPrincipleView[];
 }
 
-/** Page IA : bloc agrandi au bureau, onglet IA sur mobile et tablette (SPEC v7 § 6.2). */
-export interface AiPageView {
+/** 05 · exemples : réalisations et lien vers Projets (V8-3). */
+export interface AiExamplesPartView extends AiPartTitleView {
+  readonly items: readonly AiEntryView[];
+  /** Libellé du lien vers Projets, sans la flèche (décorative, rendue par le front). */
+  readonly projectsLinkLabel: string;
+}
+
+/** 06 · dans le produit : réalisations IA en entreprise. */
+export interface AiProductPartView extends AiPartTitleView {
+  readonly items: readonly AiEntryView[];
+}
+
+/** Page IA v8 : accroche, six parties dans l'ordre d'affichage, appel final. */
+export interface AiPageV8View {
   readonly title: AiHighlightedTextView;
   readonly intro: string;
-  readonly method: AiMethodView;
-  readonly team: AiTeamView;
-  readonly guardrails: AiGuardrailsView;
-  readonly tools: AiToolsView;
-  readonly example: AiExampleView;
-  readonly level: AiLevelView;
-  readonly product: AiProductView;
+  readonly level: AiLevelPartView;
+  readonly method: AiMethodPartView;
+  readonly loops: AiLoopsPartView;
+  readonly team: AiTeamPartView;
+  readonly examples: AiExamplesPartView;
+  readonly product: AiProductPartView;
   /** Appel final, avant le bouton « Lancer l'entretien » (libellé et lien du front). */
   readonly closingQuestion: string;
-}
-
-/** Section IA servie : tuile de la mosaïque et page (bloc agrandi, onglet). */
-export interface AiOverviewView {
-  readonly tile: AiTileView;
-  readonly page: AiPageView;
 }
 
 /** Tout ce que la page affiche, pour une langue. */

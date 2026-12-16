@@ -270,6 +270,80 @@ describe('test/support/e2e-run.mjs : enveloppe des parcours Playwright', () => {
     expect(run.log[0]).toMatchObject({ statut: 'échec sans rapport', code: 3 });
   });
 
+  it('délai de référence : la variable seule, journalisée et citée au message', () => {
+    const run = runWrapper({
+      fakeReport: report([timedOut]),
+      fakeStatus: 1,
+      env: { TEST_MAX_TEST_TIMEOUT: '45000' },
+    });
+    expect(run.stderr).toContain('TEST_MAX_TEST_TIMEOUT=45000 ms');
+    expect(run.stderr).toContain('TEST_MAX_TEST_TIMEOUT=75000 TEST_TIMEOUT_RETRY=1');
+    expect(run.log[0]).toMatchObject({ delaiMs: 45_000 });
+  });
+
+  it.each([
+    ['--timeout 20000', ['--timeout', '20000']],
+    ['--timeout=20000', ['--timeout=20000']],
+  ])(
+    '%s : devient le délai de référence, retiré des arguments de la relance',
+    (_form, timeoutArgs) => {
+      const run = runWrapper({
+        fakeReport: report([timedOut]),
+        fakeStatus: 1,
+        args: ['--project=mobile-390', ...timeoutArgs, 'test/matrix.e2e.ts'],
+        env: { TEST_MAX_TEST_TIMEOUT: '45000' },
+      });
+      expect(run.args).toEqual([
+        'test',
+        '--project=mobile-390',
+        ...timeoutArgs,
+        'test/matrix.e2e.ts',
+      ]);
+      expect(run.status).toBe(75);
+      expect(run.stderr).toContain('TEST_MAX_TEST_TIMEOUT=20000 ms');
+      expect(run.stderr).toContain(
+        'TEST_MAX_TEST_TIMEOUT=50000 TEST_TIMEOUT_RETRY=1 bash scripts/test-lock.sh pnpm --filter @siteperso/web exec node test/support/e2e-run.mjs --last-failed --project=mobile-390 test/matrix.e2e.ts',
+      );
+      expect(run.log[0]).toMatchObject({ delaiMs: 20_000 });
+    },
+  );
+
+  it('--timeout répété : la dernière occurrence l’emporte, toutes sont retirées de la relance', () => {
+    const run = runWrapper({
+      fakeReport: report([timedOut]),
+      fakeStatus: 1,
+      args: ['--timeout', '10000', '--timeout=20000', '--workers=2'],
+    });
+    expect(run.stderr).toContain('TEST_MAX_TEST_TIMEOUT=20000 ms');
+    expect(run.stderr).toContain(
+      'TEST_MAX_TEST_TIMEOUT=50000 TEST_TIMEOUT_RETRY=1 bash scripts/test-lock.sh pnpm --filter @siteperso/web exec node test/support/e2e-run.mjs --last-failed --workers=2',
+    );
+    expect(run.log[0]).toMatchObject({ delaiMs: 20_000 });
+  });
+
+  it('--timeout avec des tests non lancés : la relance reprend la sélection sans le délai', () => {
+    const run = runWrapper({
+      fakeReport: report([timedOut, notRun]),
+      fakeStatus: 1,
+      args: ['--timeout=20000', 'test/matrix.e2e.ts'],
+    });
+    expect(run.stderr).toContain(
+      'TEST_MAX_TEST_TIMEOUT=50000 TEST_TIMEOUT_RETRY=1 bash scripts/test-lock.sh pnpm --filter @siteperso/web exec node test/support/e2e-run.mjs test/matrix.e2e.ts\n',
+    );
+  });
+
+  it.each([
+    ['--timeout=abc', ['--timeout=abc'], 'abc'],
+    ['--timeout 0', ['--timeout', '0'], '0'],
+    ['--timeout sans valeur', ['--timeout'], ''],
+    ['--timeout= vide', ['--timeout='], ''],
+  ])('%s : valeur invalide, arrêt avant Playwright', (_form, args, value) => {
+    const run = runWrapper({ fakeReport: report([passed]), fakeStatus: 0, args });
+    expect(run.status).toBe(2);
+    expect(run.stderr).toContain(`--timeout invalide (« ${value} »)`);
+    expect(run.args).toEqual([]);
+  });
+
   it.each([
     ['TEST_MAX_TIMEOUT_RETRIES', '0'],
     ['TEST_MAX_TIMEOUT_RETRIES', 'abc'],

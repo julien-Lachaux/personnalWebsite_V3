@@ -32,6 +32,9 @@
 //   complète ; mosaïque et page générée : version courte), `side` (tuile de la colonne latérale) et
 //   `open` (agrandit la tuile et y met le focus comme un onglet de la barre du haut, ou active l'onglet),
 //   que le bouton « Explorer » de la tuile IA appelle (SPEC v7 § 6.1).
+// - Aperçus limités (D76, SPEC v8 § V8-5) : le slot facultatif `<section>-preview` (reçoit `open`) est
+//   remis à la mosaïque, qui le montre à la place du corps de la tuile dans la colonne latérale. Une
+//   section sans ce slot garde son aperçu rogné (D68).
 // - Section à défilement propre (`scrollers`, lot F5c) : une section qui fournit sa zone qui défile
 //   (Expérience : la liste sous le filtre) remplit `<main>` pendant son onglet ; `<main>` ne défile plus
 //   et perd ses marges (la section gère les siennes), la barre d'actions et la flèche lisent sa zone.
@@ -82,12 +85,28 @@ const ROOMY_TABS: readonly SectionId[] = ['recommendations', 'ai'];
 /** Onglets dont le `h2` reste visible sur mobile et tablette (SPEC v7 § 3.1, planche IA). */
 const VISIBLE_HEADINGS: readonly SectionId[] = ['ai'];
 
-defineSlots<{
+/** Ce que la coquille passe au slot d'aperçu d'une section (D76). */
+type PreviewSlotProps = Pick<SectionSlotProps, 'open'>;
+
+const slots = defineSlots<{
   profile(props: SectionSlotProps): unknown;
   experience(props: SectionSlotProps): unknown;
   recommendations(props: SectionSlotProps): unknown;
   ai(props: SectionSlotProps): unknown;
+  /** Aperçus limités de la colonne latérale (D76), facultatifs. */
+  'profile-preview'?(props: PreviewSlotProps): unknown;
+  'experience-preview'?(props: PreviewSlotProps): unknown;
+  'recommendations-preview'?(props: PreviewSlotProps): unknown;
+  'ai-preview'?(props: PreviewSlotProps): unknown;
 }>();
+
+/**
+ * Sections dont la page fournit un aperçu limité (slot `<section>-preview`), relues à chaque rendu : les
+ * slots ne sont pas réactifs.
+ */
+function previewIds(): SectionId[] {
+  return SECTION_IDS.filter((id) => slots[`${id}-preview`] !== undefined);
+}
 
 const { t } = useI18n();
 
@@ -218,6 +237,9 @@ function sectionClass(id: SectionId): Record<string, boolean> {
               </h2>
               <slot :name="id" :expanded="expanded" :side="side" :open="() => selectSection(id)" />
             </div>
+          </template>
+          <template v-for="id in previewIds()" :key="`${id}-preview`" #[`${id}-preview`]>
+            <slot :name="`${id}-preview`" :open="() => selectSection(id)" />
           </template>
         </TileGrid>
         <div v-else class="app-shell__sections">

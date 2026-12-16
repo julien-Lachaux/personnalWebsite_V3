@@ -22,6 +22,14 @@
 //   défilement ni barre ni arrêt de tabulation sur le corps ; son contenu reste lu et atteignable, son
 //   bouton l'agrandit. XP y masque sa zone de filtre (SPEC v7 § 13.6) ; l'IA y garde étiquette, schéma
 //   (D63) et bouton, sans accroche ni phrase.
+// - Aperçus limités (D76, SPEC v8 § V8-5) : une tuile de la colonne latérale dont la coquille fournit le
+//   slot `<tuile>-preview` y montre ce bloc (`data-preview`, centré, marges de 12 × 20 px, sans
+//   défilement) à la place de son corps rogné. Le contenu de la tuile reste monté, masqué en CSS : son
+//   état est gardé et le clone mesuré (posé dans la racine, hors de la tuile) garde la forme de la
+//   mosaïque. Texte agrandi ou espacé (WCAG 1.4.4, 1.4.10, 1.4.12) : l'aperçu s'aligne en haut et
+//   défile au lieu d'être coupé ; un aperçu qui défile est alors une région atteignable au clavier
+//   (`tabindex`, `role="region"`, nom de la tuile : P136-1, WCAG 2.1.1), mesurée par `updateScrolling`.
+//   Sans ce slot, la tuile reste un aperçu rogné (D68).
 // - IA : barre de titre et ombre dans la couleur de sa section (SPEC v7 § 4.3).
 // - Animation : position et taille ensemble (`--dur-tile`, `--ease-tile`) ; une tuile sortie devient
 //   `visibility: hidden` après `--dur-tile`, `inert` et `aria-hidden` tout de suite (`pushedOut`). Pas de
@@ -57,7 +65,15 @@
 // - Ordre du focus, une tuile agrandie (RA-2, WCAG 2.4.3) : Tab et Maj+Tab suivent l'ordre visuel des
 //   tuiles (tuile agrandie, puis colonne latérale de haut en bas) aux frontières de tuile
 //   (`useTileFocusOrder`) ; l'ordre du document, donc des groupes et de la lecture (D53), ne change pas.
-import { computed, onBeforeUnmount, onMounted, ref, watch, type CSSProperties } from 'vue';
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  reactive,
+  ref,
+  watch,
+  type CSSProperties,
+} from 'vue';
 import { useI18n } from '#imports';
 
 import { SECTION_FILES, type SectionSlotProps } from '../../composables/shell/sections.js';
@@ -76,11 +92,16 @@ const emit = defineEmits<{ toggle: [id: TileId] }>();
 /** État de la tuile passé à son contenu : agrandie, ou dans la colonne latérale. */
 type TileSlotProps = Pick<SectionSlotProps, 'expanded' | 'side'>;
 
-defineSlots<{
+const slots = defineSlots<{
   profile(props: TileSlotProps): unknown;
   experience(props: TileSlotProps): unknown;
   recommendations(props: TileSlotProps): unknown;
   ai(props: TileSlotProps): unknown;
+  /** Aperçus limités de la colonne latérale (D76), facultatifs. */
+  'profile-preview'?(props: Record<string, never>): unknown;
+  'experience-preview'?(props: Record<string, never>): unknown;
+  'recommendations-preview'?(props: Record<string, never>): unknown;
+  'ai-preview'?(props: Record<string, never>): unknown;
 }>();
 
 /** Tuiles dont la hauteur de contenu compte dans la mise en page (XP prend toujours sa place). */
@@ -94,6 +115,8 @@ const GROUPS: readonly { name: string; tiles: readonly TileId[] }[] = [
   { name: 'middle', tiles: ['experience'] },
   { name: 'right', tiles: ['ai', 'recommendations'] },
 ];
+/** Les cinq tuiles, dans l'ordre des colonnes. */
+const TILE_IDS = GROUPS.flatMap((group) => group.tiles);
 /** Réglages de `<html>` qui changent la composition du texte. */
 const TEXT_ATTRIBUTES = ['data-text-size', 'data-font', 'data-spacing'];
 
@@ -198,6 +221,46 @@ function isSide(id: TileId): boolean {
   return layout.value?.tiles[id].placement === 'side';
 }
 
+/** Tuile de la colonne latérale qui montre son aperçu limité (D76) : slot `<tuile>-preview` fourni. */
+function hasPreview(id: TileId): boolean {
+  return isSide(id) && slots[`${id}-preview`] !== undefined;
+}
+
+/** Tuiles dont l'aperçu défile (P136-1) : mesuré sur l'aperçu rendu, à chaque changement qui peut le toucher. */
+const scrolling = reactive<Partial<Record<TileId, boolean>>>({});
+/** Aperçus déjà suivis par l'observateur de tailles. */
+const watched = new WeakSet<Element>();
+
+/**
+ * Attributs d'accessibilité de l'aperçu de `id` (P136-1, WCAG 2.1.1) : un aperçu qui défile est une région
+ * atteignable au clavier, nommée d'après le titre de la tuile ; sinon (rogné sans barre, ou qui tient dans
+ * la tuile), ni arrêt de tabulation, ni rôle, ni nom. Il ne contient jamais de contrôle : la région est son
+ * seul arrêt.
+ */
+function previewAccess(id: TileId): Record<string, string | number> {
+  return scrolling[id] === true
+    ? { tabindex: 0, role: 'region', 'aria-label': t(`shell.headings.${id}`) }
+    : {};
+}
+
+/**
+ * Relève quels aperçus défilent : réglage de défilement posé par la CSS (texte agrandi ou espacé) et
+ * contenu plus haut que la boîte. Un aperçu nouvellement rendu est suivi par l'observateur de tailles.
+ */
+function updateScrolling(): void {
+  for (const id of TILE_IDS) {
+    const preview = root.value!.querySelector<HTMLElement>(`[data-tile="${id}"] [data-preview]`);
+    if (preview !== null && !watched.has(preview)) {
+      watched.add(preview);
+      observer!.observe(preview);
+    }
+    scrolling[id] =
+      preview !== null &&
+      getComputedStyle(preview).overflowY === 'auto' &&
+      preview.scrollHeight > preview.clientHeight;
+  }
+}
+
 function isOut(id: TileId): boolean {
   return layout.value?.tiles[id].visible === false;
 }
@@ -226,6 +289,7 @@ watch(
   () => {
     seen = new WeakMap();
     followAiButton();
+    updateScrolling();
     sync();
   },
   { flush: 'post' },
@@ -244,7 +308,10 @@ onMounted(() => {
         continue;
       }
       if (entry.target === aiButton) {
-        aiFooter.value = entry.borderBoxSize[0]!.blockSize;
+        // Hauteur nulle : bouton masqué avec le contenu de la tuile IA en aperçu limité (D76) ; la
+        // dernière hauteur reste, celle que le bouton retrouve au retour en mosaïque.
+        const footer = entry.borderBoxSize[0]!.blockSize;
+        if (footer > 0) aiFooter.value = footer;
         continue;
       }
       const { width, height } = entry.contentRect;
@@ -253,17 +320,24 @@ onMounted(() => {
       if (last?.width === width && last.height !== height) changed = true;
     }
     if (changed) remeasure();
+    // Un aperçu qui change de taille (tuile animée, fenêtre) défile ou cesse de défiler.
+    updateScrolling();
   });
   observer.observe(element);
   for (const id of MEASURED) observer.observe(contents[id]!);
   followAiButton();
-  attributes = new MutationObserver(remeasure);
+  attributes = new MutationObserver(() => {
+    remeasure();
+    updateScrolling();
+  });
   attributes.observe(document.documentElement, {
     attributes: true,
     attributeFilter: TEXT_ATTRIBUTES,
   });
   void document.fonts.ready.then(() => {
-    if (alive) remeasure();
+    if (!alive) return;
+    remeasure();
+    updateScrolling();
   });
 });
 
@@ -299,6 +373,7 @@ onBeforeUnmount(() => {
           'tile-grid__tile--expanded': expanded === id,
           'tile-grid__tile--out': isOut(id),
           'tile-grid__tile--side': isSide(id),
+          'tile-grid__tile--preview': hasPreview(id),
         }"
         v-bind="placement(id)"
         :data-tile="id"
@@ -318,6 +393,14 @@ onBeforeUnmount(() => {
         >
           <slot :name="id" :expanded="expanded === id" :side="isSide(id)" />
           <div v-if="id !== 'experience'" class="tile-grid__fade" aria-hidden="true"></div>
+        </div>
+        <div
+          v-if="hasPreview(id)"
+          class="tile-grid__preview"
+          data-preview
+          v-bind="previewAccess(id)"
+        >
+          <slot :name="`${id}-preview`" />
         </div>
       </BaseTile>
     </div>
@@ -428,7 +511,7 @@ onBeforeUnmount(() => {
   }
 
   .tile-grid--overview .tile-grid__tile[data-tile='ai'],
-  .tile-grid .tile-grid__tile--side[data-tile='ai'] {
+  .tile-grid .tile-grid__tile--side[data-tile='ai']:not(.tile-grid__tile--preview) {
     padding-bottom: calc(var(--ai-footer, 46px) + 26px);
   }
 
@@ -461,6 +544,34 @@ onBeforeUnmount(() => {
 .tile-grid .tile-grid__tile--side :deep(.experience-section__list) {
   overflow: hidden;
   scrollbar-width: none;
+}
+
+/* Aperçu limité (D76, SPEC v8 § V8-5, planches v8) : le contenu de la tuile, masqué, cède la place au
+   bloc `data-preview`, centré verticalement et horizontalement, marges de 12 × 20 px, sans défilement ;
+   ses composants posent leur contenu. Texte agrandi (115 et 130 %) ou espacé (WCAG 1.4.4, 1.4.10,
+   1.4.12, comme les planches) : aligné en haut, il défile au lieu d'être coupé. */
+.tile-grid .tile-grid__tile--preview .tile-grid__content {
+  display: none;
+}
+
+.tile-grid__preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 12px 20px;
+  overflow: hidden;
+  text-align: center;
+}
+
+:root[data-text-size='115'] .tile-grid__preview,
+:root[data-text-size='130'] .tile-grid__preview,
+:root[data-spacing='augmente'] .tile-grid__preview {
+  justify-content: flex-start;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 /* Avant le premier placement (D49), bureau : la vue d'ensemble de `computeLayout` sans mesure. Zone de

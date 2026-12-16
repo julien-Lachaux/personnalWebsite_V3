@@ -1,21 +1,23 @@
-// Règles d'affichage de la page IA (SPEC v7 § 6.2), sans Vue : ordre des sept parties (sommaire et
-// page), numéro affiché d'une partie, marque d'un niveau de l'échelle. Les numéros viennent de la
+// Règles d'affichage de la page IA (SPEC v8 § V8-8), sans Vue : ordre des six parties, numéro
+// affiché d'une partie, marque d'un niveau de l'échelle. Les numéros viennent de la
 // position (brief back-007, « Ce qui reste au front ») ; la marque « la suite » n'existe que si un
 // niveau suit le niveau marqué.
-import { type AiPageView } from './ai-view.js';
+import { type AiPageV8View } from './ai-view.js';
 
-/** Les sept parties, dans l'ordre du sommaire et de la page (Nopillo en dernier). */
-export const AI_PART_KEYS = [
-  'method',
-  'team',
-  'guardrails',
-  'tools',
-  'example',
+/**
+ * Les six parties de la page IA v8 (SPEC v8 § V8-8), dans l'ordre d'affichage, sans sommaire :
+ * où j'en suis, méthode, deux boucles, équipe, exemples, et Nopillo (« dans le produit ») en dernier.
+ */
+export const AI_OVERVIEW_PART_KEYS = [
   'level',
+  'method',
+  'loops',
+  'team',
+  'examples',
   'product',
-] as const satisfies readonly (keyof AiPageView)[];
+] as const satisfies readonly (keyof AiPageV8View)[];
 
-export type AiPartKey = (typeof AI_PART_KEYS)[number];
+export type AiOverviewPartKey = (typeof AI_OVERVIEW_PART_KEYS)[number];
 
 /** Numéro affiché d'une partie, sur deux chiffres : 0 → « 01 », 6 → « 07 ». */
 export function partNumber(index: number): string {

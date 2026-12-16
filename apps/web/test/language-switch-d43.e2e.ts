@@ -71,14 +71,14 @@ test.describe('tailles de texte du Profil et de l’IA (D41)', () => {
     const intro = await size('.profile__intro');
     // La mission est la phrase de l'encadré Statut du Profil (V8-1).
     expect(await size('.situation__sentence')).toBe(intro);
-    // Texte courant de la section IA (v7) : listes de la page, affichée dans la tuile agrandie par
-    // « Explorer » (la phrase de la tuile, `--font-size-body`, est une accroche de la SPEC v7 § 6.1).
+    // Texte courant de la section IA (SPEC v8 § V8-8), hors cartes, sur la page affichée dans la tuile
+    // agrandie par « Explorer » : note de la partie 01 et phrases de la partie 04.
     await page.locator('.ai-tile__button').click();
     await expect(page.locator('.ai-page')).toHaveCount(1);
-    const lists = page.locator('.ai-entry-list');
-    expect(await lists.count()).toBeGreaterThan(0);
-    for (const list of await lists.all()) {
-      expect(await list.evaluate((element) => getComputedStyle(element).fontSize)).toBe(intro);
+    for (const selector of ['.ai-scale__note', '.ai-crew__principles']) {
+      const text = page.locator(`.ai-page ${selector}`);
+      await expect(text, selector).toHaveCount(1);
+      expect(await size(`.ai-page ${selector}`), selector).toBe(intro);
     }
   });
 });

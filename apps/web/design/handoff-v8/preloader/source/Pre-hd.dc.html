@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Préloader full HD — carrés qui se posent</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+[data-theme="sombre"]{--bg:#101A21;--card:#17242D;--line:#3A4B57;--muted:#A9B6BE;--g:rgba(77,255,180,.08);--gb:#4DFFB4;--v:#2D2750;--vb:rgba(189,176,242,.45);--o:#3C2B1B;--ob:rgba(255,165,82,.45);--gs:0 0 14px rgba(77,255,180,.5),inset 0 0 8px rgba(77,255,180,.18);--vs:4px 4px 0 #215D4B;--os:4px 4px 0 #734B27}
+[data-theme="clair"]{--bg:#E6EBE5;--card:#FFFFFF;--line:#14262B;--muted:#4F5B5E;--g:#295B43;--gb:#295B43;--v:#DAD2EE;--vb:#14262B;--o:#FAE2CF;--ob:#8F4F00;--gs:2px 2px 0 #14262B;--vs:4px 4px 0 #215D4B;--os:4px 4px 0 #8F4F00}
+.tile{position:absolute;display:block;box-sizing:border-box;animation-fill-mode:both}
+@keyframes ov{0%,57%{opacity:1;visibility:visible}70%,100%{opacity:0;visibility:hidden}}
+@keyframes cap{0%,40%{opacity:1}48%,100%{opacity:0}}
+@keyframes blink{50%{opacity:0}}
+@keyframes t0{0%{left:920px;top:480px;width:80px;height:80px;opacity:1;border-radius:8px;transform:none}6%{left:920px;top:480px;width:80px;height:80px;opacity:1}10%{left:912px;top:496px;width:96px;height:64px}14%{left:926px;top:450px;width:67px;height:96px}18%{left:920px;top:480px;width:80px;height:80px;opacity:1}19%{opacity:1}26%{left:865px;top:390px;width:80px;height:80px}32%{left:865px;top:480px;width:80px;height:80px}34%{left:859px;top:490px;width:93px;height:70px}37%{left:865px;top:480px;width:80px;height:80px;border-radius:12px;transform:none;opacity:1}52%{left:0px;top:0px;width:1920px;height:57px;border-radius:6px}58%,100%{left:0px;top:0px;width:1920px;height:57px;border-radius:6px;opacity:1}}
+@keyframes t1{0%{left:920px;top:480px;width:80px;height:80px;opacity:0;border-radius:8px;transform:none}6%{left:920px;top:480px;width:80px;height:80px;opacity:0}10%{left:912px;top:496px;width:96px;height:64px}14%{left:926px;top:450px;width:67px;height:96px}18%{left:920px;top:480px;width:80px;height:80px;opacity:0}19%{opacity:1}26%{left:645px;top:430px;width:80px;height:80px}32%{left:645px;top:480px;width:80px;height:80px}34%{left:639px;top:490px;width:93px;height:70px}37%{left:645px;top:480px;width:80px;height:80px;border-radius:12px;transform:none;opacity:1}52%{left:252px;top:69px;width:420px;height:979px;border-radius:6px}58%,100%{left:252px;top:69px;width:420px;height:979px;border-radius:6px;opacity:1}}
+@keyframes t2{0%{left:920px;top:480px;width:80px;height:80px;opacity:0;border-radius:8px;transform:none}6%{left:920px;top:480px;width:80px;height:80px;opacity:0}10%{left:912px;top:496px;width:96px;height:64px}14%{left:926px;top:450px;width:67px;height:96px}18%{left:920px;top:480px;width:80px;height:80px;opacity:0}19%{opacity:1}26%{left:755px;top:410px;width:80px;height:80px}32%{left:755px;top:480px;width:80px;height:80px}34%{left:749px;top:490px;width:93px;height:70px}37%{left:755px;top:480px;width:80px;height:80px;border-radius:12px;transform:none;opacity:1}52%{left:684px;top:69px;width:592px;height:702px;border-radius:6px}58%,100%{left:684px;top:69px;width:592px;height:702px;border-radius:6px;opacity:1}}
+@keyframes t3{0%{left:920px;top:480px;width:80px;height:80px;opacity:0;border-radius:8px;transform:none}6%{left:920px;top:480px;width:80px;height:80px;opacity:0}10%{left:912px;top:496px;width:96px;height:64px}14%{left:926px;top:450px;width:67px;height:96px}18%{left:920px;top:480px;width:80px;height:80px;opacity:0}19%{opacity:1}26%{left:975px;top:390px;width:80px;height:80px}32%{left:975px;top:480px;width:80px;height:80px}34%{left:969px;top:490px;width:93px;height:70px}37%{left:975px;top:480px;width:80px;height:80px;border-radius:12px;transform:none;opacity:1}52%{left:684px;top:783px;width:592px;height:285px;border-radius:6px}58%,100%{left:684px;top:783px;width:592px;height:285px;border-radius:6px;opacity:1}}
+@keyframes t4{0%{left:920px;top:480px;width:80px;height:80px;opacity:0;border-radius:8px;transform:none}6%{left:920px;top:480px;width:80px;height:80px;opacity:0}10%{left:912px;top:496px;width:96px;height:64px}14%{left:926px;top:450px;width:67px;height:96px}18%{left:920px;top:480px;width:80px;height:80px;opacity:0}19%{opacity:1}26%{left:1085px;top:410px;width:80px;height:80px}32%{left:1085px;top:480px;width:80px;height:80px}34%{left:1079px;top:490px;width:93px;height:70px}37%{left:1085px;top:480px;width:80px;height:80px;border-radius:12px;transform:none;opacity:1}52%{left:1288px;top:69px;width:380px;height:317px;border-radius:6px}58%,100%{left:1288px;top:69px;width:380px;height:317px;border-radius:6px;opacity:1}}
+@keyframes t5{0%{left:920px;top:480px;width:80px;height:80px;opacity:0;border-radius:8px;transform:none}6%{left:920px;top:480px;width:80px;height:80px;opacity:0}10%{left:912px;top:496px;width:96px;height:64px}14%{left:926px;top:450px;width:67px;height:96px}18%{left:920px;top:480px;width:80px;height:80px;opacity:0}19%{opacity:1}26%{left:1195px;top:430px;width:80px;height:80px}32%{left:1195px;top:480px;width:80px;height:80px}34%{left:1189px;top:490px;width:93px;height:70px}37%{left:1195px;top:480px;width:80px;height:80px;border-radius:12px;transform:none;opacity:1}52%{left:1288px;top:398px;width:380px;height:670px;border-radius:6px}58%,100%{left:1288px;top:398px;width:380px;height:670px;border-radius:6px;opacity:1}}
+@media (prefers-reduced-motion:reduce){.ov{display:none}}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="width: 1920px; height: 1080px; position: relative; overflow: hidden">
+<div style="position: absolute; inset: 0; z-index: 0; isolation: isolate">
+<sc-if value="{{dark}}" hint-placeholder-val="{{ true }}"><dc-import name="S-fullhd-1920-sombre" hint-size="1920px,1080px"></dc-import></sc-if>
+<sc-if value="{{light}}" hint-placeholder-val="{{ false }}"><dc-import name="S-fullhd-1920-clair" hint-size="1920px,1080px"></dc-import></sc-if>
+</div>
+<div class="ov" role="status" aria-label="Chargement du site" style="position: absolute; inset: 0; z-index: 10; background: var(--bg); animation: ov 4.8s infinite both">
+<div aria-hidden="true">
+<span class="tile" style="background: var(--v); border: 1.5px solid var(--vb); box-shadow: var(--vs); animation: t1 4.8s 0.03s cubic-bezier(.5,0,.3,1) infinite both"></span>
+<span class="tile" style="background: var(--v); border: 1.5px solid var(--vb); box-shadow: var(--vs); animation: t2 4.8s 0.06s cubic-bezier(.5,0,.3,1) infinite both"></span>
+<span class="tile" style="background: var(--v); border: 1.5px solid var(--vb); box-shadow: var(--vs); animation: t3 4.8s 0.09s cubic-bezier(.5,0,.3,1) infinite both"></span>
+<span class="tile" style="background: var(--o); border: 1.5px solid var(--ob); box-shadow: var(--os); animation: t4 4.8s 0.12s cubic-bezier(.5,0,.3,1) infinite both"></span>
+<span class="tile" style="background: var(--v); border: 1.5px solid var(--vb); box-shadow: var(--vs); animation: t5 4.8s 0.15s cubic-bezier(.5,0,.3,1) infinite both"></span>
+<span class="tile" style="background: var(--g); border: 1.5px solid var(--gb); box-shadow: var(--gs); animation: t0 4.8s 0.00s cubic-bezier(.5,0,.3,1) infinite both"></span>
+<p style="position: absolute; left: 0; right: 0; top: 630px; margin: 0; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 15px; color: var(--muted); animation: cap 4.8s infinite both">{{caption}}<span style="animation: blink 1s steps(1) infinite">▌</span></p>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["sombre", "clair"], "default": "sombre"}, "caption": {"editor": "enum", "options": ["$ npm run julien-lachaux --cv", "on assemble la mosaïque…", "on pose les fenêtres…", "huile de coude en cours…", "mes agents installent le site…", "chargement du profil…"], "default": "$ npm run julien-lachaux --cv"}, "$preview": {"width": 1920, "height": 1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const theme = this.props.theme ?? 'sombre';
+    return { theme, dark: theme === 'sombre', light: theme === 'clair', caption: this.props.caption ?? "$ npm run julien-lachaux --cv" };
+  }
+}
+</script>
+</body>
+</html>
