@@ -30,6 +30,11 @@ export interface SectionSlotProps {
   readonly expanded: boolean;
   /** Tuile dans la colonne latérale (une autre est agrandie). */
   readonly side: boolean;
+  /**
+   * Coquille pas encore montée (page générée, D49) : la largeur est inconnue ; une section dont la tuile
+   * et l'onglet diffèrent rend les deux formes et laisse sa CSS choisir.
+   */
+  readonly premount: boolean;
   /** Ouvre la section : agrandit sa tuile (bureau) ou active son onglet (mobile, tablette). */
   readonly open: () => void;
 }

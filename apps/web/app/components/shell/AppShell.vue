@@ -29,8 +29,8 @@
 //   (SPEC § 3.1), sauf celui de l'onglet IA, visible (SPEC v7 § 3.1 ; cette section titre
 //   ses groupes en `h3`). Le lien d'évitement (app.vue) vise `#contenu`.
 // - Slot de chaque section (`SectionSlotProps`) : `expanded` (tuile agrandie, ou onglet : version
-//   complète ; mosaïque et page générée : version courte), `side` (tuile de la colonne latérale) et
-//   `open` (agrandit la tuile et y met le focus comme un onglet de la barre du haut, ou active l'onglet),
+//   complète ; mosaïque et page générée : version courte), `side` (tuile de la colonne latérale),
+//   `premount` (pas encore de mode : la section peut rendre ses deux formes, D49) et `open` (agrandit la tuile et y met le focus comme un onglet de la barre du haut, ou active l'onglet),
 //   que le bouton « Explorer » de la tuile IA appelle (SPEC v7 § 6.1).
 // - Aperçus limités (D76, SPEC v8 § V8-5) : le slot facultatif `<section>-preview` (reçoit `open`) est
 //   remis à la mosaïque, qui le montre à la place du corps de la tuile dans la colonne latérale. Une
@@ -235,7 +235,13 @@ function sectionClass(id: SectionId): Record<string, boolean> {
               <h2 :id="`titre-${id}`" class="visually-hidden">
                 {{ t(`shell.headings.${id}`) }}
               </h2>
-              <slot :name="id" :expanded="expanded" :side="side" :open="() => selectSection(id)" />
+              <slot
+                :name="id"
+                :expanded="expanded"
+                :side="side"
+                :premount="mode === null"
+                :open="() => selectSection(id)"
+              />
             </div>
           </template>
           <template v-for="id in previewIds()" :key="`${id}-preview`" #[`${id}-preview`]>
@@ -261,7 +267,13 @@ function sectionClass(id: SectionId): Record<string, boolean> {
             >
               {{ t(`shell.headings.${id}`) }}
             </h2>
-            <slot :name="id" :expanded="true" :side="false" :open="() => selectTab(id)" />
+            <slot
+              :name="id"
+              :expanded="true"
+              :side="false"
+              :premount="false"
+              :open="() => selectTab(id)"
+            />
           </section>
         </div>
       </main>

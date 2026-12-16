@@ -7,6 +7,10 @@
 // place d'avant la v8, entre le sous-titre et l'intro. Contenu : vues de
 // `CvView` (jamais le contrat). Le `h2` de la section est celui de la coquille (`AppShell`).
 //
+// Avant le montage (`premount`, page générée, D49), la largeur est inconnue : la forme courte rend aussi
+// parcours et stack, et la CSS choisit (sous 1024 px, la forme de l'onglet ; au-delà, celle de la tuile,
+// sauf sans JavaScript, où le bouton ne ferait rien).
+//
 // Aucune hypothèse de hauteur : le contenu garde sa taille normale et la tuile défile si besoin (D41).
 // Les tailles de texte sont en `rem`, suivent le réglage de taille du texte et reprennent celles de la
 // section IA (D41) : texte courant 17 px sous 1024 px, 16 px au-delà.
@@ -34,6 +38,8 @@ const props = withDefaults(
     status?: StatusView | undefined;
     /** Faux : tuile de la mosaïque (bouton à la place du parcours et de la stack). */
     expanded?: boolean;
+    /** Vrai : coquille pas encore montée, les deux formes sont rendues. */
+    premount?: boolean;
     /** Paragraphes du parcours, bloc agrandi et onglet seulement. */
     background?: readonly string[];
     /** Stack, bloc agrandi et onglet seulement. */
@@ -43,6 +49,7 @@ const props = withDefaults(
     titleTag: 'div',
     status: undefined,
     expanded: true,
+    premount: false,
     background: () => [],
     stack: () => [],
   },
@@ -82,13 +89,24 @@ const hasPill = computed(
     <p v-if="!status" class="profile__mission">{{ profile.mission }}</p>
     <p class="profile__intro">{{ profile.intro }}</p>
     <ProfileSituation v-if="status" :status="status" :sentence="profile.mission" />
-    <template v-if="expanded">
-      <p v-for="(paragraph, index) in background" :key="index" class="profile__background">
+    <template v-if="expanded || premount">
+      <p
+        v-for="(paragraph, index) in background"
+        :key="index"
+        class="profile__background"
+        :class="{ 'profile__premount-full': !expanded }"
+      >
         {{ paragraph }}
       </p>
-      <ProfileStack :items="stack" />
+      <ProfileStack :items="stack" :class="{ 'profile__premount-full': !expanded }" />
     </template>
-    <button v-else type="button" class="profile__more" @click="emit('open')">
+    <button
+      v-if="!expanded"
+      type="button"
+      class="profile__more"
+      :class="{ 'profile__premount-short': premount }"
+      @click="emit('open')"
+    >
       {{ t('profile.more') }}
     </button>
     <SocialLinks :github="links.github" :linkedin="links.linkedin" />
@@ -163,6 +181,33 @@ const hasPill = computed(
   font-weight: var(--font-weight-bold);
   text-align: start;
   cursor: pointer;
+}
+
+/* Avant le montage : une forme par largeur, au seuil de la mosaïque. */
+@media (max-width: 1023px) {
+  .profile .profile__more.profile__premount-short {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .profile .profile__premount-full {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) and (scripting: none) {
+  .profile .profile__premount-full {
+    display: flex;
+  }
+
+  .profile p.profile__premount-full {
+    display: block;
+  }
+
+  .profile .profile__more.profile__premount-short {
+    display: none;
+  }
 }
 
 @media (min-width: 1024px) {

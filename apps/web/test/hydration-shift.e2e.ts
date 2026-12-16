@@ -256,7 +256,9 @@ for (const path of PATHS) {
       await openStatic(page, path);
       await expect(page.locator('h1')).toHaveCount(1);
       for (const id of TILES) {
-        const heading = page.locator(`[data-tile="${id}"] h2:not(.situation > h2)`);
+        const heading = page.locator(
+          `[data-tile="${id}"] h2:not(:is(.situation, .profile-stack) > h2)`,
+        );
         await expect(heading, `${id} : un seul h2`).toHaveCount(1);
         await expect(heading, `${id} : titre visible`).toBeVisible();
         const section = page.locator(`[data-tile="${id}"] #section-${id}`);

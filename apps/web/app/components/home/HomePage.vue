@@ -92,12 +92,13 @@ usePageSeo(() => ({
     :declaration-url="localePath('/accessibilite')"
     :scrollers="scrollers"
   >
-    <template #profile="{ expanded, open }">
+    <template #profile="{ expanded, premount, open }">
       <ProfileSection
         :profile="view.profile"
         :links="view.links"
         :status="view.status"
         :expanded="expanded"
+        :premount="premount"
         :stack="view.stack"
         @open="open"
       />
