@@ -25,12 +25,19 @@ describe('commande du préloader', () => {
     expect(line.find('.site-preloader__cursor').exists()).toBe(true);
   });
 
-  it('une étape par caractère jusqu’à la largeur de la commande, sans fondu', () => {
+  it('une étape par caractère, par découpe et non par largeur (décalage nul), sans fondu', () => {
     expect(component).toContain(`steps(${PRELOADER_COMMAND_LENGTH}, end)`);
     expect(component).toMatch(
+      /@keyframes site-preloader-type \{\s*from \{\s*clip-path: inset\(0 100% 0 0\);\s*\}\s*to \{\s*clip-path: inset\(0\);/,
+    );
+    // Le curseur suit la dernière lettre par `transform`, au même pas.
+    expect(component).toMatch(
       new RegExp(
-        `@keyframes site-preloader-type \\{\\s*to \\{\\s*width: ${PRELOADER_COMMAND_LENGTH}ch;`,
+        `@keyframes site-preloader-follow \\{\\s*from \\{\\s*transform: translateX\\(-${PRELOADER_COMMAND_LENGTH}ch\\);`,
       ),
+    );
+    expect(component.match(/steps\(27, end\)\s+var\(--dur-preloader-type-delay\)/g)).toHaveLength(
+      2,
     );
     const typed = /\.site-preloader__typed \{([^}]*)\}/.exec(component)?.[1] ?? '';
     expect(typed).not.toContain('opacity');

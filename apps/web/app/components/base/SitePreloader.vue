@@ -321,15 +321,12 @@ onBeforeUnmount(stop);
   text-align: left;
 }
 
-/* Commande tapée : révélée caractère par caractère (27 étapes, une par caractère), jamais en fondu. */
+/* Commande tapée : révélée caractère par caractère (27 étapes, une par caractère), jamais en fondu. Par
+   découpe (`clip-path`) et non par largeur : rien ne bouge dans la mise en page (décalage nul). */
 .site-preloader__typed {
-  display: inline-block;
-  overflow: hidden;
-  width: 0;
-  vertical-align: bottom;
   white-space: nowrap;
   animation: site-preloader-type var(--dur-preloader-type) steps(27, end)
-    var(--dur-preloader-type-delay) forwards;
+    var(--dur-preloader-type-delay) both;
 }
 
 .site-preloader__cursor {
@@ -341,6 +338,8 @@ onBeforeUnmount(stop);
   vertical-align: text-bottom;
   animation:
     site-preloader-blink var(--dur-cursor-blink) steps(1) infinite,
+    site-preloader-follow var(--dur-preloader-type) steps(27, end) var(--dur-preloader-type-delay)
+      both,
     site-preloader-enter 1ms var(--dur-preloader-intro) forwards;
 }
 
@@ -366,8 +365,23 @@ onBeforeUnmount(stop);
 }
 
 @keyframes site-preloader-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
   to {
-    width: 27ch;
+    clip-path: inset(0);
+  }
+}
+
+/* Le curseur suit la dernière lettre tapée, par `transform` (décalage de mise en page nul). */
+@keyframes site-preloader-follow {
+  from {
+    transform: translateX(-27ch);
+  }
+
+  to {
+    transform: none;
   }
 }
 
