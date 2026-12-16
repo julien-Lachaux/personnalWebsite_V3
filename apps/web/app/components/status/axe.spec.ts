@@ -5,10 +5,9 @@ import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { h, type VNode } from 'vue';
 
-import StatusSection from './StatusSection.vue';
-import { type StatusVariant, type StatusView } from './status-view.js';
+import StatusPill from './StatusPill.vue';
 
-// Contrôle axe (WCAG 2.2 AA) de la section Statut montée seule, dans le DOM de test, même méthode que
+// Contrôle axe (WCAG 2.2 AA) de la pastille du Statut montée seule, dans le DOM de test, même méthode que
 // `components/recommendations/axe.spec.ts` : axe-core vient de `@axe-core/playwright`. Pas de mise en
 // page ici : les contrastes de `--hl` dans les quatre palettes sont vérifiés par tokens.spec.ts.
 const resolveFromPlaywrightPackage = createRequire(
@@ -33,7 +32,7 @@ async function violationsIn(root: Element): Promise<string[]> {
 const mounted: VueWrapper[] = [];
 const hosts: HTMLElement[] = [];
 
-/** Monte le composant dans un `<main>` avec le `h2` que pose la coquille. */
+/** Monte le composant dans un `<main>`, sous un `h2`. */
 async function mountInPage(content: () => VNode, route = '/'): Promise<HTMLElement> {
   const host = document.createElement('main');
   document.body.append(host);
@@ -51,15 +50,7 @@ afterEach(() => {
   for (const host of hosts.splice(0)) host.remove();
 });
 
-const status: StatusView = {
-  availability: 'immédiatement',
-  formatShort: 'Temps partiel ou freelance court',
-  format: 'Temps partiel (3 jours par semaine) ou missions freelance courtes',
-  location: 'Paris, Île-de-France · hybride ou à distance',
-  currently: 'Bénévole 2 jours par semaine.',
-};
-
-describe('axe sur la section Statut', () => {
+describe('axe sur la pastille du Statut', () => {
   it('détecte bien une violation (témoin : définition hors liste)', async () => {
     const host = await mountInPage(() => h('dd', 'valeur orpheline'));
 
@@ -68,18 +59,13 @@ describe('axe sur la section Statut', () => {
     expect(violations.some((violation) => violation.startsWith('dlitem'))).toBe(true);
   });
 
-  it.each<StatusVariant>(['short', 'full'])('ne signale rien, vue %s', async (variant) => {
-    const host = await mountInPage(() => h(StatusSection, { status, variant }));
+  it.each([
+    ['/', 'immédiatement'],
+    ['/en', 'immediately'],
+  ])('ne signale rien, page %s', async (route, availability) => {
+    const host = await mountInPage(() => h(StatusPill, { availability }), route);
 
+    expect(host.querySelector('.status-pill')).not.toBeNull();
     expect(await violationsIn(host)).toEqual([]);
   });
-
-  it.each<StatusVariant>(['short', 'full'])(
-    'ne signale rien sur la page anglaise, vue %s',
-    async (variant) => {
-      const host = await mountInPage(() => h(StatusSection, { status, variant }), '/en');
-
-      expect(await violationsIn(host)).toEqual([]);
-    },
-  );
 });

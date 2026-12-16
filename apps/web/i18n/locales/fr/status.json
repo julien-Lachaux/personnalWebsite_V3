@@ -2,12 +2,7 @@
   "status": {
     "pill": "disponible · {availability}",
     "seeking": {
-      "title": "ce que je recherche",
-      "format": "format",
-      "location": "lieu"
-    },
-    "now": {
-      "title": "en ce moment"
+      "format": "format"
     }
   }
 }

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-// Styles de la section Statut (SPEC v7 § 5, § 5.3, § 10.2), lus dans les fichiers : jsdom ne calcule
+// Styles de la pastille du Statut (SPEC v7 § 5, § 5.3, § 10.2), lus dans le fichier : jsdom ne calcule
 // ni les feuilles `scoped`, ni les requêtes média, ni les animations.
 
 const read = (path: string): string => {
@@ -10,7 +10,6 @@ const read = (path: string): string => {
 };
 
 const pill = read('./StatusPill.vue');
-const section = read('./StatusSection.vue');
 
 /** Corps de la première règle dont le sélecteur est exactement `selector`, après `from`. */
 function rule(style: string, selector: string, from = 0): string {
@@ -60,32 +59,5 @@ describe('couleurs de section et tokens (§ 1.2, § 5.1)', () => {
       expect(body).toContain(declaration);
     }
     expect(rule(pill, '.status-pill__dot')).toContain('width: var(--status-pulse-dot);');
-  });
-
-  it('titres des groupes en --hl, étiquettes format et lieu au même style en --muted', () => {
-    expect(rule(section, '.status-section__title')).toContain('color: var(--hl);');
-    expect(section.match(/\.status-section__term/g)).toHaveLength(1);
-    expect(rule(section, '.status-section__term')).toContain('color: var(--muted);');
-    expect(rule(section, '.status-section__place')).toContain('color: var(--muted);');
-  });
-
-  it('bloc agrandi : colonne de 820 px au plus, « en ce moment » sous un trait pointillé', () => {
-    expect(rule(section, '.status-section--full')).toContain('max-width: var(--content-max);');
-    expect(rule(section, '.status-section__group--now')).toContain(
-      'border-top: var(--border-dashed);',
-    );
-  });
-
-  it('tailles du bureau : ligne 15 px, format 19 px, lieu 16 px', () => {
-    const desktop = section.indexOf('@media (min-width: 1024px)');
-    expect(rule(section, '.status-section__line')).toContain(
-      'font-size: var(--font-size-status-tile-line);',
-    );
-    expect(rule(section, '.status-section__format', desktop)).toContain(
-      'font-size: var(--font-size-status-format);',
-    );
-    expect(rule(section, '.status-section__location', desktop)).toContain(
-      'font-size: var(--font-size-status-place);',
-    );
   });
 });
