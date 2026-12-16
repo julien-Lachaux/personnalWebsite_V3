@@ -17,7 +17,7 @@ async function mountMenu(): Promise<VueWrapper> {
   hosts.push(host);
   const wrapper = await mountSuspended(CvButton, {
     route: '/',
-    props: { href: '/cv/cv-fr.pdf' },
+    props: { href: '/cv/CV-Nom-FR.pdf' },
     attachTo: host,
   });
   mounted.push(wrapper);
@@ -26,7 +26,7 @@ async function mountMenu(): Promise<VueWrapper> {
 
 beforeEach(() => {
   original = useRuntimeConfig().public.cvFiles;
-  useRuntimeConfig().public.cvFiles = ['cv-fr.pdf'];
+  useRuntimeConfig().public.cvFiles = ['CV-Nom-FR.pdf'];
 });
 
 afterEach(() => {

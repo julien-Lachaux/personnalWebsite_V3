@@ -87,5 +87,14 @@
     "next": "Rien n’est perdu : réessayez dans quelques instants, ou revenez un peu plus tard.",
     "retry": "Réessayer",
     "back": "Retour à l’accueil"
+  },
+  "preview": {
+    "experience": {
+      "heading": "Postes récents",
+      "summary": "{n} expérience depuis {year} | {n} expériences depuis {year}"
+    },
+    "recommendations": {
+      "count": "{n} recommandation publiée sur LinkedIn | {n} recommandations publiées sur LinkedIn"
+    }
   }
 }

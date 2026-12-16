@@ -165,6 +165,16 @@ if (!available) {
       expect(header(response, 'location')).toBe(target);
     });
 
+    it.each([
+      ['/cv/cv-fr.pdf', '/cv/CV-Julien-Lachaux-FR.pdf'],
+      ['/cv/cv-en.pdf', '/cv/CV-Julien-Lachaux-EN.pdf'],
+    ])('%s : redirection permanente 301 vers %s (BF-37)', async (path, target) => {
+      const response = await get(path);
+
+      expect(response.status).toBe(301);
+      expect(header(response, 'location')).toBe(target);
+    });
+
     it('/fr//hote.test : jamais une redirection vers un autre site', async () => {
       const response = await get('/fr//hote.test');
 
@@ -182,8 +192,8 @@ if (!available) {
       expect(response.headers['server']).toBeUndefined();
     });
 
-    it('/cv/cv-fr.pdf : 200 application/pdf, à revalider', async () => {
-      const response = await get('/cv/cv-fr.pdf');
+    it('/cv/CV-Julien-Lachaux-FR.pdf : 200 application/pdf, à revalider', async () => {
+      const response = await get('/cv/CV-Julien-Lachaux-FR.pdf');
 
       expect(response.status).toBe(200);
       expect(header(response, 'content-type')).toBe('application/pdf');

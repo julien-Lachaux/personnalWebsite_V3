@@ -7,7 +7,10 @@
 // (`<NuxtLayout>` : aucun pour l'accueil, `annex` pour les pages annexes, lot F7). Une page hors index
 // (`useUnindexedPage`, lot 31) n'a ni canonique, ni hreflang, ni `og:url`, ni `og:locale`. Le script de thème
 // sans flash (D5) est posé en tête par nuxt.config.ts. En cas d'erreur, Nuxt rend error.vue à la place
-// de ce fichier. Fichier partagé, réservé au lead-architecte.
+// de ce fichier. Préloader « carrés » (D83, lot 139) : surcouche `SitePreloader`, affichée seulement si
+// le script de tête l'a demandé, sur chaque page de l'application. Fichier partagé, réservé au
+// lead-architecte.
+import SitePreloader from './components/base/SitePreloader.vue';
 import { useIndexedPage, useSiteSeo } from './composables/seo/useSeo.js';
 import { usePreferencesSync } from './composables/shell/usePreferencesSync.js';
 
@@ -30,4 +33,5 @@ useHead(() => ({
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>
+  <SitePreloader />
 </template>

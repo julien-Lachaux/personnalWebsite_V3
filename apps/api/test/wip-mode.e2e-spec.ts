@@ -41,7 +41,7 @@ const pages = [
   'fonts/f.woff2',
   'robots.txt',
   'sitemap.xml',
-  'cv/cv-fr.pdf',
+  'cv/CV-Nom-FR.pdf',
   'travaux/_payload.json',
   'en/work-in-progress/_payload.json',
 ];
@@ -223,7 +223,7 @@ if (engine === '' || !image) {
       for (const [path, target] of [
         ['/', '/travaux'],
         ['/accessibilite?x=1', '/travaux'],
-        ['/cv/cv-fr.pdf', '/travaux'],
+        ['/cv/CV-Nom-FR.pdf', '/travaux'],
         ['/sitemap.xml', '/travaux'],
         ['/fr/accessibilite', '/travaux'],
         ['/en', '/en/work-in-progress'],
@@ -294,7 +294,7 @@ if (engine === '' || !image) {
       for (const [path, page] of [
         ['/', 'index.html'],
         ['/en', 'en/index.html'],
-        ['/cv/cv-fr.pdf', 'cv/cv-fr.pdf'],
+        ['/cv/CV-Nom-FR.pdf', 'cv/CV-Nom-FR.pdf'],
       ]) {
         const { response, body } = await get(running, path ?? '/', `autre=1; ${cookie}`);
 

@@ -288,21 +288,22 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         await expand(page, id, locale.expand(name));
         const xp = tile(page, 'experience');
         await expect(xp).toHaveClass(/tile-grid__tile--side/);
-        // XP : la liste commence en haut, par le premier poste de la liste (le plus récent).
-        const list = xp.locator('.experience-section__list');
-        expect(await list.evaluate((element) => element.scrollTop)).toBe(0);
-        const heading = xp.getByRole('article').first().getByRole('heading', { level: 3 });
-        await expect(heading).toHaveText(latest);
-        const frame = await box(list);
+        // XP (D76) : l'aperçu limité commence par le poste le plus récent, celui de la liste de la section
+        // (tirée des données), et son titre est visible dans la tuile.
+        const preview = xp.locator('[data-preview]');
+        expect(await preview.evaluate((element) => element.scrollTop)).toBe(0);
+        const heading = preview.locator('.experience-preview__title').first();
+        await expect(heading).toHaveText(latest.trim());
+        const frame = await box(preview);
         const title = await box(heading);
         expect(title.top, `${id} agrandi : titre du dernier poste visible`).toBeGreaterThanOrEqual(
           frame.top - 0.5,
         );
         expect(title.bottom).toBeLessThanOrEqual(frame.bottom + 0.5);
 
-        // IA : le schéma est dans la tuile telle qu'elle est affichée (aperçu, D63 et D68).
+        // IA : le schéma est dans la tuile telle qu'elle est affichée (aperçu limité, D63 et D76).
         const visibleDiagram = await tile(page, 'ai').evaluate((element) => {
-          const diagram = element.querySelector('.ai-tile__diagram');
+          const diagram = element.querySelector('[data-preview] .ai-diagram');
           if (diagram === null) return 0;
           const frameBox = element.getBoundingClientRect();
           const boxes = diagram.getBoundingClientRect();

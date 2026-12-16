@@ -4,6 +4,11 @@
 // n'est plus affiché (correction 4 de la review du 9 déc. 2026, planches C-mobile-390-*) mais reste lu :
 // le titre lu garde le nom complet `julien-lachaux/<fichier>`.
 // Hauteur 52,5 px bordure comprise (`--mobile-header`) ; les boutons font 44 px.
+// Bandeau ton sur ton (SPEC v8 § V8-6, D76) : fond, trait inférieur, invite `>_` et nom du fichier dans
+// la couleur de la section ouverte, les valeurs des barres de titre du bureau : violet (`--file-*` de
+// control-tokens.css) pour toutes les sections sauf l'IA, mandarine (`--ia-bar`, `--ia-line`, `--ia`)
+// pour l'IA. Le changement de section fond d'une couleur à l'autre en `--dur-header-tone` (0,2 s),
+// ramenée à 0,01 ms par la réduction des animations (motion.css).
 import { SECTION_FILES, SITE_HANDLE, type SectionId } from '../../composables/shell/sections.js';
 import HeaderControls from './HeaderControls.vue';
 
@@ -16,7 +21,7 @@ defineProps<{
 </script>
 
 <template>
-  <header class="mobile-header">
+  <header class="mobile-header" :class="{ 'mobile-header--ia': active === 'ai' }">
     <p class="mobile-header__title">
       <span aria-hidden="true" class="mobile-header__prompt">&gt;_</span>{{ ' '
       }}<span class="mobile-header__handle visually-hidden">{{ SITE_HANDLE }}/</span
@@ -35,7 +40,16 @@ defineProps<{
   padding-block: 0;
   padding-inline: var(--mobile-gutter) 0.5rem;
   border-bottom: var(--border-strong);
-  background-color: var(--bar);
+  border-bottom-color: var(--file-line);
+  background-color: var(--file-bar);
+  transition:
+    background-color var(--dur-header-tone),
+    border-color var(--dur-header-tone);
+}
+
+.mobile-header--ia {
+  border-bottom-color: var(--ia-line);
+  background-color: var(--ia-bar);
 }
 
 .mobile-header__title {
@@ -47,9 +61,15 @@ defineProps<{
   font-weight: var(--font-weight-bold);
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--file-title);
 }
 
 .mobile-header__prompt {
-  color: var(--accent);
+  color: var(--file-prompt);
+}
+
+.mobile-header--ia .mobile-header__title,
+.mobile-header--ia .mobile-header__prompt {
+  color: var(--ia);
 }
 </style>
