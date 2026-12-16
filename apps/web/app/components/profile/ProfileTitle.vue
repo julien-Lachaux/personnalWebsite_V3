@@ -12,12 +12,10 @@
 // `accent` (V8-4, D75) : titre « Ingénieur en IA » sur une seule ligne, suivi de la pastille ; la partie en
 // accent est la dernière (`last`, français) ou la première (`first`, « AI Engineer »), l'autre en gras
 // (`domain/profile`). Sans `accent`, la présentation sur deux lignes ci-dessus.
-import { computed } from 'vue';
-
 import { type TitleAccent, titleParts } from '../../domain/profile.js';
 import SeniorBadge from '../base/SeniorBadge.vue';
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     /** Lignes de présentation : la première en gras, la seconde en accent (`ProfileView.titleLines`). */
     lines: readonly string[];
@@ -29,16 +27,12 @@ const props = withDefaults(
   }>(),
   { tag: 'div', accent: undefined },
 );
-
-const parts = computed(() =>
-  props.accent === undefined ? [] : titleParts(props.lines, props.accent),
-);
 </script>
 
 <template>
   <component :is="tag" v-if="accent !== undefined" class="profile-title profile-title--inline">
     <span class="profile-title__text">
-      <template v-for="(part, index) in parts" :key="index">
+      <template v-for="(part, index) in titleParts(lines, accent)" :key="index">
         <template v-if="index > 0">{{ ' ' }}</template>
         <span :class="`profile-title__${part.emphasis}`">{{ part.text }}</span>
       </template>
