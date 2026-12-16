@@ -3,7 +3,8 @@
 // est large, l'une sous l'autre sinon.
 // - Boucle de développement (« à chaque tâche ») : schéma des temps (« brief + tests → code → tests
 //   ↺ on recommence »), décoratif comme dans les planches (`aria-hidden`) : la phrase qui suit dit la
-//   même chose en entier ; flèches et symbole de reprise rendus ici.
+//   même chose en entier ; flèches et symbole de reprise en contenu généré (`::before`, contenu
+//   alternatif vide), hors du texte du DOM : axe ne sait pas mesurer le contraste d'un glyphe seul.
 // - Boucle d'amélioration (« chaque semaine ») : liste des actions.
 // Titres de boucle en gras (planches), pas de niveau de titre sous le `h3` de la partie.
 import { type AiLoopsPartView } from '../../composables/ai/ai-view.js';
@@ -24,11 +25,11 @@ defineProps<{ loops: AiLoopsPartView }>();
       </div>
       <p class="ai-loops__stages" aria-hidden="true">
         <template v-for="(stage, index) in loops.development.stages" :key="index">
-          <span v-if="index > 0" class="ai-loops__arrow">→</span>
+          <span v-if="index > 0" class="ai-loops__arrow"></span>
           <span class="ai-loops__stage">{{ stage }}</span>
         </template>
         <span class="ai-loops__repeat"
-          ><span class="ai-loops__repeat-sign">↺</span> {{ loops.development.repeatLabel }}</span
+          ><span class="ai-loops__repeat-sign"></span> {{ loops.development.repeatLabel }}</span
         >
       </p>
       <p class="ai-loops__text">{{ loops.development.text }}</p>
@@ -122,6 +123,17 @@ defineProps<{ loops: AiLoopsPartView }>();
 
 .ai-loops__arrow {
   color: var(--ia);
+}
+
+/* Glyphes décoratifs : repli sans contenu alternatif d'abord, puis l'alternative vide. */
+.ai-loops__arrow::before {
+  content: '→';
+  content: '→' / '';
+}
+
+.ai-loops__repeat-sign::before {
+  content: '↺';
+  content: '↺' / '';
 }
 
 .ai-loops__text,

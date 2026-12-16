@@ -1,5 +1,10 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { aiOverviewPageV8FrExample } from '@siteperso/contracts';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
+import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
 
 import AiLoops from './AiLoops.vue';
@@ -23,12 +28,13 @@ describe('AiLoops (03 · deux boucles, v8)', () => {
     expect(stages.findAll('.ai-loops__arrow')).toHaveLength(2);
     expect([...stages.element.children].map((child) => child.textContent)).toEqual([
       'brief + tests',
-      '→',
+      '',
       'code',
-      '→',
+      '',
       'tests',
-      '↺ on recommence',
+      ' on recommence',
     ]);
+    expect(stages.element.textContent).not.toMatch(/[→↺]/);
     expect(card.get('.ai-loops__text').text()).toBe(loops.development.text);
   });
 
@@ -51,7 +57,24 @@ describe('AiLoops (03 · deux boucles, v8)', () => {
     expect(wrapper.findAll('.ai-loops__arrow')).toHaveLength(0);
     expect(
       [...wrapper.get('.ai-loops__stages').element.children].map((child) => child.textContent),
-    ).toEqual(['code', '↺ on recommence']);
+    ).toEqual(['code', ' on recommence']);
+  });
+
+  // Le DOM de test ne rend pas les pseudo-éléments : les styles livrés sont lus.
+  it('flèche et symbole de reprise en contenu généré, avec un contenu alternatif vide', () => {
+    const source = readFileSync(join(import.meta.dirname, 'AiLoops.vue'), 'utf8');
+    const style = /<style scoped>([\s\S]*?)<\/style>/.exec(source)?.[1] ?? '';
+    const contents: Record<string, string[]> = {};
+    postcss.parse(style).walkDecls('content', (declaration) => {
+      const { selector } = declaration.parent as postcss.Rule;
+      (contents[selector] ??= []).push(declaration.value);
+    });
+
+    // Repli sans contenu alternatif d'abord, puis la forme avec alternative vide, retenue si comprise.
+    expect(contents).toEqual({
+      '.ai-loops__arrow::before': ["'→'", "'→' / ''"],
+      '.ai-loops__repeat-sign::before': ["'↺'", "'↺' / ''"],
+    });
   });
 
   it('icônes décoratives, aucun titre sous le h3 de la partie', async () => {
