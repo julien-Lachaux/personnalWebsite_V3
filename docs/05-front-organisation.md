@@ -137,6 +137,16 @@ la plus récente l'emporte là où elles se contredisent. D70 est réservée au 
 |---|---|---|
 | P122-1 | e2e du front : valeurs de contenu dérivées des données (15 déc., demande de Julien, validée par Julien le 15 déc. ; appliquée à l'API par le lot 122, au front par le lot 132) | Dans un parcours Playwright, une valeur attendue qui vient du contenu (textes, noms, nombres, listes du CV) est lue à la source qui alimente le site généré des parcours (fixtures `app/data/fixtures/cv.<langue>.ts`, données brutes, sans le mapping ni la logique de `domain/` qu'elles servent à tester), jamais recopiée ; un libellé d'interface se lit dans `i18n/locales/<langue>/*.json`. Assistant commun : `apps/web/test/support/content.ts`, exercé par `test/content-support.e2e.ts`. Restent écrits en dur : ce qui n'est pas du contenu (clés de stockage, palettes, tailles d'écran, règles CSP, structure dictée par une décision), les entrées d'un scénario (slugs d'URL, saisies) et un texte qui n'existe que dans un composant. Aucune assertion retirée ni affaiblie : seule change la provenance de la valeur attendue. Passage de `ai-*`, `neon-pills`, `shell`, `status-ai` et `v7-journeys` après les lots 133 et 135. |
 
+### Décision du 15 décembre 2026 (préloader, lot 139)
+
+Carte Trello « Préloader carrés » (décisions de Julien, dernière activité le 14 déc. 2026) ;
+maquettes versées dans `apps/web/design/handoff-v8/preloader/` (provenance et empreintes dans
+son `LISEZMOI.md`). D82 est prise par le lot 137.
+
+| # | Sujet | Décision |
+| --- | --- | --- |
+| D83 | Préloader « carrés » (décision de Julien, carte Trello du 14 déc.) | À **chaque chargement** de page (pas seulement à la première visite), une surcouche anime des carrés vers la mise en page affichée : un carré vert (style de la pastille « senior » : `--sen-bg`, `--neon`, `--sen-sh`) tombe au centre, s'écrase, s'étire, se divise en un rang qui saute, puis chaque carré grandit **sans rebond** vers sa cible (vert → navigation, violets → fenêtres, orange → `ia.md`) avant le fondu ; environ 1,5 s. Texte du bas `$ npm run julien-lachaux --cv`, **identique en français et en anglais**, marqué `lang="en"`, au moins 4,5:1. **Variante selon la disposition affichée**, jamais selon une largeur écrite en dur : navigation en bas → variante mobile (vert vers la zone du bas, un violet vers la section ouverte, les autres tournent et disparaissent), sinon bureau ; cibles et nombre de carrés relevés dans le DOM (`getBoundingClientRect`, `app/domain/preloader.ts`). `transform` et `opacity` seulement (FLIP) ; aucune dépendance ajoutée. Script de tête séparé (`app/domain/preloader-script.ts`, après celui du thème D5, empreinte `PRELOADER_SCRIPT_SHA256` ajoutée à la CSP par `csp-hashes.mjs`, rien d'autre ne change) : il pose la classe `preloading` sur `<html>` avant le premier affichage, seulement si `data-motion="normal"` (rien sous `prefers-reduced-motion` ni « Réduire les animations », rien sans JavaScript), et la retire au plus tard à 1,8 s, à toute touche (Échap compris : une touche ne doit pas déplacer le focus sous la surcouche) et à tout appui. Surcouche `aria-hidden`, rien de focalisable, le focus n'est jamais déplacé ; position fixe, aucun décalage de mise en page. |
+
 ## Structure d'`apps/web`
 
 ```

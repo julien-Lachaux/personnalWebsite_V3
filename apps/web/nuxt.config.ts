@@ -16,6 +16,7 @@ import {
   SERVER_ERROR_PAGES,
   standaloneErrorPage,
 } from './app/domain/server-error-page';
+import { preloaderScript } from './app/domain/preloader-script';
 import { seoFiles, SITEMAP_FILE } from './app/domain/sitemap';
 import { themeScript } from './app/domain/theme-script';
 
@@ -121,16 +122,30 @@ export default defineNuxtConfig({
       // Script de thème sans flash (D5) : en tête, avant les feuilles de style et tout module, il pose
       // les attributs de <html> (thème, réglages d'accessibilité) depuis le réglage enregistré et le
       // système, avant le premier affichage. Texte et empreinte CSP : app/domain/theme-script.ts.
-      script: [{ key: 'theme', innerHTML: themeScript(), tagPriority: 'critical' }],
-      // Seule la police du texte courant (Space Grotesk, sous-ensemble latin) est préchargée ; même
-      // URL que son @font-face (fonts.css), `crossorigin` exigé pour une police. JetBrains Mono et
-      // Atkinson Hyperlegible ne se téléchargent qu'à l'usage (F1-02).
+      // Script du préloader (D83, lot 139), juste après : il lit le `data-motion` posé par le script de
+      // thème et pose la classe qui affiche la surcouche (app/domain/preloader-script.ts, son empreinte).
+      script: [
+        { key: 'theme', innerHTML: themeScript(), tagPriority: 'critical' },
+        { key: 'preloader', innerHTML: preloaderScript(), tagPriority: 'critical' },
+      ],
+      // Polices préchargées (sous-ensembles latins), même URL que leur @font-face (fonts.css),
+      // `crossorigin` exigé pour une police : Space Grotesk (texte courant) et JetBrains Mono (noms de
+      // fichier des barres, texte du préloader D83 ; lot 139 : sans préchargement, sa bascule sous la
+      // surcouche décalait le texte de la page à 390 px). Atkinson Hyperlegible ne se télécharge qu'à
+      // l'usage (F1-02).
       link: [
         {
           rel: 'preload',
           as: 'font',
           type: 'font/woff2',
           href: '/fonts/space-grotesk/space-grotesk-latin-wght-normal.woff2',
+          crossorigin: '',
+        },
+        {
+          rel: 'preload',
+          as: 'font',
+          type: 'font/woff2',
+          href: '/fonts/jetbrains-mono/jetbrains-mono-latin-wght-normal.woff2',
           crossorigin: '',
         },
       ],
