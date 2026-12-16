@@ -99,6 +99,8 @@ describe('page d’accueil (fixtures)', () => {
     expect(wrapper.get('#section-recommendations').text()).toContain('Voir sur LinkedIn');
     expect(wrapper.get('#section-ai').text()).toContain(cvFr.aiOverview!.tile.text);
     expect(wrapper.find('#section-status').exists()).toBe(false);
+    expect(profile.find('.status-pill').exists()).toBe(true);
+    expect(profile.get('.situation').text()).toContain(cvFr.profile.seekingLocation);
   });
 
   it('en anglais : contenu de la fixture anglaise et libellés anglais', async () => {
@@ -117,6 +119,9 @@ describe('page d’accueil (fixtures)', () => {
     expect(experience.text()).toContain('filter by tech');
     expect(wrapper.get('#section-ai').text()).toContain(cvEn.aiOverview!.tile.text);
     expect(wrapper.find('#section-status').exists()).toBe(false);
+    expect(wrapper.get('#section-profile .situation').text()).toContain(
+      cvEn.profile.seekingLocation,
+    );
   });
 
   it('donne à la page le titre « prénom nom · titre du profil »', async () => {
