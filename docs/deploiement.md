@@ -606,10 +606,25 @@ Pré-requis déjà en place (lot 29) : Caddy de l'hôte qui relaie vers `/run/pr
 Décision de Julien (25 nov. 2026) : une étiquette de version posée vaut déploiement, sans geste manuel. La porte
 humaine reste la fusion de la pull request de release vers `main` ; aucune approbation n'est demandée ensuite.
 
-Le job « Déploiement » de `release.yml` suit « Publication du site dans la release » : sans checkout, sans
-installation, sans action, `permissions: {}`, 5 minutes au plus. Il compare l'empreinte de la clé d'hôte présentée
-par le serveur à celle attendue (différente : échec, aucune connexion), écrit `known_hosts`, puis se connecte en
-`StrictHostKeyChecking=yes` et envoie la seule version `X.Y.Z`. De la sortie de `ssh-keyscan`, il ne garde que les
+Décision de Julien (16 déc. 2026, lot 142), qui amende celle du lot 76 sur un point : le SSH du serveur ne passe plus
+que par le tailnet Tailscale, et le job « Déploiement » rejoint ce tailnet le temps du job.
+
+Le job « Déploiement » de `release.yml` suit « Publication du site dans la release » : sans checkout, sans jeton
+d'écriture, avec une seule action (`tailscale/github-action`, épinglée par SHA) et la seule permission
+`id-token: write`, 15 minutes au plus. Son déroulé :
+
+1. L'action demande à GitHub un jeton d'identité (OIDC) et l'échange auprès de Tailscale (identité fédérée) contre un
+   nœud **éphémère** tagué `tag:spillway-ci`. Aucune clé Tailscale durable n'est stockée dans GitHub. Le client
+   installé est épinglé par version et par somme SHA-256, sans cache ; la montée de version est décrite dans le
+   commentaire de l'étape.
+2. Le job attend que le serveur réponde : cinq essais de `ssh-keyscan` au plus, espacés de 3 s. Le dernier scan est
+   celui que les contrôles suivants examinent.
+3. Déploiement, voir ci-dessous.
+4. L'étape de fin de l'action déconnecte le nœud, qui disparaît du tailnet.
+
+La commande forcée du serveur et l'épinglage de la clé d'hôte ne changent pas. Le job compare l'empreinte de la clé
+d'hôte présentée par le serveur à celle attendue (différente : échec, aucune connexion), écrit `known_hosts`, puis se
+connecte en `StrictHostKeyChecking=yes` et envoie la seule version `X.Y.Z`. De la sortie de `ssh-keyscan`, il ne garde que les
 lignes de clé : le commentaire `# hôte:port SSH-2.0-…`, écrit sur la sortie standard par OpenSSH 10 (pas par 9.6),
 est écarté ; il faut alors exactement une clé ed25519, sinon échec (8 déc. 2026, lot 90, échec de la 3.1.0). La
 sortie d'erreur de `ssh-keyscan` (ce même commentaire sous OpenSSH 9.6, erreurs de nom ou de connexion) cite l'hôte
@@ -626,16 +641,18 @@ serveur, puis relancer le job « Déploiement ».
 #### Réglages GitHub (à poser par Julien, avant la première release automatique)
 
 _Settings > Environments > New environment_ : `vps-prod-1`. « Deployment branches and tags » : « Selected branches
-and tags », la seule branche `main`. Ni « Required reviewers » ni délai d'attente. Les cinq réglages sont des
+and tags », la seule branche `main`. Ni « Required reviewers » ni délai d'attente. Les sept réglages sont des
 **secrets de cet environnement** (_Environment secrets_), jamais des variables ni des secrets du dépôt :
 
 | Nom                           | Type   | Valeur                                                          |
 | ----------------------------- | ------ | --------------------------------------------------------------- |
 | `DEPLOY_SSH_KEY`              | secret | clé privée ed25519 dédiée au déploiement, sans phrase de passe |
-| `DEPLOY_SSH_HOST`             | secret | `<nom ou adresse du serveur>`                                   |
+| `DEPLOY_SSH_HOST`             | secret | `<adresse Tailscale du serveur>` (`tailscale ip -4` sur lui)    |
 | `DEPLOY_SSH_PORT`             | secret | facultatif, 22 par défaut (secret absent : lu vide)             |
 | `DEPLOY_SSH_USER`             | secret | compte de l'appli (`app-site-perso`)                            |
 | `DEPLOY_SSH_HOST_FINGERPRINT` | secret | `SHA256:<empreinte de la clé d'hôte ed25519>`                   |
+| `TS_OAUTH_CLIENT_ID`          | secret | identifiant de client de l'identité fédérée Tailscale           |
+| `TS_AUDIENCE`                 | secret | audience de l'identité fédérée Tailscale                        |
 
 Décision de Julien (8 déc. 2026, lot 91) : hôte, port, compte et empreinte, d'abord posés en variables, étaient
 affichés en clair dans le journal du job ; ce sont désormais des secrets. Le job n'en affiche aucune valeur et ne
@@ -645,6 +662,42 @@ repose (_Update secret_), elle ne se consulte pas ; la garder dans un coffre si 
 L'empreinte se relève sur le serveur lui-même (console ou session déjà de confiance), jamais par le réseau :
 `ssh-keygen -l -f /etc/ssh/ssh_host_ed25519_key.pub`. Sans ces réglages, le job échoue (la release et son archive
 existent, le site garde la version précédente).
+
+#### Réglages Tailscale
+
+Posés par Julien dans la console Tailscale, hors dépôt. Aucune valeur d'identifiant n'est écrite ici.
+
+- Tag `tag:spillway-ci`, porté par le nœud du job. Le serveur porte `tag:spillway-prod`.
+- Règle d'accès : `tag:spillway-ci` vers `tag:spillway-prod`, `tcp:22` seulement. Les tests de la politique vérifient
+  que la CI atteint la production en 22, et ni son 443, ni le serveur de développement, ni le runner.
+- Identité fédérée (_Settings > Trust credentials_) : émetteur GitHub, portée `auth_keys`, tag `tag:spillway-ci`, sujet
+  exact `repo:julien-Lachaux/personnalWebsite_V3:environment:vps-prod-1`. Seul un job de ce dépôt qui déclare
+  l'environnement `vps-prod-1` obtient un jeton. Ses deux valeurs affichées vont dans les secrets
+  `TS_OAUTH_CLIENT_ID` et `TS_AUDIENCE`.
+
+#### Réglages du serveur
+
+État visé, posé par Julien en root, **seulement après un déploiement réussi par le tailnet** (avant, restreindre
+l'accès couperait le retour arrière par l'ancienne valeur de `DEPLOY_SSH_HOST`) :
+
+- sshd n'accepte `admin_prod` et les comptes `app-*` que depuis les plages du tailnet, `100.64.0.0/10` et
+  `fd7a:115c:a1e0::/48` (directive `AllowUsers`) ;
+- ufw autorise le port 22 sur l'interface `tailscale0` et ne l'ouvre plus au public.
+
+Garder une session ouverte pendant le changement et vérifier l'accès par le tailnet avant de retirer la règle
+publique. Contrôle final, depuis une machine hors tailnet : le port 22 de l'adresse publique ne répond plus.
+
+#### Dépannage du job « Déploiement »
+
+- Échec à l'étape « Nœud éphémère du tailnet » : vérifier que le sujet de l'identité fédérée est exactement celui de
+  l'environnement du job (dépôt et `vps-prod-1`), que `tag:spillway-ci` existe dans la politique et est celui de
+  l'identité, puis les secrets `TS_OAUTH_CLIENT_ID` et `TS_AUDIENCE`. Une somme différente (« SHA256 checksum
+  mismatch ») se vérifie avant toute modification de `sha256sum`.
+- « une clé d'hôte ed25519 attendue » alors que le nœud a rejoint le tailnet : serveur injoignable. Vérifier la règle
+  d'accès, que Tailscale tourne sur le serveur (`tailscale status`), que `DEPLOY_SSH_HOST` est son adresse Tailscale
+  et qu'ufw autorise le port sur `tailscale0`.
+- Une relance (`gh run rerun`) rejoue le workflow de la release d'origine : un changement de `release.yml` ne
+  s'exécute qu'avec une nouvelle release.
 
 #### Gestes de Julien et première release, dans l'ordre
 
@@ -684,7 +737,8 @@ rejoué sur la version déjà active ne retélécharge rien et ne change pas `cu
 
 Depuis une session sur le serveur : `bash scripts/deploy/deploy-static.sh --rollback [X.Y.Z]`.
 
-À distance, la clé de déploiement admet `ssh -i <clé> <compte>@<serveur> -- --rollback` (version précédente).
+À distance, depuis une machine du tailnet que la politique autorise, la clé de déploiement admet
+`ssh -i <clé> <compte>@<serveur> -- --rollback` (version précédente).
 `<clé>` est une copie de la clé privée que Julien a choisi de conserver dans un coffre à l'étape 8 : le secret GitHub
 ne se relit pas. Sans copie, passer par la session sur le serveur.
 
