@@ -25,8 +25,8 @@ const fontSize = (source: string, selector: string, desktop: boolean): string =>
   return inMedia ?? tokens(root).at(-1) ?? 'absent';
 };
 
-// Section IA de la v7 (L105-01) : texte courant des listes de la page, étiquette d'une partie.
-const aiText = read('../ai/AiEntryList.vue');
+// Section IA : étiquette d'une partie. Le texte courant de référence (lead sous 1024 px, body-mobile au-delà) est
+// celui des listes de la page v7, retirées en v8 (L135-T) : ses jetons sont posés ici.
 const aiLabel = read('../ai/AiPart.vue');
 const files: Record<string, string> = Object.fromEntries(
   [
@@ -47,8 +47,7 @@ describe("tailles de texte d'Expérience (D45)", () => {
   it.each([false, true])(
     "texte courant d'Expérience = texte courant de la section IA (bureau : %s)",
     (desktop) => {
-      const reference = fontSize(aiText, '.ai-entry-list', desktop);
-      expect(reference).not.toBe('absent');
+      const reference = desktop ? '--font-size-body-mobile' : '--font-size-lead';
       const targets: [string, string][] = [
         ['CardIntro', '.card-intro__summary'],
         ['ExperienceCard', '.experience-card__details li'],

@@ -137,98 +137,13 @@ export interface AiTileView {
   readonly button: string;
 }
 
-/** En-tête commun aux sept parties : pastille du sommaire, étiquette (sans numéro), titre. */
-export interface AiPartHeaderView {
-  readonly navLabel: string;
-  readonly label: string;
-  readonly title: string;
-}
-
-export interface AiMethodView extends AiPartHeaderView {
-  readonly steps: readonly AiEntryView[];
-  readonly note: string;
-}
-
-export interface AiTeamView extends AiPartHeaderView {
-  /** Nom accessible du schéma de l'organisation. */
-  readonly diagramLabel: string;
-  readonly lead: AiEntryView;
-  readonly coordinator: AiEntryView;
-  readonly agents: {
-    readonly title: string;
-    readonly families: readonly { readonly name: string; readonly roles: readonly string[] }[];
-  };
-  readonly checks: {
-    readonly title: string;
-    readonly items: readonly string[];
-    readonly conclusion: AiHighlightedTextView;
-  };
-  readonly principles: readonly AiEntryView[];
-}
-
-export interface AiGuardrailsView extends AiPartHeaderView {
-  readonly items: readonly AiEntryView[];
-  readonly note: string;
-}
-
-export interface AiToolsView extends AiPartHeaderView {
-  readonly groups: readonly { readonly name: string; readonly tools: readonly AiEntryView[] }[];
-}
-
-export interface AiExampleView extends AiPartHeaderView {
-  readonly figures: readonly { readonly value: string; readonly text: string }[];
-  readonly highlights: readonly AiEntryView[];
-  readonly source: { readonly note: string; readonly linkLabel: string; readonly url: string };
-}
-
-export interface AiLevelView extends AiPartHeaderView {
-  /** Nom accessible de l'échelle. */
-  readonly scaleLabel: string;
-  /** Niveaux, du premier au dernier (au moins deux). */
-  readonly levels: readonly AiEntryView[];
-  /** Rang (à partir de 1) du niveau marqué, au plus le nombre de niveaux. */
-  readonly currentLevel: number;
-  readonly currentLabel: string;
-  /** Marque du niveau suivant, absente du rendu quand le niveau marqué est le dernier. */
-  readonly nextLabel: string;
-  readonly nextTitle: string;
-  readonly nextSteps: readonly AiEntryView[];
-  readonly note: string;
-}
-
-export interface AiProductView extends AiPartHeaderView {
-  readonly items: readonly {
-    readonly meta: string;
-    readonly title: string;
-    readonly text: string;
-  }[];
-  readonly note: string;
-}
-
-/** Page IA : bloc agrandi au bureau, onglet IA sur mobile et tablette (SPEC v7 § 6.2). */
-export interface AiPageView {
-  readonly title: AiHighlightedTextView;
-  readonly intro: string;
-  readonly method: AiMethodView;
-  readonly team: AiTeamView;
-  readonly guardrails: AiGuardrailsView;
-  readonly tools: AiToolsView;
-  readonly example: AiExampleView;
-  readonly level: AiLevelView;
-  readonly product: AiProductView;
-  /** Appel final, avant le bouton « Lancer l'entretien » (libellé et lien du front). */
-  readonly closingQuestion: string;
-}
-
 /** Section IA servie : tuile de la mosaïque et page (bloc agrandi, onglet). */
 export interface AiOverviewView {
   readonly tile: AiTileView;
-  readonly page: AiPageView;
+  readonly page: AiPageV8View;
 }
 
-// Page IA v8 (SPEC v8 § V8-8), calquée sur `AiOverviewPageV8` du contrat (BF-30). Elle remplacera
-// `AiPageView` (v7) dans `AiOverviewView` quand `AiPage` passera aux six parties (lot 135) ; la
-// tuile ne change pas de forme.
+// Page IA v8 (SPEC v8 § V8-8), calquée sur `AiOverviewPageV8` du contrat (BF-30).
 
 /** En-tête commun aux six parties : étiquette (sans numéro, il vient de la position) et titre. */
 export interface AiPartTitleView {

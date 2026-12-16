@@ -12,7 +12,7 @@
 //   Marges et fondu du bas suivent la mise en page de l'onglet (variables de la section).
 // - Statut et IA (L105-01) : version courte dans la tuile de la mosaïque (et sur la page générée), version
 //   complète dans la tuile agrandie et dans l'onglet (`expanded` du slot) : `StatusSection` `short` /
-//   `full`, `AiTile` / `AiPage`. Le bouton « Explorer » de la tuile IA ouvre la section (`open` du slot :
+//   `full`, `AiTile` / `AiOverviewPage`. Le bouton « Explorer » de la tuile IA ouvre la section (`open` du slot :
 //   tuile agrandie, ou onglet IA). En colonne latérale (`side` du slot), la tuile IA est un aperçu
 //   (D68) : étiquette, schéma (D63) et bouton, sans accroche ni phrase.
 // - IA absente (`view.ai` nul, l'API ne sert pas de section IA) : le placeholder terminal (D27, D28), dans
@@ -24,7 +24,7 @@ import { usePageSeo } from '../../composables/seo/useSeo.js';
 import { useCv } from '../../composables/use-cv.js';
 import { mapCv } from '../../data/map-cv.js';
 import { inlineTitle } from '../../domain/format.js';
-import AiPage from '../ai/AiPage.vue';
+import AiOverviewPage from '../ai/AiOverviewPage.vue';
 import AiPlaceholder from '../ai/AiPlaceholder.vue';
 import AiTile from '../ai/AiTile.vue';
 import ExperienceSection from '../experience/ExperienceSection.vue';
@@ -95,7 +95,7 @@ usePageSeo(() => ({
     </template>
     <template #ai="{ expanded, side, open }">
       <AiPlaceholder v-if="view.ai === null" />
-      <AiPage v-else-if="expanded" :page="view.ai.page" />
+      <AiOverviewPage v-else-if="expanded" :page="view.ai.page" />
       <AiTile v-else :tile="view.ai.tile" :side="side" @explore="open" />
     </template>
   </AppShell>

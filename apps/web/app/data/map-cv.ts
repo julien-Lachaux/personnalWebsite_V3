@@ -179,12 +179,13 @@ export function mapRecommendations(
 }
 
 /**
- * Section IA (docs/04, « IA, v7 ») : tuile et page servies telles quelles ; `null` quand l'API ne la sert
- * pas (placeholder D27). Les anciens champs (`title`, `inProduct*`, `daily*`, `skills`) ne sont plus lus.
+ * Section IA (docs/04, « IA, v7 », page v8 : SPEC v8 § V8-8) : tuile servie telle quelle, page v8
+ * mappée ; `null` quand l'API ne la sert pas (placeholder D27). Les anciens champs (`title`,
+ * `inProduct*`, `daily*`, `skills`) et la page v7 ne sont plus lus.
  */
 export function mapAi(aiOverview: AiOverview | null): AiOverviewView | null {
   if (aiOverview === null) return null;
-  return { tile: aiOverview.tile, page: aiOverview.page };
+  return { tile: aiOverview.tile, page: mapAiPage(aiOverview.pageV8) };
 }
 
 /**

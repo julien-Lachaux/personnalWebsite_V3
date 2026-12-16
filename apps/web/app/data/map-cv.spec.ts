@@ -6,6 +6,7 @@ import { cvEn } from './fixtures/cv.en.js';
 import { cvFr } from './fixtures/cv.fr.js';
 import {
   mapAi,
+  mapAiPage,
   mapCv,
   mapExperiences,
   mapLinks,
@@ -378,7 +379,11 @@ describe('mapAi', () => {
   it('reprend la tuile et la page servies, sans les anciens champs', () => {
     const view = mapAi(cvFr.aiOverview);
 
-    expect(view).toEqual({ tile: cvFr.aiOverview!.tile, page: cvFr.aiOverview!.page });
+    expect(view).toEqual({
+      tile: cvFr.aiOverview!.tile,
+      page: mapAiPage(cvFr.aiOverview!.pageV8),
+    });
+    expect(view!.page).toEqual(cvFr.aiOverview!.pageV8);
     expect(Object.keys(view!)).toEqual(['tile', 'page']);
     expect(view!.tile.button).toBe('Explorer ma méthode IA');
   });

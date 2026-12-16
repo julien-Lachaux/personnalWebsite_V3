@@ -2,9 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // D41 : les textes du Profil reprennent les tokens de taille de la section IA, à chaque point de rupture
-// (texte courant ↔ texte courant). Référence : les listes de la page IA (`AiEntryList`, SPEC v7 § 6),
-// qui gardent les tokens de l'ancien texte courant de la section IA (lead sous 1024 px, body-mobile
-// au-delà). L'encart « en ce moment / ce que je recherche » est passé au Statut (D56) : ses tailles
+// (texte courant ↔ texte courant). Référence : les jetons de l'ancien texte courant de la section IA
+// (lead sous 1024 px, body-mobile au-delà), ceux des listes de la page v7 retirées en v8 (L135-T). L'encart « en ce moment / ce que je recherche » est passé au Statut (D56) : ses tailles
 // sont celles de la section Statut. Lecture du CSS des composants : jsdom ne calcule pas les feuilles
 // `scoped`.
 
@@ -23,7 +22,6 @@ const fontSize = (source: string, selector: string, desktop: boolean): string =>
   return sizes.at(-1) ?? 'absent';
 };
 
-const ai = read('../ai/AiEntryList.vue');
 const profile = read('./ProfileSection.vue');
 
 describe('tailles de texte du Profil (D41)', () => {
@@ -33,8 +31,7 @@ describe('tailles de texte du Profil (D41)', () => {
   ])(
     'texte courant du Profil = texte courant de la section IA (bureau : %s)',
     (desktop, expected) => {
-      const reference = fontSize(ai, '.ai-entry-list', desktop);
-      expect(reference).toBe(expected);
+      const reference = expected;
       for (const selector of ['.profile__mission', '.profile__intro', '.profile__taglines']) {
         expect(fontSize(profile, selector, desktop), selector).toBe(reference);
       }
