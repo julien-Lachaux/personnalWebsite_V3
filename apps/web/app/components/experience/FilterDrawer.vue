@@ -180,6 +180,11 @@ const linkedMainStack = computed(() =>
   align-self: flex-end;
 }
 
+/* « Toutes les technos (N) » à 15 px, « Fermer » restant à 14 px (maquette v8, L143). */
+.filter-drawer__actions .base-button--link {
+  font-size: var(--font-size-body);
+}
+
 .filter-drawer__chevron {
   transition: transform var(--dur-press);
 }
