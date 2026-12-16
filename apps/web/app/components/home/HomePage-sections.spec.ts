@@ -77,7 +77,7 @@ describe('page d’accueil : sections branchées (bureau)', () => {
     const wrapper = await mountPage('/');
 
     const profile = wrapper.get('#section-profile');
-    expect(profile.get('.profile-title__first').text()).toBe('Développeur');
+    expect(profile.get('.profile-title__bold').text()).toBe('Développeur');
     expect(profile.get('.profile-title__accent').text()).toBe('full-stack');
     expect(profile.get('.profile-title .senior-badge').text()).toBe('senior');
     expect(profile.get('.profile-title').element.tagName).toBe('DIV');
@@ -96,8 +96,8 @@ describe('page d’accueil : sections branchées (bureau)', () => {
     width(true);
     const wrapper = await mountPage('/en');
 
-    expect(wrapper.get('#section-profile .profile-title__first').text()).toBe('Full-stack');
-    expect(wrapper.get('#section-profile .profile-title__accent').text()).toBe('developer');
+    expect(wrapper.get('#section-profile .profile-title__accent').text()).toBe('Full-stack');
+    expect(wrapper.get('#section-profile .profile-title__bold').text()).toBe('developer');
     const experience = wrapper.get('#section-experience');
     expect(experience.findAll('article')).toHaveLength(cvEn.experiences.length);
     expect(experience.get('.experience-section__filter').text()).toContain('filter by tech');
@@ -130,7 +130,7 @@ describe('page d’accueil : onglet XP (mobile et tablette)', () => {
     const wrapper = await mountPage('/');
     expect(wrapper.get('.experience-section').classes()).toContain('home-page__experience');
 
-    await wrapper.findAll('.bottom-nav button')[2]!.trigger('click');
+    await wrapper.findAll('.bottom-nav button')[1]!.trigger('click');
     await nextTick();
 
     expect(wrapper.get('main').classes()).toContain('app-shell__main--self-scrolling');

@@ -5,7 +5,7 @@ import { computeLayout } from '../../domain/layout.js';
 import type { MosaicLayout, TileId, Zone } from '../../domain/layout-types.js';
 import { CHROME_EXTRA, CONTENT_MAX_WIDTH, useMosaic, type MeasureContent } from './useMosaic.js';
 
-// État de la mosaïque (lot F6) : mesures faites d'avance pour les cinq états, rendu sans mesure,
+// État de la mosaïque (lot F6) : mesures faites d'avance pour les cinq états (vue d'ensemble et quatre tuiles agrandies), rendu sans mesure,
 // Profil sans réduction (D41), transitions coupées hors agrandissement. La mesure du DOM est remplacée par une fonction.
 
 const DESKTOP: Zone = { width: 1280, height: 788 };
@@ -104,7 +104,7 @@ describe('useMosaic : zone', () => {
 });
 
 describe('useMosaic : aucun recalcul visible', () => {
-  for (const tile of ['profile', 'status', 'experience', 'ai', 'recommendations'] as const) {
+  for (const tile of ['profile', 'experience', 'ai', 'recommendations'] as const) {
     it(`agrandir ${tile} : tout est déjà mesuré, la géométrie finale est celle du domaine`, () => {
       const measure = content(200_000);
       const { mosaic, spy, expanded } = setup(measure);
@@ -126,29 +126,24 @@ describe('useMosaic : aucun recalcul visible', () => {
     const widths = spy.mock.calls
       .filter(([tile]) => tile !== 'profile')
       .map(([tile, width]) => `${tile}@${width}`);
-    // Mosaïque : Statut dans la colonne de 420 px (417 de contenu), IA dans celle de 380 (377). Tuile
-    // agrandie de 868 px (865 de contenu, plafonné à 820) : Statut et Recos ; XP et IA agrandies
-    // prennent toute la hauteur, sans mesure (SPEC v7 § 4.4) ; XP n'est jamais mesurée.
-    expect(widths.toSorted()).toEqual([
-      'ai@377',
-      'recommendations@820',
-      'status@417',
-      'status@820',
-    ]);
+    // Hors Profil : en mosaïque, l'IA dans sa colonne de 380 px (377 de contenu) ; tuile agrandie de
+    // 868 px (865 de contenu, plafonné à 820) : Recos ; XP et IA agrandies prennent toute la hauteur,
+    // sans mesure (SPEC v7 § 4.4) ; XP n'est jamais mesurée.
+    expect(widths.toSorted()).toEqual(['ai@377', 'recommendations@820']);
   });
 });
 
 describe('useMosaic : Profil sans réduction (D41)', () => {
-  it('Profil plus long que la zone : tuile plafonnée pour laisser 170 px au Statut, le contenu garde sa taille et défile', () => {
+  it('Profil plus long que la zone : tuile plafonnée à la hauteur utile, le contenu garde sa taille et défile', () => {
     const { mosaic } = setup(content(600_000));
 
     mosaic.setZone(DESKTOP);
 
-    // SPEC v7 § 4.1 : 764 − 12 − 170.
-    expect(mosaic.layout.value?.tiles.profile.rect.height).toBe(582);
+    // SPEC v8 § V8-4 : hauteur utile, 788 − 2 × 12.
+    expect(mosaic.layout.value?.tiles.profile.rect.height).toBe(764);
   });
 
-  it('XP agrandie : Profil, Statut, IA et Recos en aperçus dans la colonne latérale (D68)', () => {
+  it('XP agrandie : Profil, IA et Recos en aperçus dans la colonne latérale (D68)', () => {
     const { mosaic, expanded } = setup(content(600_000));
     mosaic.setZone(DESKTOP);
 
@@ -156,7 +151,6 @@ describe('useMosaic : Profil sans réduction (D41)', () => {
 
     const { tiles } = mosaic.layout.value!;
     expect(tiles.profile.placement).toBe('side');
-    expect(tiles.status.placement).toBe('side');
     expect(tiles.recommendations.placement).toBe('side');
     expect(tiles.ai.placement).toBe('side');
   });

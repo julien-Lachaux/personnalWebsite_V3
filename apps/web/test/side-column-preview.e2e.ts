@@ -12,13 +12,13 @@ import {
 // aperçus. Aucun élément n'y défile (ni corps de tuile ni liste d'XP), aucune barre de défilement ; chaque
 // tuile de la colonne reste atteignable au clavier par son bouton et s'ouvre. En mosaïque et dans la tuile
 // agrandie, le corps défile toujours. Oracle tiré des styles calculés et des boîtes affichées.
-// D68 (décision de Julien du 14 déc. 2026) : les quatre autres tuiles sont toutes des aperçus de la
+// D68 (décision de Julien du 14 déc. 2026) : les trois autres tuiles sont toutes des aperçus de la
 // colonne, dans l'ordre des sections.
 
 const LOCALES = { fr: '/', en: '/en' } as const;
 type LocaleCode = keyof typeof LOCALES;
 
-const TILES = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
 type Tile = (typeof TILES)[number];
 
 const THEMES = ['clair', 'sombre'] as const;
@@ -105,14 +105,13 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         const column = await sideColumn(page, target);
         expect(column).toEqual(TILES.filter((id) => id !== target));
         const open = page.locator('.tile-grid__tile--side');
-        await expect(open).toHaveCount(4);
+        await expect(open).toHaveCount(3);
 
         // D76 : au texte agrandi (130 %), l'aperçu limité s'aligne en haut et défile ; il est le seul
-        // élément qui défile dans sa tuile. Le Statut, sans aperçu limité, reste rogné (D68).
-        const allowed = (id: Tile): string[] =>
-          textSize === 130 && id !== 'status' ? ['div.tile-grid__preview'] : [];
+        // élément qui défile dans sa tuile.
+        const allowed = (): string[] => (textSize === 130 ? ['div.tile-grid__preview'] : []);
         for (const id of column) {
-          expect(await scrollers(page, id), id).toEqual(allowed(id));
+          expect(await scrollers(page, id), id).toEqual(allowed());
           await page.locator(`[data-tile="${id}"]`).hover();
           await page.mouse.wheel(0, 600);
         }
@@ -124,7 +123,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         }
         for (const id of column) {
           // Seul l'aperçu autorisé à défiler a pu bouger sous la molette.
-          const moved = (await scrolled(page, id)).filter((name) => !allowed(id).includes(name));
+          const moved = (await scrolled(page, id)).filter((name) => !allowed().includes(name));
           expect(moved, `${id} défilée`).toEqual([]);
         }
 
@@ -180,22 +179,6 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         const tile = page.locator(`[data-tile="${id}"]`);
         await expect(tile.locator('.tile__body'), id).not.toHaveAttribute('inert');
         await expect(tile.locator('.tile__body'), id).not.toHaveAttribute('tabindex');
-      }
-      if (column.includes('status')) {
-        // Statut centré verticalement dans son corps quand son contenu y tient.
-        const gaps = await page.locator('[data-tile="status"] .tile__body').evaluate((body) => {
-          const frame = body.getBoundingClientRect();
-          const content = body
-            .querySelector('.tile-grid__content--status')!
-            .getBoundingClientRect();
-          return {
-            fits: content.height <= frame.height,
-            top: content.top - frame.top,
-            bottom: frame.bottom - content.bottom,
-          };
-        });
-        expect(gaps.fits).toBe(true);
-        expect(Math.abs(gaps.top - gaps.bottom)).toBeLessThanOrEqual(1);
       }
       if (column.includes('profile')) {
         // Profil à l'échelle 1 (D41).

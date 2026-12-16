@@ -8,11 +8,9 @@ import {
   waitForSettledAnimations,
 } from './support/e2e.js';
 
-// Parcours des sections Statut et IA branchées sur le CV (L105-01, SPEC v7 § 4.2, § 4.3, § 5, § 6), à
-// chaque taille d'écran des maquettes, sur les fixtures. Le mode se déduit de la largeur du projet :
-// chaque test vérifie le comportement de la sienne.
-// - Statut : ligne courte dans la tuile de la mosaïque, bloc complet dans la tuile agrandie ; dans
-//   l'onglet, bloc complet sous un titre h2 visible (SPEC v7 § 3.1) ;
+// Parcours de la section IA branchée sur le CV (L105-01, SPEC v7 § 4.3, § 6), à chaque taille d'écran
+// des maquettes, sur les fixtures ; le Statut n'est plus une section (D72). Le mode se déduit de la
+// largeur du projet : chaque test vérifie le comportement de la sienne.
 // - IA : tuile (accroche, bouton « Explorer »), le bouton ouvre la page complète (tuile agrandie) ;
 //   l'onglet la montre sous un h2 visible ; six parties, Tab mène au contact ;
 // - bureau 3 colonnes : le bouton « Explorer » occupe la bande de 72 px du bas de la tuile
@@ -20,17 +18,14 @@ import {
 // - axe WCAG 2.2 AA sur les vues courtes et complètes, thèmes sombre et clair.
 
 const FR = {
-  status: 'Statut',
   ai: 'IA',
-  seeking: 'ce que je recherche',
-  now: 'en ce moment',
   explore: /Explorer ma méthode IA/,
   toc: 'Sommaire de la page IA',
   contact: 'Lancer l’entretien',
 };
 
 /** Section de la page par son identifiant. */
-const section = (page: Page, id: 'status' | 'ai'): Locator => page.locator(`#section-${id}`);
+const section = (page: Page, id: 'ai'): Locator => page.locator(`#section-${id}`);
 
 /** Ouvre une section : onglet du bas sous 1024 px, entrée de la barre du haut au-delà. */
 async function open(page: Page, name: string): Promise<void> {
@@ -40,27 +35,6 @@ async function open(page: Page, name: string): Promise<void> {
   await nav.getByRole('button', { name, exact: true }).click();
   await waitForSettledAnimations(page);
 }
-
-test.describe('Statut', () => {
-  test('ligne courte dans la tuile, bloc complet agrandi ou dans l’onglet', async ({ page }) => {
-    await gotoMounted(page, '/');
-    const status = section(page, 'status');
-
-    if (!tabsMode(page)) {
-      await expect(status.locator('.status-section--short')).toHaveCount(1);
-      await expect(status.locator('.status-section__format-short')).toBeVisible();
-      await expect(status.getByText(FR.seeking)).toHaveCount(0);
-    }
-
-    await open(page, FR.status);
-    await expect(status.locator('.status-section--full')).toHaveCount(1);
-    await expect(status.getByRole('heading', { name: FR.seeking })).toBeVisible();
-    await expect(status.getByRole('heading', { name: FR.now })).toBeVisible();
-    if (tabsMode(page)) {
-      await expect(status.getByRole('heading', { level: 2, name: FR.status })).toBeVisible();
-    }
-  });
-});
 
 test.describe('IA', () => {
   test('« Explorer » ouvre la page complète : accroche h2, six parties, Tab mène au contact', async ({
@@ -121,13 +95,11 @@ test.describe('IA', () => {
 });
 
 for (const theme of ['sombre', 'clair'] as const) {
-  test(`axe : Statut et IA, versions courtes et complètes, thème ${theme}`, async ({ page }) => {
+  test(`axe : IA, versions courte et complète, thème ${theme}`, async ({ page }) => {
     await storePreferences(page, { theme });
     await gotoMounted(page, '/');
 
     if (!tabsMode(page)) await expectAxeClean(page, `mosaïque, ${theme}`);
-    await open(page, FR.status);
-    await expectAxeClean(page, `Statut complet, ${theme}`);
     await open(page, FR.ai);
     await expectAxeClean(page, `IA complète, ${theme}`);
   });

@@ -6,7 +6,6 @@ import {
   PALETTES,
   storePreferences,
   tabsMode,
-  waitForSettledAnimations,
 } from './support/e2e.js';
 
 // Pastilles néon (lot 108, décision de Julien du 11 déc. 2026, docs/05 D64) : « senior », « disponible »
@@ -16,25 +15,16 @@ import {
 
 const SELECTORS = {
   senior: '.senior-badge',
-  status: '#section-status .status-pill',
+  // V8-1, D72 : la pastille de disponibilité est en tête du Profil, plus dans une section Statut.
+  status: '#section-profile .status-pill',
   ai: '#section-ai .ai-tile__button',
 } as const;
 
 type Pill = keyof typeof SELECTORS;
 
-/** Ouvre l'onglet `name` sous 1024 px (sans effet en mosaïque). */
-async function openTab(page: Page, name: string): Promise<void> {
-  if (!tabsMode(page)) return;
-  await page
-    .getByRole('navigation', { name: 'Sections' })
-    .getByRole('button', { name, exact: true })
-    .click();
-  await waitForSettledAnimations(page);
-}
-
 /**
- * Vérifie chaque pastille de cette taille d'écran pendant qu'elle est affichée (sous 1024 px, l'onglet
- * suivant masque la précédente) ; rend les noms vérifiés.
+ * Vérifie chaque pastille affichée à cette taille d'écran (sous 1024 px, seul l'onglet Profil est
+ * ouvert : « senior » et la disponibilité) ; rend les noms vérifiés.
  */
 async function eachVisiblePill(
   page: Page,
@@ -47,7 +37,6 @@ async function eachVisiblePill(
     checked.push(name);
   };
   await visit('senior', page.locator(SELECTORS.senior).first());
-  await openTab(page, 'Statut');
   await visit('status', page.locator(SELECTORS.status).first());
   if (!tabsMode(page)) await visit('ai', page.locator(SELECTORS.ai));
   expect(checked).toEqual(tabsMode(page) ? ['senior', 'status'] : ['senior', 'status', 'ai']);

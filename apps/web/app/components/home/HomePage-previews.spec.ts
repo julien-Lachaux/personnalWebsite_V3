@@ -89,7 +89,7 @@ describe('page d’accueil : aperçus de la colonne latérale (D76)', () => {
   ] as const)('%s : aperçus XP et Recos tirés des données', async (route, cv) => {
     width(true);
     const wrapper = await mountPage(route);
-    await expand(wrapper, 'status');
+    await expand(wrapper, 'profile');
 
     const xp = experiencePreview(cv.experiences);
     const experience = wrapper.get('[data-tile="experience"] [data-preview]');

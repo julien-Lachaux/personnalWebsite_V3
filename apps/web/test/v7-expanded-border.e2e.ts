@@ -13,7 +13,7 @@ import {
 // 2.4.7) ne change pas : le bouton d'agrandissement garde son contour quand il est atteint au clavier,
 // et n'en montre aucun après un clic de souris (`:focus-visible`).
 
-const TILES = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
 
 /** Couleurs des quatre côtés de la bordure d'une tuile. */
 async function borderColors(tile: Locator): Promise<string[]> {

@@ -10,7 +10,7 @@ import TileGrid from './TileGrid.vue';
 // (colonne latérale), pour que la section choisisse sa version courte ou complète. Zone simulée de
 // 1280 × 788 px (le DOM de test ne calcule aucune mise en page).
 
-const TILES = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
 
 class FakeResizeObserver {
   readonly observe = vi.fn();
@@ -75,7 +75,6 @@ describe('TileGrid : état de la tuile passé au slot', () => {
   it('mosaïque : aucune tuile agrandie ni latérale', async () => {
     expect(states(await mountGrid(null))).toEqual({
       profile: 'false|false',
-      status: 'false|false',
       experience: 'false|false',
       ai: 'false|false',
       recommendations: 'false|false',

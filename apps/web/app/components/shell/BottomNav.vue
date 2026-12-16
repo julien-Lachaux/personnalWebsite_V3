@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Navigation du bas du mobile et de la tablette (F3-02, SPEC v7 § 3.1) : cinq onglets, icône et libellé,
+// Navigation du bas du mobile et de la tablette (F3-02, SPEC v7 § 3.1) : un onglet par section, icône et libellé,
 // 64 px (`--mobile-nav`) avec des cibles de 44 px au moins. Composant sans état : `active` est la
 // section affichée (`aria-current`), la page écoute `select` et pilote le glissement entre sections
 // (voir le compte rendu du lot F3b).
@@ -60,11 +60,7 @@ const { t } = useI18n();
 }
 
 /* Onglet actif dans la couleur de sa section (SPEC v7 § 3.1) : texte et icône, trait du haut, gras ; sans
-   fond. Rose pour le Statut, mandarine pour l'IA, accent pour les autres. */
-.bottom-nav__tab[data-section='status'] {
-  --section-color: var(--hl);
-}
-
+   fond. Mandarine pour l'IA, accent pour les autres. */
 .bottom-nav__tab[data-section='ai'] {
   --section-color: var(--ia);
 }

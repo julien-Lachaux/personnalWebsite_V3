@@ -12,7 +12,7 @@ import TileGrid from './TileGrid.vue';
 // cherché de nouveau quand la tuile agrandie change (la page IA remplace AiTile, puis AiTile revient).
 // Le DOM de test ne calcule aucune mise en page : zone et observateur simulés.
 
-const TILES = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
 
 /** `ResizeObserver` de remplacement : éléments observés (et options), déclenchement manuel. */
 class FakeResizeObserver {

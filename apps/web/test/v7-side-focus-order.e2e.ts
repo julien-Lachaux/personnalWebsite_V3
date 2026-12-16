@@ -16,7 +16,7 @@ const LOCALES = {
 
 type LocaleCode = keyof typeof LOCALES;
 
-const TILES = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
 
 /** Nombre maximal d'appuis pour traverser la mosaïque (contenus des tuiles compris). */
 const MAX_STEPS = 400;

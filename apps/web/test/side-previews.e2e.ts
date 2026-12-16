@@ -19,11 +19,13 @@ import {
 const LOCALES = { fr: '/', en: '/en' } as const;
 type LocaleCode = keyof typeof LOCALES;
 
-const TILES = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
 type Tile = (typeof TILES)[number];
 
-/** Sections qui ont un aperçu limité (le Statut garde son aperçu rogné, D68). */
-const PREVIEWED: readonly Tile[] = ['profile', 'experience', 'ai', 'recommendations'];
+/** Sections qui ont un aperçu limité : les quatre (le Statut n'est plus une section, D72). */
+const PREVIEWED: readonly Tile[] = TILES;
+/** Deux tuiles agrandies à tour de rôle : à elles deux, les quatre aperçus passent en colonne. */
+const EXPANSIONS = ['profile', 'recommendations'] as const;
 
 /** Viewports du critère (L136-02). */
 const DESKTOP = ['desktop-1280', 'fullhd-1920'];
@@ -133,9 +135,11 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
     if (!DESKTOP.includes(testInfo.project.name)) return;
     for (const theme of ['clair', 'sombre'] as const) {
       await storePreferences(page, { theme });
-      await gotoMounted(page, LOCALES[code]);
-      await expand(page, 'status');
-      await expectAxeClean(page, `${theme}, Statut agrandi`);
+      for (const target of EXPANSIONS) {
+        await gotoMounted(page, LOCALES[code]);
+        await expand(page, target);
+        await expectAxeClean(page, `${theme}, ${target} agrandie`);
+      }
     }
   });
 
@@ -144,30 +148,32 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
   }, testInfo) => {
     if (testInfo.project.name !== 'desktop-1280') return;
     await storePreferences(page, { theme: 'sombre', textSize: 130 });
-    await gotoMounted(page, LOCALES[code]);
-    await expand(page, 'status');
+    for (const target of EXPANSIONS) {
+      await gotoMounted(page, LOCALES[code]);
+      await expand(page, target);
 
-    for (const id of PREVIEWED) {
-      const preview = page.locator(`[data-tile="${id}"] [data-preview]`);
-      await expect(preview, id).toHaveCSS('overflow-y', 'auto');
-      // Rien de coupé en haut : le contenu commence au bord de la zone de contenu, et ce qui dépasse
-      // se lit en faisant défiler l'aperçu jusqu'au bout.
-      const state = await preview.evaluate((element) => {
-        const style = getComputedStyle(element);
-        const top =
-          element.firstElementChild!.getBoundingClientRect().top -
-          element.getBoundingClientRect().top -
-          parseFloat(style.paddingTop);
-        const overflows = element.scrollHeight > element.clientHeight;
-        element.scrollTop = element.scrollHeight;
-        return { top, overflows, scrolled: element.scrollTop > 0 };
-      });
-      expect(Math.abs(state.top), id).toBeLessThanOrEqual(1);
-      expect(state.scrolled, id).toBe(state.overflows);
+      for (const id of PREVIEWED.filter((tile) => tile !== target)) {
+        const preview = page.locator(`[data-tile="${id}"] [data-preview]`);
+        await expect(preview, id).toHaveCSS('overflow-y', 'auto');
+        // Rien de coupé en haut : le contenu commence au bord de la zone de contenu, et ce qui dépasse
+        // se lit en faisant défiler l'aperçu jusqu'au bout.
+        const state = await preview.evaluate((element) => {
+          const style = getComputedStyle(element);
+          const top =
+            element.firstElementChild!.getBoundingClientRect().top -
+            element.getBoundingClientRect().top -
+            parseFloat(style.paddingTop);
+          const overflows = element.scrollHeight > element.clientHeight;
+          element.scrollTop = element.scrollHeight;
+          return { top, overflows, scrolled: element.scrollTop > 0 };
+        });
+        expect(Math.abs(state.top), id).toBeLessThanOrEqual(1);
+        expect(state.scrolled, id).toBe(state.overflows);
+      }
+      // P136-1 : un aperçu qui défile est une région atteignable au clavier (`scrollable-region-focusable`,
+      // WCAG 2.1.1), sans rien de focalisable à l'intérieur.
+      await expectAxeClean(page, `sombre, texte 130 %, aperçus qui défilent (${code}, ${target})`);
     }
-    // P136-1 : un aperçu qui défile est une région atteignable au clavier (`scrollable-region-focusable`,
-    // WCAG 2.1.1), sans rien de focalisable à l'intérieur.
-    await expectAxeClean(page, `sombre, texte 130 %, aperçus qui défilent (${code})`);
   });
 }
 

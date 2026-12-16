@@ -36,12 +36,35 @@ describe('ProfileSection', () => {
     expect(children).toHaveLength(5);
   });
 
-  it("n'affiche plus l'encadré « en ce moment / ce que je recherche », passé au Statut (D56)", async () => {
+  it('sans statut, aucun encadré « ce que je cherche / en ce moment » (V8-1 : il suit `status`)', async () => {
     const wrapper = await mountSuspended(ProfileSection, { props: { profile, links } });
 
     expect(wrapper.find('.situation').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('en ce moment');
-    expect(wrapper.text()).not.toContain('ce que je recherche');
+    expect(wrapper.text()).not.toContain('ce que je cherche');
+  });
+
+  it('avec statut, pastille en tête et encadré Statut à h2 masqué et h3 (V8-1, D72)', async () => {
+    const status = {
+      availability: 'immédiatement',
+      formatShort: 'court',
+      format: 'Temps partiel',
+      location: 'Paris',
+      currently: 'Bénévole',
+    };
+    const wrapper = await mountSuspended(ProfileSection, { props: { profile, links, status } });
+
+    const children = [...wrapper.get('.profile').element.children];
+    expect(children[0]).toBe(wrapper.get('.status-pill').element);
+    const box = wrapper.get('.situation');
+    expect(box.attributes('role')).toBe('group');
+    expect(box.get('h2').text()).toBe('Statut');
+    expect(box.findAll('h3').map((title) => title.text())).toEqual([
+      'ce que je cherche',
+      'en ce moment',
+    ]);
+    expect(box.text()).toContain(profile.mission);
+    expect(wrapper.find('.profile__mission').exists()).toBe(false);
   });
 
   it('affiche les textes du profil', async () => {

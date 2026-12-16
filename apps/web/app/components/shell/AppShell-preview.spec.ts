@@ -14,9 +14,9 @@ import AppShell from './AppShell.vue';
 // 1280 × 788 px (le DOM de test ne calcule aucune mise en page).
 
 const PLACEHOLDER = 'contact@example.org';
-const SECTIONS = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
-/** Sections qui fournissent un aperçu dans ce test : toutes sauf le Statut. */
-const PREVIEWED = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const SECTIONS = ['profile', 'experience', 'ai', 'recommendations'] as const;
+/** Sections qui fournissent un aperçu, sauf dans le test qui en prive une. */
+const PREVIEWED = SECTIONS;
 
 let original = '';
 const mounted: VueWrapper[] = [];
@@ -32,7 +32,9 @@ function width(mosaic: boolean): void {
   );
 }
 
-async function mountShell(): Promise<VueWrapper> {
+async function mountShell(
+  previewed: readonly (typeof SECTIONS)[number][] = PREVIEWED,
+): Promise<VueWrapper> {
   const wrapper = await mountSuspended(AppShell, {
     attachTo: document.body,
     props: {
@@ -49,7 +51,7 @@ async function mountShell(): Promise<VueWrapper> {
         ]),
       ),
       ...Object.fromEntries(
-        PREVIEWED.map((id) => [
+        previewed.map((id) => [
           `${id}-preview`,
           (props: Pick<SectionSlotProps, 'open'>) =>
             h('button', { type: 'button', class: `apercu-${id}`, onClick: props.open }, id),
@@ -109,9 +111,9 @@ describe('AppShell : aperçus de la colonne latérale (D76)', () => {
     expect(wrapper.findAll('[data-preview]')).toHaveLength(0);
   });
 
-  it('tuile agrandie : aperçus des sections latérales qui en fournissent, pas du Statut', async () => {
+  it('tuile agrandie : aperçus des sections latérales qui en fournissent, pas des autres', async () => {
     width(true);
-    const wrapper = await mountShell();
+    const wrapper = await mountShell(PREVIEWED.filter((id) => id !== 'profile'));
 
     await wrapper.get('.ouvrir-recommendations').trigger('click');
     await settle();
@@ -119,10 +121,10 @@ describe('AppShell : aperçus de la colonne latérale (D76)', () => {
     const side = SECTIONS.filter((id) =>
       wrapper.get(`[data-tile="${id}"]`).classes().includes('tile-grid__tile--side'),
     );
-    expect(side).toContain('status');
+    expect(side).toContain('profile');
     for (const id of side) {
       expect(wrapper.find(`[data-tile="${id}"] [data-preview] .apercu-${id}`).exists()).toBe(
-        id !== 'status',
+        id !== 'profile',
       );
     }
     expect(wrapper.find('.apercu-recommendations').exists()).toBe(false);

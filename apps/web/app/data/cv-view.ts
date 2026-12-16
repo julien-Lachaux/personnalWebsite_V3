@@ -35,6 +35,15 @@ export interface LinksView {
   readonly linkedinRecommendations: LinkView | null;
 }
 
+/**
+ * Techno de la stack principale du Profil (SPEC v8 V8-4) ; `deepening` : en cours d'approfondissement
+ * (`Skill.mainStackNote` renseigné), puce en pointillé. Le texte de la précision est un libellé du front.
+ */
+export interface StackItemView {
+  readonly label: string;
+  readonly deepening: boolean;
+}
+
 /** Puce de la pile d'une expérience. */
 export interface StackChipView {
   /** Slug de la techno ; `null` pour la puce de l'expérience `break` (ouvre l'easter egg). */
@@ -98,20 +107,20 @@ export interface RecommendationView {
 }
 
 /**
- * Section Statut (SPEC v7 § 5, docs/04 « Statut (BF-18) ») : pastille, ligne courte de la tuile, bloc
- * agrandi et onglet. Les libellés (« disponible · », « ce que je recherche », `format`, `lieu`,
- * « en ce moment ») sont ceux du front (`status.json`).
+ * Statut, affiché dans le Profil (docs/04 « Statut (BF-18) ») : pastille (`StatusPill`, libellé
+ * « disponible · » de `status.json`) et encadré Statut (`ProfileSituation`, libellés de
+ * `profile.situation` dans `profile.json`).
  */
 export interface StatusView {
   /** Disponibilité de la pastille, après « disponible · » (`profile.seekingAvailability`). */
   readonly availability: string;
-  /** Format court, en gras dans la ligne de la tuile (`profile.seekingFormatShort`). */
+  /** Format court (`profile.seekingFormatShort`) : plus affiché depuis le retrait de la tuile Statut. */
   readonly formatShort: string;
-  /** Format complet du bloc agrandi et de l'onglet, servi entier (`profile.seekingFormat`). */
+  /** Format recherché, dans l'encadré Statut (`profile.seekingFormat`). */
   readonly format: string;
-  /** Lieu : fin de la ligne de la tuile et ligne `lieu` du bloc agrandi (`profile.seekingLocation`). */
+  /** Lieu, dans l'encadré Statut (`profile.seekingLocation`). */
   readonly location: string;
-  /** Activité en cours, groupe « en ce moment » (`profile.currentActivity`). */
+  /** Activité en cours, « en ce moment » de l'encadré Statut (`profile.currentActivity`). */
   readonly currently: string;
 }
 
@@ -254,6 +263,8 @@ export interface CvView {
   /** Vide si aucune recommandation n'est publiée (état vide prévu par la section). */
   readonly recommendations: readonly RecommendationView[];
   readonly status: StatusView;
+  /** Stack principale du Profil agrandi et de l'onglet (SPEC v8 V8-4), par rang. */
+  readonly stack: readonly StackItemView[];
   /** `null` si la section IA est absente ou supprimée (placeholder D27). */
   readonly ai: AiOverviewView | null;
 }

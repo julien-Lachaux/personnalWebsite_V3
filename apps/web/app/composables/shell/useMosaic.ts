@@ -11,7 +11,7 @@
 //   qu'un agrandissement (premier placement, redimensionnement, polices chargées, texte agrandi) : seuls
 //   l'agrandissement et la réduction s'animent.
 // - Forme du contenu : une tuile agrandie peut rendre un autre contenu (page IA à la place de la tuile IA,
-//   L107-01 ; Statut complet à la place du court, RC106-1). Pour les tuiles déclarées ainsi (`variants`),
+//   L107-01). Pour les tuiles déclarées ainsi (`variants`),
 //   la hauteur de la tuile agrandie elle-même (`expanded` de `ContentHeight`) est rangée à part, et
 //   `measure` reçoit la forme demandée : un contenu qui n'est pas rendu dans cette forme n'est pas mesuré
 //   (`undefined`) ni mis en cache. Il l'est au changement suivant de la tuile agrandie (`sync`), dans

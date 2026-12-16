@@ -31,6 +31,7 @@ import {
   type ProfileView,
   type RecommendationView,
   type StackChipView,
+  type StackItemView,
   type StatusView,
   type TechsView,
 } from './cv-view.js';
@@ -159,6 +160,20 @@ export function mapTechs(skillGroups: readonly SkillGroup[]): TechsView {
 }
 
 /**
+ * Stack principale du Profil (SPEC v8 V8-4) : compétences qui ont un rang, triées par rang ; une précision
+ * (`mainStackNote`) marque la techno en cours d'approfondissement.
+ */
+export function mapProfileStack(skillGroups: readonly SkillGroup[]): StackItemView[] {
+  return skillGroups
+    .flatMap((group) => group.skills)
+    .flatMap((skill) =>
+      skill.mainStackOrder === null ? [] : [{ rank: skill.mainStackOrder, skill }],
+    )
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ skill }) => ({ label: skill.name, deepening: skill.mainStackNote !== null }));
+}
+
+/**
  * Recommandations publiées (l'API ne sert que celles-là) : liste vide si aucune. La date suit la
  * langue de la citation (`locale`, `fr` en repli) pour que la ligne de contexte reste homogène.
  */
@@ -223,6 +238,7 @@ export function mapCv(cv: Cv, labels: CvLabels): CvView {
     techs: mapTechs(cv.skillGroups),
     recommendations: mapRecommendations(cv.recommendations),
     status: mapStatus(cv.profile),
+    stack: mapProfileStack(cv.skillGroups),
     ai: mapAi(cv.aiOverview),
   };
 }

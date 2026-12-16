@@ -11,9 +11,9 @@ import TileGrid from './TileGrid.vue';
 // CSS). Sans ce slot, hors colonne latérale ou en mosaïque, rien ne change. Zone simulée de
 // 1280 × 788 px (le DOM de test ne calcule aucune mise en page).
 
-const TILES = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
-/** Tuiles qui fournissent un aperçu dans ce test : toutes sauf le Statut. */
-const PREVIEWED: readonly TileId[] = ['profile', 'experience', 'ai', 'recommendations'];
+const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
+/** Tuiles qui fournissent un aperçu, sauf dans le test qui en prive une. */
+const PREVIEWED: readonly TileId[] = TILES;
 
 class FakeResizeObserver {
   readonly observe = vi.fn();
@@ -54,14 +54,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function mountGrid(expanded: TileId | null): Promise<VueWrapper> {
+async function mountGrid(
+  expanded: TileId | null,
+  previewed: readonly TileId[] = PREVIEWED,
+): Promise<VueWrapper> {
   const wrapper = await mountSuspended(TileGrid, {
     props: { expanded },
     attachTo: document.body,
     slots: {
       ...Object.fromEntries(TILES.map((id) => [id, () => h('p', { class: `corps-${id}` }, id)])),
       ...Object.fromEntries(
-        PREVIEWED.map((id) => [`${id}-preview`, () => h('p', { class: `apercu-${id}` }, id)]),
+        previewed.map((id) => [`${id}-preview`, () => h('p', { class: `apercu-${id}` }, id)]),
       ),
     },
   });
@@ -88,14 +91,18 @@ describe('TileGrid : aperçus limités de la colonne latérale (D76)', () => {
   it.each(TILES)(
     '%s agrandie : aperçu des seules tuiles latérales qui en fournissent un',
     async (expanded) => {
-      const wrapper = await mountGrid(expanded);
+      // Une tuile latérale est privée de slot d'aperçu, une autre à chaque cas.
+      const bare = TILES[(TILES.indexOf(expanded) + 1) % TILES.length]!;
+      const previewed = PREVIEWED.filter((id) => id !== bare);
+      const wrapper = await mountGrid(expanded, previewed);
 
       const side = sideTiles(wrapper);
       expect(side).not.toContain(expanded);
+      expect(side).toContain(bare);
       expect(side.length).toBeGreaterThan(0);
       for (const id of TILES) {
         const tile = wrapper.get(`[data-tile="${id}"]`);
-        const shown = side.includes(id) && PREVIEWED.includes(id);
+        const shown = side.includes(id) && previewed.includes(id);
         expect(tile.classes().includes('tile-grid__tile--preview')).toBe(shown);
         expect(tile.find(`[data-preview] .apercu-${id}`).exists()).toBe(shown);
         // Le contenu reste monté (état gardé, mesure de la mosaïque) ; la CSS le masque.
@@ -105,7 +112,7 @@ describe('TileGrid : aperçus limités de la colonne latérale (D76)', () => {
   );
 
   it('le bloc d’aperçu suit le contenu dans la tuile, hors du conteneur du contenu', async () => {
-    const wrapper = await mountGrid('status');
+    const wrapper = await mountGrid('profile');
 
     const preview = wrapper.get('[data-tile="experience"] [data-preview]');
     expect(preview.classes()).toEqual(['tile-grid__preview']);
@@ -116,7 +123,7 @@ describe('TileGrid : aperçus limités de la colonne latérale (D76)', () => {
   });
 
   it('l’aperçu disparaît quand la tuile revient en mosaïque', async () => {
-    const wrapper = await mountGrid('status');
+    const wrapper = await mountGrid('profile');
     expect(wrapper.findAll('[data-preview]').length).toBeGreaterThan(0);
 
     await wrapper.setProps({ expanded: null });

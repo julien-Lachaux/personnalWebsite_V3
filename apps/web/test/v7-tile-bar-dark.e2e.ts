@@ -3,14 +3,14 @@ import { expect, test, type Locator } from '@playwright/test';
 import { gotoMounted, PALETTES, storePreferences, tabsMode } from './support/e2e.js';
 
 // L106-08 (carte 144, décision de Julien du 11 déc. 2026) : en thème sombre seulement, les barres de
-// titre de Profil, XP et Recos suivent la mécanique de Statut et IA : fond #2D2750, trait inférieur
+// titre de Profil, XP et Recos suivent la mécanique de l'IA : fond #2D2750, trait inférieur
 // rgba(189, 176, 242, 0.45), invite `>_` et nom de fichier en `--violet`. Thème clair inchangé (barre
-// lilas, titre en `--text`, invite en `--accent`). Contraste titre/barre ≥ 4,5:1 pour les cinq tuiles
+// lilas, titre en `--text`, invite en `--accent`). Contraste titre/barre ≥ 4,5:1 pour les quatre tuiles
 // dans les quatre palettes. Valeurs attendues relues sur la page (`--violet`, `--text`, `--accent`,
 // `--bar`, `--line` de la palette), pas recopiées.
 
 const FILE_TILES = ['profile', 'experience', 'recommendations'] as const;
-const TILES = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
 
 interface Bar {
   background: string;
@@ -83,7 +83,9 @@ for (const palette of PALETTES) {
     }
   });
 
-  test(`L106-08 (${palette.name}) : titre ≥ 4,5:1 sur sa barre, cinq tuiles`, async ({ page }) => {
+  test(`L106-08 (${palette.name}) : titre ≥ 4,5:1 sur sa barre, quatre tuiles`, async ({
+    page,
+  }) => {
     if (tabsMode(page)) return;
     await storePreferences(page, { theme: palette.theme, highContrast: palette.highContrast });
     await gotoMounted(page, '/');

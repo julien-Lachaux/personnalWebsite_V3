@@ -24,9 +24,9 @@ const LOCALES = {
   fr: {
     path: '/',
     heading: 'Développeur full-stack',
-    sections: ['Profil', 'Statut', 'Expérience', 'IA', 'Recommandations'],
-    tabs: ['Profil', 'Statut', 'XP', 'IA', 'Recos'],
-    files: ['profil.cv', 'statut.md', 'experience.log', 'ia.md', 'recommandations.md'],
+    sections: ['Profil', 'Expérience', 'IA', 'Recommandations'],
+    tabs: ['Profil', 'XP', 'IA', 'Recos'],
+    files: ['profil.cv', 'experience.log', 'ia.md', 'recommandations.md'],
     skip: 'Aller au contenu',
     panelTrigger: 'Options d’accessibilité',
     panelName: 'Réglages d’accessibilité',
@@ -38,9 +38,9 @@ const LOCALES = {
   en: {
     path: '/en',
     heading: 'Full-stack developer',
-    sections: ['Profile', 'Status', 'Experience', 'AI', 'Recommendations'],
-    tabs: ['Profile', 'Status', 'XP', 'AI', 'Recs'],
-    files: ['profil.cv', 'statut.md', 'experience.log', 'ia.md', 'recommandations.md'],
+    sections: ['Profile', 'Experience', 'AI', 'Recommendations'],
+    tabs: ['Profile', 'XP', 'AI', 'Recs'],
+    files: ['profil.cv', 'experience.log', 'ia.md', 'recommandations.md'],
     skip: 'Skip to content',
     panelTrigger: 'Accessibility options',
     panelName: 'Accessibility settings',
@@ -79,7 +79,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       } else {
         await expect(page.locator('.mobile-header, .bottom-nav, .action-bar')).toHaveCount(0);
         await expect(page.locator('.top-bar')).toBeVisible();
-        await expect(page.locator('main section:visible')).toHaveCount(5);
+        await expect(page.locator('main section:visible')).toHaveCount(4);
         await expect(page.locator('#titre-profile')).toBeVisible();
       }
     });
@@ -134,27 +134,27 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         await expect(tabs).toHaveText([...locale.tabs]);
         await expect(tabs.nth(0)).toHaveAttribute('aria-current', 'true');
 
-        await tabs.nth(2).focus();
+        await tabs.nth(1).focus();
         await page.keyboard.press('Enter');
-        await expect(tabs.nth(2)).toHaveAttribute('aria-current', 'true');
+        await expect(tabs.nth(1)).toHaveAttribute('aria-current', 'true');
         await expect(tabs.nth(0)).not.toHaveAttribute('aria-current');
         await expect(page.locator('#section-experience')).toBeVisible();
         await expect(page.locator('#section-profile')).toBeHidden();
-        await expect(page.locator('.mobile-header')).toContainText(locale.files[2]);
+        await expect(page.locator('.mobile-header')).toContainText(locale.files[1]);
 
-        await tabs.nth(3).focus();
+        await tabs.nth(2).focus();
         await page.keyboard.press('Space');
-        await expect(tabs.nth(3)).toHaveAttribute('aria-current', 'true');
+        await expect(tabs.nth(2)).toHaveAttribute('aria-current', 'true');
         await expect(page.locator('#section-ai')).toBeVisible();
-        await expect(page.locator('.mobile-header')).toContainText(locale.files[3]);
+        await expect(page.locator('.mobile-header')).toContainText(locale.files[2]);
         // h1 toujours présent pour les lecteurs d'écran, masqué visuellement hors du Profil.
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(locale.heading);
       } else {
         const tabs = page.locator('.top-bar__nav button');
         await expect(tabs.nth(0)).toHaveAttribute('aria-current', 'true');
-        await tabs.nth(3).focus();
+        await tabs.nth(2).focus();
         await page.keyboard.press('Enter');
-        await expect(tabs.nth(3)).toHaveAttribute('aria-current', 'true');
+        await expect(tabs.nth(2)).toHaveAttribute('aria-current', 'true');
         await expect(page.locator('#section-experience')).toBeFocused();
       }
     });
@@ -180,9 +180,8 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         }, name);
 
       const cases = [
-        { index: 1, color: '--hl', background: '--hl-bg' },
-        { index: 2, color: '--accent', background: null },
-        { index: 3, color: '--ia', background: '--ia-bg' },
+        { index: 1, color: '--accent', background: null },
+        { index: 2, color: '--ia', background: '--ia-bg' },
       ] as const;
       for (const { index, color, background } of cases) {
         const tab = tabs.nth(index + offset);

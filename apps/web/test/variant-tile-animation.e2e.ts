@@ -4,9 +4,8 @@ import type { Rect, TileId } from '../app/domain/layout-types.js';
 import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.js';
 
 // Animation des tuiles dont le contenu change à l'agrandissement (SPEC v7 § 4.2 : position et taille
-// ensemble en `--dur-tile`, 550 ms) : IA (page IA, L107-01) et Statut (variante complète, RC106-1).
-// Agrandir, réduire, passer à XP agrandie et retour, passer du Statut à l'IA et retour s'animent comme
-// pour les autres tuiles : la tuile en mouvement passe par des rectangles intermédiaires, image après
+// ensemble en `--dur-tile`, 550 ms) : IA (page IA, L107-01 ; le Statut n'est plus une tuile, D72).
+// Agrandir, réduire, passer à XP agrandie et retour s'animent comme pour les autres tuiles : la tuile en mouvement passe par des rectangles intermédiaires, image après
 // image, entre sa place de départ et sa place d'arrivée. Sous mouvement réduit, elle passe de l'une à
 // l'autre sans aucun rectangle intermédiaire. En français et en anglais, à chaque taille de mosaïque ;
 // sous 1024 px (onglets), les tuiles n'existent pas.
@@ -104,11 +103,11 @@ function expectAnimated(frames: readonly Rect[], label: string): void {
   ).toBeGreaterThanOrEqual(3);
 }
 
-/** Tuiles dont le contenu change à l'agrandissement (page IA ; Statut complet). */
-const VARIANTS = [
-  { id: 'ai', name: 'l’IA' },
-  { id: 'status', name: 'le Statut' },
-] as const satisfies readonly { id: TileId; name: string }[];
+/** Tuiles dont le contenu change à l'agrandissement (page IA). */
+const VARIANTS = [{ id: 'ai', name: 'l’IA' }] as const satisfies readonly {
+  id: TileId;
+  name: string;
+}[];
 
 async function expectExpanded(page: Page, id: TileId): Promise<void> {
   await waitForSettledAnimations(page, grid(page));
@@ -116,7 +115,7 @@ async function expectExpanded(page: Page, id: TileId): Promise<void> {
 }
 
 for (const [code, locale] of Object.entries(LOCALES)) {
-  test.describe(`tuiles IA et Statut animées (${code})`, () => {
+  test.describe(`tuile IA animée (${code})`, () => {
     for (const { id, name } of VARIANTS) {
       test(`agrandir puis réduire ${name} : la tuile passe par des positions intermédiaires`, async ({
         page,
@@ -160,21 +159,5 @@ for (const [code, locale] of Object.entries(LOCALES)) {
         }
       });
     }
-
-    test('du Statut agrandi à l’IA agrandie et retour : les deux tuiles s’animent', async ({
-      page,
-    }) => {
-      if (!(await open(page, locale.path))) return;
-
-      await toggle(page, 'status').click();
-      await expectExpanded(page, 'status');
-
-      expectAnimated(await framesAfterToggle(page, 'ai', 'ai'), 'IA agrandie depuis le Statut');
-      await expectExpanded(page, 'ai');
-      expectAnimated(await framesAfterToggle(page, 'status', 'ai'), 'IA quittée pour le Statut');
-      await expectExpanded(page, 'status');
-      expectAnimated(await framesAfterToggle(page, 'ai', 'status'), 'Statut quitté pour l’IA');
-      await expectExpanded(page, 'ai');
-    });
   });
 }

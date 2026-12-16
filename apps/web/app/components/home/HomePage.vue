@@ -7,19 +7,22 @@
 // contrat) :
 // - Profil : le grand titre visible est celui de `ProfileTitle` (balise `div`) ; le `h1` de la page est
 //   celui de la coquille, masqué visuellement (un seul `h1`).
+// - Profil (V8-1, V8-4, D72) : pastille et encadré Statut (`view.status`) dans la tuile comme dans le bloc
+//   agrandi et l'onglet ; stack (`view.stack`) dans le bloc agrandi et l'onglet seulement, à sa place en
+//   mosaïque le bouton « Lire mon parcours et ma stack », qui ouvre la section (`open` du slot). Les
+//   paragraphes du parcours n'ont pas encore de source dans le contrat : aucun n'est passé.
 // - Expérience : la section a sa propre zone qui défile (la liste sous le filtre) ; elle est donnée à la
 //   coquille (`scrollers`) pour la barre d'actions et la flèche, et la section remplit l'onglet XP.
 //   Marges et fondu du bas suivent la mise en page de l'onglet (variables de la section).
-// - Statut et IA (L105-01) : version courte dans la tuile de la mosaïque (et sur la page générée), version
-//   complète dans la tuile agrandie et dans l'onglet (`expanded` du slot) : `StatusSection` `short` /
-//   `full`, `AiTile` / `AiOverviewPage`. Le bouton « Explorer » de la tuile IA ouvre la section (`open` du slot :
+// - IA (L105-01) : version courte dans la tuile de la mosaïque (et sur la page générée), version
+//   complète dans la tuile agrandie et dans l'onglet (`expanded` du slot) : `AiTile` / `AiOverviewPage`. Le
+//   bouton « Explorer » de la tuile IA ouvre la section (`open` du slot :
 //   tuile agrandie, ou onglet IA). En colonne latérale (`side` du slot), la tuile IA est un aperçu
 //   (D68) : étiquette, schéma (D63) et bouton, sans accroche ni phrase.
 // - Colonne latérale (D76, SPEC v8 § V8-5) : Profil, XP, IA et Recos y montrent leur aperçu limité
 //   (slots `<section>-preview`), à la place de leur corps ; le contenu de la tuile reste monté, dans sa
 //   forme de la mosaïque. L'aperçu XP et la citation de l'aperçu Recos sont tirés des données
-//   (`experiencePreview` sur le contrat, `previewQuote` désignée par `RECOMMENDATION_PREVIEW`). Le
-//   Statut garde son aperçu rogné (D68).
+//   (`experiencePreview` sur le contrat, `previewQuote` désignée par `RECOMMENDATION_PREVIEW`).
 // - IA absente (`view.ai` nul, l'API ne sert pas de section IA) : le placeholder terminal (D27, D28), dans
 //   la tuile comme dans l'onglet, jamais une tuile ou un onglet vide.
 import { computed, useTemplateRef } from 'vue';
@@ -42,7 +45,6 @@ import ProfileSection from '../profile/ProfileSection.vue';
 import RecommendationsPreview from '../recommendations/RecommendationsPreview.vue';
 import RecommendationsSection from '../recommendations/RecommendationsSection.vue';
 import AppShell from '../shell/AppShell.vue';
-import StatusSection from '../status/StatusSection.vue';
 
 const { locale, t } = useI18n();
 const localePath = useLocalePath();
@@ -90,11 +92,16 @@ usePageSeo(() => ({
     :declaration-url="localePath('/accessibilite')"
     :scrollers="scrollers"
   >
-    <template #profile>
-      <ProfileSection :profile="view.profile" :links="view.links" />
-    </template>
-    <template #status="{ expanded }">
-      <StatusSection :status="view.status" :variant="expanded ? 'full' : 'short'" />
+    <template #profile="{ expanded, premount, open }">
+      <ProfileSection
+        :profile="view.profile"
+        :links="view.links"
+        :status="view.status"
+        :expanded="expanded"
+        :premount="premount"
+        :stack="view.stack"
+        @open="open"
+      />
     </template>
     <template #experience>
       <ExperienceSection

@@ -1,13 +1,5 @@
 {
   "status": {
-    "pill": "available · {availability}",
-    "seeking": {
-      "title": "what I’m looking for",
-      "format": "format",
-      "location": "location"
-    },
-    "now": {
-      "title": "right now"
-    }
+    "pill": "available · {availability}"
   }
 }

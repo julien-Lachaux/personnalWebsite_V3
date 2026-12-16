@@ -69,7 +69,8 @@ test.describe('tailles de texte du Profil et de l’IA (D41)', () => {
         .evaluate((element) => getComputedStyle(element).fontSize);
 
     const intro = await size('.profile__intro');
-    expect(await size('.profile__mission')).toBe(intro);
+    // La mission est la phrase de l'encadré Statut du Profil (V8-1).
+    expect(await size('.situation__sentence')).toBe(intro);
     // Texte courant de la section IA (SPEC v8 § V8-8), hors cartes, sur la page affichée dans la tuile
     // agrandie par « Explorer » : note de la partie 01 et phrases de la partie 04.
     await page.locator('.ai-tile__button').click();

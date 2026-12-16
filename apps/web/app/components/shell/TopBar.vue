@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Barre du haut du bureau, dès 1024 px (F3-02, SPEC § 3.4 et § 3.5) : nom du site, vue d'ensemble,
-// onglets des cinq sections (Profil · Statut · XP · IA · Recos, SPEC v7 § 3.4), « Lancer
+// onglets des sections (Profil · XP · IA · Recos, SPEC v7 § 3.4 et D73), « Lancer
 // l'entretien », CV PDF, accessibilité, langue, thème. Le contenu s'aligne sur la zone de 1440 px (la
 // barre elle-même, fond et bordure, couvre toute la largeur).
 // Composant sans état : `active` est la section agrandie (`null` : mosaïque, « vue d'ensemble »), la
@@ -145,14 +145,8 @@ const { t } = useI18n();
   color: var(--text);
 }
 
-/* Onglet actif dans la couleur de sa section (SPEC v7 § 3.4) : rose pour le Statut, mandarine pour l'IA,
-   accent pour les autres ; texte, fond léger et trait du bas, plus le gras (l'actif ne tient pas qu'à
-   la couleur). */
-.top-bar__tab[data-section='status'] {
-  --section-color: var(--hl);
-  --section-bg: var(--hl-bg);
-}
-
+/* Onglet actif dans la couleur de sa section (SPEC v7 § 3.4) : mandarine pour l'IA, accent pour les
+   autres ; texte, fond léger et trait du bas, plus le gras (l'actif ne tient pas qu'à la couleur). */
 .top-bar__tab[data-section='ai'] {
   --section-color: var(--ia);
   --section-bg: var(--ia-bg);

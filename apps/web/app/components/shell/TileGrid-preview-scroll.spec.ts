@@ -13,9 +13,11 @@ import TileGrid from './TileGrid.vue';
 // jamais lui-même de lien ni de bouton. Le DOM de test ne calcule aucune mise en page : défilement et
 // styles simulés.
 
-const TILES = ['profile', 'status', 'experience', 'ai', 'recommendations'] as const;
-/** Tuiles qui fournissent un aperçu : toutes sauf le Statut. */
-const PREVIEWED = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
+/** Tuiles qui fournissent un aperçu, sauf dans le test qui en prive une. */
+const PREVIEWED = TILES;
+/** Deux tuiles agrandies à tour de rôle : à elles deux, les quatre aperçus passent en colonne. */
+const EXPANSIONS = ['recommendations', 'profile'] as const;
 /** Titres des tuiles (`shell.headings`, français : langue de test). */
 const HEADINGS: Record<(typeof PREVIEWED)[number], string> = {
   profile: 'Profil',
@@ -111,13 +113,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function mountGrid(expanded: TileId | null = 'status'): Promise<VueWrapper> {
+async function mountGrid(
+  expanded: TileId | null = 'recommendations',
+  previewed: readonly TileId[] = PREVIEWED,
+): Promise<VueWrapper> {
   const wrapper = await mountSuspended(TileGrid, {
     props: { expanded },
     attachTo: document.body,
     slots: {
       ...Object.fromEntries(TILES.map((id) => [id, () => h('p', id)])),
-      ...Object.fromEntries(PREVIEWED.map((id) => [`${id}-preview`, () => h('p', `aperçu ${id}`)])),
+      ...Object.fromEntries(previewed.map((id) => [`${id}-preview`, () => h('p', `aperçu ${id}`)])),
     },
   });
   mounted.push(wrapper);
@@ -131,7 +136,7 @@ function previewOf(wrapper: VueWrapper, id: TileId): HTMLElement {
 
 describe('TileGrid : aperçu qui défile, région atteignable au clavier (P136-1)', () => {
   it.each(PREVIEWED)('%s : un aperçu qui défile est une région nommée de la tuile', async (id) => {
-    const wrapper = await mountGrid('status');
+    const wrapper = await mountGrid(id === 'recommendations' ? 'profile' : 'recommendations');
 
     const element = previewOf(wrapper, id);
     expect(element.getAttribute('tabindex')).toBe('0');
@@ -143,11 +148,15 @@ describe('TileGrid : aperçu qui défile, région atteignable au clavier (P136-1
     ).toBeNull();
   });
 
-  it('le Statut, sans aperçu limité, n’a aucune région', async () => {
-    const wrapper = await mountGrid('profile');
+  it('une tuile sans aperçu limité n’a aucune région', async () => {
+    const wrapper = await mountGrid(
+      'profile',
+      PREVIEWED.filter((id) => id !== 'ai'),
+    );
 
-    expect(wrapper.findAll('[data-tile="status"] [data-preview]')).toHaveLength(0);
-    expect(wrapper.findAll('[role="region"]')).toHaveLength(3);
+    expect(wrapper.get('[data-tile="ai"]').classes()).toContain('tile-grid__tile--side');
+    expect(wrapper.findAll('[data-tile="ai"] [data-preview]')).toHaveLength(0);
+    expect(wrapper.findAll('[role="region"]')).toHaveLength(2);
   });
 
   it.each([
@@ -155,19 +164,23 @@ describe('TileGrid : aperçu qui défile, région atteignable au clavier (P136-1
     ['dont le contenu tient dans la boîte', { scrollHeight: 200 }],
   ])('un aperçu %s n’a ni arrêt, ni rôle, ni nom', async (_label, change) => {
     Object.assign(preview, change);
-    const wrapper = await mountGrid('status');
 
-    for (const id of PREVIEWED) {
-      const element = previewOf(wrapper, id);
-      expect(element.hasAttribute('tabindex'), id).toBe(false);
-      expect(element.hasAttribute('role'), id).toBe(false);
-      expect(element.hasAttribute('aria-label'), id).toBe(false);
+    for (const expanded of EXPANSIONS) {
+      const wrapper = await mountGrid(expanded);
+      for (const id of PREVIEWED.filter((tile) => tile !== expanded)) {
+        const element = previewOf(wrapper, id);
+        expect(element.hasAttribute('tabindex'), id).toBe(false);
+        expect(element.hasAttribute('role'), id).toBe(false);
+        expect(element.hasAttribute('aria-label'), id).toBe(false);
+      }
+      mounted.splice(mounted.indexOf(wrapper), 1);
+      wrapper.unmount();
     }
   });
 
   it('la région suit le défilement : une taille d’aperçu rapportée par l’observateur la pose et la retire', async () => {
     Object.assign(preview, { scrollHeight: 200 });
-    const wrapper = await mountGrid('status');
+    const wrapper = await mountGrid();
     const element = previewOf(wrapper, 'profile');
     expect(element.hasAttribute('tabindex')).toBe(false);
 
@@ -183,21 +196,26 @@ describe('TileGrid : aperçu qui défile, région atteignable au clavier (P136-1
   });
 
   it('chaque aperçu est observé une seule fois', async () => {
-    const wrapper = await mountGrid('status');
-    const observer = FakeResizeObserver.last!;
-    for (const id of PREVIEWED) observer.fire(previewOf(wrapper, id));
-    await nextTick();
+    for (const expanded of EXPANSIONS) {
+      const wrapper = await mountGrid(expanded);
+      const observer = FakeResizeObserver.last!;
+      const side = PREVIEWED.filter((id) => id !== expanded);
+      for (const id of side) observer.fire(previewOf(wrapper, id));
+      await nextTick();
 
-    for (const id of PREVIEWED) {
-      expect(observer.observed.filter((target) => target === previewOf(wrapper, id))).toHaveLength(
-        1,
-      );
+      for (const id of side) {
+        expect(
+          observer.observed.filter((target) => target === previewOf(wrapper, id)),
+        ).toHaveLength(1);
+      }
+      mounted.splice(mounted.indexOf(wrapper), 1);
+      wrapper.unmount();
     }
   });
 
   it('un réglage d’affichage de <html> (taille du texte, espacement) remet la région à jour', async () => {
     Object.assign(preview, { overflowY: 'hidden' });
-    const wrapper = await mountGrid('status');
+    const wrapper = await mountGrid();
     const element = previewOf(wrapper, 'experience');
     expect(element.hasAttribute('tabindex')).toBe(false);
 
@@ -218,7 +236,7 @@ describe('TileGrid : aperçu qui défile, région atteignable au clavier (P136-1
     });
     Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
     Object.assign(preview, { scrollHeight: 200 });
-    const wrapper = await mountGrid('status');
+    const wrapper = await mountGrid();
     const element = previewOf(wrapper, 'ai');
     expect(element.hasAttribute('tabindex')).toBe(false);
 
@@ -230,8 +248,8 @@ describe('TileGrid : aperçu qui défile, région atteignable au clavier (P136-1
   });
 
   it('au retour en mosaïque, plus d’aperçu donc plus de région', async () => {
-    const wrapper = await mountGrid('status');
-    expect(wrapper.findAll('[role="region"]')).toHaveLength(4);
+    const wrapper = await mountGrid();
+    expect(wrapper.findAll('[role="region"]')).toHaveLength(3);
 
     await wrapper.setProps({ expanded: null });
     await nextTick();

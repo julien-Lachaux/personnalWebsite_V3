@@ -112,7 +112,7 @@ describe('page d’accueil : placeholder de la section IA', () => {
     apiWithoutAi();
     const wrapper = await mountPage('/');
 
-    await wrapper.findAll('.bottom-nav button')[3]!.trigger('click');
+    await wrapper.findAll('.bottom-nav button')[2]!.trigger('click');
     await nextTick();
 
     const section = wrapper.get('#section-ai');
