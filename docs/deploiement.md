@@ -677,8 +677,9 @@ Posés par Julien dans la console Tailscale, hors dépôt. Aucune valeur d'ident
 
 #### Réglages du serveur
 
-État visé, posé par Julien en root, **seulement après un déploiement réussi par le tailnet** (avant, restreindre
-l'accès couperait le retour arrière par l'ancienne valeur de `DEPLOY_SSH_HOST`) :
+État visé, posé par Julien en root. `admin_prod` est déjà restreint (16 déc. 2026) ; les comptes `app-*` et ufw ne le
+sont **qu'après un déploiement réussi par le tailnet** (avant, restreindre l'accès couperait le retour arrière par
+l'ancienne valeur de `DEPLOY_SSH_HOST`) :
 
 - sshd n'accepte `admin_prod` et les comptes `app-*` que depuis les plages du tailnet, `100.64.0.0/10` et
   `fd7a:115c:a1e0::/48` (directive `AllowUsers`) ;
