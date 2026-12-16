@@ -118,4 +118,13 @@ const segments = computed(() => formatSegments(props.status.format));
   font-size: var(--font-size-lead);
   line-height: 1.5;
 }
+
+/* Au bureau, le texte de l'encadré a la taille de l'intro du Profil (D41) : 16 px (V8-1, planches). */
+@media (min-width: 1024px) {
+  .situation__location,
+  .situation__sentence,
+  .situation__now {
+    font-size: var(--font-size-body-mobile);
+  }
+}
 </style>
