@@ -68,9 +68,7 @@
   /* Handoff v7 : en-tête mobile, section Statut, section IA. */
   --font-size-mobile-header-file: 0.75rem; /* 12 px */
   --font-size-status-pill: 0.875rem; /* 14 px */
-  --font-size-status-tile-line: 0.9375rem; /* 15 px */
   --font-size-status-format: 1.1875rem; /* 19 px */
-  --font-size-status-place: 1rem; /* 16 px */
   --font-size-ai-tile-tag: 0.8125rem; /* 13 px */
   --font-size-ai-tile-title: 1.25rem; /* 20 px */
   --font-size-ai-page-title: 2.25rem; /* 36 px */

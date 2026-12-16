@@ -448,8 +448,13 @@ describe('tokens.css reprend le handoff v7 à l’identique, correction V7 compr
       aiPagePart: 'ai-page-part',
     };
     expect(Object.keys(names).sort()).toEqual(Object.keys(handoff.font.size).sort());
+    // Tailles du handoff retirées de tokens.css (L133-T, décision de Julien du 16 déc. 2026) : elles ne
+    // servaient qu'à StatusSection, supprimé.
+    const retired = new Set(['statusTileLine', 'statusPlace']);
     for (const [key, px] of Object.entries(handoff.font.size)) {
-      expect(root[`--font-size-${names[key] ?? key}`], key).toBe(`${parseFloat(px) / 16}rem`);
+      const value = root[`--font-size-${names[key] ?? key}`];
+      if (retired.has(key)) expect(value, key).toBeUndefined();
+      else expect(value, key).toBe(`${parseFloat(px) / 16}rem`);
     }
     for (const [key, weight] of Object.entries(handoff.font.weight)) {
       expect(root[`--font-weight-${key}`], key).toBe(String(weight));
