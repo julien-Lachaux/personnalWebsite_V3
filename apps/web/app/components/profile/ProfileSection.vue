@@ -177,7 +177,8 @@ const hasPill = computed(
   background: transparent;
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: var(--font-size-small);
+  /* 15 px, comme la maquette v8 (L143). */
+  font-size: var(--font-size-body);
   font-weight: var(--font-weight-bold);
   text-align: start;
   cursor: pointer;

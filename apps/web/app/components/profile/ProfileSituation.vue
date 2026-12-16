@@ -95,8 +95,10 @@ const segments = computed(() => formatSegments(props.status.format));
   overflow-wrap: anywhere;
 }
 
+/* Format recherché (« Temps partiel (3 jours par semaine) ou missions courtes ») : 20 px sous 1024 px,
+   18 px au-delà (maquette v8, L143). */
 .situation__format {
-  font-size: var(--font-size-status-format);
+  font-size: var(--font-size-situation-format-mobile);
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.01em;
   line-height: 1.3;
@@ -121,6 +123,10 @@ const segments = computed(() => formatSegments(props.status.format));
 
 /* Au bureau, le texte de l'encadré a la taille de l'intro du Profil (D41) : 16 px (V8-1, planches). */
 @media (min-width: 1024px) {
+  .situation__format {
+    font-size: var(--font-size-lead-mobile);
+  }
+
   .situation__location,
   .situation__sentence,
   .situation__now {
