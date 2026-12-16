@@ -14,7 +14,7 @@ import {
 // - Statut : ligne courte dans la tuile de la mosaïque, bloc complet dans la tuile agrandie ; dans
 //   l'onglet, bloc complet sous un titre h2 visible (SPEC v7 § 3.1) ;
 // - IA : tuile (accroche, bouton « Explorer »), le bouton ouvre la page complète (tuile agrandie) ;
-//   l'onglet la montre sous un h2 visible ; sommaire suivi au clavier ;
+//   l'onglet la montre sous un h2 visible ; six parties, Tab mène au contact ;
 // - bureau 3 colonnes : le bouton « Explorer » occupe la bande de 72 px du bas de la tuile
 //   (`AI_EXTRA_HEIGHT`), hors du corps mesuré : pas de double comptage (SPEC v7 § 4.3) ;
 // - axe WCAG 2.2 AA sur les vues courtes et complètes, thèmes sombre et clair.
@@ -26,6 +26,7 @@ const FR = {
   now: 'en ce moment',
   explore: /Explorer ma méthode IA/,
   toc: 'Sommaire de la page IA',
+  contact: 'Lancer l’entretien',
 };
 
 /** Section de la page par son identifiant. */
@@ -62,14 +63,16 @@ test.describe('Statut', () => {
 });
 
 test.describe('IA', () => {
-  test('« Explorer » ouvre la page complète ; le sommaire se suit au clavier', async ({ page }) => {
+  test('« Explorer » ouvre la page complète : accroche h2, six parties, Tab mène au contact', async ({
+    page,
+  }) => {
     await gotoMounted(page, '/');
     const ai = section(page, 'ai');
 
     if (tabsMode(page)) {
       // Onglets : l'onglet IA montre directement la page complète, sous un h2 visible.
       await open(page, FR.ai);
-      await expect(ai.getByRole('heading', { level: 2, name: FR.ai })).toBeVisible();
+      await expect(ai.getByRole('heading', { level: 2, name: FR.ai, exact: true })).toBeVisible();
     } else {
       await expect(ai.locator('.ai-tile')).toHaveCount(1);
       await expect(ai.locator('.ai-page')).toHaveCount(0);
@@ -80,16 +83,19 @@ test.describe('IA', () => {
 
     await expect(ai.locator('.ai-page')).toHaveCount(1);
     await expect(ai.locator('.ai-tile')).toHaveCount(0);
-    const links = ai.getByRole('navigation', { name: FR.toc }).getByRole('link');
-    await expect(links).toHaveCount(7);
+    await expect(ai.getByRole('navigation', { name: FR.toc })).toHaveCount(0);
+    await expect(ai.locator('.ai-page').getByRole('heading', { level: 2 })).toBeVisible();
+    await expect(ai.locator('section.ai-part')).toHaveCount(6);
 
-    const last = links.last();
-    const target = (await last.getAttribute('href')) ?? '';
-    expect(target).toMatch(/^#/);
-    await last.focus();
-    await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(new RegExp(`${target}$`));
-    await expect(page.locator(target)).toBeInViewport();
+    await page.evaluate(() => {
+      const start = document.querySelector('#section-ai');
+      if (start instanceof HTMLElement) {
+        start.setAttribute('tabindex', '-1');
+        start.focus();
+      }
+    });
+    await page.keyboard.press('Tab');
+    await expect(ai.getByRole('link', { name: FR.contact })).toBeFocused();
   });
 
   test('bureau 3 colonnes : « Explorer » dans la bande de 72 px du bas de la tuile', async ({

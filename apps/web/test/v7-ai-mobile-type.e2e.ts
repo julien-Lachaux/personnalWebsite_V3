@@ -2,23 +2,23 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.js';
 
-// Défauts de la recette V7 (lot 106, L106-05, corrigés en L106-06) : page IA sous 1024 px (onglet
-// IA), écarts mesurables aux planches mobile et tablette (`C-mobile-390-ia-clair`, `V-mobile-390-ia`,
-// `V-tablette-834-ia`), sur des points que la SPEC v7 ne fixe pas (la planche fait alors référence) :
-// - BUG-F1 : pastilles de rôle de la partie 02 (« architecte »…) : `font-size: 16px`,
-//   `padding: 7px 10px` sur les planches ; le site garde les valeurs du bureau (14 px, 5 px 9 px) ;
-// - BUG-F2 : titres des étapes de la partie 01 (« Cadrer »…) : `font-size: 18px`,
-//   `line-height: 1.3` sur les planches ; le site affiche 17 px.
-// Au bureau (≥ 1024 px), les planches `C-desktop-ia-clair` donnent 14 px et 16 px : rien à vérifier.
+// Défauts de la recette V7 (lot 106, L106-05, corrigés en L106-06), repris à la page IA v8 (L135-T) :
+// page IA sous 1024 px (onglet IA), écarts mesurables à la planche `S-mobile-390-clair` sur des points
+// que la SPEC ne fixe pas (la planche fait alors référence) :
+// - BUG-F1 : pastilles des agents de la partie 04 (« développer »…) : `font-size: 14px`,
+//   `padding: 4px 8px` ;
+// - BUG-F2 : titres des étapes de la partie 02 (« Cadrer »…) : `font-size: 18px`,
+//   `line-height: 1.3`.
+// Au bureau (≥ 1024 px), rien à vérifier ici.
 
 const LOCALES = {
-  fr: { path: '/', nav: 'Sections', tab: 'IA', toc: 'Sommaire de la page IA' },
-  en: { path: '/en', nav: 'Sections', tab: 'AI', toc: 'Contents of the AI page' },
+  fr: { path: '/', nav: 'Sections', tab: 'IA' },
+  en: { path: '/en', nav: 'Sections', tab: 'AI' },
 } as const;
 
 type LocaleCode = keyof typeof LOCALES;
 
-/** Ouvre l'onglet IA et rend la partie visée par le n-ième lien du sommaire (1 à 7). */
+/** Ouvre l'onglet IA et rend la partie de rang `index` (1 à 6), amenée à l'écran par défilement. */
 async function openPart(page: Page, code: LocaleCode, index: number): Promise<Locator> {
   const locale = LOCALES[code];
   await gotoMounted(page, locale.path);
@@ -28,37 +28,32 @@ async function openPart(page: Page, code: LocaleCode, index: number): Promise<Lo
     .getByRole('button', { name: locale.tab, exact: true })
     .click();
   await waitForSettledAnimations(page);
-  const link = page
-    .locator('#section-ai')
-    .getByRole('navigation', { name: locale.toc })
-    .getByRole('link')
-    .nth(index - 1);
-  const href = (await link.getAttribute('href')) ?? '';
-  expect(href).toMatch(/^#./);
-  return page.locator(href);
+  const part = page.locator('#section-ai section.ai-part').nth(index - 1);
+  await part.scrollIntoViewIfNeeded();
+  return part;
 }
 
 for (const code of Object.keys(LOCALES) as LocaleCode[]) {
-  test(`BUG-F1 (${code}) : pastilles de rôle de la partie 02 à 16 px, retrait 7 px 10 px`, async ({
+  test(`BUG-F1 (${code}) : pastilles des agents de la partie 04 à 14 px, retrait 4 px 8 px`, async ({
+    page,
+  }) => {
+    if (!tabsMode(page)) return;
+    const part = await openPart(page, code, 4);
+    const tags = part.locator('.ai-crew__tags li');
+    await expect(tags).toHaveCount(3);
+    for (const tag of await tags.all()) {
+      await expect(tag).toHaveCSS('font-size', '14px');
+      await expect(tag).toHaveCSS('padding', '4px 8px');
+    }
+  });
+
+  test(`BUG-F2 (${code}) : titres des étapes de la partie 02 à 18 px, interligne 1,3`, async ({
     page,
   }) => {
     if (!tabsMode(page)) return;
     const part = await openPart(page, code, 2);
-    const roles = part.locator('.ai-team__role');
-    expect(await roles.count()).toBeGreaterThan(0);
-    for (const role of await roles.all()) {
-      await expect(role).toHaveCSS('font-size', '16px');
-      await expect(role).toHaveCSS('padding', '7px 10px');
-    }
-  });
-
-  test(`BUG-F2 (${code}) : titres des étapes de la partie 01 à 18 px, interligne 1,3`, async ({
-    page,
-  }) => {
-    if (!tabsMode(page)) return;
-    const part = await openPart(page, code, 1);
-    const titles = part.locator('.ai-method__title');
-    await expect(titles).toHaveCount(5);
+    const titles = part.locator('.ai-steps__title');
+    await expect(titles).toHaveCount(4);
     for (const title of await titles.all()) {
       await expect(title).toHaveCSS('font-size', '18px');
       await expect(title).toHaveCSS('line-height', '23.4px');
