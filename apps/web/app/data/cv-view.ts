@@ -102,20 +102,20 @@ export interface RecommendationView {
 }
 
 /**
- * Section Statut (SPEC v7 § 5, docs/04 « Statut (BF-18) ») : pastille, ligne courte de la tuile, bloc
- * agrandi et onglet. Les libellés (« disponible · », « ce que je recherche », `format`, `lieu`,
- * « en ce moment ») sont ceux du front (`status.json`).
+ * Statut, affiché dans le Profil (docs/04 « Statut (BF-18) ») : pastille (`StatusPill`, libellé
+ * « disponible · » de `status.json`) et encadré Statut (`ProfileSituation`, libellés de
+ * `profile.situation` dans `profile.json`).
  */
 export interface StatusView {
   /** Disponibilité de la pastille, après « disponible · » (`profile.seekingAvailability`). */
   readonly availability: string;
-  /** Format court, en gras dans la ligne de la tuile (`profile.seekingFormatShort`). */
+  /** Format court (`profile.seekingFormatShort`) : plus affiché depuis le retrait de la tuile Statut. */
   readonly formatShort: string;
-  /** Format complet du bloc agrandi et de l'onglet, servi entier (`profile.seekingFormat`). */
+  /** Format recherché, dans l'encadré Statut (`profile.seekingFormat`). */
   readonly format: string;
-  /** Lieu : fin de la ligne de la tuile et ligne `lieu` du bloc agrandi (`profile.seekingLocation`). */
+  /** Lieu, dans l'encadré Statut (`profile.seekingLocation`). */
   readonly location: string;
-  /** Activité en cours, groupe « en ce moment » (`profile.currentActivity`). */
+  /** Activité en cours, « en ce moment » de l'encadré Statut (`profile.currentActivity`). */
   readonly currently: string;
 }
 

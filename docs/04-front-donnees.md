@@ -125,15 +125,18 @@ gardés tels quels et datés du 30 nov. 2026. Les textes des planches v7 font fo
 
 ### Statut (BF-18)
 
+Depuis la v8 (D72), il n'y a plus de section ni de tuile Statut : la pastille et un encadré « Statut »
+sont affichés dans le Profil. Ce tableau prime sur les lignes « Statut » du tableau v7 ci-dessus.
+
 | Affiché | Source API |
 |---|---|
 | pastille « disponible · immédiatement » | libellé « disponible · » du front + `profile.seekingAvailability` (seed aligné sur la planche : « immédiatement ») |
-| tuile : « Temps partiel ou freelance court » (gras) | `profile.seekingFormatShort` (nouveau) |
-| tuile : « · Paris, Île-de-France · hybride ou à distance » | « · » du front + `profile.seekingLocation` (même texte que le bloc « lieu ») |
-| bloc agrandi : `format` | `profile.seekingFormat` ; la précision « (3 jours par semaine) », en `--muted` sur la planche, n'a pas de champ propre : point ouvert du brief back-007 (« Questions ») |
-| bloc agrandi : `lieu` | `profile.seekingLocation` |
-| bloc agrandi : « en ce moment » | `profile.currentActivity` |
-| titres « ce que je recherche », « en ce moment », étiquettes `format`, `lieu`, titre d'onglet « Statut » | front (i18n) |
+| encadré, « ce que je cherche » : format | `profile.seekingFormat` ; la précision entre parenthèses, en retrait, n'a pas de champ propre : le front la découpe dans le texte |
+| encadré, « ce que je cherche » : lieu | `profile.seekingLocation` |
+| encadré, « ce que je cherche » : phrase | `ProfileView.mission` |
+| encadré, « en ce moment » | `profile.currentActivity` |
+| non affiché | `profile.seekingFormatShort` (ancienne ligne de la tuile Statut), encore servi par l'API et mappé |
+| titres « Statut » (masqué), « ce que je cherche », « en ce moment » | front (i18n, `profile.situation`) |
 
 ### IA, v7 (BF-19 à BF-21)
 
@@ -162,12 +165,12 @@ le front quand la section est absente (placeholder D27, D28).
 ### Vue du front (L105-01)
 
 `mapCv` (`apps/web/app/data/map-cv.ts`) produit `CvView` ; types dans `data/cv-view.ts`, repris par
-`components/status/status-view.ts` et `composables/ai/ai-view.ts` pour les composants (D37).
+`components/profile/profile-view.ts` et `composables/ai/ai-view.ts` pour les composants (D37).
 
 | Vue | Mapping | Monté par `HomePage` |
 |---|---|---|
 | `profile: ProfileView` | `mapProfile` : titre, accroches, mission, intro, `cvPath` ; plus de `currently` ni de `lookingFor` (D56) | `ProfileSection` |
-| `status: StatusView` | `mapStatus(profile)` : `availability` ← `seekingAvailability`, `formatShort` ← `seekingFormatShort`, `format` ← `seekingFormat`, `location` ← `seekingLocation`, `currently` ← `currentActivity` | `StatusSection`, `short` dans la tuile de la mosaïque et sur la page générée, `full` dans la tuile agrandie et l'onglet |
+| `status: StatusView` | `mapStatus(profile)` : `availability` ← `seekingAvailability`, `formatShort` ← `seekingFormatShort`, `format` ← `seekingFormat`, `location` ← `seekingLocation`, `currently` ← `currentActivity` | `ProfileSection` : pastille (`StatusPill`) et encadré Statut (`ProfileSituation`) ; `formatShort` n'est pas affiché |
 | `ai: AiOverviewView \| null` | `mapAi` : `{ tile, page }` de `aiOverview`, servis tels quels ; `null` si `aiOverview` est nul | `AiTile` dans la tuile (schéma masqué en colonne latérale), `AiPage` dans la tuile agrandie et l'onglet ; « Explorer » agrandit la tuile ou active l'onglet IA ; `null` : `AiPlaceholder` (D27, D28) dans la tuile et l'onglet, jamais vide |
 
 Le choix entre version courte et complète vient du slot de la coquille (`SectionSlotProps` :
