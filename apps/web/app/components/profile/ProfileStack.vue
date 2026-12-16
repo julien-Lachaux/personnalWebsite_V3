@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Groupe « stack technique » du Profil agrandi et de l'onglet (SPEC v8 V8-4) : titre `h2`, puis une liste
+// Groupe « stack » du Profil agrandi et de l'onglet (SPEC v8 V8-4) : titre `h2`, puis une liste
 // d'étiquettes non cliquables ; une techno en cours d'approfondissement est en contour pointillé, et le
 // dit dans son texte (jamais par le seul contour). Sans techno, rien.
 import { useId } from 'vue';
