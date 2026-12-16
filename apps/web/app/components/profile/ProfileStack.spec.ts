@@ -10,7 +10,7 @@ const items = [
 
 describe('ProfileStack', () => {
   it.each([
-    ['/', 'stack technique', "Techno-B · en cours d'approfondissement"],
+    ['/', 'stack technique', 'Techno-B · en cours d’approfondissement'],
     ['/en', 'tech stack', 'Techno-B · deepening my skills'],
   ])('%s : liste nommée par son h2, précision dans le texte', async (route, title, deepening) => {
     const wrapper = await mountSuspended(ProfileStack, { route, props: { items } });
