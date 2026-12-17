@@ -17,10 +17,9 @@ import {
   seedsDirectory,
   testDatabaseUrl,
 } from '../support/database.js';
-import { FRENCH_TYPOGRAPHY_FAULT } from '../support/typography.js';
 
-/** BF-5 (brief back-001) : tables ai_overview, ai_overview_translations et ai_overview_skills. */
-describe('section IA (BF-5)', () => {
+/** BF-5 (brief back-001), BF-35 : tables ai_overview et ai_overview_translations. */
+describe('section IA (BF-5, BF-35)', () => {
   let sql: Sql;
   let workDirectory: string;
 
@@ -36,37 +35,21 @@ describe('section IA (BF-5)', () => {
     return directory;
   }
 
-  /** Colonnes v7 (BF-20, `not null`) et des valeurs valides, pour les insertions des tests BF-5. */
-  const V7_COLUMNS = `tile_tags, tile_hook_lead, tile_hook_emphasis, tile_hook_tail, tile_text,
-    tile_button, page_title_lead, page_title_emphasis, page_title_tail, page_intro,
-    page_closing_question, page_parts, page_v8`;
-  const V7_VALUES = `array['T'], 'L', 'E', '', 'T', 'B', 'L', 'E', '', 'I', 'Q',
-    '{"method":{},"team":{},"guardrails":{},"tools":{},"example":{},"level":{},"product":{}}'::jsonb,
+  /** Colonnes `not null` d'une traduction et des valeurs valides, pour les insertions des tests. */
+  const COLUMNS = `tile_tags, tile_hook_lead, tile_hook_emphasis, tile_hook_tail, tile_text,
+    tile_button, page`;
+  const VALUES = `array['T'], 'L', 'E', '', 'T', 'B',
     '{"title":{},"intro":"","level":{},"method":{},"loops":{},"team":{},"examples":{},"product":{},"closingQuestion":""}'::jsonb`;
 
-  const insertTranslation = (locale: string, items: string) =>
+  const insertTranslation = (locale: string) =>
     sql`
-      insert into ai_overview_translations
-        (ai_overview_id, locale, title, in_product_label, in_product_items, daily_label, daily_text,
-         ${sql.unsafe(V7_COLUMNS)})
-      values (1, ${locale}, 'Titre', 'Produit', ${sql.unsafe(items)}, 'Quotidien', 'Texte',
-        ${sql.unsafe(V7_VALUES)})`;
+      insert into ai_overview_translations (ai_overview_id, locale, ${sql.unsafe(COLUMNS)})
+      values (1, ${locale}, ${sql.unsafe(VALUES)})`;
 
-  /** Liens de la section vers des compétences, dans l'ordre. */
-  const linked = () => sql<{ slug: string; sort_order: number }[]>`
-    select s.slug, l.sort_order from ai_overview_skills l join skills s on s.id = l.skill_id
-    order by l.sort_order`;
-
-  async function firstLinked(): Promise<string> {
-    const [first] = await linked();
-    if (first === undefined) throw new Error('aucune compétence liée à la section IA');
-    return first.slug;
-  }
-
-  const enTitle = async () => {
-    const [row] = await sql<{ title: string }[]>`
-      select title from ai_overview_translations where locale = 'en'`;
-    return row?.title;
+  const enButton = async () => {
+    const [row] = await sql<{ tile_button: string }[]>`
+      select tile_button from ai_overview_translations where locale = 'en'`;
+    return row?.tile_button;
   };
 
   beforeAll(() => {
@@ -95,71 +78,14 @@ describe('section IA (BF-5)', () => {
       );
     });
 
-    it('refuse des points absents, vides, ou contenant un élément vide ou nul', async () => {
-      await sql`delete from ai_overview_translations where locale = 'en'`;
-
-      for (const items of [`'{}'::text[]`, `array['A', '']`, `array['A', null]`]) {
-        await expect(insertTranslation('en', items)).rejects.toThrow(
-          /ai_overview_translations_in_product_items_check/,
-        );
-      }
-      await expect(insertTranslation('en', 'null')).rejects.toThrow(/in_product_items/);
-    });
-
-    it('refuse un titre, une étiquette ou un texte vides', async () => {
-      await sql`delete from ai_overview_translations where locale = 'en'`;
-
-      for (const [column, check] of [
-        ['title', 'ai_overview_translations_title_check'],
-        ['in_product_label', 'ai_overview_translations_in_product_label_check'],
-        ['daily_label', 'ai_overview_translations_daily_label_check'],
-        ['daily_text', 'ai_overview_translations_daily_text_check'],
-      ] as const) {
-        await expect(
-          sql`
-            insert into ai_overview_translations
-              (ai_overview_id, locale, title, in_product_label, in_product_items, daily_label, daily_text,
-               ${sql.unsafe(V7_COLUMNS)})
-            select 1, 'en',
-              case when ${column} = 'title' then '' else 'T' end,
-              case when ${column} = 'in_product_label' then '' else 'T' end,
-              array['A'],
-              case when ${column} = 'daily_label' then '' else 'T' end,
-              case when ${column} = 'daily_text' then '' else 'T' end,
-              ${sql.unsafe(V7_VALUES)}`,
-        ).rejects.toThrow(new RegExp(check));
-      }
-    });
-
     it('refuse une locale hors fr/en et une seconde traduction de la même langue', async () => {
-      await expect(insertTranslation('de', `array['A']`)).rejects.toThrow(/locale_code_check/);
-      await expect(insertTranslation('fr', `array['A']`)).rejects.toThrow(
-        /ai_overview_translations_pkey/,
-      );
+      await expect(insertTranslation('de')).rejects.toThrow(/locale_code_check/);
+      await expect(insertTranslation('fr')).rejects.toThrow(/ai_overview_translations_pkey/);
     });
 
-    it('refuse un doublon de compétence et une compétence inconnue', async () => {
-      const skill = await firstLinked();
-
-      await expect(sql`
-        insert into ai_overview_skills (ai_overview_id, skill_id)
-        select 1, id from skills where slug = ${skill}`).rejects.toThrow(/ai_overview_skills_pkey/);
-      await expect(
-        sql`insert into ai_overview_skills (ai_overview_id, skill_id) values (1, 999999)`,
-      ).rejects.toThrow(/foreign key/i);
-    });
-
-    it('supprime la liaison quand la compétence est supprimée, et tout en cascade avec la section', async () => {
-      const before = await linked();
-      const skill = await firstLinked();
-      await sql`delete from skills where slug = ${skill}`;
-      const [afterSkill] = await sql<{ count: number }[]>`
-        select count(*)::int as count from ai_overview_skills`;
-
+    it('supprime les traductions en cascade avec la section', async () => {
       await sql`delete from ai_overview where id = 1`;
 
-      expect(afterSkill?.count).toBe(before.length - 1);
-      expect(await sql`select 1 from ai_overview_skills`).toHaveLength(0);
       expect(await sql`select 1 from ai_overview_translations`).toHaveLength(0);
     });
   });
@@ -175,48 +101,16 @@ describe('section IA (BF-5)', () => {
       expect(locales.map((row) => row.locale)).toEqual(['en', 'fr']);
     });
 
-    it('seede des textes français traduits, à la typographie française, sans le champ todo', async () => {
-      const [en, fr] = await sql<
-        {
-          title: string;
-          in_product_label: string;
-          in_product_items: string[];
-          daily_label: string;
-          daily_text: string;
-        }[]
-      >`select title, in_product_label, in_product_items, daily_label, daily_text
-        from ai_overview_translations order by locale`;
-
-      for (const key of ['title', 'in_product_label', 'daily_label', 'daily_text'] as const) {
-        expect(fr?.[key], key).not.toBe('');
-        expect(fr?.[key], key).not.toBe(en?.[key]);
-        expect(fr?.[key], key).not.toMatch(FRENCH_TYPOGRAPHY_FAULT);
-      }
-      expect(fr?.in_product_items.length).toBeGreaterThan(0);
-      expect(fr?.in_product_items).not.toEqual(en?.in_product_items);
-      for (const item of fr?.in_product_items ?? []) {
-        expect(item).not.toMatch(FRENCH_TYPOGRAPHY_FAULT);
-      }
+    it('seede sans le champ todo', async () => {
       const todo = await sql`
-        select 1 from ai_overview_translations
-        where daily_text ilike '%COMPLÉTER%' or array_to_string(in_product_items, ' ') ilike '%COMPLÉTER%'`;
+        select 1 from ai_overview_translations t where to_jsonb(t)::text ilike '%COMPLÉTER%'`;
+
       expect(todo).toHaveLength(0);
     });
 
-    it('lie les étiquettes à des compétences publiées, numérotées de 1 à n', async () => {
-      const rows = await linked();
-      const published = await sql<{ slug: string }[]>`
-        select slug from skills
-        where published and deleted_at is null and slug in ${sql(rows.map((row) => row.slug))}`;
-
-      expect(rows.length).toBeGreaterThan(0);
-      expect(rows.map((row) => row.sort_order)).toEqual(rows.map((_, index) => index + 1));
-      expect(published).toHaveLength(rows.length);
-    });
-
-    it('fournit une traduction en complète, avec le même nombre de points que le fr', async () => {
+    it('fournit une traduction en complète, avec le même nombre d’étiquettes que le fr', async () => {
       const rows = await sql<{ locale: string; count: number }[]>`
-        select locale, cardinality(in_product_items)::int as count
+        select locale, cardinality(tile_tags)::int as count
         from ai_overview_translations order by locale`;
 
       const fr = rows.find((row) => row.locale === 'fr')?.count;
@@ -230,11 +124,9 @@ describe('section IA (BF-5)', () => {
 
     it('accepte une section sans traduction en : le seed passe, le repli sert le fr', async () => {
       const directory = await seedsPlus(
-        `insert into ai_overview_translations
-           (ai_overview_id, locale, title, in_product_label, in_product_items, daily_label, daily_text,
-            ${V7_COLUMNS})
-         values (1, 'fr', 'T', 'P', array['A'], 'Q', 'X', ${V7_VALUES})
-         on conflict (ai_overview_id, locale) do update set title = excluded.title;
+        `insert into ai_overview_translations (ai_overview_id, locale, ${COLUMNS})
+         values (1, 'fr', ${VALUES})
+         on conflict (ai_overview_id, locale) do update set tile_button = excluded.tile_button;
          delete from ai_overview_translations where locale = 'en';`,
       );
 
@@ -254,33 +146,34 @@ describe('section IA (BF-5)', () => {
   });
 
   describe('convergence et soft delete', () => {
-    it('supprime une étiquette ajoutée à la main et absente des seeds', async () => {
-      const seeded = await linked();
-      const added = await sql`
-        insert into ai_overview_skills (ai_overview_id, skill_id, sort_order)
-        select 1, id, 1000 from skills
-        where id not in (select skill_id from ai_overview_skills)
-        order by id limit 1`;
-      expect(added.count).toBe(1);
+    it('supprime une traduction absente des seeds, quand les seeds écrivent la section', async () => {
+      const directory = await seedsPlus('select 1;');
+      await writeFile(
+        join(directory, '0007_ai_overview.sql'),
+        `insert into ai_overview (id) values (1) on conflict (id) do update set id = excluded.id;
+         insert into ai_overview_translations (ai_overview_id, locale, ${COLUMNS})
+         values (1, 'fr', ${VALUES})
+         on conflict (ai_overview_id, locale) do update set tile_button = excluded.tile_button;`,
+      );
       const lines: string[] = [];
 
-      await run(seedsDirectory, (line) => lines.push(line));
+      await run(directory, (line) => lines.push(line));
 
-      expect(await linked()).toEqual(seeded);
+      expect(await enButton()).toBeUndefined();
       expect(lines.join('\n')).toContain(
-        'ai_overview_skills : 1 ligne(s) absente(s) des seeds supprimée(s)',
+        'ai_overview_translations : 1 ligne(s) absente(s) des seeds supprimée(s)',
       );
     });
 
-    it('supprime une traduction ajoutée à la main et absente des seeds, en gardant les seeds', async () => {
-      const seeded = await enTitle();
+    it('remplace une traduction ajoutée à la main par celle des seeds', async () => {
+      const seeded = await enButton();
       await sql`delete from ai_overview_translations where locale = 'en'`;
-      await insertTranslation('en', `array['Manuelle']`);
-      expect(await enTitle()).not.toBe(seeded);
+      await insertTranslation('en');
+      expect(await enButton()).not.toBe(seeded);
 
       await run(seedsDirectory);
 
-      expect(await enTitle()).toBe(seeded);
+      expect(await enButton()).toBe(seeded);
     });
 
     it('remet en service la section marquée supprimée, au prochain seed', async () => {
@@ -306,7 +199,7 @@ describe('section IA (BF-5)', () => {
       expect(await sql`select 1 from ai_overview where deleted_at is not null`).toHaveLength(1);
     });
 
-    it('db:deleted:list nomme la section marquée, db:deleted:purge la supprime avec traductions et étiquettes', async () => {
+    it('db:deleted:list nomme la section marquée, db:deleted:purge la supprime avec ses traductions', async () => {
       await sql`update ai_overview set deleted_at = now() - interval '10 days' where id = 1`;
       const log = () => undefined;
 
@@ -331,7 +224,6 @@ describe('section IA (BF-5)', () => {
       expect(purged).toBe(1);
       expect(await sql`select 1 from ai_overview`).toHaveLength(0);
       expect(await sql`select 1 from ai_overview_translations`).toHaveLength(0);
-      expect(await sql`select 1 from ai_overview_skills`).toHaveLength(0);
     });
   });
 });

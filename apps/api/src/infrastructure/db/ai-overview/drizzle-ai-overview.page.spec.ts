@@ -35,7 +35,7 @@ describe('DrizzleAiOverviewRepository : tuile et page unique (BF-33)', () => {
       'tile_hook_tail',
       'tile_text',
       'tile_button',
-      'page_v8',
+      'page',
     ]) {
       expect(queries[0], column).toContain(
         `case when "ai_overview_translations_en"."locale" is null then "ai_overview_translations_fr"."${column}" else "ai_overview_translations_en"."${column}" end`,
@@ -52,9 +52,9 @@ describe('DrizzleAiOverviewRepository : tuile et page unique (BF-33)', () => {
     for (const column of [
       'in_product_label',
       'daily_text',
-      'page_parts',
+      'page_title_lead',
       'page_intro',
-      'ai_overview_skills',
+      'skills',
     ]) {
       expect(queries[0], column).not.toContain(column);
     }

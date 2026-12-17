@@ -185,7 +185,7 @@ export async function expectedAiOverview(sql: Sql, lang: Locale = 'fr'): Promise
         'hook', json_build_object(
           'lead', t.tile_hook_lead, 'emphasis', t.tile_hook_emphasis, 'tail', t.tile_hook_tail),
         'text', t.tile_text, 'button', t.tile_button),
-      'page', t.page_v8
+      'page', t.page
     ) as item
     from ai_overview e
     ${served(sql, 'ai_overview_translations', 'ai_overview_id', 'e.id', lang)}

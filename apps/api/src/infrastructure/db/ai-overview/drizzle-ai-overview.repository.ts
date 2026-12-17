@@ -12,9 +12,9 @@ const AI_OVERVIEW_ID = 1;
 
 /**
  * Implémentation Drizzle du dépôt de la section IA : une requête. Tuile et page viennent de la même
- * ligne de traduction (repli par ligne). La page est lue dans `page_v8` (jsonb, renommage de la
- * colonne : BF-35) et validée par `AiOverviewPageSchema` à chaque lecture : invalide, la lecture
- * échoue (500 générique), jamais de page servie à moitié.
+ * ligne de traduction (repli par ligne). La page est lue dans `page` (jsonb) et validée par
+ * `AiOverviewPageSchema` à chaque lecture : invalide, la lecture échoue (500 générique), jamais de
+ * page servie à moitié.
  */
 export class DrizzleAiOverviewRepository implements AiOverviewRepository {
   constructor(private readonly client: DrizzleDatabaseClient) {}
@@ -30,7 +30,7 @@ export class DrizzleAiOverviewRepository implements AiOverviewRepository {
         tileHookTail: translated(en, fr, 'tileHookTail'),
         tileText: translated(en, fr, 'tileText'),
         tileButton: translated(en, fr, 'tileButton'),
-        page: translated(en, fr, 'pageV8'),
+        page: translated(en, fr, 'page'),
       })
       .from(aiOverview)
       .innerJoin(fr, and(eq(fr.aiOverviewId, aiOverview.id), eq(fr.locale, 'fr')))

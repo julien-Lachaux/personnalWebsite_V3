@@ -15,7 +15,7 @@ import { validate } from './support/validate.js';
 
 /**
  * BF-32, BF-33 : `GET /ai-overview` et `GET /cv` servent la page IA v8 dans le seul champ `page`,
- * comparée à la base (`page_v8`) et non à une copie du texte ; repli par ligne ; `page_v8`
+ * comparée à la base (colonne `page`) et non à une copie du texte ; repli par ligne ; `page`
  * invalide → 500.
  */
 describe('page IA v8 servie par l’API (BF-32, BF-33)', () => {
@@ -53,9 +53,9 @@ describe('page IA v8 servie par l’API (BF-32, BF-33)', () => {
   }
 
   async function stored(locale: 'fr' | 'en'): Promise<unknown> {
-    const [row] = await sql<{ page_v8: unknown }[]>`
-      select page_v8 from ai_overview_translations where locale = ${locale}`;
-    return row?.page_v8;
+    const [row] = await sql<{ page: unknown }[]>`
+      select page from ai_overview_translations where locale = ${locale}`;
+    return row?.page;
   }
 
   it.each(['fr', 'en'] as const)(
@@ -97,7 +97,7 @@ describe('page IA v8 servie par l’API (BF-32, BF-33)', () => {
   it('ne mélange jamais deux lignes : la page vient de la ligne en modifiée', async () => {
     const french = await stored('fr');
     await sql`
-      update ai_overview_translations set page_v8 = jsonb_set(page_v8, '{intro}', '"Chapeau en"')
+      update ai_overview_translations set page = jsonb_set(page, '{intro}', '"Chapeau en"')
       where locale = 'en'`;
 
     expect((await served('en')).page).toStrictEqual(await stored('en'));
@@ -106,12 +106,12 @@ describe('page IA v8 servie par l’API (BF-32, BF-33)', () => {
   });
 
   it.each([
-    ['clé inconnue', `jsonb_set(page_v8, '{level,result}', '"À compléter"')`],
-    ['texte vide', `jsonb_set(page_v8, '{intro}', '""')`],
-    ['niveau hors de l’échelle', `jsonb_set(page_v8, '{level,currentLevel}', '9')`],
-    ['étape sans titre', `page_v8 #- '{method,steps,0,title}'`],
-  ])('page_v8 invalide (%s) : 500 problem+json générique, route et /cv', async (_label, value) => {
-    await sql.unsafe(`update ai_overview_translations set page_v8 = ${value} where locale = 'fr'`);
+    ['clé inconnue', `jsonb_set(page, '{level,result}', '"À compléter"')`],
+    ['texte vide', `jsonb_set(page, '{intro}', '""')`],
+    ['niveau hors de l’échelle', `jsonb_set(page, '{level,currentLevel}', '9')`],
+    ['étape sans titre', `page #- '{method,steps,0,title}'`],
+  ])('page invalide (%s) : 500 problem+json générique, route et /cv', async (_label, value) => {
+    await sql.unsafe(`update ai_overview_translations set page = ${value} where locale = 'fr'`);
 
     for (const url of ['/api/v1/ai-overview?lang=fr', '/api/v1/cv?lang=fr']) {
       const response = await get(url);
