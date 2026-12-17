@@ -2,14 +2,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { aiOverviewPageV8FrExample } from '@siteperso/contracts';
+import { aiOverviewPageFrExample } from '@siteperso/contracts';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
 
 import AiLoops from './AiLoops.vue';
 
-const loops = aiOverviewPageV8FrExample.loops;
+const loops = aiOverviewPageFrExample.loops;
 
 describe('AiLoops (03 · deux boucles, v8)', () => {
   it('montre la boucle de développement : titre, rythme, schéma décoratif, explication', async () => {

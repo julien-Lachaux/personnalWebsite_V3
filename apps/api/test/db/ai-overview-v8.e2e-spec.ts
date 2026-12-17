@@ -2,7 +2,7 @@ import { cp, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { AiOverviewPageV8Schema } from '@siteperso/contracts';
+import { AiOverviewPageSchema } from '@siteperso/contracts';
 import { type Sql } from 'postgres';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -174,8 +174,8 @@ describe('page IA v8 (BF-31)', () => {
     it.each(['fr', 'en'] as const)(
       'page_v8 (%s) respecte le contrat, niveau marqué et listes alignées entre les langues',
       async (locale) => {
-        const page = AiOverviewPageV8Schema.parse((await row(locale)).page_v8);
-        const other = AiOverviewPageV8Schema.parse((await row(otherLocale[locale])).page_v8);
+        const page = AiOverviewPageSchema.parse((await row(locale)).page_v8);
+        const other = AiOverviewPageSchema.parse((await row(otherLocale[locale])).page_v8);
 
         expect(page.level.levels).toHaveLength(other.level.levels.length);
         expect(page.level.currentLevel).toBe(other.level.currentLevel);

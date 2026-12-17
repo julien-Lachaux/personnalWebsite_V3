@@ -1,10 +1,10 @@
-import { aiOverviewPageV8FrExample } from '@siteperso/contracts';
+import { aiOverviewPageFrExample } from '@siteperso/contracts';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { describe, expect, it } from 'vitest';
 
 import AiTeamDiagram from './AiTeamDiagram.vue';
 
-const team = aiOverviewPageV8FrExample.team;
+const team = aiOverviewPageFrExample.team;
 
 describe('AiTeamDiagram (04 · mon équipe d’agents, v8)', () => {
   it('est un groupe nommé par diagramLabel', async () => {

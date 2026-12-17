@@ -41,7 +41,7 @@ describe.each(FIXTURES)('fixture %s', (locale, cv) => {
     ]);
     expect(cv.skillGroups).toHaveLength(7);
     expect(cv.experiences).toHaveLength(8);
-    expect(cv.aiOverview?.skills.length).toBeGreaterThan(0);
+    expect(Object.keys(cv.aiOverview ?? {})).toEqual(['tile', 'page']);
   });
 
   it('publie les recommandations dans la langue de la fixture, l’original français derrière la traduction', () => {
@@ -96,7 +96,14 @@ describe('parité des deux fixtures', () => {
       skills: cv.skillGroups.map((g) => [g.slug, g.skills.map((s) => s.slug)]),
       links: cv.socialLinks.map((l) => l.slug),
       recommendations: cv.recommendations.map((r) => r.slug),
-      ai: cv.aiOverview?.skills.map((s) => s.slug),
+      ai: [
+        cv.aiOverview?.tile.tags.length,
+        cv.aiOverview?.page.level.currentLevel,
+        cv.aiOverview?.page.level.levels.length,
+        cv.aiOverview?.page.method.steps.length,
+        cv.aiOverview?.page.examples.items.length,
+        cv.aiOverview?.page.product.items.length,
+      ],
     });
 
     expect(shape(cvEn)).toEqual(shape(cvFr));

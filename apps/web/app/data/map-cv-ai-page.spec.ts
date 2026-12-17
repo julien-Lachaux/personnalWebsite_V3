@@ -4,8 +4,8 @@ import { cvEn } from './fixtures/cv.en.js';
 import { cvFr } from './fixtures/cv.fr.js';
 import { mapAiPage } from './map-cv.js';
 
-const pageFr = cvFr.aiOverview!.pageV8;
-const pageEn = cvEn.aiOverview!.pageV8;
+const pageFr = cvFr.aiOverview!.page;
+const pageEn = cvEn.aiOverview!.page;
 
 describe('mapAiPage (page IA v8, SPEC V8-8)', () => {
   it('reprend l’accroche, les six parties et l’appel final, dans l’ordre d’affichage', () => {

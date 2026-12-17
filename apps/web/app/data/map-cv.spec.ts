@@ -382,9 +382,9 @@ describe('mapAi', () => {
 
     expect(view).toEqual({
       tile: cvFr.aiOverview!.tile,
-      page: mapAiPage(cvFr.aiOverview!.pageV8),
+      page: mapAiPage(cvFr.aiOverview!.page),
     });
-    expect(view!.page).toEqual(cvFr.aiOverview!.pageV8);
+    expect(view!.page).toEqual(cvFr.aiOverview!.page);
     expect(Object.keys(view!)).toEqual(['tile', 'page']);
     expect(view!.tile.button).toBe('Explorer ma méthode IA');
   });

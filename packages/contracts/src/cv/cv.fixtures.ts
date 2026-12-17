@@ -1,9 +1,6 @@
 // Exemples valides partagés par les tests (exclus du build). Contenu fictif : aucune donnée réelle.
-import {
-  aiOverviewPageFrExample,
-  aiOverviewTileFrExample,
-} from '../ai-overview/ai-overview.fixtures.js';
-import { aiOverviewPageV8FrExample } from '../ai-overview/ai-overview.page-v8.fixtures.js';
+import { aiOverviewTileFrExample } from '../ai-overview/ai-overview.fixtures.js';
+import { aiOverviewPageFrExample } from '../ai-overview/ai-overview.page.fixtures.js';
 import { type Cv } from './cv.js';
 
 export const skillExample = {
@@ -142,14 +139,7 @@ export const cvExample: Cv = {
     },
   ],
   aiOverview: {
-    title: 'L’IA',
-    inProductLabel: 'dans le produit',
-    inProductItems: ['Premier usage', 'Second usage'],
-    dailyLabel: 'au quotidien',
-    dailyText: 'Usage quotidien.',
-    skills: [skillExample],
     tile: aiOverviewTileFrExample,
     page: aiOverviewPageFrExample,
-    pageV8: aiOverviewPageV8FrExample,
   },
 };

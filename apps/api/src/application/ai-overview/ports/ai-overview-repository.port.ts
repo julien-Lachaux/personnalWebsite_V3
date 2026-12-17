@@ -7,9 +7,9 @@ export const AI_OVERVIEW_REPOSITORY = Symbol('AI_OVERVIEW_REPOSITORY');
 
 export interface AiOverviewRepository {
   /**
-   * Section IA traduite (repli par ligne `en` → `fr`) avec ses compétences publiées liées, ou `null`
-   * si la ligne n'existe pas, est marquée supprimée ou n'a pas de traduction `fr`. Deux requêtes.
-   * Tuile, page et parties viennent de la même ligne ; des parties ou une page v8 invalides font échouer la lecture.
+   * Section IA traduite (repli par ligne `en` → `fr`), ou `null` si la ligne n'existe pas, est
+   * marquée supprimée ou n'a pas de traduction `fr`. Une requête. Tuile et page viennent de la même
+   * ligne ; une page invalide fait échouer la lecture.
    */
   findAiOverview(locale: Locale): Promise<AiOverview | null>;
 }

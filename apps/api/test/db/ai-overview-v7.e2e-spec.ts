@@ -459,31 +459,29 @@ describe('section IA v7 (BF-20)', () => {
     }
 
     async function stored(locale: 'fr' | 'en') {
-      const [found] = await sql<{ title: string; daily_label: string }[]>`
-        select title, daily_label from ai_overview_translations where locale = ${locale}`;
+      const [found] = await sql<{ tile_text: string; page_v8: unknown }[]>`
+        select tile_text, page_v8 from ai_overview_translations where locale = ${locale}`;
       if (found === undefined) throw new Error(`Traduction ${locale} absente`);
       return found;
     }
 
-    it('sert les anciens champs de la ligne en quand elle existe', async () => {
+    it('sert la tuile et la page de la ligne en quand elle existe', async () => {
       const en = await overview('en');
       const expected = await stored('en');
 
-      expect(en.title).toBe(expected.title);
-      expect(en.dailyLabel).toBe(expected.daily_label);
-      expect(en.title).not.toBe((await stored('fr')).title);
+      expect(en.tile.text).toBe(expected.tile_text);
+      expect(en.page).toStrictEqual(expected.page_v8);
+      expect(en.tile.text).not.toBe((await stored('fr')).tile_text);
     });
 
     it('sans ligne en, sert la ligne fr entière pour ?lang=en', async () => {
       await sql`delete from ai_overview_translations where locale = 'en'`;
 
-      const { skills: enSkills, ...en } = await overview('en');
-      const { skills: frSkills, ...fr } = await overview('fr');
+      const en = await overview('en');
 
-      expect(en).toStrictEqual(fr);
-      expect(en.title).toBe((await stored('fr')).title);
-      // Les compétences gardent leur propre ligne de traduction.
-      expect(enSkills.map((skill) => skill.slug)).toEqual(frSkills.map((skill) => skill.slug));
+      expect(en).toStrictEqual(await overview('fr'));
+      expect(en.tile.text).toBe((await stored('fr')).tile_text);
+      expect(en.page).toStrictEqual((await stored('fr')).page_v8);
     });
   });
 });

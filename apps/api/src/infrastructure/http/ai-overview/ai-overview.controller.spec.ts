@@ -1,9 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import {
-  aiOverviewPageFrExample,
-  aiOverviewPageV8FrExample,
-  aiOverviewTileFrExample,
-} from '@siteperso/contracts';
+import { aiOverviewPageFrExample, aiOverviewTileFrExample } from '@siteperso/contracts';
 import { describe, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
 
@@ -11,15 +7,8 @@ import { type GetAiOverviewUseCase } from '../../../application/ai-overview/get-
 import { AiOverviewController } from './ai-overview.controller.js';
 
 const overview = {
-  title: 'Titre',
-  inProductLabel: 'Produit',
-  inProductItems: ['Usage'],
-  dailyLabel: 'Quotidien',
-  dailyText: 'Texte',
-  skills: [],
   tile: aiOverviewTileFrExample,
   page: aiOverviewPageFrExample,
-  pageV8: aiOverviewPageV8FrExample,
 };
 
 function controllerWith(result: unknown) {
@@ -54,12 +43,12 @@ describe('AiOverviewController (BF-5)', () => {
     },
   );
 
-  it('refuse de renvoyer une réponse hors contrat (clé en trop, usages vides)', async () => {
+  it('refuse de renvoyer une réponse hors contrat (clé en trop, étiquette vide)', async () => {
     await expect(controllerWith({ ...overview, id: 1 }).controller.get({})).rejects.toBeInstanceOf(
       ZodError,
     );
     await expect(
-      controllerWith({ ...overview, inProductItems: [] }).controller.get({}),
+      controllerWith({ ...overview, tile: { ...overview.tile, tags: [] } }).controller.get({}),
     ).rejects.toBeInstanceOf(ZodError);
   });
 });

@@ -4,7 +4,7 @@
 // les technos et les expériences se prêtent à `domain/filter` (slugs en puces et mots-clés cachés).
 import {
   type AiOverview,
-  type AiOverviewPageV8,
+  type AiOverviewPage,
   type Cv,
   type Experience,
   type Profile,
@@ -22,7 +22,7 @@ import {
 } from '../domain/format.js';
 import {
   type AiOverviewView,
-  type AiPageV8View,
+  type AiPageView,
   type CvLabels,
   type CvView,
   type ExperienceView,
@@ -198,22 +198,19 @@ export function mapRecommendations(
 }
 
 /**
- * Section IA (docs/04, « IA, v7 », page v8 : SPEC v8 § V8-8) : tuile servie telle quelle, page v8
- * mappée ; `null` quand l'API ne la sert pas (placeholder D27). Les anciens champs (`title`,
- * `inProduct*`, `daily*`, `skills`) et la page v7 ne sont plus lus.
+ * Section IA : tuile servie telle quelle, page mappée ; `null` quand l'API ne la sert pas
+ * (placeholder D27).
  */
 export function mapAi(aiOverview: AiOverview | null): AiOverviewView | null {
   if (aiOverview === null) return null;
-  return { tile: aiOverview.tile, page: mapAiPage(aiOverview.pageV8) };
+  return { tile: aiOverview.tile, page: mapAiPage(aiOverview.page) };
 }
 
 /**
- * Page IA v8 (SPEC v8 § V8-8) : accroche, six parties et appel final, champ par champ ; le sommaire
- * et les parties « garde-fous », « outils » et « exemple concret » de la v7 n'existent plus. Reçoit
- * la page déjà extraite : `mapAi` reste le seul lecteur de `AiOverview` (`pageV8`, puis `page`
- * après le lot 125).
+ * Page IA (SPEC v8 § V8-8) : accroche, six parties et appel final, champ par champ. Reçoit la page
+ * déjà extraite : `mapAi` reste le seul lecteur de `AiOverview`.
  */
-export function mapAiPage(page: AiOverviewPageV8): AiPageV8View {
+export function mapAiPage(page: AiOverviewPage): AiPageView {
   return {
     title: page.title,
     intro: page.intro,

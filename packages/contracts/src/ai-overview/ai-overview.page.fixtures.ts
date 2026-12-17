@@ -1,9 +1,9 @@
 // Contenu FR et EN de la page IA v8 (BF-30), repris des planches du handoff v8 (sections « IA » et
 // « AI »), texte compris, avec en français une insécable (U+00A0) devant « : ; ? ! % » et dans les
-// guillemets (P121-5). Validé par AiOverviewPageV8Schema (ai-overview.page-v8.spec.ts).
-import { type AiOverviewPageV8 } from './ai-overview.page-v8.js';
+// guillemets (P121-5). Validé par AiOverviewPageSchema (ai-overview.page.spec.ts).
+import { type AiOverviewPage } from './ai-overview.page.js';
 
-export const aiOverviewPageV8FrExample: AiOverviewPageV8 = {
+export const aiOverviewPageFrExample: AiOverviewPage = {
   title: {
     lead: 'L’IA, ',
     emphasis: 'dans le produit',
@@ -119,7 +119,7 @@ export const aiOverviewPageV8FrExample: AiOverviewPageV8 = {
   closingQuestion: 'Un projet où l’IA peut aider, sans perdre la main ?',
 };
 
-export const aiOverviewPageV8EnExample: AiOverviewPageV8 = {
+export const aiOverviewPageEnExample: AiOverviewPage = {
   title: {
     lead: 'AI, ',
     emphasis: 'in the product',

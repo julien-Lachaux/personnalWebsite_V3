@@ -1,7 +1,7 @@
 import { type NestFastifyApplication } from '@nestjs/platform-fastify';
 import {
   type AiOverview,
-  AiOverviewPageV8Schema,
+  AiOverviewPageSchema,
   AiOverviewSchema,
   CvSchema,
 } from '@siteperso/contracts';
@@ -14,10 +14,11 @@ import { startTestApp } from './support/test-app.js';
 import { validate } from './support/validate.js';
 
 /**
- * BF-32 (lot 121) : `GET /ai-overview` et `GET /cv` servent la page IA v8 (`pageV8`), comparée à la
- * base et non à une copie du texte ; repli par ligne ; `page_v8` invalide → 500.
+ * BF-32, BF-33 : `GET /ai-overview` et `GET /cv` servent la page IA v8 dans le seul champ `page`,
+ * comparée à la base (`page_v8`) et non à une copie du texte ; repli par ligne ; `page_v8`
+ * invalide → 500.
  */
-describe('page IA v8 servie par l’API (BF-32)', () => {
+describe('page IA v8 servie par l’API (BF-32, BF-33)', () => {
   let app: NestFastifyApplication;
   let sql: Sql;
 
@@ -61,16 +62,24 @@ describe('page IA v8 servie par l’API (BF-32)', () => {
     'sert la page de la ligne %s, route et /cv, conforme au contrat',
     async (lang) => {
       const expected = await stored(lang);
-      expect(AiOverviewPageV8Schema.safeParse(expected).error?.issues).toBeUndefined();
+      expect(AiOverviewPageSchema.safeParse(expected).error?.issues).toBeUndefined();
 
-      expect((await served(lang)).pageV8).toStrictEqual(expected);
-      expect((await servedByCv(lang))?.pageV8).toStrictEqual(expected);
+      expect((await served(lang)).page).toStrictEqual(expected);
+      expect((await servedByCv(lang))?.page).toStrictEqual(expected);
     },
   );
 
+  it.each(['fr', 'en'] as const)('ne sert que tile et page (%s), route et /cv', async (lang) => {
+    for (const url of [`/api/v1/ai-overview?lang=${lang}`, `/api/v1/cv?lang=${lang}`]) {
+      const body = (await get(url)).json<{ aiOverview?: object }>();
+
+      expect(Object.keys(body.aiOverview ?? body).sort(), url).toEqual(['page', 'tile']);
+    }
+  });
+
   it('sert deux pages différentes en français et en anglais', async () => {
-    const fr = (await served('fr')).pageV8;
-    const en = (await served('en')).pageV8;
+    const fr = (await served('fr')).page;
+    const en = (await served('en')).page;
 
     expect(en.intro).not.toBe(fr.intro);
     expect(en.level.currentLevel).toBe(fr.level.currentLevel);
@@ -81,8 +90,8 @@ describe('page IA v8 servie par l’API (BF-32)', () => {
 
     const expected = await stored('fr');
 
-    expect((await served('en')).pageV8).toStrictEqual(expected);
-    expect((await servedByCv('en'))?.pageV8).toStrictEqual(expected);
+    expect((await served('en')).page).toStrictEqual(expected);
+    expect((await servedByCv('en'))?.page).toStrictEqual(expected);
   });
 
   it('ne mélange jamais deux lignes : la page vient de la ligne en modifiée', async () => {
@@ -91,9 +100,9 @@ describe('page IA v8 servie par l’API (BF-32)', () => {
       update ai_overview_translations set page_v8 = jsonb_set(page_v8, '{intro}', '"Chapeau en"')
       where locale = 'en'`;
 
-    expect((await served('en')).pageV8).toStrictEqual(await stored('en'));
-    expect((await served('en')).pageV8.intro).toBe('Chapeau en');
-    expect((await served('fr')).pageV8).toStrictEqual(french);
+    expect((await served('en')).page).toStrictEqual(await stored('en'));
+    expect((await served('en')).page.intro).toBe('Chapeau en');
+    expect((await served('fr')).page).toStrictEqual(french);
   });
 
   it.each([
@@ -111,6 +120,6 @@ describe('page IA v8 servie par l’API (BF-32)', () => {
       expect(response.body).not.toContain('À compléter');
     }
     // La ligne en, valide, reste servie.
-    expect((await served('en')).pageV8).toStrictEqual(await stored('en'));
+    expect((await served('en')).page).toStrictEqual(await stored('en'));
   });
 });

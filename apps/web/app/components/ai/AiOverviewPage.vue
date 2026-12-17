@@ -17,7 +17,7 @@ import { useI18n } from '#imports';
 import { useId } from 'vue';
 
 import { AI_OVERVIEW_PART_KEYS, partNumber } from '../../composables/ai/ai-parts.js';
-import { type AiPageV8View } from '../../composables/ai/ai-view.js';
+import { type AiPageView } from '../../composables/ai/ai-view.js';
 import { SECTION_FILES } from '../../composables/shell/sections.js';
 import { useContactLink } from '../../composables/shell/useContactLink.js';
 import BaseButton from '../base/Button.vue';
@@ -32,7 +32,7 @@ import AiTeamDiagram from './AiTeamDiagram.vue';
 
 withDefaults(
   defineProps<{
-    page: AiPageV8View;
+    page: AiPageView;
     /** Vrai quand une section Projets peut s'ouvrir : le bouton des exemples est alors rendu. */
     projectsAvailable?: boolean;
   }>(),

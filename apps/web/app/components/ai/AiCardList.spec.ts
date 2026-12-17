@@ -1,10 +1,10 @@
-import { aiOverviewPageV8FrExample } from '@siteperso/contracts';
+import { aiOverviewPageFrExample } from '@siteperso/contracts';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { describe, expect, it } from 'vitest';
 
 import AiCardList from './AiCardList.vue';
 
-const items = aiOverviewPageV8FrExample.product.items;
+const items = aiOverviewPageFrExample.product.items;
 
 describe('AiCardList (05 · exemples, 06 · dans le produit, v8)', () => {
   it('liste une carte par élément, titre en gras puis texte, dans l’ordre', async () => {

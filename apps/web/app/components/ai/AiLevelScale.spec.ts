@@ -1,11 +1,11 @@
-import { aiOverviewPageV8FrExample } from '@siteperso/contracts';
+import { aiOverviewPageFrExample } from '@siteperso/contracts';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { describe, expect, it } from 'vitest';
 
 import { type AiLevelPartView } from '../../composables/ai/ai-view.js';
 import AiLevelScale from './AiLevelScale.vue';
 
-const level: AiLevelPartView = aiOverviewPageV8FrExample.level;
+const level: AiLevelPartView = aiOverviewPageFrExample.level;
 
 describe('AiLevelScale (01 · où j’en suis, v8)', () => {
   it('est une échelle ordonnée nommée, un libellé par niveau, rangs décoratifs', async () => {

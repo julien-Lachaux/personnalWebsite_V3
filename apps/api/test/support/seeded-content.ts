@@ -178,53 +178,22 @@ export async function expectedProfile(sql: Sql, lang: Locale = 'fr'): Promise<Pr
 }
 
 export async function expectedAiOverview(sql: Sql, lang: Locale = 'fr'): Promise<AiOverview> {
-  const [row] = await items<
-    Omit<AiOverview, 'skills' | 'page'> & {
-      pageTitle: AiOverview['page']['title'];
-      pageIntro: string;
-      pageParts: object;
-      pageClosingQuestion: string;
-    }
-  >(sql`
+  const [overview] = await items<AiOverview>(sql`
     select json_build_object(
-      'title', t.title, 'inProductLabel', t.in_product_label,
-      'inProductItems', t.in_product_items, 'dailyLabel', t.daily_label,
-      'dailyText', t.daily_text,
       'tile', json_build_object(
         'tags', t.tile_tags,
         'hook', json_build_object(
           'lead', t.tile_hook_lead, 'emphasis', t.tile_hook_emphasis, 'tail', t.tile_hook_tail),
         'text', t.tile_text, 'button', t.tile_button),
-      'pageTitle', json_build_object(
-        'lead', t.page_title_lead, 'emphasis', t.page_title_emphasis, 'tail', t.page_title_tail),
-      'pageIntro', t.page_intro, 'pageParts', t.page_parts,
-      'pageClosingQuestion', t.page_closing_question
+      'page', t.page_v8
     ) as item
     from ai_overview e
     ${served(sql, 'ai_overview_translations', 'ai_overview_id', 'e.id', lang)}
     where e.id = 1 and e.deleted_at is null`);
-  if (row === undefined) {
+  if (overview === undefined) {
     throw new Error('aucune section IA en base');
   }
-  const skills = await items<Skill>(sql`
-    select json_build_object(${skillJson(sql)}) as item
-    from ai_overview_skills l
-    join skills s on s.id = l.skill_id and s.published and s.deleted_at is null
-    ${publishedSkills(sql, lang)}
-    where l.ai_overview_id = 1
-    order by l.sort_order, s.id`);
-  const { pageTitle, pageIntro, pageParts, pageClosingQuestion, ...overview } = row;
-
-  return {
-    ...overview,
-    skills,
-    page: {
-      title: pageTitle,
-      intro: pageIntro,
-      ...(pageParts as Omit<AiOverview['page'], 'title' | 'intro' | 'closingQuestion'>),
-      closingQuestion: pageClosingQuestion,
-    },
-  };
+  return overview;
 }
 
 /** Slugs des lignes servies d'une table sans valeur dérivée détaillée, dans l'ordre servi. */

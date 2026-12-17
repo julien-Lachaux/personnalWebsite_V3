@@ -2,8 +2,6 @@ import { ExperienceSkillSchema, SkillGroupSchema, SkillSchema } from '@siteperso
 import { describe, expect, it } from 'vitest';
 
 import { type Skill } from '../../domain/skills/skill.js';
-import { FindAiOverviewUseCase } from '../ai-overview/find-ai-overview.use-case.js';
-import { type AiOverviewRepository } from '../ai-overview/ports/ai-overview-repository.port.js';
 import { ListExperiencesUseCase } from '../experiences/list-experiences.use-case.js';
 import { type ExperiencesRepository } from '../experiences/ports/experiences-repository.port.js';
 import { ListSkillGroupsUseCase } from '../skill-groups/list-skill-groups.use-case.js';
@@ -54,21 +52,5 @@ describe('mainStackNote des compétences (BF-26)', () => {
     const [experience] = await new ListExperiencesUseCase(repository).execute('fr');
 
     expect(ExperienceSkillSchema.parse(experience?.skills[0]).mainStackNote).toBe('en cours');
-  });
-
-  it('FindAiOverviewUseCase la reporte', async () => {
-    const repository = {
-      findAiOverview: () =>
-        Promise.resolve({
-          inProductItems: [],
-          skills: [rust],
-          tile: { tags: [], hook: {} },
-          page: { title: {}, parts: {} },
-        }),
-    } as unknown as AiOverviewRepository;
-
-    const overview = await new FindAiOverviewUseCase(repository).execute('fr');
-
-    expect(SkillSchema.parse(overview?.skills[0]).mainStackNote).toBe('en cours');
   });
 });

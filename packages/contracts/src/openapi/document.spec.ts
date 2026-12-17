@@ -133,7 +133,6 @@ describe('createOpenApiDocument', () => {
       'AiHighlightedText',
       'AiOverview',
       'AiOverviewPage',
-      'AiOverviewPageV8',
       'AiOverviewTile',
       'CefrLevel',
       'Certification',
