@@ -258,14 +258,14 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       const parts = ai.locator('section.ai-part');
       await expect(parts).toHaveCount(6);
 
-      // Six parties numérotées 01 à 06, titre h3 de 24 px sous 1024 px, 22 px au bureau (planches,
-      // décision de Julien du 11 déc. 2026, L106-09), Nopillo (« dans le produit ») en dernier.
+      // Six parties numérotées 01 à 06, titre h3 de 24 px sous 1024 px, 26 px au bureau (planches v8,
+      // D84), Nopillo (« dans le produit ») en dernier.
       for (let index = 0; index < 6; index += 1) {
         const target = parts.nth(index);
         await target.scrollIntoViewIfNeeded();
         await expect(target).toContainText(new RegExp(`^\\s*0${index + 1} · `));
         const title = target.getByRole('heading', { level: 3 }).first();
-        await expect(title).toHaveCSS('font-size', tabsMode(page) ? '24px' : '22px');
+        await expect(title).toHaveCSS('font-size', tabsMode(page) ? '24px' : '26px');
       }
       await expect(parts.last()).toHaveAttribute('id', /product$/);
 
