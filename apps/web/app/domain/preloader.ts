@@ -66,23 +66,23 @@ export interface PreloaderPlan {
 
 /**
  * Jalons de l'animation, en ms depuis le début du chargement de la page (origine de
- * `document.timeline`), relevés sur les `@keyframes` des maquettes (pourcentages d'un cycle de 4,8 s) :
- * - `intro` (18 %) : fin de l'attente, de l'écrasement et de l'étirement du carré vert sur place (CSS,
- *   `--dur-preloader-intro` de motion.css) ;
- * - `land` (37 %) : division, saut et atterrissage du rang ;
- * - `vanish` (46 %) : fin de la disparition des carrés sans cible (mobile) ;
- * - `caption` (40 %) : texte du bas effacé ;
- * - `arrive` (52 %) : fin du vol vers les cibles ;
- * - `fade` (57 %) puis `end` (70 %) : fondu de la surcouche. Environ 3,4 s (D83, révisée le 16 déc.).
+ * `document.timeline`), chorégraphie de la recette de Julien du 17 déc. 2026 :
+ * - `intro` : fin de l'attente (167 ms) et des deux sauts complets du carré vert sur place, 667 ms chacun
+ *   (CSS, `--dur-preloader-intro` de motion.css) ;
+ * - `land` : saut de division, les carrés sortent du vert en l'air, retombent en rang et s'écrasent ;
+ * - `vanish` : fin de la disparition des carrés sans cible (mobile) ;
+ * - `caption` : texte du bas effacé ;
+ * - `arrive` : fin du vol et de l'étirement vers les cibles (le dernier carré finit 30 ms × rang après) ;
+ * - `fade` puis `end` : fondu de la surcouche. environ 3,7 s en tout (D83).
  */
 export const PRELOADER_TIMELINE = Object.freeze({
-  intro: 864,
-  land: 1776,
-  caption: 1920,
-  vanish: 2208,
-  arrive: 2496,
-  fade: 2736,
-  end: 3360,
+  intro: 1500,
+  land: 2500,
+  caption: 2625,
+  vanish: 2875,
+  arrive: 3330,
+  fade: 3515,
+  end: 3705,
 });
 
 /** Nombre de caractères de la commande tapée sous l'animation (`npm run julien-lachaux --cv`). */
@@ -93,10 +93,10 @@ export const PRELOADER_STAGGER = 30;
 
 /**
  * Fermeture de secours (ms depuis le chargement) : le script de tête retire le marqueur même si
- * l'animation n'a pas fini ou ne s'est jamais lancée (application non chargée). Après la fin du fondu
- * et du dernier décalage, au plus tard 4 s (D83).
+ * l'animation n'a pas fini ou ne s'est jamais lancée (application non chargée). Fin du fondu plus
+ * 500 ms de marge (D83).
  */
-export const PRELOADER_MAX_MS = 3800;
+export const PRELOADER_MAX_MS = 4205;
 
 /** Classe posée sur `<html>` par le script de tête tant que la surcouche est affichée. */
 export const PRELOADER_CLASS = 'preloading';
@@ -198,46 +198,81 @@ export function planPreloader(input: PreloaderInput): PreloaderPlan {
 export type Frame = Readonly<Record<string, string | number>>;
 
 /**
- * Repères de la division (de `intro` à `land`), en fraction de la phase, relevés sur les maquettes :
- * apparition des carrés (19 %), sommet du saut à leur place (26 %), atterrissage (32 %), écrasement
- * (34 %), forme rendue (37 %).
+ * Repères du saut de division (de `intro` à `land`), en fraction de la phase : écrasement d'appel,
+ * étirement au décollage, sommet où les carrés sortent du vert (`split`), carrés écartés au-dessus de
+ * leurs places (`spread`), atterrissage, écrasement. Avant `split`, tous ont la même trajectoire.
  */
 const SPLIT_SPAN = PRELOADER_TIMELINE.land - PRELOADER_TIMELINE.intro;
 export const SPLIT_OFFSETS = Object.freeze({
-  appear: 48 / SPLIT_SPAN,
-  apex: 384 / SPLIT_SPAN,
-  touch: 672 / SPLIT_SPAN,
-  squash: 768 / SPLIT_SPAN,
+  crouch: 150 / SPLIT_SPAN,
+  stretch: 242 / SPLIT_SPAN,
+  split: 433 / SPLIT_SPAN,
+  spread: 683 / SPLIT_SPAN,
+  touch: 833 / SPLIT_SPAN,
+  squash: 900 / SPLIT_SPAN,
 });
+
+/**
+ * Courbes du saut de division, par segment : la vitesse ne retombe à zéro qu'aux vrais points de
+ * rebroussement (fond de l'écrasement d'appel, sommet, forme rendue). Aux autres images clés, la pente de
+ * sortie d'un segment est celle d'entrée du suivant. Montée qui ralentit, descente qui accélère.
+ */
+const JUMP_EASING = Object.freeze({
+  crouch: 'cubic-bezier(0.45, 0, 0.55, 1)',
+  push: 'cubic-bezier(0.333, 0, 0.667, 0.687)',
+  rise: 'cubic-bezier(0.333, 0.424, 0.667, 0.76)',
+  apex: 'cubic-bezier(0.333, 0.667, 0.667, 1)',
+  fall: 'cubic-bezier(0.333, 0, 0.667, 0.333)',
+  impact: 'cubic-bezier(0.13, 1, 0.5, 1)',
+  recover: 'cubic-bezier(0.45, 0, 0.55, 1)',
+});
+
+/** Étirement au contact du sol, avant l'écrasement : le carré ne s'aplatit pas en l'air. */
+const CONTACT = { x: 0.9, y: 1.12 };
 
 /** Écrasement à l'atterrissage (maquettes : 93 × 70 pour un carré de 80), posé sur sa base. */
 const SQUASH = { x: 1.1625, y: 0.875 };
 
+/** Taille d'un carré à sa naissance, rapportée à celle du vert : il tient derrière lui, ombre comprise. */
+const BIRTH_SCALE = 0.8;
+
 /**
- * Division et saut (de `intro` à `land`) : les carrés autres que le vert apparaissent en sortant de lui,
- * puis chacun monte jusqu'au-dessus de sa place dans le rang, retombe, s'écrase un instant sur sa base à
- * l'atterrissage (le saut, pas l'arrivée à la cible) et reprend sa forme. Courbe des maquettes sur chaque
- * segment.
+ * Saut de division (de `intro` à `land`) : le vert s'écrase, s'étire et saute ; les autres carrés font la
+ * même trajectoire, cachés derrière lui (le composant ne les montre qu'à `split`), sortent de lui au
+ * sommet, s'en écartent jusqu'au-dessus de leur place dans le rang, retombent, s'écrasent sur leur base
+ * et reprennent leur forme. `transform` seulement.
  */
 export function splitFrames(square: PlannedSquare, scale: number): Frame[] {
-  const easing = PRELOADER_EASING;
   const at = (x: number, y: string, sx: number, sy: number): string =>
-    `translate(${x}px, ${y}) scale(${sx * scale}, ${sy * scale})`;
-  const appear = square.tone === 'nav' ? 1 : 0;
-  const start = 'translate(0px, 0px) scale(1, 1)';
-  // Écrasé sur sa base : le centre descend de la moitié de la hauteur perdue (en % du carré).
-  const sink = `${(scale * (1 - SQUASH.y) * 100) / 2}%`;
+    `translate(${x}px, ${y}) scale(${sx}, ${sy})`;
+  const born = (square.tone === 'nav' ? 1 : BIRTH_SCALE) * scale;
+  // Base au sol, étiré ou écrasé : le centre se décale de la moitié de la hauteur gagnée ou perdue.
+  const grounded = (sy: number): string => `${(scale * (1 - sy) * 100) / 2}%`;
   return [
-    { offset: 0, transform: start, opacity: appear, easing },
-    { offset: SPLIT_OFFSETS.appear, transform: start, opacity: 1, easing },
-    { offset: SPLIT_OFFSETS.apex, transform: at(square.offset, `${-square.jump}px`, 1, 1), easing },
-    { offset: SPLIT_OFFSETS.touch, transform: at(square.offset, '0px', 1, 1), easing },
+    { offset: 0, transform: at(0, '0%', 1, 1), easing: JUMP_EASING.crouch },
+    { offset: SPLIT_OFFSETS.crouch, transform: at(0, '10%', 1.2, 0.8), easing: JUMP_EASING.push },
+    {
+      offset: SPLIT_OFFSETS.stretch,
+      transform: at(0, '-27.5%', 0.8375, 1.2),
+      easing: JUMP_EASING.rise,
+    },
+    { offset: SPLIT_OFFSETS.split, transform: at(0, '-85%', born, born), easing: JUMP_EASING.apex },
+    {
+      offset: SPLIT_OFFSETS.spread,
+      transform: at(square.offset, `${-square.jump}px`, scale, scale),
+      easing: JUMP_EASING.fall,
+    },
+    {
+      offset: SPLIT_OFFSETS.touch,
+      transform: at(square.offset, grounded(CONTACT.y), CONTACT.x * scale, CONTACT.y * scale),
+      easing: JUMP_EASING.impact,
+    },
     {
       offset: SPLIT_OFFSETS.squash,
-      transform: at(square.offset, sink, SQUASH.x, SQUASH.y),
-      easing,
+      transform: at(square.offset, grounded(SQUASH.y), SQUASH.x * scale, SQUASH.y * scale),
+      easing: JUMP_EASING.recover,
     },
-    { offset: 1, transform: at(square.offset, '0px', 1, 1), opacity: 1 },
+    { offset: 1, transform: at(square.offset, '0px', scale, scale) },
   ];
 }
 
@@ -261,8 +296,8 @@ export function flyFrames(first: Rect, last: Rect): Frame[] {
 export function vanishFrames(square: PlannedSquare, scale: number): Frame[] {
   const place = `translate(${square.offset}px, 0px)`;
   return [
-    { transform: `${place} rotate(0deg) scale(${scale})`, opacity: 1 },
-    { transform: `${place} rotate(45deg) scale(0)`, opacity: 0 },
+    { transform: `${place} rotate(0deg) scale(${scale})` },
+    { transform: `${place} rotate(45deg) scale(0)` },
   ];
 }
 

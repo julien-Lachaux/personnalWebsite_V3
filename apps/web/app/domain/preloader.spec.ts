@@ -307,21 +307,47 @@ describe('images clés', () => {
   const square: PlannedSquare = { tone: 'window', offset: -110, jump: 80, target: null };
 
   it('division : un carré de fenêtre sort du vert, saute et se pose à sa place, à l’échelle du rang', () => {
-    const easing = PRELOADER_EASING;
+    const at = (x: number, y: string, sx: number, sy: number): string =>
+      `translate(${x}px, ${y}) scale(${sx}, ${sy})`;
     expect(splitFrames(square, 0.5)).toEqual([
-      { offset: 0, transform: 'translate(0px, 0px) scale(1, 1)', opacity: 0, easing },
-      { offset: 48 / 912, transform: 'translate(0px, 0px) scale(1, 1)', opacity: 1, easing },
-      { offset: 384 / 912, transform: 'translate(-110px, -80px) scale(0.5, 0.5)', easing },
-      { offset: 672 / 912, transform: 'translate(-110px, 0px) scale(0.5, 0.5)', easing },
-      { offset: 768 / 912, transform: 'translate(-110px, 3.125%) scale(0.58125, 0.4375)', easing },
-      { offset: 1, transform: 'translate(-110px, 0px) scale(0.5, 0.5)', opacity: 1 },
+      { offset: 0, transform: at(0, '0%', 1, 1), easing: 'cubic-bezier(0.45, 0, 0.55, 1)' },
+      {
+        offset: 0.15,
+        transform: at(0, '10%', 1.2, 0.8),
+        easing: 'cubic-bezier(0.333, 0, 0.667, 0.687)',
+      },
+      {
+        offset: 0.242,
+        transform: at(0, '-27.5%', 0.8375, 1.2),
+        easing: 'cubic-bezier(0.333, 0.424, 0.667, 0.76)',
+      },
+      {
+        offset: 0.433,
+        transform: at(0, '-85%', 0.4, 0.4),
+        easing: 'cubic-bezier(0.333, 0.667, 0.667, 1)',
+      },
+      {
+        offset: 0.683,
+        transform: at(-110, '-80px', 0.5, 0.5),
+        easing: 'cubic-bezier(0.333, 0, 0.667, 0.333)',
+      },
+      {
+        offset: 0.833,
+        transform: at(-110, `${(0.5 * (1 - 1.12) * 100) / 2}%`, 0.45, 0.56),
+        easing: 'cubic-bezier(0.13, 1, 0.5, 1)',
+      },
+      {
+        offset: 0.9,
+        transform: at(-110, '3.125%', 0.58125, 0.4375),
+        easing: 'cubic-bezier(0.45, 0, 0.55, 1)',
+      },
+      { offset: 1, transform: at(-110, '0px', 0.5, 0.5) },
     ]);
   });
 
-  it('division : le vert reste visible du début à la fin', () => {
+  it('division : le vert saute à sa taille, sans la réduction de naissance', () => {
     const frames = splitFrames({ ...square, tone: 'nav' }, 1);
-    expect(frames[0]?.['opacity']).toBe(1);
-    expect(frames[5]?.['opacity']).toBe(1);
+    expect(frames[3]?.['transform']).toBe('translate(0px, -85%) scale(1, 1)');
   });
 
   it('vol (FLIP) : de la place dans le rang à la cible, transformation ramenée à l’identité', () => {
@@ -347,8 +373,8 @@ describe('images clés', () => {
 
   it('disparition : un huitième de tour et réduction à rien, sur place', () => {
     expect(vanishFrames(square, 0.8)).toEqual([
-      { transform: 'translate(-110px, 0px) rotate(0deg) scale(0.8)', opacity: 1 },
-      { transform: 'translate(-110px, 0px) rotate(45deg) scale(0)', opacity: 0 },
+      { transform: 'translate(-110px, 0px) rotate(0deg) scale(0.8)' },
+      { transform: 'translate(-110px, 0px) rotate(45deg) scale(0)' },
     ]);
   });
 
@@ -363,11 +389,11 @@ describe('images clés', () => {
 });
 
 describe('durées et constantes', () => {
-  it('jalons croissants, fondu fini avant la fermeture de secours, au plus 4 s', () => {
+  it('jalons croissants, fondu fini 500 ms avant la fermeture de secours', () => {
     const { intro, land, arrive, fade, end } = PRELOADER_TIMELINE;
-    expect([intro, land, arrive, fade, end]).toEqual([864, 1776, 2496, 2736, 3360]);
-    expect(end).toBeLessThan(PRELOADER_MAX_MS);
-    expect(PRELOADER_MAX_MS).toBe(3800);
+    expect([intro, land, arrive, fade, end]).toEqual([1500, 2500, 3330, 3515, 3705]);
+    expect(PRELOADER_MAX_MS - end).toBe(500);
+    expect(PRELOADER_MAX_MS).toBe(4205);
   });
 
   it('l’introduction CSS dure exactement le premier jalon (`--dur-preloader-intro` de motion.css)', () => {

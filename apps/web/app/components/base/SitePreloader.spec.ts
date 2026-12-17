@@ -6,6 +6,7 @@ import {
   PRELOADER_EASING,
   PRELOADER_STAGGER,
   PRELOADER_TIMELINE,
+  SPLIT_OFFSETS,
 } from '../../domain/preloader.js';
 import SitePreloader from './SitePreloader.vue';
 
@@ -160,17 +161,29 @@ describe('SitePreloader', () => {
     const on = (target: HTMLElement): Played[] =>
       played.filter((animation) => animation.element === target);
     const [profileRow, aiRow, offscreenRow] = rows;
-    // Décalage des maquettes : le vert d'abord, puis chaque carré du rang 30 ms après le précédent.
+    // Décalage des maquettes, pour le vol et la disparition : le vert d'abord, puis 30 ms par carré.
     const lag = new Map([
       [profileRow, PRELOADER_STAGGER],
       [green, 0],
       [aiRow, 2 * PRELOADER_STAGGER],
       [offscreenRow, 3 * PRELOADER_STAGGER],
     ]);
+    // Saut de division commun, sans décalage : les carrés restent derrière le vert jusqu'à en sortir.
     for (const row of [profileRow, green, aiRow, offscreenRow]) {
       expect(on(row!)[0]!.options).toEqual({
-        delay: intro + lag.get(row)!,
+        delay: intro,
         duration: land - intro,
+        easing: 'linear',
+        fill: 'forwards',
+      });
+    }
+    // Chaque carré autre que le vert est montré d'un coup, au moment où il sort de lui.
+    const born = intro + SPLIT_OFFSETS.split * (land - intro);
+    for (const row of [profileRow, aiRow, offscreenRow]) {
+      expect(on(row!)[1]!.frames).toEqual([{ opacity: 1 }, { opacity: 1 }]);
+      expect(on(row!)[1]!.options).toEqual({
+        delay: born,
+        duration: land - born,
         easing: 'linear',
         fill: 'forwards',
       });
@@ -179,19 +192,24 @@ describe('SitePreloader', () => {
     expect(on(profileRow!)[0]!.frames.at(-1)!['transform']).toMatch(/^translate\(-123.75px, 0px\)/);
     expect(on(green!)[0]!.frames.at(-1)!['transform']).toMatch(/^translate\(-41.25px, 0px\)/);
     expect(on(aiRow!)[0]!.frames.at(-1)!['transform']).toMatch(/^translate\(41.25px, 0px\)/);
-    for (const row of [profileRow, green, aiRow]) {
-      expect(on(row!)[1]!.frames).toEqual([{ opacity: 0 }, { opacity: 0 }]);
-      expect(on(row!)[1]!.options).toMatchObject({
+    // Relève : après la naissance, sauf pour le vert, visible depuis le départ.
+    for (const [row, index] of [
+      [profileRow, 2],
+      [green, 1],
+      [aiRow, 2],
+    ] as const) {
+      expect(on(row!)[index]!.frames).toEqual([{ opacity: 0 }, { opacity: 0 }]);
+      expect(on(row!)[index]!.options).toMatchObject({
         delay: land + lag.get(row)!,
         duration: arrive - land,
       });
     }
-    const vanish = on(offscreenRow!)[1]!;
+    const vanish = on(offscreenRow!)[2]!;
     expect(vanish.options).toMatchObject({
       delay: land + 3 * PRELOADER_STAGGER,
       easing: PRELOADER_EASING,
     });
-    expect(vanish.frames.at(-1)).toMatchObject({ opacity: 0 });
+    expect(vanish.frames.at(-1)!['transform']).toMatch(/rotate\(45deg\) scale\(0\)$/);
     const flightLags = [PRELOADER_STAGGER, 0, 2 * PRELOADER_STAGGER];
     for (const [index, flyer] of flyers.entries()) {
       const [move] = on(flyer);
@@ -214,7 +232,7 @@ describe('SitePreloader', () => {
     const [fading] = playedOn('.site-preloader');
     expect(fading!.frames).toEqual([{ opacity: 1 }, { opacity: 0 }]);
     expect(fading!.options).toMatchObject({ delay: fade, duration: end - fade });
-    expect(played).toHaveLength(4 + 4 + 3 + 2);
+    expect(played).toHaveLength(4 + 3 + 4 + 3 + 2);
     expect(document.documentElement.classList.contains(PRELOADER_CLASS)).toBe(true);
 
     fading!.finish();

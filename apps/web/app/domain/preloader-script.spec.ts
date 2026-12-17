@@ -79,10 +79,10 @@ describe('script de tête du préloader : affichage', () => {
 });
 
 describe('script de tête du préloader : fermeture', () => {
-  it('programme la fermeture de secours après PRELOADER_MAX_MS, au plus 4 s', () => {
+  it('programme la fermeture de secours après PRELOADER_MAX_MS, au plus 4,205 s', () => {
     const state = run('normal');
     expect(state.timers.map((timer) => timer.delay)).toEqual([PRELOADER_MAX_MS]);
-    expect(PRELOADER_MAX_MS).toBeLessThanOrEqual(4000);
+    expect(PRELOADER_MAX_MS).toBeLessThanOrEqual(4205);
   });
 
   it('écoute toute touche et tout appui, en capture', () => {

@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest';
 import {
   planPreloader,
   PRELOADER_COMMAND_LENGTH,
-  PRELOADER_EASING,
   PRELOADER_MAX_MS,
   PRELOADER_STAGGER,
   PRELOADER_TIMELINE,
@@ -16,18 +15,15 @@ import {
   type PlannedSquare,
 } from './preloader.js';
 
-// Préloader calé sur les `@keyframes` des maquettes (`design/handoff-v8/preloader/source/`, cycle de
-// 4,8 s) : jalons, repères de la division, sauts, ordre du rang mobile et fermeture de secours.
+// Préloader : dessin du rang calé sur les maquettes (`design/handoff-v8/preloader/source/`), jalons,
+// repères de la division et fermeture de secours fixés en recette par Julien le 17 déc. 2026 (D83).
 
-/** Instant (ms) d'un pourcentage du cycle de 4,8 s des maquettes. */
-const at = (percent: number): number => percent * 48;
-
-describe('jalons des maquettes', () => {
-  it('18, 37, 40, 46, 52, 57 et 70 % du cycle', () => {
+describe('jalons de la recette du 17 déc. 2026', () => {
+  it('deux sauts 1,5 s, division 1 s, vol 830 ms, attente puis fondu de 190 ms', () => {
     const { intro, land, caption, vanish, arrive, fade, end } = PRELOADER_TIMELINE;
-    expect([intro, land, caption, vanish, arrive, fade, end]).toEqual(
-      [18, 37, 40, 46, 52, 57, 70].map(at),
-    );
+    expect([intro, land, caption, vanish, arrive, fade, end]).toEqual([
+      1500, 2500, 2625, 2875, 3330, 3515, 3705,
+    ]);
   });
 
   it('décalage de 30 ms entre deux carrés, le dernier posé avant le fondu', () => {
@@ -35,9 +31,9 @@ describe('jalons des maquettes', () => {
     expect(PRELOADER_TIMELINE.arrive + 6 * PRELOADER_STAGGER).toBeLessThan(PRELOADER_TIMELINE.fade);
   });
 
-  it('fermeture de secours après la fin du fondu, au plus 4 s', () => {
-    expect(PRELOADER_TIMELINE.end).toBeLessThan(PRELOADER_MAX_MS);
-    expect(PRELOADER_MAX_MS).toBe(3800);
+  it('fermeture de secours 500 ms après la fin du fondu', () => {
+    expect(PRELOADER_MAX_MS).toBe(PRELOADER_TIMELINE.end + 500);
+    expect(PRELOADER_MAX_MS).toBe(4205);
   });
 
   it('l’introduction CSS dure exactement le premier jalon, la commande est tapée avant', () => {
@@ -55,46 +51,48 @@ describe('jalons des maquettes', () => {
   });
 });
 
-describe('division calée sur les maquettes', () => {
+describe('saut de division', () => {
   const span = PRELOADER_TIMELINE.land - PRELOADER_TIMELINE.intro;
+  const green: PlannedSquare = { tone: 'nav', offset: -55, jump: 90, target: null };
+  const born: PlannedSquare = { tone: 'window', offset: 165, jump: 70, target: null };
 
-  it('repères : apparition (19 %), sommet (26 %), atterrissage (32 %), écrasement (34 %)', () => {
-    const offset = (percent: number): number => (at(percent) - PRELOADER_TIMELINE.intro) / span;
-    expect(SPLIT_OFFSETS.appear).toBeCloseTo(offset(19), 12);
-    expect(SPLIT_OFFSETS.apex).toBeCloseTo(offset(26), 12);
-    expect(SPLIT_OFFSETS.touch).toBeCloseTo(offset(32), 12);
-    expect(SPLIT_OFFSETS.squash).toBeCloseTo(offset(34), 12);
+  it('repères : appel, étirement, sortie du vert, écartement, contact, écrasement', () => {
+    expect(SPLIT_OFFSETS).toEqual({
+      crouch: 150 / span,
+      stretch: 242 / span,
+      split: 433 / span,
+      spread: 683 / span,
+      touch: 833 / span,
+      squash: 900 / span,
+    });
   });
 
-  it('saut au-dessus de sa place, chute, écrasement sur sa base, courbe sur chaque segment', () => {
-    const square: PlannedSquare = { tone: 'window', offset: -110, jump: 80, target: null };
-    const easing = PRELOADER_EASING;
-    expect(splitFrames(square, 0.5)).toEqual([
-      { offset: 0, transform: 'translate(0px, 0px) scale(1, 1)', opacity: 0, easing },
-      {
-        offset: SPLIT_OFFSETS.appear,
-        transform: 'translate(0px, 0px) scale(1, 1)',
-        opacity: 1,
-        easing,
-      },
-      {
-        offset: SPLIT_OFFSETS.apex,
-        transform: 'translate(-110px, -80px) scale(0.5, 0.5)',
-        easing,
-      },
-      { offset: SPLIT_OFFSETS.touch, transform: 'translate(-110px, 0px) scale(0.5, 0.5)', easing },
-      {
-        offset: SPLIT_OFFSETS.squash,
-        transform: 'translate(-110px, 3.125%) scale(0.58125, 0.4375)',
-        easing,
-      },
-      { offset: 1, transform: 'translate(-110px, 0px) scale(0.5, 0.5)', opacity: 1 },
-    ]);
+  it('jusqu’à la sortie, un carré suit exactement la trajectoire du vert', () => {
+    expect(splitFrames(born, 1).slice(0, 3)).toEqual(splitFrames(green, 1).slice(0, 3));
   });
 
-  it('le vert est visible dès le début', () => {
-    const frames = splitFrames({ tone: 'nav', offset: 0, jump: 90, target: null }, 1);
-    expect(frames[0]?.['opacity']).toBe(1);
+  it('il naît à la place du vert, plus petit que lui : il tient derrière', () => {
+    expect(splitFrames(green, 1)[3]?.['transform']).toBe('translate(0px, -85%) scale(1, 1)');
+    expect(splitFrames(born, 1)[3]?.['transform']).toBe('translate(0px, -85%) scale(0.8, 0.8)');
+  });
+
+  it('puis il s’écarte jusqu’au-dessus de sa place, à la hauteur de son propre saut', () => {
+    expect(splitFrames(born, 1)[4]?.['transform']).toBe('translate(165px, -70px) scale(1, 1)');
+  });
+
+  it('il touche le sol encore étiré, base posée, avant de s’écraser', () => {
+    const frames = splitFrames(born, 1);
+    expect(frames[5]?.['transform']).toBe(
+      `translate(165px, ${((1 - 1.12) * 100) / 2}%) scale(0.9, 1.12)`,
+    );
+    expect(frames[6]?.['transform']).toBe('translate(165px, 6.25%) scale(1.1625, 0.875)');
+    expect(frames[7]?.['transform']).toBe('translate(165px, 0px) scale(1, 1)');
+  });
+
+  it('aucune opacité dans les images clés : pas de naissance en fondu', () => {
+    for (const square of [green, born]) {
+      for (const frame of splitFrames(square, 0.7)) expect(frame).not.toHaveProperty('opacity');
+    }
   });
 });
 
