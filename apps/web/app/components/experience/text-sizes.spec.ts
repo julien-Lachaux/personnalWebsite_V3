@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // D45 : les textes d'Expérience reprennent les tokens de taille de la section IA (méthode de
-// `profile/text-sizes.spec.ts`). Lecture du CSS des composants : jsdom ne calcule pas les feuilles `scoped`.
+// `profile/text-sizes.spec.ts`), sauf là où la maquette v8 en donne une autre (D84). Lecture du CSS des composants : jsdom ne calcule pas les feuilles `scoped`.
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -25,9 +25,8 @@ const fontSize = (source: string, selector: string, desktop: boolean): string =>
   return inMedia ?? tokens(root).at(-1) ?? 'absent';
 };
 
-// Section IA : étiquette d'une partie. Le texte courant de référence (lead sous 1024 px, body-mobile au-delà) est
+// Le texte courant de référence (lead sous 1024 px, body-mobile au-delà) est
 // celui des listes de la page v7, retirées en v8 (L135-T) : ses jetons sont posés ici.
-const aiLabel = read('../ai/AiPart.vue');
 const files: Record<string, string> = Object.fromEntries(
   [
     'CardIntro',
@@ -60,9 +59,8 @@ describe("tailles de texte d'Expérience (D45)", () => {
     },
   );
 
-  it("petits textes d'Expérience = étiquette de la section IA, à toutes les largeurs", () => {
-    const reference = fontSize(aiLabel, '.ai-part__label', false);
-    expect(reference).toBe('--font-size-small');
+  it("petits textes d'Expérience à 13 px, comme la maquette v8 (D84), à toutes les largeurs", () => {
+    const reference = '--font-size-meta';
     const targets: [string, string][] = [
       ['TechOption', '.tech-option__count'],
       ['AllTechs', '.all-techs__title'],
