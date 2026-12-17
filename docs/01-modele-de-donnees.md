@@ -168,8 +168,8 @@ panels, color_themes (présentation), colonnes github/linkedin/freelance_website
 - `GET /cv` : agrégat de tout ce qui précède en un appel (pour la génération statique du front), dont
   `recommendations` et `aiOverview` (`null` si la section est absente)
 - `Profile.seekingFormatShort` (BF-18) ; `AiOverview.tile` (étiquettes, accroche en relief, phrase d'appui,
-  bouton) et `AiOverview.page` (titre en relief, chapeau, sept parties, appel final), BF-19 ; schémas
-  détaillés dans `docs/briefs/back-007-statut-ia.md`. `info.version` reste 1.0.0.
+  bouton, BF-19) et `AiOverview.page` (page v8 unique, BF-33 : `title` en relief, `intro`, `level`,
+  `method`, `loops`, `team`, `examples`, `product`, `closingQuestion`). `info.version` reste 1.0.0.
 - Pas d'endpoint de contact : le `mailto:` et le lien LinkedIn sont gérés dans le front
   (l'e-mail est une constante de configuration du front, jamais en base).
 - `GET /health`

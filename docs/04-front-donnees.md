@@ -85,15 +85,8 @@ auteurs n'est pas obtenu : la section Recos affiche alors un état vide prévu p
 
 ## IA (BF-5, remplacé par « IA, v7 » plus bas)
 
-Tableau du handoff v6, conservé pour l'historique : depuis L105-01, la vue (`mapAi`) ne lit plus ces
-champs.
-
-| Affiché | Source |
-|---|---|
-| titre de la section | `aiOverview.title` |
-| « dans le produit · Nopillo, 2026 » + 3 points | `aiOverview.inProductLabel`, `inProductItems` |
-| « au quotidien » + texte | `aiOverview.dailyLabel`, `dailyText` |
-| tags (Mastra, Développement agentique) | `aiOverview.skills[]` |
+Les champs du handoff v6 ne sont plus servis par l'API ni stockés en base (lot 125, migration 0024) :
+`aiOverview` ne porte plus que `tile` et `page`.
 
 Le `[À COMPLÉTER : outils, méthode, exemples]` n'est pas seedé : le contenu viendra de Julien.
 
@@ -115,7 +108,7 @@ complète les tableaux ci-dessus sans les réécrire ; en cas d'écart, cette se
 | « ce que je recherche », « en ce moment » | Profil (`seekingFormat`, `seekingLocation`, `currentActivity`) | Statut, bloc agrandi et onglet ; mêmes champs |
 | ligne courte de la tuile Statut | — | `profile.seekingFormatShort` (nouveau, BF-18) et `seekingLocation` (tranché le 10 déc. 2026) |
 | encadré du Profil | `currentActivity`, `seeking*` | supprimé (D56) : le Profil ne lit plus ces champs |
-| tuile et page IA | `aiOverview.title`, `inProduct*`, `daily*`, `skills` | `aiOverview.tile` et `aiOverview.page` (tableau « IA, v7 » ci-dessous, tranché le 10 déc. 2026) ; les anciens champs ne sont plus lus |
+| tuile et page IA | champs v6, supprimés (lot 125) | `aiOverview.tile` et `aiOverview.page` ; depuis le lot 125, `page` est la page v8 unique |
 | noms de fichiers, libellés des cinq onglets, numéros des parties, sommaire, mention de conformité | front | front (i18n), fr et en |
 
 Décisions de Julien du 10 déc. 2026 (points 2 à 5 de `handoff-v7/DECISIONS-OUVERTES.md`), demandées
