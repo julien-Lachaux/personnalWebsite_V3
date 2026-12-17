@@ -314,6 +314,10 @@ onMounted(() => {
         if (footer > 0) aiFooter.value = footer;
         continue;
       }
+      // Aperçu de la colonne latérale (D76) : sa hauteur suit celle de la tuile animée, à largeur égale
+      // (colonne latérale) ; ce n'est pas un contenu mesuré, il ne relance aucune mesure (une nouvelle
+      // mesure couperait l'animation en cours, `instant`). Seul `updateScrolling` le concerne.
+      if (!MEASURED.some((id) => contents[id] === entry.target)) continue;
       const { width, height } = entry.contentRect;
       const last = seen.get(entry.target);
       seen.set(entry.target, { width, height });
