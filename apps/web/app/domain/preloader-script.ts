@@ -4,7 +4,8 @@
 // gardées : ni « Réduire les animations » du panneau, ni `prefers-reduced-motion` sans choix contraire) ;
 // sans JavaScript, le marqueur n'est jamais posé et la surcouche, cachée par défaut, ne s'affiche pas. Ni
 // dans un navigateur piloté (`navigator.webdriver`, Playwright compris ; décision de Julien du 16 déc.
-// 2026) : les parcours ne paient pas l'intro de 3,7 s à chaque chargement, `preloader.e2e.ts` la rétablit.
+// 2026) : les parcours ne paient pas ses 3,7 s de chorégraphie à chaque chargement (fermeture de
+// secours à `PRELOADER_MAX_MS`, 4,2 s) ; `preloader.e2e.ts` le rétablit.
 //
 // Ne jamais bloquer : il retire le marqueur au plus tard après `PRELOADER_MAX_MS`, même si l'application
 // ne se charge pas, et dès la première touche ou le premier appui (souris, toucher, stylet), avant comme
