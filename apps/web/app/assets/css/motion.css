@@ -39,8 +39,10 @@
  * Flèche « faire défiler » (handoff v7, `motion.scrollBounce`, RC106-2) : un rebond en
  * `--dur-scroll-bounce` (1,4 s), réduit et coupé de même.
  *
- * Préloader « carrés » (D83, lot 139) : chute du carré vert en `--dur-preloader-drop` (450 ms), premier
- * jalon de `PRELOADER_TIMELINE` (app/domain/preloader.ts, qui le vérifie). Sous mouvement réduit, la
+ * Préloader « carrés » (D83, lot 139) : attente puis deux sauts complets du carré vert en
+ * `--dur-preloader-intro` (1,5 s), premier jalon de `PRELOADER_TIMELINE` (app/domain/preloader.ts, qui le
+ * vérifie) ; la commande du bas s'écrit en `--dur-preloader-type` (675 ms) après
+ * `--dur-preloader-type-delay` (600 ms), avant d'être lancée à la fin de l'introduction. Sous mouvement réduit, la
  * surcouche ne s'affiche pas (script de tête) ; la durée est réduite comme les autres.
  *
  * Bandeau mobile ton sur ton (SPEC v8 § V8-6, D76) : au changement de section, fond et trait inférieur
@@ -57,7 +59,9 @@
   --dur-ia-nudge: 1600ms;
   --dur-ia-pulse: 2200ms;
   --dur-scroll-bounce: 1400ms;
-  --dur-preloader-drop: 450ms;
+  --dur-preloader-intro: 1500ms;
+  --dur-preloader-type: 675ms;
+  --dur-preloader-type-delay: 600ms;
   --dur-header-tone: 200ms;
 }
 
@@ -72,7 +76,9 @@
   --dur-ia-nudge: 0.01ms;
   --dur-ia-pulse: 0.01ms;
   --dur-scroll-bounce: 0.01ms;
-  --dur-preloader-drop: 0.01ms;
+  --dur-preloader-intro: 0.01ms;
+  --dur-preloader-type: 0.01ms;
+  --dur-preloader-type-delay: 0.01ms;
   --dur-header-tone: 0.01ms;
 }
 
@@ -87,7 +93,9 @@
     --dur-ia-nudge: 0.01ms;
     --dur-ia-pulse: 0.01ms;
     --dur-scroll-bounce: 0.01ms;
-    --dur-preloader-drop: 0.01ms;
+    --dur-preloader-intro: 0.01ms;
+    --dur-preloader-type: 0.01ms;
+    --dur-preloader-type-delay: 0.01ms;
     --dur-header-tone: 0.01ms;
   }
 }
