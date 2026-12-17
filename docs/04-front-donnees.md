@@ -83,7 +83,7 @@ Les citations ne sont pas traduites : en `/en`, le repli par ligne sert la ligne
 pose `lang="fr"` grâce au champ `locale`. Seedées en `published = false` tant que l'accord des
 auteurs n'est pas obtenu : la section Recos affiche alors un état vide prévu par le front.
 
-## IA (BF-5, remplacé par « IA, v7 » plus bas)
+## IA (BF-5, remplacé par « IA, page v8 » plus bas)
 
 Les champs du handoff v6 ne sont plus servis par l'API ni stockés en base (lot 125, migration 0024) :
 `aiOverview` ne porte plus que `tile` et `page`.
@@ -132,7 +132,11 @@ Profil » (D56) du tableau v7 ci-dessus.
 | non affiché | `profile.seekingFormatShort` (ancienne ligne de la tuile Statut), encore servi par l'API et mappé |
 | titres « Statut » (masqué), « ce que je cherche », « en ce moment » | front (i18n, `profile.situation`) |
 
-### IA, v7 (BF-19 à BF-21)
+### IA, page v8 (BF-30, BF-33)
+
+`aiOverview` = `{ tile, page }` (`AiOverviewSchema`) ; `page` est la page v8 (`AiOverviewPageSchema`),
+seule page servie. Six parties, numérotées par leur position (`label` sans numéro), dans l'ordre fixe
+level, method, loops, team, examples, product ; pas de sommaire. Toute liste compte au moins un élément.
 
 | Affiché | Source API |
 |---|---|
@@ -140,17 +144,15 @@ Profil » (D56) du tableau v7 ci-dessus.
 | tuile : accroche, seconde moitié en couleur | `tile.hook` : `lead + emphasis + tail` concaténés tels quels, `emphasis` en `--ia` |
 | tuile : phrase en `--muted` | `tile.text` |
 | tuile : bouton « Explorer ma méthode IA » | `tile.button` ; flèche décorative du front |
-| page : titre « L'IA, *dans le produit* et au quotidien » | `page.title` (même règle que `tile.hook`) |
+| page : titre | `page.title` (même règle que `tile.hook`) |
 | page : chapeau | `page.intro` |
-| sommaire : sept pastilles | `page.<partie>.navLabel`, dans l'ordre fixe method, team, guardrails, tools, example, level, product ; numéro et nom du sommaire : front |
-| partie : étiquette « 01 · ma méthode », titre `<h3>` | numéro du front + `label` ; `title` |
-| 01 méthode | `method.steps[]` (`title`, `text` ; numéro = position), `method.note` |
-| 02 équipe d'agents | `team.diagramLabel` (nom accessible du schéma), `lead`, `coordinator`, `agents.title`, `agents.families[]` (`name`, `roles[]`), `checks.title`, `checks.items[]`, `checks.conclusion` (texte en relief), `principles[]` |
-| 03 garde-fous | `guardrails.items[]`, `guardrails.note` |
-| 04 outils | `tools.groups[]` (`name`, `tools[]` : `title`, `text`) |
-| 05 exemple concret | `example.figures[]` (`value`, `text`), `example.highlights[]`, `example.source` (`note`, `linkLabel`, `url` du dépôt) ; relevé du 30 nov. 2026, dans les textes, sans mise à jour automatique |
-| 06 niveau | `level.scaleLabel` (nom de la liste), `levels[]`, `currentLevel` (rang marqué, `aria-current`), `currentLabel`, `nextLabel` (niveau suivant), `nextTitle`, `nextSteps[]`, `note` |
-| 07 dans le produit | `product.items[]` (`meta`, `title`, `text`), `product.note` ; aucun résultat Nopillo (décision 3) |
+| partie : étiquette « 01 · … », titre `<h3>` | numéro du front + `<partie>.label` ; `<partie>.title` |
+| 01 où j'en suis | `level.scaleLabel` (nom de la liste), `levels[]`, `currentLevel` (rang marqué, `aria-current`, au plus le nombre de niveaux), `currentLabel`, `nextLabel` (niveau suivant), `note` |
+| 02 ma méthode | `method.steps[]` (`AiEntry` ; numéro = position) |
+| 03 deux boucles | `loops.development` (`title`, `frequency`, `stages[]`, `repeatLabel`, `text`), `loops.improvement` (`title`, `frequency`, `items[]`) |
+| 04 mon équipe d'agents | `team.diagramLabel` (nom accessible du schéma), `lead`, `coordinator` (`AiEntry`), `agents` (`title`, `text`, `tags[]`), `principles[]` (`title` en gras, `text` éventuellement vide) |
+| 05 exemples | `examples.items[]` (`AiEntry`), `examples.projectsLinkLabel` (lien vers la section projets) |
+| 06 dans le produit | `product.items[]` (`AiEntry`) ; aucun résultat Nopillo chiffré |
 | appel final | `page.closingQuestion` ; bouton « Lancer l'entretien » et `mailto:` : front |
 
 Un `AiEntry` (`title`, `text`) se rend « **titre** texte ». `aiOverview: null` garde l'état prévu par
