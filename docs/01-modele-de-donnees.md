@@ -143,24 +143,16 @@ la ligne de la langue d'origine manque (la recommandation reste servie).
 
 ### ai_overview (une seule ligne, id = 1, BF-5)
 id, deleted_at ; pas de `published` (comme profile).
-ai_overview_translations : title, in_product_label, in_product_items `text[]` (au moins un élément, aucun vide),
-daily_label, daily_text, tous non vides.
-ai_overview_skills : ai_overview_id, skill_id, sort_order (PK composite).
+ai_overview_translations : ai_overview_id, locale (PK composite), puis, toutes `not null` :
+- la tuile (BF-20) : tile_tags `text[]` (au moins un élément, aucun vide), tile_hook_lead,
+  tile_hook_emphasis, tile_text, tile_button (non vides), tile_hook_tail (vide permis : les trois
+  morceaux de l'accroche en relief se concatènent tels quels) ;
+- la page : page `jsonb` (objet portant title, intro, level, method, loops, team, examples, product et
+  closingQuestion ; forme = `AiOverviewPageSchema` du contrat, validée par le dépôt à chaque lecture).
 
-Handoff v7 (brief back-007, BF-20, 10 déc. 2026), colonnes ajoutées à ai_overview_translations, toutes
-`not null` : tile_tags `text[]` (au moins un élément, aucun vide), tile_hook_lead, tile_hook_emphasis,
-tile_text, tile_button, page_title_lead, page_title_emphasis, page_intro, page_closing_question (non vides),
-tile_hook_tail et page_title_tail (vides permis : les trois morceaux d'un texte mis en relief se
-concatènent tels quels), page_parts `jsonb` (objet des sept parties de la page IA : method, team,
-guardrails, tools, example, level, product ; forme = `AiOverviewPagePartsSchema` du contrat). Pas de
-nouvelle table : soft delete de `ai_overview`, repli par ligne entier (tuile, page et parties). title,
-in_product_*, daily_* et ai_overview_skills restent servis jusqu'au nettoyage BF-23, qui les supprime.
-
-Page IA v8 (lot 121, BF-31, migration 0023, 15 déc. 2026), une colonne ajoutée à ai_overview_translations :
-page_v8 `jsonb not null` (objet portant title, intro, level, method, loops, team, examples, product et
-closingQuestion ; forme = `AiOverviewPageV8Schema` du contrat, servie sous `AiOverview.pageV8` avec
-BF-32). Changement additif : les colonnes v7 (page_*, page_parts) restent servies jusqu'à un lot de
-nettoyage après le lot front ; `tile_text` porte la nouvelle accroche de la tuile. Même repli par ligne.
+Soft delete de `ai_overview`, repli par ligne entier (tuile et page). État après la migration 0024
+(lot 125, BF-35) : une seule page, la v8 ; les colonnes des sections v6 et v7 et la table de liaison
+aux compétences ont été supprimées.
 
 ## Ce qui disparaît de la V2
 panels, color_themes (présentation), colonnes github/linkedin/freelance_website du profil
