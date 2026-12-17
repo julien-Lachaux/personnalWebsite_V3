@@ -75,11 +75,12 @@ describe("tailles de texte d'Expérience (D45)", () => {
     }
   });
 
-  it("le titre d'une carte prend le token de titre de tuile, pas une taille écrite en dur", () => {
-    for (const desktop of [false, true]) {
-      expect(fontSize(files['CardHeader']!, '.card-header__title', desktop)).toBe(
-        '--font-size-h3-tile',
-      );
-    }
+  it("le titre d'une carte : 22 px sous 1024 px, 20 px au-delà (maquette v8, D84), en jetons rem", () => {
+    const header = files['CardHeader']!;
+    expect(fontSize(header, '.card-header__title', false)).toBe('--font-size-h3-tile');
+    expect(fontSize(header, '.card-header__title', true)).toBe('--font-size-xp-card-title-desktop');
+    expect(read('../../assets/css/tokens.css')).toMatch(
+      /--font-size-xp-card-title-desktop:\s*1\.25rem;/,
+    );
   });
 });

@@ -83,6 +83,7 @@
      design-tokens.json : relevés par getComputedStyle sur les planches S-mobile-390 et S-fullhd-1920. */
   --font-size-profile-title-mobile: 2.25rem; /* 36 px, titre du Profil sous 768 px */
   --font-size-situation-format-mobile: 1.25rem; /* 20 px, format recherché sous 1024 px */
+  --font-size-xp-card-title-desktop: 1.25rem; /* 20 px, titre d'une carte d'XP dès 1024 px */
 
   /* Facteur de la taille racine (réglage « taille du texte », SPEC § 10.1), lu par base.css. */
   --text-scale: 1;

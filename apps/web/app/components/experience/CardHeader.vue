@@ -41,6 +41,13 @@ defineProps<{
   letter-spacing: -0.01em;
 }
 
+/* 22 px sous 1024 px, 20 px au-delà, comme la maquette v8 (L143). */
+@media (min-width: 1024px) {
+  .card-header__title {
+    font-size: var(--font-size-xp-card-title-desktop);
+  }
+}
+
 .card-header__org {
   color: var(--accent);
   font-size: var(--font-size-body);
