@@ -124,8 +124,11 @@ const { t } = useI18n();
 
 const root = ref<HTMLElement | null>(null);
 const contents: Partial<Record<TileId, HTMLElement>> = {};
-/** Tuiles dont le contenu change quand elles sont agrandies (slots de `HomePage`). */
-const VARIANT: readonly TileId[] = ['ai'];
+/**
+ * Tuiles dont le contenu change quand elles sont agrandies (slots de `HomePage`) : IA (page à la place
+ * de la tuile) et Profil (parcours et stack seulement dans la forme agrandie, D85).
+ */
+const VARIANT: readonly TileId[] = ['ai', 'profile'];
 /** Bouton « Explorer » de la tuile IA (classe de AiTile, comme la CSS du pied) et sa hauteur. */
 const AI_BUTTON = '.ai-tile__button';
 let aiButton: Element | null = null;
