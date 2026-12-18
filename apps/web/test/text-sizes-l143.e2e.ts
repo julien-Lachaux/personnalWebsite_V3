@@ -52,10 +52,8 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         'font-size',
         bySheet(page, 20, 18),
       );
-      // « Lire mon parcours et ma stack » n'existe que dans la tuile du bureau.
-      if (!tabsMode(page)) {
-        await expect(visible(page, '.profile__more')).toHaveCSS('font-size', '15px');
-      }
+      // Le bouton « Lire mon parcours et ma stack » de la maquette n'existe plus (D85).
+      await expect(page.locator('.profile__more')).toHaveCount(0);
     });
 
     test('coquille : sélecteur de langue, barre d’actions et panneau d’accessibilité', async ({

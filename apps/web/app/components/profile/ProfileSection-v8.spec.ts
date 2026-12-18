@@ -73,28 +73,26 @@ describe('ProfileSection v8 (V8-1, V8-4)', () => {
     expect(wrapper.find('.profile__mission').exists()).toBe(false);
   });
 
-  it('en mosaïque : intro et encadré, puis un vrai bouton à la place du parcours et de la stack', async () => {
+  it('en mosaïque : intro et encadré, sans parcours, sans stack ni bouton à leur place (D85)', async () => {
     const wrapper = await mountSuspended(ProfileSection, { props: { ...props, expanded: false } });
 
     expect(wrapper.find('.situation').exists()).toBe(true);
     expect(wrapper.find('.profile__background').exists()).toBe(false);
     expect(wrapper.find('.profile-stack').exists()).toBe(false);
-    const button = wrapper.get('button.profile__more');
-    expect(button.attributes('type')).toBe('button');
-    await button.trigger('click');
-    expect(wrapper.emitted('open')).toHaveLength(1);
+    // Seuls les liens de réseaux sont des contrôles : aucun bouton dans la tuile.
+    expect(wrapper.findAll('button')).toHaveLength(0);
   });
 
   it.each([
     ['/', 'Lire mon parcours et ma stack'],
     ['/en', 'Read my background and stack'],
-  ])('%s : libellé du bouton', async (route, label) => {
+  ])('%s : le libellé de l’ancien bouton n’apparaît nulle part (D85)', async (route, label) => {
     const wrapper = await mountSuspended(ProfileSection, {
       route,
       props: { ...props, expanded: false },
     });
 
-    expect(wrapper.get('.profile__more').text()).toBe(label);
+    expect(wrapper.text()).not.toContain(label);
   });
 
   it.each([

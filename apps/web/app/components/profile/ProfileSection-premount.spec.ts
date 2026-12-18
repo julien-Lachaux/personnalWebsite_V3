@@ -6,7 +6,7 @@ import { type LinksView, type ProfileView, type StatusView } from '../../data/cv
 import ProfileSection from './ProfileSection.vue';
 
 // Profil avant le montage (page générée, D49) : la largeur est inconnue, le HTML porte les deux formes
-// (parcours et stack de l'onglet, bouton de la mosaïque) et la CSS choisit au seuil de 1024 px
+// (parcours et stack de l'onglet ; la mosaïque n'a pas de bouton à leur place, D85) et la CSS choisit au seuil de 1024 px
 // (test/profile-premount.e2e.ts). Une fois la coquille montée, une seule forme est rendue.
 
 const view = {
@@ -59,22 +59,21 @@ async function mountProfile(expanded: boolean, premount?: boolean): Promise<VueW
 }
 
 describe('ProfileSection avant le montage (D49)', () => {
-  it('rend parcours, stack et bouton, chacun marqué de sa forme', async () => {
+  it('rend parcours et stack, marqués de la forme complète, sans bouton (D85)', async () => {
     const wrapper = await mountProfile(false, true);
 
     expect(wrapper.get('.profile__background').classes()).toContain('profile__premount-full');
     expect(wrapper.get('.profile-stack').classes()).toContain('profile__premount-full');
     expect(wrapper.findAll('.profile-stack__item')).toHaveLength(view.stack.length);
-    expect(wrapper.get('.profile__more').classes()).toContain('profile__premount-short');
-    expect(wrapper.get('.profile__more').classes()).not.toContain('profile__premount-full');
+    expect(wrapper.findAll('button')).toHaveLength(0);
   });
 
-  it('mosaïque montée : le bouton seul, sans marque', async () => {
+  it('mosaïque montée : ni parcours, ni stack, ni bouton (D85)', async () => {
     const wrapper = await mountProfile(false);
 
     expect(wrapper.find('.profile-stack').exists()).toBe(false);
     expect(wrapper.find('.profile__background').exists()).toBe(false);
-    expect(wrapper.get('.profile__more').classes()).toEqual(['profile__more']);
+    expect(wrapper.findAll('button')).toHaveLength(0);
   });
 
   it.each([false, true])(
@@ -82,7 +81,7 @@ describe('ProfileSection avant le montage (D49)', () => {
     async (premount) => {
       const wrapper = await mountProfile(true, premount);
 
-      expect(wrapper.find('.profile__more').exists()).toBe(false);
+      expect(wrapper.findAll('button')).toHaveLength(0);
       expect(wrapper.get('.profile__background').classes()).toEqual(['profile__background']);
       expect(wrapper.get('.profile-stack').classes()).not.toContain('profile__premount-full');
     },

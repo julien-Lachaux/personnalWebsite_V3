@@ -4,8 +4,8 @@ import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.j
 
 // L143-05 (décision de Julien du 17 déc. 2026 : « pour les polices d'écriture, on prend la police de la
 // maquette ») : police calculée relevée par `getComputedStyle` sur les planches v8 `S-mobile-390` et
-// `S-fullhd-1920`, élément par élément, FR et EN. Deux écarts : le bouton « Lire mon parcours et ma
-// stack » (tuile du bureau) et les étiquettes de la pile du Profil, en Space Grotesk sur la maquette.
+// `S-fullhd-1920`, élément par élément, FR et EN. Un écart : les étiquettes de la pile du Profil, en
+// Space Grotesk sur la maquette. Le bouton « Lire mon parcours et ma stack » n'existe plus (D85).
 // Le titre « stack » est le témoin : il reste en JetBrains Mono.
 
 const LOCALES = {
@@ -44,18 +44,9 @@ for (const code of Object.keys(LOCALES) as (keyof typeof LOCALES)[]) {
       await expect(visible(page, '.profile-stack__title')).toHaveCSS('font-family', MONO);
     });
 
-    test('Profil : « Lire mon parcours et ma stack » en Space Grotesk au bureau', async ({
-      page,
-    }) => {
+    test('Profil : pas de bouton « Lire mon parcours et ma stack » (D85)', async ({ page }) => {
       await gotoMounted(page, locale.path);
-      const more = page.getByRole('button', { name: locale.more, exact: true });
-      if (tabsMode(page)) {
-        // Le bouton n'existe que dans la tuile du bureau.
-        await expect(more.filter({ visible: true })).toHaveCount(0);
-        return;
-      }
-      await expect(more).toHaveCSS('font-family', SANS);
-      await expect(more).toHaveCSS('font-size', '15px');
+      await expect(page.getByRole('button', { name: locale.more, exact: true })).toHaveCount(0);
     });
   });
 }

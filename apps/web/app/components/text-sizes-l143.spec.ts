@@ -96,7 +96,6 @@ const EXPECTED: readonly (readonly [string, string, string, string])[] = [
     '--font-size-situation-format-mobile',
     '--font-size-lead-mobile',
   ],
-  ['./profile/ProfileSection.vue', '.profile__more', '--font-size-body', '--font-size-body'],
   [
     './shell/LanguageSwitch.vue',
     '.language-switch',

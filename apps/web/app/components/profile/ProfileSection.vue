@@ -2,14 +2,14 @@
 // Section Profil (SPEC v8 V8-1 et V8-4, D72, D75, D78), dans cet ordre : pastille de disponibilité, titre
 // et pastille « senior » sur une ligne, sous-titre (un point décoratif devant chaque élément, aucun point
 // orphelin), intro, encadré Statut (qui porte la mission), puis parcours et stack dans le bloc agrandi et
-// l'onglet, ou le bouton « Lire mon parcours et ma stack » en mosaïque, enfin les liens de réseaux. Sans
+// l'onglet seulement (en mosaïque, aucun bouton à leur place : D85), enfin les liens de réseaux. Sans
 // `status` (cas que la v8 ne définit pas), ni pastille ni encadré : la mission reste un paragraphe, à sa
 // place d'avant la v8, entre le sous-titre et l'intro. Contenu : vues de
 // `CvView` (jamais le contrat). Le `h2` de la section est celui de la coquille (`AppShell`).
 //
 // Avant le montage (`premount`, page générée, D49), la largeur est inconnue : la forme courte rend aussi
 // parcours et stack, et la CSS choisit (sous 1024 px, la forme de l'onglet ; au-delà, celle de la tuile,
-// sauf sans JavaScript, où le bouton ne ferait rien).
+// sauf sans JavaScript, où la tuile ne s'agrandirait pas).
 //
 // Aucune hypothèse de hauteur : le contenu garde sa taille normale et la tuile défile si besoin (D41).
 // Les tailles de texte sont en `rem`, suivent le réglage de taille du texte et reprennent celles de la
@@ -36,7 +36,7 @@ const props = withDefaults(
     titleTag?: 'h1' | 'div';
     /** `CvView.status` : pastille et encadré Statut. */
     status?: StatusView | undefined;
-    /** Faux : tuile de la mosaïque (bouton à la place du parcours et de la stack). */
+    /** Faux : tuile de la mosaïque (sans parcours ni stack). */
     expanded?: boolean;
     /** Vrai : coquille pas encore montée, les deux formes sont rendues. */
     premount?: boolean;
@@ -54,11 +54,6 @@ const props = withDefaults(
     stack: () => [],
   },
 );
-
-const emit = defineEmits<{
-  /** Bouton « Lire mon parcours et ma stack » : l'appelant agrandit le Profil. */
-  open: [];
-}>();
 
 const { t } = useI18n();
 
@@ -100,15 +95,6 @@ const hasPill = computed(
       </p>
       <ProfileStack :items="stack" :class="{ 'profile__premount-full': !expanded }" />
     </template>
-    <button
-      v-if="!expanded"
-      type="button"
-      class="profile__more"
-      :class="{ 'profile__premount-short': premount }"
-      @click="emit('open')"
-    >
-      {{ t('profile.more') }}
-    </button>
     <SocialLinks :github="links.github" :linkedin="links.linkedin" />
   </div>
 </template>
@@ -171,31 +157,7 @@ const hasPill = computed(
   font-size: var(--font-size-lead-mobile);
 }
 
-.profile__more {
-  align-self: flex-start;
-  box-sizing: border-box;
-  min-height: 2.75rem;
-  max-width: 100%;
-  padding: 0.5rem 1rem;
-  border: var(--border-width) solid var(--line-control);
-  border-radius: var(--radius-chip);
-  background: transparent;
-  color: var(--text);
-  /* Space Grotesk et 15 px, comme la maquette v8 (L143). */
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-bold);
-  text-align: start;
-  cursor: pointer;
-}
-
 /* Avant le montage : une forme par largeur, au seuil de la mosaïque. */
-@media (max-width: 1023px) {
-  .profile .profile__more.profile__premount-short {
-    display: none;
-  }
-}
-
 @media (min-width: 1024px) {
   .profile .profile__premount-full {
     display: none;
@@ -209,10 +171,6 @@ const hasPill = computed(
 
   .profile p.profile__premount-full {
     display: block;
-  }
-
-  .profile .profile__more.profile__premount-short {
-    display: none;
   }
 }
 

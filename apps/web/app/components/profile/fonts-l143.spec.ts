@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 // L143-05 (décision de Julien du 17 déc. 2026 : « pour les polices d'écriture, on prend la police de la
 // maquette »). Planches v8 `S-mobile-390` et `S-fullhd-1920`, police calculée relevée par
-// `getComputedStyle` : le bouton « Lire mon parcours et ma stack » et les étiquettes de la pile du Profil
-// sont en Space Grotesk (aux deux largeurs pour la pile), pas en JetBrains Mono. Lecture du CSS des
+// `getComputedStyle` : les étiquettes de la pile du Profil sont en Space Grotesk (aux deux largeurs), pas
+// en JetBrains Mono. Le bouton « Lire mon parcours et ma stack » de la maquette n'existe plus (D85). Lecture du CSS des
 // composants : jsdom ne calcule pas les feuilles `scoped`. La police rendue est vérifiée par
 // `test/fonts-l143.e2e.ts`.
 
@@ -22,12 +22,12 @@ function fontFamily(source: string, selector: string): string {
 }
 
 describe('polices du Profil de la maquette v8 (L143-05, D84)', () => {
-  it.each([
-    ['./ProfileSection.vue', '.profile__more', '« Lire mon parcours et ma stack »'],
-    ['./ProfileStack.vue', '.profile-stack__item', 'étiquette de la pile'],
-  ])('%s %s (%s) : Space Grotesk', (file, selector) => {
-    expect(fontFamily(read(file), selector)).toBe('--font-sans');
-  });
+  it.each([['./ProfileStack.vue', '.profile-stack__item', 'étiquette de la pile']])(
+    '%s %s (%s) : Space Grotesk',
+    (file, selector) => {
+      expect(fontFamily(read(file), selector)).toBe('--font-sans');
+    },
+  );
 
   it('témoin : le titre « stack » reste en JetBrains Mono, comme sur la planche', () => {
     expect(fontFamily(read('./ProfileStack.vue'), '.profile-stack__title')).toBe('--font-mono');
