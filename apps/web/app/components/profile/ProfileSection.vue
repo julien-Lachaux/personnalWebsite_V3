@@ -125,7 +125,7 @@ const hasPill = computed(
   flex-flow: row wrap;
   gap: 0.25rem 1rem;
   color: var(--violet);
-  font-size: var(--font-size-lead);
+  font-size: var(--font-size-body-mobile);
   font-weight: var(--font-weight-medium);
   letter-spacing: -0.01em;
   line-height: 1.4;
@@ -166,6 +166,11 @@ const hasPill = computed(
   font-weight: var(--font-weight-semibold);
 }
 
+/* 18 px sous 1024 px, 17 px au-delà, comme la maquette v8 (L143). */
+.profile__intro {
+  font-size: var(--font-size-lead-mobile);
+}
+
 .profile__more {
   align-self: flex-start;
   box-sizing: border-box;
@@ -176,8 +181,9 @@ const hasPill = computed(
   border-radius: var(--radius-chip);
   background: transparent;
   color: var(--text);
-  font-family: var(--font-mono);
-  font-size: var(--font-size-small);
+  /* Space Grotesk et 15 px, comme la maquette v8 (L143). */
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
   font-weight: var(--font-weight-bold);
   text-align: start;
   cursor: pointer;
@@ -215,11 +221,13 @@ const hasPill = computed(
     gap: 1rem;
   }
 
-  .profile__taglines,
   .profile__mission,
-  .profile__intro,
   .profile__background {
     font-size: var(--font-size-body-mobile);
+  }
+
+  .profile__intro {
+    font-size: var(--font-size-lead);
   }
 }
 </style>

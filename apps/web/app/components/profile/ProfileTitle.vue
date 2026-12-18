@@ -55,7 +55,7 @@ withDefaults(
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: var(--font-size-h1-mobile);
+  font-size: var(--font-size-profile-title-mobile);
   font-weight: var(--font-weight-regular);
   line-height: 1.04;
   letter-spacing: -0.02em;
@@ -91,15 +91,11 @@ withDefaults(
   }
 }
 
+/* Maquette v8 (L143) : 40 px au bureau, planche 1920 comprise ; la tablette (768 à 1023 px), absente
+   des planches, garde sa taille. */
 @media (min-width: 1024px) {
   .profile-title {
     font-size: var(--font-size-h1-portable);
-  }
-}
-
-@media (min-width: 1200px) {
-  .profile-title {
-    font-size: var(--font-size-h1-desktop);
   }
 }
 </style>

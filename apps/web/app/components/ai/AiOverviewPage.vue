@@ -156,7 +156,7 @@ const file = SECTION_FILES.ai;
 .ai-page__intro {
   margin: 0;
   max-width: 40rem;
-  font-size: var(--font-size-lead);
+  font-size: var(--font-size-lead-mobile);
   line-height: 1.5;
 }
 
@@ -222,9 +222,14 @@ const file = SECTION_FILES.ai;
     height: 5.25rem;
   }
 
+  /* Planche 1920 de la maquette v8 (L143) : accroche à 17 px, bouton « Lancer l'entretien » à 15 px. */
   .ai-page__intro {
-    font-size: var(--font-size-lead-mobile);
+    font-size: var(--font-size-lead);
     line-height: 1.55;
+  }
+
+  .ai-page__closing .ai-page__contact.base-button--solid {
+    font-size: var(--font-size-body);
   }
 
   .ai-page__closing {

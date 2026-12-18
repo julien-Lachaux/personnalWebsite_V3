@@ -60,7 +60,8 @@ const id = useId();
   padding: 0.3125rem 0.625rem;
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-chip);
-  font-family: var(--font-mono);
+  /* Space Grotesk, comme la maquette v8 (L143-05). */
+  font-family: var(--font-sans);
   font-size: var(--font-size-small);
   line-height: 1.35;
   overflow-wrap: anywhere;

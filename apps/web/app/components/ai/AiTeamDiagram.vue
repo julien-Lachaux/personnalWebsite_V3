@@ -147,8 +147,16 @@ defineProps<{ team: AiTeamPartView }>();
   gap: 0.5rem;
   margin: 0;
   padding-left: 1.125rem;
-  font-size: var(--font-size-body-mobile);
+  font-size: var(--font-size-lead);
   line-height: 1.5;
+}
+
+/* Tailles de la maquette v8 (décision de Julien du 16 déc. 2026, L143) : planche 390 sous 1024 px,
+   planche 1920 au-delà. */
+@media (min-width: 1024px) {
+  .ai-crew__principles {
+    font-size: var(--font-size-body-mobile);
+  }
 }
 
 @container ai-page (min-width: 42rem) {

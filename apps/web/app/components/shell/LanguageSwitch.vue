@@ -70,6 +70,12 @@ const target = computed<'fr' | 'en'>(() => (current.value === 'fr' ? 'en' : 'fr'
     width: var(--touch-target);
     height: var(--touch-target);
   }
+
+  /* En-tête mobile : sélecteur à 12 px, comme le nom de fichier (maquette v8, L143). */
+  .language-switch,
+  .language-switch .shell-icon-button {
+    font-size: var(--font-size-mobile-header-file);
+  }
 }
 
 .language-switch__separator {

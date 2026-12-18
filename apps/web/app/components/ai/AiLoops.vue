@@ -140,8 +140,17 @@ defineProps<{ loops: AiLoopsPartView }>();
 .ai-loops__items {
   margin: 0;
   color: var(--muted);
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-body-mobile);
   line-height: 1.5;
+}
+
+/* Tailles de la maquette v8 (décision de Julien du 16 déc. 2026, L143) : planche 390 sous 1024 px,
+   planche 1920 au-delà. */
+@media (min-width: 1024px) {
+  .ai-loops__text,
+  .ai-loops__items {
+    font-size: var(--font-size-body);
+  }
 }
 
 .ai-loops__items {
