@@ -53,6 +53,7 @@ import {
 import { useActionBar } from '../../composables/shell/useActionBar.js';
 import { useContactLink } from '../../composables/shell/useContactLink.js';
 import { useLegacyAnchor } from '../../composables/shell/useLegacyAnchor.js';
+import { useLocaleSwitch } from '../../composables/shell/useLocaleSwitch.js';
 import { useScrollHint } from '../../composables/shell/useScrollHint.js';
 import { useShellMode } from '../../composables/shell/useShellMode.js';
 import ActionBar from './ActionBar.vue';
@@ -121,10 +122,20 @@ if (useContactLink().value === null) {
 useLegacyAnchor();
 
 const mode = useShellMode();
+// Changement de langue : la page de l'autre langue reprend la tuile agrandie et l'onglet (WCAG 3.2.2).
+const localeSwitch = useLocaleSwitch();
+const carried = localeSwitch.takeView();
 /** Onglet affiché en mode `tabs`. */
-const tab = ref<SectionId>('profile');
+const tab = ref<SectionId>(carried?.tab ?? 'profile');
 /** Section choisie dans la barre du haut ; `null` : vue d'ensemble. */
-const active = ref<SectionId | null>(null);
+const active = ref<SectionId | null>(carried?.active ?? null);
+watch(
+  [active, tab],
+  () => {
+    localeSwitch.keepView({ active: active.value, tab: tab.value });
+  },
+  { immediate: true },
+);
 /** Sens d'entrée de la section qui vient d'être choisie ; `null` au chargement (aucun glissement). */
 const slide = ref<'right' | 'left' | null>(null);
 

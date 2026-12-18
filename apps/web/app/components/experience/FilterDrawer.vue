@@ -166,7 +166,7 @@ const linkedMainStack = computed(() =>
   margin-inline-end: 0.25rem;
   color: var(--violet);
   font-family: var(--font-mono);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-meta);
   font-weight: var(--font-weight-bold);
 }
 
@@ -178,6 +178,11 @@ const linkedMainStack = computed(() =>
 
 .filter-drawer__close {
   align-self: flex-end;
+}
+
+/* « Toutes les technos (N) » à 15 px, « Fermer » restant à 14 px (maquette v8, L143). */
+.filter-drawer__actions .base-button--link {
+  font-size: var(--font-size-body);
 }
 
 .filter-drawer__chevron {

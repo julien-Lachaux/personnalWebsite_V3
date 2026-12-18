@@ -89,7 +89,7 @@ const marks = computed(() =>
 .ai-scale__label {
   flex: 1 1 11.25rem;
   min-width: 0;
-  font-size: var(--font-size-body-mobile);
+  font-size: var(--font-size-lead);
   font-weight: var(--font-weight-medium);
   line-height: 1.3;
 }
@@ -123,7 +123,16 @@ const marks = computed(() =>
 
 .ai-scale__note {
   margin: 0;
-  font-size: var(--font-size-body-mobile);
+  font-size: var(--font-size-lead);
   line-height: 1.5;
+}
+
+/* Tailles de la maquette v8 (décision de Julien du 16 déc. 2026, L143) : planche 390 sous 1024 px,
+   planche 1920 au-delà. */
+@media (min-width: 1024px) {
+  .ai-scale__label,
+  .ai-scale__note {
+    font-size: var(--font-size-body-mobile);
+  }
 }
 </style>

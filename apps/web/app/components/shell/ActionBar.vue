@@ -81,8 +81,11 @@ defineProps<{
   min-width: 0;
 }
 
+/* Bouton « CV PDF » de la barre mobile à 15 px, « Lancer l'entretien » restant à 16 px (maquette v8,
+   L143). */
 .action-bar__cv :deep(.cv-menu__trigger) {
   min-width: 0;
+  font-size: var(--font-size-body);
   overflow-wrap: anywhere;
   white-space: normal;
 }
