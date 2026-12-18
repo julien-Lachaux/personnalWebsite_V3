@@ -210,6 +210,11 @@ watch(open, () => {
   gap: 0.625rem;
 }
 
+/* Bouton « Réinitialiser » à 14 px (maquette v8, L143). */
+.a11y-panel__footer .base-button--secondary {
+  font-size: var(--font-size-small);
+}
+
 /* Cible de 44 px (`--touch-target`) à toutes les largeurs (RA-9, puis correction 6 de Julien du 9 déc.
    2026, planche `C-mobile-390-a11y`) ; le texte reste centré verticalement dans la cible. */
 .a11y-panel__link {

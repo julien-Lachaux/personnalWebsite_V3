@@ -165,11 +165,16 @@ const versionOptions = computed<SegmentedOption<QuoteVersion>[]>(() =>
   margin-inline-start: -0.25rem;
 }
 
+/* Maquette v8 (L143) : note de traduction à 13 px, options « Traduction / Original » à 14 px. */
 .recos__note {
   margin: 0;
   color: var(--muted);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-meta);
   line-height: 1.5;
+}
+
+.recos__versions :deep(.segmented__option) {
+  font-size: var(--font-size-small);
 }
 
 .recos__list {

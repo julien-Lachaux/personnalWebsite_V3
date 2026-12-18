@@ -8,8 +8,8 @@
 // - Profil : le grand titre visible est celui de `ProfileTitle` (balise `div`) ; le `h1` de la page est
 //   celui de la coquille, masqué visuellement (un seul `h1`).
 // - Profil (V8-1, V8-4, D72) : pastille et encadré Statut (`view.status`) dans la tuile comme dans le bloc
-//   agrandi et l'onglet ; stack (`view.stack`) dans le bloc agrandi et l'onglet seulement, à sa place en
-//   mosaïque le bouton « Lire mon parcours et ma stack », qui ouvre la section (`open` du slot). Les
+//   agrandi et l'onglet ; stack (`view.stack`) dans le bloc agrandi et l'onglet seulement, rien à sa place en
+//   mosaïque (D85 : pas de bouton « Lire mon parcours et ma stack »). Les
 //   paragraphes du parcours n'ont pas encore de source dans le contrat : aucun n'est passé.
 // - Expérience : la section a sa propre zone qui défile (la liste sous le filtre) ; elle est donnée à la
 //   coquille (`scrollers`) pour la barre d'actions et la flèche, et la section remplit l'onglet XP.
@@ -92,7 +92,7 @@ usePageSeo(() => ({
     :declaration-url="localePath('/accessibilite')"
     :scrollers="scrollers"
   >
-    <template #profile="{ expanded, premount, open }">
+    <template #profile="{ expanded, premount }">
       <ProfileSection
         :profile="view.profile"
         :links="view.links"
@@ -100,7 +100,6 @@ usePageSeo(() => ({
         :expanded="expanded"
         :premount="premount"
         :stack="view.stack"
-        @open="open"
       />
     </template>
     <template #experience>

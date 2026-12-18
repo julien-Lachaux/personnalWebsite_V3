@@ -6,11 +6,25 @@
 // décoratif. Le lien garde la cible tactile des contrôles de la barre (44 px sous 1024 px).
 // D43 : le texte courant occupe la même boîte que le lien (séparateur fixe d'une langue à l'autre) et
 // prend la couleur d'accent (≥ 5,3:1 sur les fonds de barre dans les quatre palettes).
-import { computed } from 'vue';
+// Changement de langue (WCAG 3.2.2, 2.4.3) : le lien marque le changement (`useLocaleSwitch`) ; la page
+// de l'autre langue garde la vue de la coquille et son sélecteur reprend le focus, sur le lien revenu
+// à l'autre langue, au lieu de le laisser retomber sur `<body>`.
+import { computed, onMounted, ref, type ComponentPublicInstance } from 'vue';
 import { useI18n, useSwitchLocalePath } from '#imports';
+
+import { useLocaleSwitch } from '../../composables/shell/useLocaleSwitch.js';
 
 const { locale } = useI18n();
 const switchLocalePath = useSwitchLocalePath();
+const localeSwitch = useLocaleSwitch();
+const link = ref<ComponentPublicInstance | null>(null);
+
+// Avant que la coquille ne choisisse ses en-têtes, les deux sélecteurs (barre du haut et en-tête mobile)
+// sont montés et la CSS masque l'un d'eux : seul le sélecteur affiché reprend le focus.
+onMounted(() => {
+  const element = link.value!.$el as HTMLElement;
+  if (element.getClientRects().length > 0 && localeSwitch.takeFocus()) element.focus();
+});
 
 const current = computed<'fr' | 'en'>(() => (locale.value === 'fr' ? 'fr' : 'en'));
 const target = computed<'fr' | 'en'>(() => (current.value === 'fr' ? 'en' : 'fr'));
@@ -22,19 +36,23 @@ const target = computed<'fr' | 'en'>(() => (current.value === 'fr' ? 'en' : 'fr'
       <span class="language-switch__current" aria-current="true" lang="fr">FR</span>
       <span class="language-switch__separator" aria-hidden="true">|</span>
       <NuxtLink
+        ref="link"
         :to="switchLocalePath(target)"
         :lang="target"
         :hreflang="target"
         class="shell-icon-button shell-press"
+        @click="localeSwitch.start()"
         >EN</NuxtLink
       >
     </template>
     <template v-else>
       <NuxtLink
+        ref="link"
         :to="switchLocalePath(target)"
         :lang="target"
         :hreflang="target"
         class="shell-icon-button shell-press"
+        @click="localeSwitch.start()"
         >FR</NuxtLink
       >
       <span class="language-switch__separator" aria-hidden="true">|</span>
@@ -69,6 +87,12 @@ const target = computed<'fr' | 'en'>(() => (current.value === 'fr' ? 'en' : 'fr'
   .language-switch__current {
     width: var(--touch-target);
     height: var(--touch-target);
+  }
+
+  /* En-tête mobile : sélecteur à 12 px, comme le nom de fichier (maquette v8, L143). */
+  .language-switch,
+  .language-switch .shell-icon-button {
+    font-size: var(--font-size-mobile-header-file);
   }
 }
 
