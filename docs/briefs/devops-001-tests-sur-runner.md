@@ -44,7 +44,11 @@ inchangé : jamais de déport dans ces deux cas) et avant la prise d'une place :
   vide ou `off` = comportement actuel, **strictement inchangé** ; `runq` = déport ; toute autre
   valeur : message sur la sortie d'erreur, arrêt, code 2 ;
 - avec `runq` : lancer `runq-remote --project siteperso -- "$@"` **sans `exec`** (son code doit
-  être lu) et rendre son code ;
+  être lu) et rendre son code ; **TR-1 bis** (décision de Julien du 18 déc. 2026, 14 h 57 UTC) :
+  `runq-remote --project siteperso -- pnpm exec "$@"`, car la commande déportée n'a pas
+  `node_modules/.bin` dans son `PATH` sur le runner (`sh: turbo: not found`, code 127, au
+  `pnpm check` de TR-4 ; vert par `pnpm exec`, 64 min) ; la base `origin/develop` part avec
+  l'instantané, par `runq-remote` (hors dépôt) ;
 - code **69** et lui seul (rien n'a tourné ; un 75 ou tout autre code de la commande distante est rendu tel quel, sans repli) : selon `TEST_RUNNER_FALLBACK` (environnement puis `.env`,
   même lecture), `local` (défaut : message sur la sortie d'erreur, puis suite du script, donc
   verrou local et exécution sur place) ou `fail` (rendre 69) ; autre valeur : code 2 ;
