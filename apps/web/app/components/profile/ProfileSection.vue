@@ -181,8 +181,8 @@ const hasPill = computed(
   border-radius: var(--radius-chip);
   background: transparent;
   color: var(--text);
-  font-family: var(--font-mono);
-  /* 15 px, comme la maquette v8 (L143). */
+  /* Space Grotesk et 15 px, comme la maquette v8 (L143). */
+  font-family: var(--font-sans);
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-bold);
   text-align: start;
