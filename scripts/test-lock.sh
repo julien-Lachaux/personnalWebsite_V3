@@ -12,6 +12,13 @@
 #                   chaque place est écrit dans <fichier de la place>.info
 #   TEST_LOCK=0     désactive le verrou (CI si besoin)
 #   TEST_LOCK_HELD  posée à 1 par le verrou : un appel imbriqué (ex. check -> hooks:test) passe directement
+#   TEST_RUNNER     déport sur le runner (lot 146), environnement puis `.env` : absent, vide ou `off`,
+#                   exécution locale sous le verrou ; `runq`, `runq-remote --project siteperso -- <commande…>`
+#                   (file du runner, une tâche à la fois), son code rendu ; autre valeur : arrêt (code 2).
+#                   Jamais de déport sous TEST_LOCK=0 ni TEST_LOCK_HELD=1.
+#   TEST_RUNNER_FALLBACK  runner indisponible (code 69 de runq-remote, rien n'a tourné, ou runq-remote
+#                   absent du PATH) : `local` (défaut, message puis exécution sur place sous le verrou)
+#                   ou `fail` (code 69) ; autre valeur : arrêt (code 2). Tout autre code est rendu tel quel.
 set -euo pipefail
 
 if [ "$#" -eq 0 ]; then
@@ -23,15 +30,61 @@ if [ "${TEST_LOCK:-1}" = "0" ] || [ "${TEST_LOCK_HELD:-}" = "1" ]; then
   exec "$@"
 fi
 
-slots="${TEST_LOCK_SLOTS-}"
 env_file="$(dirname "${BASH_SOURCE[0]}")/../.env"
-if [ -z "${TEST_LOCK_SLOTS+x}" ] && [ -f "$env_file" ]; then
-  # Dernière affectation du .env, guillemets et espaces de bord retirés.
-  slots="$(sed -n 's/^[[:space:]]*TEST_LOCK_SLOTS[[:space:]]*=[[:space:]]*//p' "$env_file" | tail -n 1)"
-  slots="${slots%"${slots##*[![:space:]]}"}"
-  slots="${slots#[\"\']}"
-  slots="${slots%[\"\']}"
-fi
+
+# Valeur d'un réglage : l'environnement s'il la définit, sinon la dernière affectation du `.env`
+# racine, guillemets et espaces de bord retirés ; vide sinon.
+setting() {
+  local name="$1" value
+  if [ -n "${!name+x}" ]; then
+    printf '%s' "${!name}"
+    return
+  fi
+  [ -f "$env_file" ] || return 0
+  value="$(sed -n "s/^[[:space:]]*${name}[[:space:]]*=[[:space:]]*//p" "$env_file" | tail -n 1)"
+  value="${value%"${value##*[![:space:]]}"}"
+  value="${value#[\"\']}"
+  value="${value%[\"\']}"
+  printf '%s' "$value"
+}
+
+runner="$(setting TEST_RUNNER)"
+case "$runner" in
+  "" | off) ;;
+  runq)
+    fallback="$(setting TEST_RUNNER_FALLBACK)"
+    fallback="${fallback:-local}"
+    if [ "$fallback" != "local" ] && [ "$fallback" != "fail" ]; then
+      echo "test-lock : TEST_RUNNER_FALLBACK invalide (« $fallback ») : local ou fail." >&2
+      exit 2
+    fi
+    status=0
+    if command -v runq-remote >/dev/null 2>&1; then
+      # Sans exec : le code de runq-remote doit être lu (69 : rien n'a tourné sur le runner).
+      runq-remote --project siteperso -- "$@" || status=$?
+    else
+      echo "test-lock : runq-remote absent du PATH." >&2
+      status=69
+    fi
+    if [ "$status" -ne 69 ]; then
+      exit "$status"
+    fi
+    if [ "$fallback" = "fail" ]; then
+      echo "test-lock : runner indisponible, rien n'a tourné (TEST_RUNNER_FALLBACK=fail)." >&2
+      exit 69
+    fi
+    echo "test-lock : runner indisponible, exécution locale sous le verrou." >&2
+    # La commande tourne ici : un test-lock.sh qu'elle lance sans TEST_LOCK_HELD (tests du verrou)
+    # ne doit pas repartir vers le runner.
+    export TEST_RUNNER=off
+    ;;
+  *)
+    echo "test-lock : TEST_RUNNER invalide (« $runner ») : off ou runq." >&2
+    exit 2
+    ;;
+esac
+
+slots="$(setting TEST_LOCK_SLOTS)"
 slots="${slots:-2}"
 if [ "$slots" = "auto" ]; then
   # Un jeu de tests (TEST_MAX_WORKERS=2 processus Vitest, plus vue-tsc ou tsc et turbo) occupe environ
