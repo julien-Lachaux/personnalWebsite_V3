@@ -98,11 +98,25 @@ function localCommand(dir) {
 
 const ranLocally = (dir) => existsSync(join(dir, 'local'));
 
+/** Arguments attendus par runq-remote : projet, puis la commande sous `pnpm exec` (lot 146, TR-1 bis). */
+const remoteCall = (args) => ['--project', 'siteperso', '--', 'pnpm', 'exec', ...args];
+
+test('la commande déportée commence par pnpm exec, suivie des arguments intacts', () => {
+  const { dir, copy, env } = setup();
+  const args = ['sh', '-c', 'turbo run lint && echo "fin"'];
+  const result = run(copy, { ...env, TEST_RUNNER: 'runq' }, args);
+  assert.equal(result.status, 0);
+  const received = remoteArgs(dir);
+  const command = received.slice(received.indexOf('--') + 1);
+  assert.deepEqual(command.slice(0, 2), ['pnpm', 'exec']);
+  assert.deepEqual(command.slice(2), args);
+});
+
 test('TEST_RUNNER=runq dans l’environnement : déport, commande non lancée sur place', () => {
   const { dir, copy, env } = setup();
   const result = run(copy, { ...env, TEST_RUNNER: 'runq' }, localCommand(dir));
   assert.equal(result.status, 0);
-  assert.deepEqual(remoteArgs(dir), ['--project', 'siteperso', '--', ...localCommand(dir)]);
+  assert.deepEqual(remoteArgs(dir), remoteCall(localCommand(dir)));
   assert.equal(ranLocally(dir), false);
   assert.match(result.stderr, /faux runq-remote/);
 });
@@ -113,7 +127,7 @@ test('TEST_RUNNER=runq lu dans le .env (guillemets, espaces, dernière affectati
   });
   const result = run(copy, env, ['true']);
   assert.equal(result.status, 0);
-  assert.deepEqual(remoteArgs(dir), ['--project', 'siteperso', '--', 'true']);
+  assert.deepEqual(remoteArgs(dir), remoteCall(['true']));
 });
 
 test('l’environnement l’emporte sur le .env', () => {
@@ -131,7 +145,7 @@ test('arguments transmis tels quels : espaces, guillemets, arguments vides', () 
   const args = ['node', '-e', 'console.log("a b")', '', "l'apostrophe", '  bords  ', '$HOME', '*'];
   const result = run(copy, { ...env, TEST_RUNNER: 'runq' }, args);
   assert.equal(result.status, 0);
-  assert.deepEqual(remoteArgs(dir), ['--project', 'siteperso', '--', ...args]);
+  assert.deepEqual(remoteArgs(dir), remoteCall(args));
 });
 
 test('le code de la commande distante est rendu (0, 1, autre), sans repli', () => {

@@ -13,8 +13,8 @@
 #   TEST_LOCK=0     désactive le verrou (CI si besoin)
 #   TEST_LOCK_HELD  posée à 1 par le verrou : un appel imbriqué (ex. check -> hooks:test) passe directement
 #   TEST_RUNNER     déport sur le runner (lot 146), environnement puis `.env` : absent, vide ou `off`,
-#                   exécution locale sous le verrou ; `runq`, `runq-remote --project siteperso -- <commande…>`
-#                   (file du runner, une tâche à la fois), son code rendu ; autre valeur : arrêt (code 2).
+#                   exécution locale sous le verrou ; `runq`, `runq-remote --project siteperso -- pnpm exec
+#                   <commande…>` (file du runner, une tâche à la fois), son code rendu ; autre valeur : arrêt (code 2).
 #                   Jamais de déport sous TEST_LOCK=0 ni TEST_LOCK_HELD=1.
 #   TEST_RUNNER_FALLBACK  runner indisponible (code 69 de runq-remote, rien n'a tourné, ou runq-remote
 #                   absent du PATH) : `local` (défaut, message puis exécution sur place sous le verrou)
@@ -61,7 +61,9 @@ case "$runner" in
     status=0
     if command -v runq-remote >/dev/null 2>&1; then
       # Sans exec : le code de runq-remote doit être lu (69 : rien n'a tourné sur le runner).
-      runq-remote --project siteperso -- "$@" || status=$?
+      # `pnpm exec` : sur le runner, la commande n'a pas node_modules/.bin dans son PATH (un
+      # `sh -c 'turbo …'` y rend 127) ; pnpm exec l'y ajoute, comme un script pnpm en local.
+      runq-remote --project siteperso -- pnpm exec "$@" || status=$?
     else
       echo "test-lock : runq-remote absent du PATH." >&2
       status=69
