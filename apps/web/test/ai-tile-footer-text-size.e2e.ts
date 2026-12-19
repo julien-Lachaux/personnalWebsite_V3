@@ -18,7 +18,7 @@ import {
 // texte est entièrement visible au-dessus du bouton (sa dernière ligne : un paragraphe plus haut que le
 // corps ne peut tenir en entier). À 3 colonnes, quand la colonne de droite ne plafonne
 // pas l'IA (Recos au-dessus de son minimum), la tuile tient tout son contenu : le corps ne défile pas.
-// Au petit portable (projet de 1024 px), la plage 2 colonnes se vérifie aussi à 1100 et 1199 px.
+// Plage 2 colonnes (1024 à 1199 px), sans projet depuis le lot 148 : vérifiée à 1024, 1100 et 1199 px.
 
 const LOCALES = {
   fr: { path: '/', explore: /Explorer ma méthode IA/ },
@@ -30,8 +30,8 @@ const FOOTER_TOP = 10;
 const FOOTER_BOTTOM = 16;
 /** Bordure de la tuile. */
 const TILE_BORDER = 1.5;
-/** Autres largeurs de la mosaïque 2 colonnes, vérifiées depuis le projet du petit portable. */
-const PORTABLE_WIDTHS = [1100, BREAKPOINTS.desktop - 1] as const;
+/** Largeurs de la mosaïque 2 colonnes : le seuil de la mosaïque, 1100 et la dernière avant 3 colonnes. */
+const PORTABLE_WIDTHS = [BREAKPOINTS.portable, 1100, BREAKPOINTS.desktop - 1] as const;
 
 async function expectFooter(page: Page, explore: RegExp, label: string): Promise<void> {
   await waitForSettledAnimations(page);
@@ -115,14 +115,22 @@ for (const code of Object.keys(LOCALES) as (keyof typeof LOCALES)[]) {
       await expect(page.locator('html')).toHaveAttribute('data-text-size', String(textSize));
       const label = `${code}, ${textSize} %`;
       await expectFooter(page, explore, label);
-
-      if (page.viewportSize()!.width === BREAKPOINTS.portable) {
-        for (const width of PORTABLE_WIDTHS) {
-          await page.setViewportSize({ width, height: 768 });
-          await gotoMounted(page, path);
-          await expectFooter(page, explore, label);
-        }
-      }
     });
+
+    // Lot 148 (PW-2) : la plage 2 colonnes se vérifiait depuis le projet `portable-1024`, retiré ; chaque
+    // largeur est posée par le test lui-même, quel que soit le projet.
+    for (const width of PORTABLE_WIDTHS) {
+      test.describe(`${width} × 768`, () => {
+        test.use({ viewport: { width, height: 768 } });
+        test(`pied de la tuile IA (${code}, texte ${textSize} %, ${width} px) : bande à la hauteur du bouton, rien de recouvert`, async ({
+          page,
+        }) => {
+          await storePreferences(page, { textSize });
+          await gotoMounted(page, path);
+          await expect(page.locator('html')).toHaveAttribute('data-text-size', String(textSize));
+          await expectFooter(page, explore, `${code}, ${textSize} %`);
+        });
+      });
+    }
   }
 }
