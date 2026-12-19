@@ -211,8 +211,9 @@ PW-2 et PW-3 (qa-front) doivent apporter avant la fusion du lot 148.
 | 30rem de haut (480 px) sous 1024 px : écran bas | `AppShell`, `ExperienceSection` (`max-height: 30rem`) | `v7-ai-reflow-320` (320 × 256, onglet IA) ; Expérience : à écrire (PW-3) | `mobile-390`, `tablette-834` |
 
 Plages sans projet : 672 à 767 px, 1024 à 1199 px (nouvelle au lot 148), 1200 à 1279 px. Parcours qui
-ne vérifiaient qu'aux tailles retirées (`portable-1024`, `desktop-1280`) et qui se taisent à 1920 px,
-à reprendre par PW-2 : `mosaic` (« cas des captures recalculés », 1024 et 1280), `top-bar-height` (1024
+ne vérifiaient qu'aux tailles retirées (`portable-1024`, `desktop-1280`) et qui se taisaient à 1920 px,
+repris par qa-front (PW-2, commits `6fcb199` à `c699223` : chaque test pose sa fenêtre par
+`test.use({ viewport })`, plus de sortie muette) : `mosaic` (« cas des captures recalculés », 1024 et 1280), `top-bar-height` (1024
 et 1280), `ai-tile-footer` et `ai-tile-footer-text-size` (branche 1024 : 1100 et 1199 px),
 `hydration-shift` (montage en 2 colonnes), `side-column-preview`, `side-previews` et les captures
 1280 d'`ai-placeholder`.

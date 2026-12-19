@@ -301,7 +301,7 @@ jobs:
     if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-latest
     # D70 (provisoire, à revalider par Julien) : 1 worker sur l'exécuteur à 4 cœurs ; 810 tests de
-    # de l'ancien projet desktop-1280 annulés à 20 min (run 49439130019), autres tailles entre 11 et
+    # l'ancien projet desktop-1280 annulés à 20 min (run 49439130019), autres tailles entre 11 et
     # 16 min. Lot 148 : trois projets seulement (mobile-390, tablette-834, fullhd-1920).
     timeout-minutes: 35
     permissions:
