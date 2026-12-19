@@ -9,7 +9,7 @@ import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.j
 // en anglais, dans la vue d'ensemble : le bouton « Explorer » fait 46 px de haut, son texte tient sur
 // une ligne, il occupe toute la largeur de la tuile (20 px de marge de chaque côté), il est dans le pied,
 // sous le corps qui défile, et entièrement visible sans aucun défilement.
-// Au petit portable (projet de 1024 px), la plage 2 colonnes se vérifie aussi à 1100 et 1199 px.
+// Plage 2 colonnes (1024 à 1199 px), sans projet depuis le lot 148 : vérifiée à 1024, 1100 et 1199 px.
 // Sous 1024 px (onglets), la tuile n'existe pas.
 
 const LOCALES = {
@@ -20,8 +20,8 @@ const LOCALES = {
 /** Bordure de la tuile (1,5 px de chaque côté) et marge latérale du pied (planche). */
 const TILE_BORDER = 1.5;
 const FOOTER_INLINE = 20;
-/** Autres largeurs de la mosaïque 2 colonnes, vérifiées depuis le projet du petit portable. */
-const PORTABLE_WIDTHS = [1100, BREAKPOINTS.desktop - 1] as const;
+/** Largeurs de la mosaïque 2 colonnes : le seuil de la mosaïque, 1100 et la dernière avant 3 colonnes. */
+const PORTABLE_WIDTHS = [BREAKPOINTS.portable, 1100, BREAKPOINTS.desktop - 1] as const;
 
 async function expectFooter(page: Page, explore: RegExp): Promise<void> {
   await waitForSettledAnimations(page);
@@ -91,13 +91,19 @@ for (const code of Object.keys(LOCALES) as (keyof typeof LOCALES)[]) {
       return;
     }
     await expectFooter(page, explore);
+  });
 
-    if (page.viewportSize()!.width === BREAKPOINTS.portable) {
-      for (const width of PORTABLE_WIDTHS) {
-        await page.setViewportSize({ width, height: 768 });
+  // Lot 148 (PW-2) : la plage 2 colonnes se vérifiait depuis le projet `portable-1024`, retiré ; chaque
+  // largeur est posée par le test lui-même, quel que soit le projet.
+  for (const width of PORTABLE_WIDTHS) {
+    test.describe(`${width} × 768`, () => {
+      test.use({ viewport: { width, height: 768 } });
+      test(`pied de la tuile IA (${code}, ${width} px) : « Explorer » de 46 px sur une ligne, fixe, pleine largeur`, async ({
+        page,
+      }) => {
         await gotoMounted(page, path);
         await expectFooter(page, explore);
-      }
-    }
-  });
+      });
+    });
+  }
 }
