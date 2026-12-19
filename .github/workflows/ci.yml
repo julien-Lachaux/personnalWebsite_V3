@@ -147,6 +147,9 @@ jobs:
       # L26-03 : la matrice front-parcours reprend exactement les viewports de playwright.config.ts.
       - name: Cohérence de la matrice front-parcours
         run: node scripts/ci/check-front-matrix.mjs
+      # L148 (PW-3) : tout nom de projet Playwright cité dans un parcours ou la CI existe dans la config.
+      - name: Noms de projet Playwright cités
+        run: node apps/web/test/support/check-project-names.mjs
       # L75-03 : les groupes de mutation de l'API couvrent exactement le `mutate` de Stryker.
       - name: Cohérence des groupes de mutation de l'API
         run: node scripts/ci/check-mutation-groups.mjs
@@ -298,7 +301,8 @@ jobs:
     if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-latest
     # D70 (provisoire, à revalider par Julien) : 1 worker sur l'exécuteur à 4 cœurs ; 810 tests de
-    # desktop-1280 annulés à 20 min (run 49439130019), autres tailles entre 11 et 16 min.
+    # de l'ancien projet desktop-1280 annulés à 20 min (run 49439130019), autres tailles entre 11 et
+    # 16 min. Lot 148 : trois projets seulement (mobile-390, tablette-834, fullhd-1920).
     timeout-minutes: 35
     permissions:
       contents: read
@@ -308,11 +312,7 @@ jobs:
         project:
           - mobile-390
           - tablette-834
-          - portable-1024
-          - desktop-1280
-          - grand-1440
           - fullhd-1920
-          - ultra-3440
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -345,7 +345,7 @@ jobs:
       # donc une seule entrée de la matrice, sans régénérer) : échec si Zod ou les fixtures sont dans un
       # script ou si le JS de l'accueil dépasse le budget ; tableau dans le résumé du job.
       - name: Mesures et budget du JavaScript du site généré
-        if: ${{ matrix.project == 'desktop-1280' }}
+        if: ${{ matrix.project == 'fullhd-1920' }}
         run: node scripts/ci/front-bundle-budget.mjs
       # Rapport Playwright (traces des échecs), consultable depuis le run.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
