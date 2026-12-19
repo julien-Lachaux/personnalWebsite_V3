@@ -120,6 +120,13 @@ export const pinnedSpecs: Readonly<Record<string, readonly ViewportName[]>> = {
   'side-previews.e2e.ts': ['fullhd-1920'],
   // Onglet IA à 320 × 256 (fenêtre posée par le test, depuis le mode onglets).
   'v7-ai-reflow-320.e2e.ts': ['mobile-390'],
+  // Fichiers dont chaque test pose sa fenêtre par `test.use({ viewport })` : un seul projet suffit.
+  // Barre du haut à 1024 et 1280 × 844.
+  'top-bar-height.e2e.ts': ['fullhd-1920'],
+  // Montage sans déplacement à 1024, 1280 et 1920 (mosaïque), 390 et 834 (onglets).
+  'hydration-shift.e2e.ts': ['fullhd-1920'],
+  // Mosaïque 2 colonnes à 1024, 1100 et 1199 × 768 ; écran bas 800 × 400.
+  'breakpoints-targeted.e2e.ts': ['fullhd-1920'],
 };
 
 const projects: Project[] = viewports.map(({ name, width, height }) => ({
