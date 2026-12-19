@@ -9,7 +9,8 @@ import {
   planPreloader,
   PRELOADER_CLASS,
   PRELOADER_EASING,
-  PRELOADER_MAX_MS,
+  PRELOADER_ELASTIC_MAX_MS,
+  PRELOADER_ELASTIC_TIMELINE,
   PRELOADER_TIMELINE,
   preloaderLayout,
   rowRect,
@@ -389,11 +390,12 @@ describe('images clés', () => {
 });
 
 describe('durées et constantes', () => {
-  it('jalons croissants, fondu fini 500 ms avant la fermeture de secours', () => {
+  it('jalons croissants, fondu fini avant la fermeture de secours', () => {
     const { intro, land, arrive, fade, end } = PRELOADER_TIMELINE;
     expect([intro, land, arrive, fade, end]).toEqual([1500, 2500, 3330, 3515, 3705]);
-    expect(PRELOADER_MAX_MS - end).toBe(500);
-    expect(PRELOADER_MAX_MS).toBe(4205);
+    expect(PRELOADER_ELASTIC_MAX_MS).toBe(4900);
+    expect(PRELOADER_ELASTIC_MAX_MS).toBeLessThan(5000);
+    expect(PRELOADER_ELASTIC_MAX_MS - PRELOADER_ELASTIC_TIMELINE.fadeEnd).toBe(1000);
   });
 
   it('l’introduction CSS dure exactement le premier jalon (`--dur-preloader-intro` de motion.css)', () => {

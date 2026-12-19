@@ -69,6 +69,10 @@
       "experience": "Experience",
       "recommendations": "Recommendations",
       "ai": "AI"
+    },
+    "preloader": {
+      "available": "available · immediately",
+      "senior": "senior"
     }
   }
 }

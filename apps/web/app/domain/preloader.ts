@@ -345,6 +345,25 @@ export const PRELOADER_ELASTIC_TIMELINE = Object.freeze({
 /** Fermeture de secours : surcouche fermée avant 5 s. */
 export const PRELOADER_ELASTIC_MAX_MS = 4900;
 
+/** Origine commune de la chorégraphie : le départ réel de l’intro CSS du carré vert.
+ * Retourne 0 si aucune animation `site-preloader-intro` n’est trouvée sur l’élément.
+ * `now` : valeur de `document.timeline.currentTime` (ms). */
+export function originOfIntro(
+  element: HTMLElement,
+  now: number,
+  timeline: { rest: number; fadeEnd: number },
+  maxMs: number,
+): number {
+  const css = element
+    .getAnimations()
+    .find((animation) =>
+      (animation as CSSAnimation).animationName.startsWith('site-preloader-intro'),
+    );
+  if (css === undefined) return 0;
+  const started = css.startTime === null ? now : Number(css.startTime);
+  return Math.min(Math.max(started, now - timeline.rest), maxMs - timeline.fadeEnd);
+}
+
 /** Hauteur du saut 1, en côtés de carré. */
 export const JUMP1_HEIGHT = 2.4;
 /** Hauteur du saut 2, en côtés de carré (selon la place dans le rang). */

@@ -14,6 +14,7 @@ import {
   LAND_SQUASH,
   PRELOADER_ELASTIC_MAX_MS,
   PRELOADER_ELASTIC_TIMELINE,
+  originOfIntro,
   RADIUS_AIR,
   RADIUS_GROUND,
   STRETCH_APEX,
@@ -459,5 +460,59 @@ describe('neonState : allumage des pastilles néon', () => {
     const s = neonState(duration * 2, duration);
     expect(s.opacity).toBe(1);
     expect(s.brightness).toBe(1);
+  });
+});
+
+describe('originOfIntro : origine commune de la chorégraphie', () => {
+  /** Élément factice dont `getAnimations` retourne les animations données. */
+  function elementWith(
+    animations: { animationName: string; startTime: number | null }[],
+  ): HTMLElement {
+    return {
+      getAnimations: () => animations,
+    } as unknown as HTMLElement;
+  }
+
+  it('retourne 0 sans animation `site-preloader-intro`', () => {
+    expect(originOfIntro(elementWith([]), 1000, { rest: 200, fadeEnd: 3900 }, 4900)).toBe(0);
+  });
+
+  it('utilise now quand startTime est null', () => {
+    // now = 1000, rest = 200 → Math.max(1000, 1000 - 200) = 1000
+    // Math.min(1000, 4900 - 3900) = Math.min(1000, 1000) = 1000
+    expect(
+      originOfIntro(
+        elementWith([{ animationName: 'site-preloader-intro-test', startTime: null }]),
+        1000,
+        { rest: 200, fadeEnd: 3900 },
+        4900,
+      ),
+    ).toBe(1000);
+  });
+
+  it('utilise startTime quand il est défini', () => {
+    // started = 300, now = 1000 → Math.max(300, 1000 - 200) = 800
+    // Math.min(800, 4900 - 3900) = Math.min(800, 1000) = 800
+    expect(
+      originOfIntro(
+        elementWith([{ animationName: 'site-preloader-intro-test', startTime: 300 }]),
+        1000,
+        { rest: 200, fadeEnd: 3900 },
+        4900,
+      ),
+    ).toBe(800);
+  });
+
+  it('borne par maxMs - fadeEnd quand le calcul est très grand', () => {
+    // started = 5000, now = 1000 → Math.max(5000, 1000 - 200) = 5000
+    // Math.min(5000, 4900 - 3900) = Math.min(5000, 1000) = 1000
+    expect(
+      originOfIntro(
+        elementWith([{ animationName: 'site-preloader-intro-test', startTime: 5000 }]),
+        1000,
+        { rest: 200, fadeEnd: 3900 },
+        4900,
+      ),
+    ).toBe(1000);
   });
 });
