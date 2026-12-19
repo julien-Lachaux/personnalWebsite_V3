@@ -184,6 +184,39 @@ configuration Nuxt, `app.vue`, `assets/css/`, `components/base/` après le lot F
 (`common.json` ; chaque section a son fichier de libellés),
 `data/`.
 
+## Points de rupture et parcours
+
+Depuis le lot 148 (décision de Julien du 17 déc. 2026, brief `docs/briefs/front-001-playwright-trois-tailles.md`),
+les parcours Playwright tournent sur trois projets : `mobile-390`, `tablette-834` et `fullhd-1920`
+(`viewports` d'`apps/web/playwright.config.ts`). Les projets ne diffèrent que par la taille de la
+fenêtre : un test qui vise une autre taille la pose lui-même (`test.use({ viewport })` ou
+`page.setViewportSize`) et ne tourne que dans un projet (`pinnedSpecs`, `testIgnore` par projet, jamais
+de marqueur de saut). Un nom de projet cité dans un parcours ou dans la CI et absent de `viewports` fait
+échouer `apps/web/test/support/check-project-names.mjs`.
+
+Relevé du 19 déc. 2026 (`@media` et `@container` d'`apps/web/app`, seuils de `domain/layout.ts`), sans
+les requêtes de préférence (`prefers-*`, `hover`, `scripting`). Une ligne par point de rupture ; chaque
+côté doit être couvert par un projet ou par un test ciblé. « À écrire » : couverture que les tickets
+PW-2 et PW-3 (qa-front) doivent apporter avant la fusion du lot 148.
+
+| Point de rupture | Où | Côté bas couvert par | Côté haut couvert par |
+| --- | --- | --- | --- |
+| 768 px (`max-width: 767px`, `min-width: 768px`) : mobile → tablette | `BREAKPOINTS.tablet` ; `HomePage`, `AppShell`, `AnnexPage`, `Window`, `ProfileTitle`, `AccessibilityPanel` | `mobile-390` ; à 320 px : `v7-ai-reflow-320`, `title-overflow` | `tablette-834` |
+| 1024 px (`max-width: 1023px`, `min-width: 1024px`) : onglets → mosaïque, pile des polices du bureau, tailles de texte du bureau | `BREAKPOINTS.portable` ; une quarantaine de règles (`AppShell`, `TileGrid`, `tokens.css`, sections) | `tablette-834` | `fullhd-1920` ; plage 1024 à 1199 px sans projet : à écrire (PW-3), en premier |
+| 1200 px (`max-width: 1199px`, `min-width: 1200px`) : mosaïque 2 → 3 colonnes | `BREAKPOINTS.desktop`, `computeLayout` ; `TileGrid` (grille avant le montage, D49) | à écrire (PW-3 : mosaïque 2 colonnes, montage sans déplacement) | `fullhd-1920` ; tests en 1280 × 844 (PW-2) |
+| 1280 px (`max-width: 1279px`) : barre du haut resserrée | `TopBar` | à écrire (PW-2 : `top-bar-height` à 1024 et 1280 px) | `fullhd-1920` |
+| 1244 px (calculé : 868 + 12 + 340 + 2 × 12) : colonne latérale de la tuile agrandie | `computeLayout` (`EXPANDED_MAX_WIDTH`, `SIDE_MIN_WIDTH`, `GAP`) | tests unitaires de `domain/layout` ; parcours : à écrire (PW-3) | `fullhd-1920` ; `side-column-preview`, `side-previews` en 1280 × 844 (PW-2) |
+| 1440 px (calculé) : zone de la mosaïque plafonnée et centrée | `PAGE_MAX_WIDTH`, `TileGrid` (`padding-inline`) | tests en 1280 × 844 (PW-2) ; `chip-pressed-mark` (1280 × 900) | `fullhd-1920` |
+| 42rem de conteneur (672 px au texte 100 %) : page IA en grille | `@container ai-page` (`AiOverviewPage`, `AiCardList`, `AiLoops`, `AiStepGrid`, `AiTeamDiagram`) | `mobile-390`, `tablette-834` (colonne de 640 px) | `fullhd-1920` (tuile IA agrandie, jusqu'à 868 px) |
+| 30rem de haut (480 px) sous 1024 px : écran bas | `AppShell`, `ExperienceSection` (`max-height: 30rem`) | `v7-ai-reflow-320` (320 × 256, onglet IA) ; Expérience : à écrire (PW-3) | `mobile-390`, `tablette-834` |
+
+Plages sans projet : 672 à 767 px, 1024 à 1199 px (nouvelle au lot 148), 1200 à 1279 px. Parcours qui
+ne vérifiaient qu'aux tailles retirées (`portable-1024`, `desktop-1280`) et qui se taisent à 1920 px,
+à reprendre par PW-2 : `mosaic` (« cas des captures recalculés », 1024 et 1280), `top-bar-height` (1024
+et 1280), `ai-tile-footer` et `ai-tile-footer-text-size` (branche 1024 : 1100 et 1199 px),
+`hydration-shift` (montage en 2 colonnes), `side-column-preview`, `side-previews` et les captures
+1280 d'`ai-placeholder`.
+
 ## Lots
 
 ```
@@ -200,7 +233,7 @@ Bloquants back : **F4 attend le lot contrats du brief back-001** ; F9 attend le 
 - F0-01 `apps/web` Nuxt (D1), TypeScript strict, ESM, `@siteperso/contracts` en dépendance.
 - F0-02 ESLint (Vue), Prettier, scripts `lint`, `typecheck`, `test`, `test:e2e`, `build` branchés dans Turborepo et `pnpm check`.
 - F0-03 Vitest (unitaires + composants, `@nuxt/test-utils`, `@vue/test-utils`), couverture 100 % fusionnée (D3), Stryker sur `domain/` et `data/`.
-- F0-04 Playwright + axe, projets par taille d'écran (390, 834, 1024, 1280, 1440, 1920, 3440).
+- F0-04 Playwright + axe, projets par taille d'écran (390, 834, 1024, 1280, 1440, 1920, 3440 ; trois depuis le lot 148, « Points de rupture et parcours »).
 - F0-05 i18n FR/EN, URLs `/en/...`, sélecteur de langue.
 - F0-06 Garde-fous : hooks et `check-tests-integrity.sh` étendus aux tests d'`apps/web` ; CI : job front.
 - F0-07 Les trois nouveaux agents (voir plus bas) et la mise à jour des agents existants.
