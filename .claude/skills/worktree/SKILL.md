@@ -86,6 +86,50 @@ lus dans `<fichier>.info`) ; un appel imbriqué (`check` → `hooks:test`) passe
 (`TEST_LOCK_HELD=1`, posée par le verrou) ; `TEST_LOCK=0` le désactive (CI si besoin). Testé par
 `.husky/tests/test-lock*.test.mjs`.
 
+### Déport sur le runner (`TEST_RUNNER`, lot 146)
+
+- `TEST_RUNNER=runq` (environnement, puis `.env` racine, même lecture que `TEST_LOCK_SLOTS`) : tout
+  ce qui passe par `test-lock.sh` (pre-commit hors formatage et lint des fichiers indexés, pre-push,
+  `pnpm test*`, `hooks:test`, `husky:test`, `check`) part par
+  `runq-remote --project siteperso -- pnpm exec <commande…>` dans la file du runner (une tâche à la fois,
+  ordre d'arrivée, tous worktrees et machines confondus), sortie en direct, code de la commande
+  distante rendu (124 délai dépassé sur le runner, 130 annulée ; un 75 de `e2e-run.mjs`, D70, est
+  rendu tel quel). Absent, vide ou `off` : verrou local, comportement inchangé ; autre valeur :
+  code 2. Jamais de déport sous `TEST_LOCK=0` ni dans un appel imbriqué (`TEST_LOCK_HELD=1`, posée
+  aussi par la file du runner).
+- `pnpm exec` (décision de Julien du 18 déc. 2026) : sur le runner, la commande déportée n'a pas
+  `node_modules/.bin` dans son `PATH` (le `sh -c` de `pnpm check` y rendait
+  `sh: turbo: not found`, code 127) ; `pnpm exec` l'y ajoute, comme un script pnpm en local.
+- Où le poser : dans le `.env` des worktrees de `vps-dev-1` seulement (processeur partagé : pre-push
+  468 s sur place, 122 à 125 s par la file ; `pnpm check` n'y tient pas ses délais), jamais sur le
+  poste de Julien ni en CI. Pour un essai, dans l'environnement de la commande
+  (`TEST_RUNNER=runq pnpm husky:test`). `runq-remote`, l'hôte du runner et la clé sont hors dépôt
+  (posés par Spillway) ; seul le nom de projet `siteperso` est dans le script.
+- Runner indisponible (`runq-remote` rend 69, rien n'a tourné, ou est absent du `PATH`) :
+  `TEST_RUNNER_FALLBACK` (même lecture) `local`, défaut, annonce le repli et lance la commande sur
+  place sous le verrou local (avec `TEST_RUNNER=off`, pour qu'un `test-lock.sh` lancé par la
+  commande ne reparte pas vers le runner), ou `fail`, code 69 ; autre valeur : code 2.
+- Transmis : l'instantané git de l'arbre de travail (fichiers suivis modifiés ou non, fichiers
+  nouveaux non ignorés) avec la base `origin/develop` (pour `pnpm integrity`, ajout de `runq-remote`,
+  hors dépôt), les arguments, un libellé (`<worktree>@<branche>`) et le sous-dossier.
+  **Non transmis** : l'environnement et les fichiers ignorés (`.env`, `node_modules`, `dist`) ; le
+  runner a les siens, et ses conteneurs (`pnpm check` y monte sa base et ses navigateurs : les ports
+  du `.env` local n'y servent pas). La commande est journalisée sur le runner : **jamais de secret**
+  dans une commande déportée.
+- Pre-commit : l'instantané est l'arbre de travail (`git add -A` sur un index temporaire), pas le
+  seul contenu de l'index ; avec un indexage partiel, typecheck et tests peuvent voir des
+  modifications non indexées, contrairement à une exécution locale.
+- Les rapports écrits par la commande (couverture, traces et captures Playwright, Stryker) restent
+  sur le runner (`~/runq/work/siteperso`) ; les rapatrier serait un besoin nouveau, à remonter.
+- Suivre la file : `runq-remote status` liste les tâches, une ligne chacune
+  (`<rang>. <tâche> (<libellé>) | projet … | en cours depuis N min | … | <commande>` pour la
+  tâche en cours, les suivantes attendent dans l'ordre) ; « File vide » sinon. La sortie de
+  l'appel affiche `runq : démarrage de <tâche> (<libellé>) après N s d'attente` puis
+  `runq : fin de <tâche> : code C, terminée, N s` : une attente longue avant le démarrage signifie
+  qu'une tâche d'un autre worktree occupe le runner (la nommer par `status`), pas un blocage local.
+  `runq-remote log <tâche>` relit la sortie d'une tâche, `runq-remote cancel <tâche>` l'annule
+  (code 130 pour l'appelant) ; interrompre l'appel local (Ctrl-C) arrête aussi la tâche distante.
+
 ## Pre-commit et pre-push
 
 - Pre-commit (`.husky/pre-commit`) : formatage et lint des seuls fichiers indexés (contenu de

@@ -118,6 +118,10 @@ pnpm stack:up | stack:ps | stack:logs | stack:down [--volumes]   # pile locale =
   jamais `vitest` ni `pnpm --filter … test` en direct. Un seul paquet :
   `pnpm test:coverage --filter=<paquet>` ; une autre commande de test :
   `bash scripts/test-lock.sh <commande…>`. Détail : skill `worktree`.
+- Déport sur le runner (lot 146) : `TEST_RUNNER=runq` dans le `.env` des worktrees de `vps-dev-1`
+  seulement (jamais sur le poste ni en CI) envoie tout ce qui passe par `test-lock.sh` dans la file
+  du runner ; ni l'environnement ni les fichiers ignorés ne partent, jamais de secret dans une
+  commande déportée. Détail : skill `worktree`, « Déport sur le runner ».
 - Cache Turborepo commun aux worktrees (D69) : `TURBO_CACHE_DIR`, posée par le lanceur ; un
   journal rejoué (`cache hit, replaying logs`) peut citer chemins et durées d'un autre worktree,
   son résultat reste juste. Détail : skill `worktree`, « Cache Turborepo ».

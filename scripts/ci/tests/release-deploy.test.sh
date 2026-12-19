@@ -179,4 +179,111 @@ is 'scan vide (secrets) : échec (code 1)' "$code" 1
 is 'scan vide (secrets) : message d erreur' "$(grep -c "une clé d'hôte ed25519 attendue" "$out/log")" 1
 is 'scan vide (secrets) : aucune valeur dans le journal' "$(leaks)" 0
 
+# DT-2 (lot 142) : le job rejoint le tailnet par un nœud éphémère (fédération d'identité), puis attend la
+# joignabilité du serveur. L'étape du tailnet ne s'exécute que sur GitHub : ses réglages sont lus dans le workflow.
+job_block="$(awk '
+  /^  deploiement:$/ { job = 1; print; next }
+  job && /^  [^ #]/ { exit }
+  job { print }
+' "$workflow")"
+permissions_block="$(awk '
+  /^    permissions:/ { p = 1; print; next }
+  p && /^      / { if ($0 !~ /^[[:space:]]*#/) print; next }
+  p { exit }
+' <<<"$job_block")"
+is 'job deploiement : permissions réduites à id-token: write' \
+  "$permissions_block" $'    permissions:\n      id-token: write'
+
+tailnet_block="$(awk '
+  /^      - name: Nœud éphémère du tailnet$/ { step = 1; print; next }
+  step && /^      - / { exit }
+  step { print }
+' <<<"$job_block")"
+line_of() { # nom d'étape : numéro de sa ligne dans le job, vide si absente
+  awk -v want="      - name: $1" '$0 == want { print NR; exit }' <<<"$job_block"
+}
+tailnet_line="$(line_of 'Nœud éphémère du tailnet')"
+deploy_line="$(line_of 'Déploiement de la version sur le VPS')"
+is 'étape du tailnet présente dans le job deploiement' "${tailnet_line:+oui}" oui
+is 'étape du tailnet avant celle du déploiement' \
+  "$([ -n "$tailnet_line" ] && [ "$tailnet_line" -lt "${deploy_line:-0}" ] && echo oui || echo non)" oui
+is 'action du tailnet épinglée par SHA de commit, version en commentaire' \
+  "$(grep -c -E '^        uses: tailscale/github-action@[0-9a-f]{40} # v[0-9]+\.[0-9]+\.[0-9]+$' <<<"$tailnet_block" || true)" 1
+for pair in oauth-client-id:TS_OAUTH_CLIENT_ID audience:TS_AUDIENCE; do
+  is "réglage ${pair#*:} lu comme secret" \
+    "$(grep -c -x -F "          ${pair%%:*}: \${{ secrets.${pair#*:} }}" <<<"$tailnet_block" || true)" 1
+done
+is 'aucun réglage TS_ lu comme variable dans le workflow' "$(grep -c 'vars\.TS_' "$workflow" || true)" 0
+is 'étape du tailnet : tag de la CI' \
+  "$(grep -c -x -F '          tags: tag:spillway-ci' <<<"$tailnet_block" || true)" 1
+for input in ping authkey oauth-secret; do
+  is "étape du tailnet : pas d entrée $input" \
+    "$(grep -c -E "^[[:space:]]*$input:" <<<"$tailnet_block" || true)" 0
+done
+is 'étape du tailnet : journal de l action muet' \
+  "$(grep -c -x -F '          log-mode: quiet' <<<"$tailnet_block" || true)" 1
+is 'étape du tailnet : pas de binaires pris du cache (somme non vérifiée)' \
+  "$(grep -c -x -E "          use-cache: '?false'?" <<<"$tailnet_block" || true)" 1
+is 'étape du tailnet : version du client épinglée' \
+  "$(grep -c -x -E "          version: '?[0-9]+\.[0-9]+\.[0-9]+'?" <<<"$tailnet_block" || true)" 1
+is 'étape du tailnet : somme SHA-256 du client fixée' \
+  "$(grep -c -x -E "          sha256sum: '?[0-9a-f]{64}'?" <<<"$tailnet_block" || true)" 1
+
+# Attente de joignabilité. Doublures : ssh-keyscan bavard comme au cas L91, muet (code 1, rien sur stdout) pour
+# ses $MUTE premiers appels ; sleep note sa durée sans attendre ; ssh note ses arguments.
+mkdir "$tmp/bin-dt2"
+cat >"$tmp/bin-dt2/ssh-keyscan" <<'EOF'
+#!/usr/bin/env bash
+echo appel >>"$OUT/keyscan-calls"
+host="${!#}"
+echo "# $host:$PORT_SEEN SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13" >&2
+if [ "$(grep -c . "$OUT/keyscan-calls")" -le "$MUTE" ]; then
+  echo "connect to host $host port $PORT_SEEN: Connection timed out" >&2
+  exit 1
+fi
+cat "$SCAN"
+EOF
+cat >"$tmp/bin-dt2/sleep" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"$OUT/sleeps"
+EOF
+cp "$tmp/bin-l91/ssh" "$tmp/bin-dt2/ssh"
+chmod +x "$tmp/bin-dt2/ssh-keyscan" "$tmp/bin-dt2/sleep" "$tmp/bin-dt2/ssh"
+
+deploy_after() { # nombre d'essais muets de ssh-keyscan : lance l'étape, renseigne $code, $out
+  n=$((n + 1))
+  out="$tmp/cas$n"
+  mkdir "$out"
+  printf '%s\n' "$secret_key" >"$out/scan"
+  : >"$out/keyscan-calls"
+  : >"$out/sleeps"
+  code=0
+  env PATH="$tmp/bin-dt2:$PATH" SCAN="$out/scan" OUT="$out" PORT_SEEN=2222 MUTE="$1" \
+    VERSION=3.1.1 SSH_KEY=cle-privee-factice-l91 SSH_HOST="$secret_host" SSH_PORT=2222 SSH_USER=compte-factice-l91 \
+    SSH_FINGERPRINT="$fingerprint" bash "$tmp/step.sh" >"$out/log" 2>&1 || code=$?
+}
+calls() { grep -c . "$out/keyscan-calls" || true; }
+sleeps() { paste -s -d ' ' "$out/sleeps"; }
+
+deploy_after 2
+is 'muet deux fois puis répondant : déploiement (code 0)' "$code" 0
+is 'muet deux fois puis répondant : ssh appelé' "$(called)" oui
+is 'muet deux fois puis répondant : trois sondes puis le scan qui fait foi' "$(calls)" 4
+is 'muet deux fois puis répondant : essais espacés de 3 s' "$(sleeps)" '3 3'
+is 'muet deux fois puis répondant : aucune valeur dans le journal' "$(leaks)" 0
+
+deploy_after 4
+is 'répondant au cinquième essai : déploiement (code 0)' "$code" 0
+is 'répondant au cinquième essai : ssh appelé' "$(called)" oui
+is 'répondant au cinquième essai : cinq appels de ssh-keyscan' "$(calls)" 5
+is 'répondant au cinquième essai : aucune valeur dans le journal' "$(leaks)" 0
+
+deploy_after 99
+is 'muet à tous les essais : échec (code 1)' "$code" 1
+is 'muet à tous les essais : ssh jamais appelé' "$(called)" non
+is 'muet à tous les essais : attente bornée à cinq essais' "$(calls)" 5
+is 'muet à tous les essais : quatre attentes de 3 s' "$(sleeps)" '3 3 3 3'
+is 'muet à tous les essais : message d erreur' "$(grep -c "une clé d'hôte ed25519 attendue" "$out/log")" 1
+is 'muet à tous les essais : aucune valeur dans le journal' "$(leaks)" 0
+
 exit "$fail"
