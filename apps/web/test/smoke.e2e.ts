@@ -1,21 +1,23 @@
 import { expect, test } from '@playwright/test';
 
+import { profileTitle } from './support/content.js';
 import { analyzeWcag22AA, expectShellMounted } from './support/e2e.js';
 
 // Fumée (lot F0, page réelle depuis F3a) : la page d'accueil générée s'affiche dans les deux langues et les deux schémas
 // de couleur système, avec `lang`, hreflang et un seul h1, sans violation axe WCAG 2.2 AA (D4).
+// Le h1 attendu est le titre du profil, lu dans les données du site (P122-1, support/content.ts).
 
 const pages = [
   {
     locale: 'fr',
     path: '/',
-    heading: 'Développeur full-stack',
+    heading: profileTitle('fr'),
     other: { locale: 'en', path: '/en' },
   },
   {
     locale: 'en',
     path: '/en',
-    heading: 'Full-stack developer',
+    heading: profileTitle('en'),
     other: { locale: 'fr', path: '/' },
   },
 ] as const;

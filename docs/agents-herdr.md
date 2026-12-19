@@ -34,8 +34,20 @@ La façon la plus simple est donc de créer l'onglet par l'application elle-mêm
 
 ### 1. Préparer
 
-- Identifiant de l'espace du dépôt : `herdr-app ls` (champ `id` de l'espace, `sp…`). Au besoin, créer un
-  espace par `herdr-app do space.new '{"name":"<projet>","folder":"<dossier>"}'`.
+- **Un espace (space) par lot** (règle de Julien du 14 déc. 2026) : la session principale crée
+  l'espace du lot avant d'y lancer le premier agent, nommé d'après le lot, dossier = worktree du
+  lot, sur la machine du lot (poste, ou une machine distante comme vps-dev-1, nom donné par
+  `hc machine ls`) :
+
+  ```sh
+  herdr-app do space.new '{"name":"lot<N> · <sujet>","folder":"<worktree du lot>",
+                           "machine":"<machine, omis ou vide pour ce poste>","focus":false}'
+  ```
+
+  Exemple de nom : « lot117 · cache et pre-commit ». Tous les agents du lot y vont en onglets
+  (`tab.new` avec ce `space`) ; jamais deux lots dans le même espace. Vaut aussi pour un lancement
+  par SSH sur vps-dev-1 : un espace par lot, pas un espace unique pour toute la session SSH.
+  Identifiant de l'espace : réponse de `space.new`, ou `herdr-app ls` (champ `id`, `sp…`).
 - Écrire la consigne de l'agent dans un fichier (le **brief**) hors du dépôt, dans le dossier temporaire de
   la session : cadre (worktree, branche, ports, isolation), contexte, tâches, vérifications, et la fin
   attendue (« termine par un message court dans ta session : commits, vérifications, points ouverts, puis
@@ -48,21 +60,56 @@ La façon la plus simple est donc de créer l'onglet par l'application elle-mêm
 ```sh
 herdr-app do tab.new '{
   "name": "<lot>-<rôle>-<sujet>",
-  "space": "<id de l espace>",
+  "space": "<id de l espace du lot>",
   "folder": "<chemin absolu du worktree : voir le skill worktree, .claude/skills/worktree/SKILL.md>",
-  "argv": ["env",
-           "PATH=<claude>:<pnpm>:<node>:/usr/local/bin:/usr/bin:/bin:<worktree>/node_modules/.bin",
-           "claude", "--agent", "<rôle>", "--permission-mode", "auto",
-           "--settings", "<worktree>/.claude/role-settings/<fichier du rôle>.json"],
+  "argv": ["/bin/sh", "-c",
+           "GH_TOKEN=$(cat <fichier du jeton>) && [ -n \"$GH_TOKEN\" ] || exit 1; export GH_TOKEN; exec env -u SSH_AUTH_SOCK PATH=<claude>:<pnpm>:<node>:/usr/local/bin:/usr/bin:/bin:<worktree>/node_modules/.bin TURBO_CACHE_DIR=<dossier absolu du cache Turborepo commun> claude --agent <rôle> --permission-mode auto --settings <worktree>/.claude/role-settings/<fichier du rôle>.json"],
   "task": "Lis et applique le brief <chemin absolu du brief>",
   "focus": false
 }'
 ```
 
+Sur vps-dev-1, même `argv` : `<fichier du jeton>` y est le fichier du jeton à grain fin de la
+machine, et `env -u SSH_AUTH_SOCK` reste (une session SSH avec transfert d'agent exposerait les
+clés du poste). Voir « Accès GitHub des agents » ci-dessous.
+
 La réponse donne `space`, `tab` et `terminal` (`tN`) : les garder pour la suite. L'onglet apparaît aussitôt
 et le panneau reconnaît l'agent (`agent: claude-code` dans `hc ls`).
 
-- **`env PATH=…` est indispensable** : les terminaux de herdr héritent du PATH du serveur herdr, souvent sans
+- **Accès GitHub des agents : lecture seule** (décision de Julien du 14 déc. 2026). Seule la session
+  principale écrit sur GitHub, avec le jeton classique de Julien ; un agent n'a qu'un jeton `gh` à
+  grain fin en lecture seule et aucune clé SSH.
+  - Poste : le jeton à grain fin vit dans un fichier hors dépôt, droits 600 (`<fichier du jeton>`,
+    chemin absolu). L'`argv` de `tab.new` n'est lu par aucun shell (`$(cat …)` n'y serait pas
+    développé) : il lance donc `/bin/sh -c` avec un code fixe, qui lit le fichier au démarrage de
+    l'onglet, s'arrête si la lecture échoue ou si le jeton est vide (sinon `gh` retomberait sur les
+    identifiants enregistrés de Julien), exporte `GH_TOKEN` (prioritaire sur les identifiants
+    enregistrés, `gh help environment`), puis lance par `exec env -u SSH_AUTH_SOCK` la commande
+    écrite en clair (pas de `"$@"` : les garde-fous refusent un nom de commande calculé). Chemins
+    sans espace ni guillemet. Le jeton n'apparaît ainsi ni dans la commande de la session
+    principale (journalisée, lue par les garde-fous : code fixe, chemin du fichier en clair), ni
+    dans l'`argv` que montrent `hc ls` et `hc get`. Forme essayée le 14 déc. 2026 avec un faux
+    jeton, **hors herdr** : jeton exporté et `SSH_AUTH_SOCK` absente pour la commande ; fichier
+    vide ou absent : code 1, commande non lancée. À sonder dans herdr au premier lancement (premier
+    mot de l'`argv` devenu `/bin/sh`) : `hc ls` montre `agent: claude-code`, la consigne (`task`)
+    arrive, `status.state` passe à `done` ; dans l'agent, `gh auth status` montre le jeton à grain
+    fin et `ssh-add -l` échoue. Si herdr ne reconnaît plus l'agent, revenir à `env` en tête et
+    trancher avec Julien. Écarté : la session principale qui lirait le jeton pour l'écrire
+    dans l'`argv` (jeton en clair dans une commande journalisée et dans la liste des processus) ; un
+    script lanceur hors dépôt (code que ni Julien ni les garde-fous ne voient dans la commande).
+  - Effet de `SSH_AUTH_SOCK` vidé : plus d'agent SSH, donc ni push ni fetch par SSH depuis la session
+    de l'agent (son travail est local ; la session principale fait les fetch et les push). Une clé
+    privée sans phrase de passe dans `~/.ssh` passerait outre : les clés du poste doivent en avoir une.
+  - Limite : l'agent tourne sous le même compte que la session principale ; les identifiants
+    enregistrés de `gh` (trousseau ou `hosts.yml`) lui restent lisibles s'il retire `GH_TOKEN`. Les
+    garde-fous (écritures `gh` et `git push` refusées aux agents) restent la barrière principale ; le
+    jeton en lecture seule est une seconde ligne.
+  - vps-dev-1 : jeton `gh` à grain fin en lecture seule, le seul de la machine (fichier 600, même
+    `argv` que sur le poste), git en HTTPS (`origin` en
+    `https://github.com/<propriétaire>/<dépôt>.git`, identifiants par `gh auth setup-git`, qui
+    reprend `GH_TOKEN`) : fetch possible, push refusé par GitHub. La livraison d'un lot du VPS se
+    fait depuis le poste, par la session principale (`docs/trello.md`, « Cycle d'un lot », PR).
+- **`PATH=…` (dans `env`) est indispensable** : les terminaux de herdr héritent du PATH du serveur herdr, souvent sans
   node ni pnpm (installés par nvm, pnpm ou mise). Sans node, les hooks des garde-fous ne peuvent pas tourner
   et refusent toute action (« node introuvable, action refusée par prudence »). Relever les deux dossiers
   (`<node>`, `<pnpm>`) avec `command -v node` et `command -v pnpm` dans la session principale, et
@@ -73,6 +120,21 @@ et le panneau reconnaît l'agent (`agent: claude-code` dans `hc ls`).
   `typescript-lsp@claude-plugins-official` le serveur de langage `typescript-language-server`,
   devDependency racine : aucune installation globale (vérifier par
   `pnpm exec typescript-language-server --version` dans le worktree).
+- **`TURBO_CACHE_DIR=…`** : cache local de Turborepo commun à tous les worktrees de la machine (un
+  worktree neuf rejoue les tâches déjà faites ailleurs au lieu de tout relancer). Chemin absolu en
+  clair, jamais `~` (`env` ne le développe pas) ni lien symbolique, dossier en droits 700, le même
+  pour tous les agents de la machine ; Turbo ne lit pas le `.env` du worktree. Il l'emporte sur
+  `cacheDir` de `turbo.json`, qui reste le repli par worktree. Le terminal de Julien et l'outil de
+  lancement des machines distantes (ex. `spillway-env`) doivent poser la même variable. Détail, purge et
+  risques : skill `worktree`, « Cache Turborepo ».
+- **Journaux rejoués** : une tâche marquée `cache hit, replaying logs` n'a pas tourné, son
+  résultat est repris d'une exécution sur le même contenu, peut-être dans un autre worktree ; les
+  chemins, durées et heures de son journal peuvent donc être ceux de cet autre worktree. Le résultat
+  est juste (l'empreinte couvre entrées, dépendances et environnement déclaré) : un agent ne conclut
+  pas qu'il s'est trompé de dossier et ne cite pas ces durées comme les siennes. `test:coverage` est
+  en `cache: false` (de même `test:e2e`, `test:mutation`) : sa mesure est toujours fraîche. Le
+  pre-commit et le pre-push n'affichent que les journaux des tâches en échec
+  (`--output-logs=errors-only`), complets (un échec n'est jamais en cache).
 - **`--agent <rôle>`** : le rôle est le `name` du frontmatter de `.claude/agents/<rôle>.md`. Claude Code le
   transmet aux hooks (`agent_type`) : les garde-fous appliquent les droits de ce rôle, pas ceux de la session
   principale. Vérifié par une sonde : un `correcteur` sans autorisation reçoit « Aucune autorisation « tests »
@@ -146,6 +208,9 @@ hc read tN | grep -q "Enter to confirm" && hc keys tN enter
 - Relire le travail de l'agent (diff, commits, tests) : son compte rendu est une déclaration, pas une preuve.
 - Fermer l'onglet : `herdr-app do tab.close '{"id":"<tab>","confirmed":true}'` (ferme aussi ses terminaux).
 - Révoquer ses autorisations.
+- Fin du lot (après la fusion et le nettoyage du worktree) : fermer l'espace du lot,
+  `herdr-app do space.close '{"id":"<id de l espace du lot>","confirmed":true}'`, boucles
+  d'attente arrêtées avant.
 
 ## Garde-fous
 
@@ -197,6 +262,15 @@ Playwright en même temps. Donc :
   `pnpm env:orphans` retrouve les projets compose d'un worktree déjà retiré ;
   jamais de processus podman tué ni de `timeout` autour de podman ;
 - `TEST_MAX_WORKERS=2` dans le `.env` racine de chaque worktree, Playwright avec `--workers=2` ;
+- parcours Playwright en échec par délai dépassé (`apps/web/test/support/e2e-run.mjs`, code de
+  sortie **75**, D70) : l'agent s'arrête et pose la question à Julien dans sa session (état « en attente de votre
+  action ») ; il relance avec la commande proposée (`TEST_MAX_TEST_TIMEOUT` + 30 s) après sa
+  réponse, jamais au-delà de `TEST_MAX_TIMEOUT_RETRIES` relances. La notification n'atteint le poste
+  et le téléphone de Julien que si la session est reliée par Remote Control (`claude
+  --remote-control`, `/remote-control`, ou « Enable Remote Control for all sessions ») et que
+  « Push when actions required » est activé dans `/config` (doc Claude Code, « Mobile push
+  notifications ») ; sinon, la question n'est visible que dans l'onglet herdr. Le journal des
+  passes est `apps/web/e2e-runs.log` (une ligne JSON par passe) ;
 - une pile d'essai sous `systemd-run --user --scope` avec `MemoryMax` et `TasksMax`.
 
 ## Ce qu'il ne faut pas faire
@@ -205,7 +279,8 @@ Playwright en même temps. Donc :
   commande refusée, autre syntaxe, autre agent) : c'est refusé, et à juste titre. L'agent s'arrête (sortie
   honorable), l'orchestrateur décide ou demande à Julien.
 - Lancer plusieurs agents lourds en même temps dans le même worktree : leurs commits passent le hook
-  pre-commit sur l'arbre de travail des autres.
+  pre-commit (typecheck et tests des paquets touchés, sur l'arbre de travail) sur les fichiers des
+  autres.
 
 ## Pilotage de l'usage
 

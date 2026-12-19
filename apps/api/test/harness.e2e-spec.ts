@@ -6,6 +6,7 @@ import { ENDPOINTS } from './support/endpoints.js';
 import { withFixture } from './support/fixtures.js';
 import { expectProblem } from './support/problem.js';
 import { resetTestDatabase } from './support/database.js';
+import { servedAndExpectedSlugs } from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 import { validate } from './support/validate.js';
 
@@ -29,8 +30,12 @@ describe('Harnais e2e', () => {
       const response = await app.inject({ method: 'GET', url: endpoint.path });
       expect(response.statusCode, endpoint.path).toBe(200);
       const body = validate(endpoint.schema, response.json());
-      if (endpoint.seededCount !== null) {
-        expect(body, endpoint.path).toHaveLength(endpoint.seededCount);
+      if (endpoint.shape === 'list') {
+        const { served, expected } = await servedAndExpectedSlugs(endpoint.name, body);
+        expect(served, endpoint.path).toStrictEqual(expected);
+        if (endpoint.seededNonEmpty) {
+          expect(expected.length, endpoint.path).toBeGreaterThan(0);
+        }
       }
     }
   });

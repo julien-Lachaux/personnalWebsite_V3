@@ -16,14 +16,14 @@ const LOCALES = {
   fr: {
     path: '/',
     nav: 'Sections',
-    tabs: ['Profil', 'XP', 'Recos', 'IA'],
+    tabs: ['Profil', 'XP', 'IA', 'Recos'],
     expand: /^Agrandir /,
     collapse: /^Réduire /,
   },
   en: {
     path: '/en',
     nav: 'Sections',
-    tabs: ['Profile', 'XP', 'Recs', 'AI'],
+    tabs: ['Profile', 'XP', 'AI', 'Recs'],
     expand: /^Expand /,
     collapse: /^Collapse /,
   },
@@ -31,7 +31,7 @@ const LOCALES = {
 
 type LocaleCode = keyof typeof LOCALES;
 
-const SECTIONS = ['profile', 'experience', 'recommendations', 'ai'] as const;
+const SECTIONS = ['profile', 'experience', 'ai', 'recommendations'] as const;
 
 /** Largeur de la page en trop par rapport à la fenêtre (`scrollWidth` de la page entière). */
 async function pageOverflow(page: Page): Promise<number> {

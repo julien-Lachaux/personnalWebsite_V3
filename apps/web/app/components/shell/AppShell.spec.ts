@@ -12,7 +12,7 @@ import AppShell from './AppShell.vue';
 
 // Adresse de test : un placeholder, jamais une vraie adresse (SPEC § 11).
 const PLACEHOLDER = 'contact@example.org';
-const SECTIONS = ['profile', 'experience', 'recommendations', 'ai'] as const;
+const SECTIONS = ['profile', 'experience', 'ai', 'recommendations'] as const;
 
 let original = '';
 const mounted: VueWrapper[] = [];
@@ -91,8 +91,8 @@ describe('AppShell : structure commune', () => {
     expect(wrapper.findAll('main section h2').map((heading) => heading.text())).toEqual([
       'Profil',
       'Expérience',
-      'Recommandations',
       'IA',
+      'Recommandations',
     ]);
     for (const id of SECTIONS) {
       const title = section(wrapper, id).attributes('aria-labelledby');
@@ -108,8 +108,8 @@ describe('AppShell : structure commune', () => {
     expect(wrapper.findAll('main section h2').map((heading) => heading.text())).toEqual([
       'Profile',
       'Experience',
-      'Recommendations',
       'AI',
+      'Recommendations',
     ]);
   });
 });
@@ -188,15 +188,11 @@ describe('AppShell : mobile et tablette (onglets)', () => {
 
     await tabs[3]!.trigger('click');
     await tabs[2]!.trigger('click');
-    expect(section(wrapper, 'recommendations').classes()).toContain(
-      'app-shell__section--from-left',
-    );
-    expect(section(wrapper, 'ai').classes()).toEqual(['app-shell__section']);
+    expect(section(wrapper, 'ai').classes()).toContain('app-shell__section--from-left');
+    expect(section(wrapper, 'recommendations').classes()).toEqual(['app-shell__section']);
 
     await tabs[2]!.trigger('click');
-    expect(section(wrapper, 'recommendations').classes()).toContain(
-      'app-shell__section--from-left',
-    );
+    expect(section(wrapper, 'ai').classes()).toContain('app-shell__section--from-left');
   });
 });
 

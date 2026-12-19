@@ -10,20 +10,22 @@ import {
   waitForSettledAnimations,
 } from './support/e2e.js';
 
-// Mosaïque du bureau (lot F6, SPEC § 3.3 à § 4.2), à chaque taille d'écran des maquettes, en français et
-// en anglais, thèmes clair et sombre :
+// Mosaïque du bureau (lot F6, SPEC § 3.3 à § 4.2 ; tuiles du lot 100 sans Statut, SPEC v7 § 3.3 à
+// § 4.4 et v8 § V8-4), à chaque taille d'écran des maquettes, en français et en anglais, thèmes clair et sombre :
 // - positions des tuiles conformes à `computeLayout` (zone = place sous la barre du haut, mesurée),
 //   dont les cas des captures de référence recalculés à la main (1280 mosaïque, 1280 XP agrandie,
 //   1024 XP agrandie) ;
 // - agrandir puis réduire au clavier (bouton de la tuile, onglets de la barre du haut), focus ;
-// - colonne latérale (≥ 1244 px, D42 : XP ouverte, ou le Profil quand XP est agrandie, les autres tuiles
-//   repliées sur leur barre de titre) ou
-//   poussée hors zone (portable) ; Profil à la taille de texte normale qui défile (D41) ; aucun
-//   recalcul après la fin de l'animation ;
+// - colonne latérale (≥ 1244 px, D68 : les trois autres tuiles en aperçus de même hauteur, rognés,
+//   sans défilement) ou poussée hors zone (portable) ; Profil à la taille de texte normale qui défile
+//   en mosaïque (D41) ; aucun recalcul après la fin de l'animation ;
 // - axe WCAG 2.2 AA dans la mosaïque et en tuile agrandie ; mouvement réduit.
 // Sous 1024 px, la vue par onglets est inchangée : chaque test le vérifie puis s'arrête.
 
-const TILES: readonly TileId[] = ['profile', 'experience', 'recommendations', 'ai'];
+const TILES: readonly TileId[] = ['profile', 'experience', 'ai', 'recommendations'];
+
+/** Tuiles à la hauteur de leur contenu dans la vue d'ensemble (SPEC v7 § 4.1 à § 4.3). */
+const CONTENT_SIZED: readonly TileId[] = ['profile', 'ai'];
 
 const LOCALES = {
   fr: {
@@ -93,17 +95,27 @@ async function zone(page: Page): Promise<{ width: number; height: number }> {
 }
 
 /**
- * Mise en page attendue : `computeLayout` avec la hauteur du Profil lue dans la page (sa hauteur de
- * contenu est sa hauteur naturelle à sa largeur, D41 : jamais réduite).
+ * Mise en page attendue : `computeLayout` avec les hauteurs du Profil et de l'IA lues dans
+ * la page (hauteur de contenu = hauteur naturelle à la largeur de la tuile, D41 : jamais réduite).
  */
 async function expectedLayout(page: Page, expanded: TileId | null): Promise<MosaicLayout> {
-  const profileHeight = await tile(page, 'profile')
-    .locator('.tile-grid__content--profile')
-    .evaluate((element: HTMLElement) => element.offsetHeight);
+  const heights = new Map<TileId, number>();
+  for (const id of CONTENT_SIZED) {
+    heights.set(
+      id,
+      await tile(page, id)
+        .locator(`.tile-grid__content--${id}`)
+        // Hauteur fractionnaire, comme la mesure de la mosaïque (pas `offsetHeight`, arrondi).
+        .evaluate((element: HTMLElement) => element.getBoundingClientRect().height),
+    );
+  }
   const layout = computeLayout({
     zone: await zone(page),
     expanded,
-    contentHeight: (id) => (id === 'profile' ? Math.ceil(profileHeight + 0.5) : undefined),
+    contentHeight: (id) => {
+      const height = heights.get(id);
+      return height === undefined ? undefined : Math.ceil(height + 0.5);
+    },
   });
   if (layout.mode !== 'mosaic') throw new Error('mosaïque attendue');
   return layout;
@@ -157,6 +169,25 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       }
     });
 
+    for (const target of TILES) {
+      test(`positions : ${target} agrandie, aperçus de la colonne latérale conformes à computeLayout (D68)`, async ({
+        page,
+      }) => {
+        if (!(await open(page, locale.path))) return;
+        const { width } = await zone(page);
+        if (Math.min(width, 1440) - 2 * GAP - EXPANDED_MAX_WIDTH - GAP < 340) return;
+
+        await tile(page, target).locator('.tile__toggle').click();
+        await waitForSettledAnimations(page, grid(page));
+        const expected = await expectedLayout(page, target);
+        const actual = await rects(page);
+        for (const id of TILES.filter((other) => other !== target)) {
+          expect(expected.tiles[id].placement, `${target} agrandie, ${id}`).toBe('side');
+          expectRect(actual[id], expected.tiles[id].rect, `${target} agrandie, ${id}`);
+        }
+      });
+    }
+
     test('cas des captures recalculés : 1280 × 844 et 1024 × 768', async ({ page }) => {
       if (!(await open(page, locale.path))) return;
       // Le cas se décide d'après la fenêtre et la langue, jamais d'après la mesure. La barre du haut fait
@@ -174,27 +205,42 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
 
       if (width === 1280) {
         const mosaic = await rects(page);
-        // SPEC § 3.4 : Profil 420, XP 100 % − 848, colonne de droite 380 (IA puis Recos, 376 px chacune).
+        // SPEC v8 § V8-4 : Profil seul à gauche (420), à la hauteur de son contenu plafonnée à 764 ;
+        // XP 100 % − 848, colonne de droite 380 : IA en haut (son contenu + 72 px, au plus
+        // 764 − 12 − 240 = 512), Recos sur le reste (≥ 240).
         expectRect(mosaic.experience, { x: 444, y: 12, width: 432, height: 764 }, 'XP');
-        expectRect(mosaic.ai, { x: 888, y: 12, width: 380, height: 376 }, 'IA');
-        expectRect(mosaic.recommendations, { x: 888, y: 400, width: 380, height: 376 }, 'Recos');
         expect([mosaic.profile.x, mosaic.profile.y, mosaic.profile.width]).toEqual([12, 12, 420]);
+        expect(mosaic.profile.height).toBeLessThanOrEqual(764);
+        expect([mosaic.ai.x, mosaic.ai.y, mosaic.ai.width]).toEqual([888, 12, 380]);
+        expect(mosaic.ai.height).toBeLessThanOrEqual(512);
+        expectRect(
+          mosaic.recommendations,
+          {
+            x: 888,
+            y: 12 + mosaic.ai.height + 12,
+            width: 380,
+            height: 764 - mosaic.ai.height - 12,
+          },
+          'Recos',
+        );
 
         await tile(page, 'experience').getByRole('button', { name: locale.expandXp }).click();
         await waitForSettledAnimations(page, grid(page));
         const expanded = await rects(page);
-        // XP de 868 px à gauche ; colonne latérale de 376 px, D42 : le Profil en haut sur la hauteur
-        // libérée, Recos et IA repliées en bas sur leur barre de titre (49 px, gouttière de 12 px).
+        // XP de 868 px à gauche ; colonne latérale de 376 px, D68 : Profil, IA et Recos en aperçus de
+        // même hauteur à un pixel près ((764 − 2 × 12) / 3 ≈ 246,7 : 247, 246, 247), gouttière de 12.
         expectRect(expanded.experience, { x: 12, y: 12, width: 868, height: 764 }, 'XP');
-        expectRect(expanded.profile, { x: 892, y: 12, width: 376, height: 642 }, 'Profil');
-        expectRect(expanded.recommendations, { x: 892, y: 666, width: 376, height: 49 }, 'Recos');
-        expectRect(expanded.ai, { x: 892, y: 727, width: 376, height: 49 }, 'IA');
+        expectRect(expanded.profile, { x: 892, y: 12, width: 376, height: 247 }, 'Profil');
+        expectRect(expanded.ai, { x: 892, y: 271, width: 376, height: 246 }, 'IA');
+        expectRect(expanded.recommendations, { x: 892, y: 529, width: 376, height: 247 }, 'Recos');
         return;
       }
 
       const mosaic = await rects(page);
-      // SPEC § 3.3 : Profil 360 px pleine hauteur, XP à 56 % (379 px), IA et Recos côte à côte dessous.
-      expectRect(mosaic.profile, { x: 12, y: 12, width: 360, height: 688 }, 'Profil');
+      // SPEC v7 § 3.3 et v8 § V8-4 : Profil seul à gauche (360 px), à la hauteur de son contenu
+      // plafonnée à 688 ; XP à 56 % (379 px), IA et Recos côte à côte dessous.
+      expect([mosaic.profile.x, mosaic.profile.y, mosaic.profile.width]).toEqual([12, 12, 360]);
+      expect(mosaic.profile.height).toBeLessThanOrEqual(688);
       expectRect(mosaic.experience, { x: 384, y: 12, width: 628, height: 379 }, 'XP');
       expectRect(mosaic.ai, { x: 384, y: 403, width: 308, height: 297 }, 'IA');
       expectRect(mosaic.recommendations, { x: 704, y: 403, width: 308, height: 297 }, 'Recos');
@@ -202,8 +248,8 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       await tile(page, 'experience').getByRole('button', { name: locale.expandXp }).click();
       await waitForSettledAnimations(page, grid(page));
       const expanded = await rects(page);
-      // Pas de place à côté : XP centrée (x = 78), les autres poussées hors de la zone : Profil à gauche,
-      // Recos à droite, IA (même colonne que XP, en dessous) par le bas (D10).
+      // Pas de place à côté : XP centrée (x = 78), les autres poussées hors de la zone : Profil à
+      // gauche, Recos à droite, IA (même colonne que XP, en dessous) par le bas (D10).
       expectRect(expanded.experience, { x: 78, y: 12, width: 868, height: 688 }, 'XP');
       expect(expanded.profile.x + expanded.profile.width).toBeLessThanOrEqual(0);
       expect(expanded.ai.y).toBeGreaterThanOrEqual(712);
@@ -244,7 +290,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       if (!(await open(page, locale.path))) return;
       const tabs = page.locator('.top-bar__nav').getByRole('button');
 
-      await tabs.nth(3).focus();
+      await tabs.nth(4).focus();
       await page.keyboard.press('Enter');
       await expect(page.locator('#section-recommendations')).toBeFocused();
       await expect(tile(page, 'recommendations')).toHaveClass(/tile-grid__tile--expanded/);
@@ -275,21 +321,15 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       await tile(page, 'experience').locator('.tile__toggle').click();
       await waitForSettledAnimations(page, grid(page));
 
-      for (const id of ['profile', 'recommendations', 'ai'] as const) {
+      for (const id of ['profile', 'ai', 'recommendations'] as const) {
         const other = tile(page, id);
-        if (side && id === 'profile') {
-          // D42 : le Profil prend la place d'XP en haut de la colonne, ouvert.
+        if (side) {
+          // D68 : chaque autre tuile est un aperçu ouvert dans la colonne, lu et atteignable.
           await expect(other).toBeVisible();
           await expect(other).not.toHaveAttribute('inert');
           await expect(other).not.toHaveAttribute('aria-hidden');
           await expect(other.locator('.tile__body')).not.toHaveAttribute('inert');
-        } else if (side) {
-          await expect(other).toBeVisible();
-          await expect(other).not.toHaveAttribute('inert');
-          await expect(other).not.toHaveAttribute('aria-hidden');
-          // D42 : repliée, seule la barre de titre reste lue et atteignable ; le corps est inerte.
-          await expect(other.locator('.tile__body')).toHaveAttribute('inert', '');
-          await expect(other.locator('.tile__body')).toHaveAttribute('aria-hidden', 'true');
+          await expect(other.locator('.tile__body')).not.toHaveAttribute('aria-hidden');
           await expect(other.locator('.tile__toggle')).toBeVisible();
         } else {
           await expect(other).toBeHidden();
@@ -328,27 +368,15 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       if (Math.min(width, 1440) - 2 * GAP - EXPANDED_MAX_WIDTH - GAP < 340) return;
       await tile(page, 'experience').locator('.tile__toggle').click();
       await waitForSettledAnimations(page, grid(page));
+      // D68 : XP agrandie, le Profil est un aperçu de la colonne latérale, à l'échelle 1 (D41) : corps
+      // rogné, sans défilement ni arrêt de tabulation, jamais inerte.
       await expect(content).toHaveCSS('transform', 'none');
-      // D42 : XP agrandie, le Profil occupe la colonne latérale et défile comme d'habitude.
-      await expect(body).toHaveAttribute('tabindex', '0');
+      await expect(body).not.toHaveAttribute('tabindex');
       await expect(body).not.toHaveAttribute('inert');
-      // Défilement réel (F12-BARRE, revue de la PR 20) : le corps du Profil dépasse dans la colonne
-      // latérale et suit un scrollTo. À partir de 1080 px de haut (1920 × 1080, 3440 × 1440) la
-      // colonne est assez haute pour tout afficher : le corps ne dépasse pas, rien à faire défiler. Jusqu'à
-      // 900 px de haut (1024 × 768, 1280 × 844, 1440 × 900) il dépasse.
-      const overflows = await body.evaluate(
-        (element) => element.scrollHeight > element.clientHeight,
-      );
-      if (page.viewportSize()!.height >= 1080) {
-        expect(overflows).toBe(false);
-        return;
-      }
-      expect(overflows).toBe(true);
-      await body.evaluate((element) => element.scrollTo(0, element.scrollHeight));
-      expect(await body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+      await expect(body).toHaveCSS('overflow-y', 'hidden');
     });
 
-    test('tuile agrandie : XP défile dans la colonne latérale, les autres sont repliées (D42)', async ({
+    test('tuile agrandie : XP et les autres en aperçus de même hauteur dans la colonne latérale (D68)', async ({
       page,
     }) => {
       if (!(await open(page, locale.path))) return;
@@ -360,17 +388,17 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
 
       const list = tile(page, 'experience').locator('.experience-section__list');
       await expect(tile(page, 'experience')).toBeVisible();
-      expect(
-        await list.evaluate((element) => element.scrollHeight > element.clientHeight),
-        'la liste d’XP dépasse sa tuile',
-      ).toBe(true);
-      await list.evaluate((element) => element.scrollTo(0, element.scrollHeight));
-      expect(await list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-      for (const id of ['profile', 'ai'] as const) {
-        const folded = await tile(page, id).boundingBox();
-        expect(folded!.height, `${id} repliée`).toBeLessThan(50);
-        await expect(tile(page, id).locator('.tile__body')).toHaveAttribute('inert', '');
+      // Aperçu (D68) : la liste d'XP est rognée, sans défilement.
+      await expect(list).toHaveCSS('overflow-y', 'hidden');
+      // SPEC v7 § 13.6 : dans la colonne latérale, XP n'a pas de zone de filtre.
+      await expect(tile(page, 'experience').locator('.experience-section__filter')).toBeHidden();
+      const heights: number[] = [];
+      for (const id of ['profile', 'experience', 'ai'] as const) {
+        heights.push((await tile(page, id).boundingBox())!.height);
+        await expect(tile(page, id).locator('.tile__body')).not.toHaveAttribute('inert');
       }
+      for (const height of heights) expect(Math.abs(height - heights[0]!)).toBeLessThanOrEqual(1);
+      expect(heights[0]!).toBeGreaterThan(100);
     });
 
     test('aucun recalcul après la fin de l’animation', async ({ page }) => {
@@ -382,9 +410,29 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         const end = await rects(page);
         await page.waitForTimeout(300);
         expect(await rects(page), `${id} agrandie`).toEqual(end);
+        // Animations finies seulement : les boucles décoratives de l'IA (schéma, flèche du bouton,
+        // SPEC v7 § 6) tournent sans fin et ne déplacent aucune tuile.
         expect(
-          await grid(page).evaluate((element) => element.getAnimations({ subtree: true }).length),
+          await grid(page).evaluate(
+            (element) =>
+              element
+                .getAnimations({ subtree: true })
+                .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+                .length,
+          ),
         ).toBe(0);
+        expect(
+          await grid(page).evaluate((element) =>
+            element
+              .getAnimations({ subtree: true })
+              .filter((animation) => animation.effect?.getComputedTiming().endTime === Infinity)
+              .every(
+                (animation) =>
+                  animation instanceof CSSAnimation &&
+                  !(animation.effect as KeyframeEffect).target!.matches('[data-tile]'),
+              ),
+          ),
+        ).toBe(true);
         await tile(page, id).locator('.tile__toggle').click();
         await waitForSettledAnimations(page, grid(page));
       }

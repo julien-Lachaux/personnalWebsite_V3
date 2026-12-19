@@ -91,7 +91,7 @@ export const SEEDED_ENTITIES: readonly SeededEntity[] = [
   {
     table: 'ai_overview',
     translations: ['ai_overview_translations', 'ai_overview_id'],
-    links: [['ai_overview_skills', 'ai_overview_id']],
+    links: [],
     hasSlug: false,
     label: 'ai-overview',
   },
@@ -112,7 +112,7 @@ export const SEEDED_ENTITIES: readonly SeededEntity[] = [
  * et ne sont plus servies. Une entité marquée que les seeds écrivent de nouveau (elle est réapparue
  * dans les fichiers) est remise en service (`deleted_at = null`). Le nettoyage physique est manuel
  * (`db:deleted:list`, `db:deleted:purge`). Une table dont aucune ligne n'est écrite par les seeds
- * (projets, outils, ressources tant qu'ils n'ont pas de seed) n'est pas touchée.
+ * (outils, ressources tant qu'ils n'ont pas de seed) n'est pas touchée.
  */
 export async function convergeToSeeds(tx: TransactionSql, log: LogFn): Promise<void> {
   for (const entity of SEEDED_ENTITIES) {
@@ -230,7 +230,7 @@ export async function assertEnglishTranslations(tx: TransactionSql): Promise<voi
 
 /**
  * Contrôle de fin de seed : aucune ligne servie ne référence une ligne marquée supprimée. Une
- * compétence active d'un groupe marqué, ou une liaison (expérience, projet, vue d'ensemble IA) vers une
+ * compétence active d'un groupe marqué, ou une liaison (expérience, projet) vers une
  * compétence marquée, disparaîtrait silencieusement de l'API (la jointure écarte la ligne marquée) ;
  * sur une base neuve le même contenu échoue déjà (slug inconnu). Même résultat sur les deux bases :
  * retirer un parent des fichiers impose de retirer aussi ses enfants et ses liaisons.
@@ -250,11 +250,6 @@ export async function assertNoReferenceToDeleted(tx: TransactionSql): Promise<vo
     from project_skills l join projects p on p.id = l.project_id
     join skills s on s.id = l.skill_id
     where p.deleted_at is null and s.deleted_at is not null
-    union all
-    select 'ai_overview_skills/ai-overview → ' || s.slug
-    from ai_overview_skills l join ai_overview a on a.id = l.ai_overview_id
-    join skills s on s.id = l.skill_id
-    where a.deleted_at is null and s.deleted_at is not null
     order by 1`;
   if (references.length > 0) {
     throw new Error(

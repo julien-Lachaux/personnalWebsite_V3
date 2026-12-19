@@ -9,12 +9,14 @@ import { fileURLToPath } from 'node:url';
 
 import { addVitePlugin, defineNuxtModule } from 'nuxt/kit';
 
+import { legacyCvRedirects } from './app/domain/cv-link';
 import { isLocalizedErrorPage, LOCALIZED_ERROR_PAGES } from './app/domain/error-pages';
 import {
   isServerErrorPage,
   SERVER_ERROR_PAGES,
   standaloneErrorPage,
 } from './app/domain/server-error-page';
+import { preloaderScript } from './app/domain/preloader-script';
 import { seoFiles, SITEMAP_FILE } from './app/domain/sitemap';
 import { themeScript } from './app/domain/theme-script';
 
@@ -22,12 +24,20 @@ import { themeScript } from './app/domain/theme-script';
 // (i18n/locales/<langue>/<fichier>.json), pour que deux agents de section en parallèle n'écrivent
 // jamais le même fichier (décision du 20 nov. 2026). Chaque fichier de section ne contient que
 // l'espace de clés de sa section ; @nuxtjs/i18n les charge dans l'ordre et les fusionne.
-const messageFiles = ['common', 'shell', 'profile', 'experience', 'recommendations', 'ai'];
+const messageFiles = [
+  'common',
+  'shell',
+  'profile',
+  'status',
+  'experience',
+  'recommendations',
+  'ai',
+];
 const filesOf = (language: string): string[] =>
   messageFiles.map((name) => `${language}/${name}.json`);
 
 // CV PDF présents dans public/cv/ (D22), relevés à chaque build : le bouton « CV PDF » d'une langue
-// sans CV mène au CV français (app/domain/cv-link.ts) ; déposer `cv-<langue>.pdf` suffit à y mettre fin.
+// sans CV mène au CV français (app/domain/cv-link.ts) ; déposer le fichier de la langue (D82) suffit à y mettre fin.
 const cvFiles = readdirSync(new URL('./public/cv/', import.meta.url))
   .filter((name) => name.endsWith('.pdf'))
   .sort();
@@ -112,16 +122,30 @@ export default defineNuxtConfig({
       // Script de thème sans flash (D5) : en tête, avant les feuilles de style et tout module, il pose
       // les attributs de <html> (thème, réglages d'accessibilité) depuis le réglage enregistré et le
       // système, avant le premier affichage. Texte et empreinte CSP : app/domain/theme-script.ts.
-      script: [{ key: 'theme', innerHTML: themeScript(), tagPriority: 'critical' }],
-      // Seule la police du texte courant (Space Grotesk, sous-ensemble latin) est préchargée ; même
-      // URL que son @font-face (fonts.css), `crossorigin` exigé pour une police. JetBrains Mono et
-      // Atkinson Hyperlegible ne se téléchargent qu'à l'usage (F1-02).
+      // Script du préloader (D83, lot 139), juste après : il lit le `data-motion` posé par le script de
+      // thème et pose la classe qui affiche la surcouche (app/domain/preloader-script.ts, son empreinte).
+      script: [
+        { key: 'theme', innerHTML: themeScript(), tagPriority: 'critical' },
+        { key: 'preloader', innerHTML: preloaderScript(), tagPriority: 'critical' },
+      ],
+      // Polices préchargées (sous-ensembles latins), même URL que leur @font-face (fonts.css),
+      // `crossorigin` exigé pour une police : Space Grotesk (texte courant) et JetBrains Mono (noms de
+      // fichier des barres, texte du préloader D83 ; lot 139 : sans préchargement, sa bascule sous la
+      // surcouche décalait le texte de la page à 390 px). Atkinson Hyperlegible ne se télécharge qu'à
+      // l'usage (F1-02).
       link: [
         {
           rel: 'preload',
           as: 'font',
           type: 'font/woff2',
           href: '/fonts/space-grotesk/space-grotesk-latin-wght-normal.woff2',
+          crossorigin: '',
+        },
+        {
+          rel: 'preload',
+          as: 'font',
+          type: 'font/woff2',
+          href: '/fonts/jetbrains-mono/jetbrains-mono-latin-wght-normal.woff2',
           crossorigin: '',
         },
       ],
@@ -175,6 +199,14 @@ export default defineNuxtConfig({
   routeRules: {
     '/fr': { redirect: { to: '/', statusCode: 301 } },
     '/fr/**': { redirect: { to: '/**', statusCode: 301 } },
+    // Anciennes adresses des CV (D82, provisoire) : redirigées en 301 vers les fichiers renommés ; le
+    // proxy de production double ces règles (docker/Caddyfile*).
+    ...Object.fromEntries(
+      Object.entries(legacyCvRedirects(cvFiles)).map(([from, to]) => [
+        from,
+        { redirect: { to, statusCode: 301 } },
+      ]),
+    ),
     // Gabarit des pages annexes (en-tête du site, layouts/annex.vue), lot F7.
     '/accessibilite': { appLayout: 'annex' },
     '/en/accessibility': { appLayout: 'annex' },

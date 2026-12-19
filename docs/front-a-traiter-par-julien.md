@@ -6,15 +6,14 @@ bloque pas les lots. Julien retire une ligne quand il l'a traitée.
 
 | Sujet | Ce qu'il faut de Julien | Comportement provisoire |
 |---|---|---|
-| CV en anglais | Traduire le CV et fournir `cv-en.pdf` ; le CV français actuel est lui-même une version temporaire | La version anglaise du site pointe vers le PDF français (mention « in French ») tant que `cv-en.pdf` n'existe pas |
 | Traductions EN du contenu | Relire `docs/traductions-a-relire.md` et retirer les lignes validées | Traductions proposées par les agents, servies telles quelles |
-| Section IA, bloc « au quotidien » | Rédiger outils utilisés, méthode de travail, exemples concrets | Seul le texte actuel du handoff est affiché |
 | Lien GitHub | Fournir l'URL du profil GitHub | Bouton GitHub masqué |
+| Résultat Nopillo (page IA, partie 07) | Fournir, si tu veux en citer un, un résultat ou un enseignement de la mission Nopillo (une phrase, fr et en) ; un ticket ajoutera alors `product.result` au contrat et au seed (brief back-007, décision du 10 déc. 2026) | La partie 07 sort sans cette phrase ; aucun texte provisoire |
 | Déclaration d'accessibilité | Valider le contenu de la page (`declaration.*` de `common.json`, lot F7 : engagement à la première personne, rubriques du modèle RGAA, date du 21 nov. 2026, voies de recours vers le Défenseur des droits) ; statut de conformité RGAA et liste des contenus non accessibles (`declaration.issues.items`) après audit | Page `/accessibilite` et `/en/accessibility` marquée « Version provisoire », état « non conforme » (règle du RGAA sans audit), aucun défaut recensé |
 | Traductions EN de l'interface | Relire la liste « Traductions EN de l'interface » plus bas (libellés de `apps/web/i18n/locales/en/`) et retirer les lignes validées | Traductions proposées par les agents, servies telles quelles |
 | Image de partage (Open Graph) | Fournir une image (1200 × 630 px conseillé) si le site doit en afficher une dans les aperçus de liens | Aucune `og:image` : titre, description, adresse et langue seulement |
 | Adresse publique du site | Fixer `NUXT_PUBLIC_I18N_BASE_URL` au build de production (domaine définitif) | `http://localhost:3001` par défaut : liens canoniques, hreflang, `sitemap.xml` et `robots.txt` en dépendent |
-| CV PDF balisé (D33) | Exporter le CV en « PDF balisé / accessible » (structure, langue du document, titre), le nettoyer par `apps/web/scripts/clean-cv-pdf.sh`, puis retirer la mention du PDF de la déclaration d'accessibilité | `cv-fr.pdf` non balisé (PDF 1.3), signalé dans la déclaration comme contenu non accessible, la page web servant d'alternative |
+| CV PDF conforme PDF/UA (D33) | Exporter le CV en PDF/UA (contenu décoratif en artefact, description des liens, listes `Lbl`/`LBody`, flux XMP), le préparer par `apps/web/scripts/clean-cv-pdf.sh`, le vérifier par veraPDF (`--flavour ua1`), puis retirer la mention du PDF de la déclaration d'accessibilité | `cv-fr.pdf` et `cv-en.pdf` balisés (14 déc. 2026) mais non conformes PDF/UA, signalés dans la déclaration, la page web servant d'alternative |
 | Adresse de contact (D31) | Mettre l'alias Gmail `<identifiant>+contact@gmail.com` dans `NUXT_PUBLIC_CONTACT_EMAIL` au build de production (jamais dans le dépôt) ; éventuellement un filtre Gmail sur cet alias | Placeholder `contact@example.org` ; l'adresse est forcément en clair dans le `mailto:` |
 | Retouches visuelles | Comparer le site aux maquettes et lister les écarts | Rendu de la V1 ; captures de référence protégées dans `apps/web/design/handoff-v6/` |
 | Contact évolué | Décider de la fonctionnalité qui remplacera le `mailto:` | Bouton « Lancer l'entretien » = `mailto:` |
@@ -55,7 +54,7 @@ relevés au lot F7 (21 nov. 2026). Les libellés identiques dans les deux langue
 | common | `declaration.tests.title` | Environnement de test | Test environment |
 | common | `declaration.tests.text` | Pendant le développement, chaque page est vérifiée automatiquement avec axe-core (critères A et AA des WCAG 2.2) dans le navigateur Chromium, à sept largeurs d’écran de 390 à 3 440 pixels, dans les thèmes clair et sombre et en contraste renforcé, en français et en anglais. Les tests manuels, au clavier et avec des lecteurs d’écran, seront menés lors de l’audit. | During development, every page is checked automatically with axe-core (WCAG 2.2 level A and AA criteria) in the Chromium browser, at seven screen widths from 390 to 3,440 pixels, in the light and dark themes and with enhanced contrast, in French and in English. Manual tests, with the keyboard and with screen readers, will be carried out during the audit. |
 | common | `declaration.issues.title` | Contenus non accessibles | Inaccessible content |
-| common | `declaration.issues.items[0]` (D33, D34) | Le CV au format PDF (bouton « CV PDF ») n’est pas balisé : il n’a ni structure (titres, listes), ni langue déclarée, ni titre de document, ce qui le rend difficile à lire avec un lecteur d’écran. Il est rédigé en français, y compris depuis la version anglaise du site. Alternative : le contenu du CV est présenté dans la page elle-même, et je peux le transmettre sous une autre forme sur demande. | The CV in PDF format (“CV PDF” button) is untagged: it has no structure (headings, lists), no declared language and no document title, which makes it hard to read with a screen reader. It is written in French, including from the English version of the site. Alternative: the content of the CV is presented on the page itself, and I can send it in another form on request. |
+| common | `declaration.issues.items[0]` (D33, D34) | Le CV au format PDF (menu « CV PDF ») est balisé (structure, langue et titre déclarés), mais pas encore conforme à la norme PDF/UA : des éléments décoratifs ne sont pas marqués comme tels, ses liens n’ont pas de description alternative et certaines listes sont mal structurées, ce qui peut gêner la lecture avec un lecteur d’écran. {language} Alternative : le contenu du CV est présenté dans la page elle-même, et je peux le transmettre sous une autre forme sur demande. | The CV in PDF format (“CV PDF” menu) is tagged (structure, language and title declared), but not yet compliant with the PDF/UA standard: some decorative elements are not marked as such, its links have no alternative description and some lists are poorly structured, which can hinder reading with a screen reader. {language} Alternative: the content of the CV is presented on the page itself, and I can send it in another form on request. |
 | common | `declaration.issues.none` | Aucun défaut d’accessibilité n’est recensé à ce jour. Cette liste sera établie par l’audit. | No accessibility issue has been identified so far. This list will be drawn up by the audit. |
 | common | `declaration.contact.title` | Retour d’information et contact | Feedback and contact |
 | common | `declaration.contact.text` | Si vous n’arrivez pas à accéder à un contenu ou à une fonctionnalité de ce site, écrivez-moi : je vous indiquerai une alternative accessible ou vous transmettrai le contenu sous une autre forme. | If you cannot access some content or a feature of this website, write to me: I will point you to an accessible alternative or send you the content in another format. |
@@ -106,16 +105,10 @@ relevés au lot F7 (21 nov. 2026). Les libellés identiques dans les deux langue
 | shell | `shell.accessibility.reset` | Réinitialiser | Reset |
 | shell | `shell.accessibility.resetDone` | Réglages réinitialisés : le site suit de nouveau les préférences de votre système. | Settings reset: the site follows your system preferences again. |
 | shell | `shell.accessibility.declaration` | Déclaration d’accessibilité | Accessibility statement |
-| shell | `shell.accessibility.status` | Réglages mémorisés sur cet appareil. Conformité RGAA 4.1 : {pending}. | Settings are saved on this device. RGAA 4.1 conformance: {pending}. |
-| shell | `shell.accessibility.pending` | [à compléter après audit] | [to be completed after the audit] |
 | shell | `shell.headings.profile` | Profil | Profile |
 | shell | `shell.headings.experience` | Expérience | Experience |
 | shell | `shell.headings.recommendations` | Recommandations | Recommendations |
 | shell | `shell.headings.ai` | IA | AI |
-| profile | `profile.situation.now` | en ce moment | right now |
-| profile | `profile.situation.seeking` | ce que je recherche | what I’m looking for |
-| profile | `profile.situation.location` | lieu | location |
-| profile | `profile.situation.availability` | disponibilité | availability |
 | profile | `profile.social.label` | Réseaux | Social links |
 | experience | `experience.present` | aujourd’hui | present |
 | experience | `experience.breakOrganisation` | Projet personnel | Personal project |
@@ -170,4 +163,3 @@ relevés au lot F7 (21 nov. 2026). Les libellés identiques dans les deux langue
 | experience | `experience.easterEgg.done` | Terminé. 0 vulnérabilité (sauf le dos). | Done. 0 vulnerabilities (except the back). |
 | recommendations | `recommendations.seeOnLinkedIn` | Voir sur LinkedIn | See on LinkedIn |
 | recommendations | `recommendations.empty` | Aucune recommandation publiée pour le moment. | No recommendation published yet. |
-| ai | `ai.tagsLabel` | Mots-clés | Keywords |

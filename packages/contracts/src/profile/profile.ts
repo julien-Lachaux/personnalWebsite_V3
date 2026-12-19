@@ -56,6 +56,10 @@ export const ProfileSchema = z
     mission: text('Mission recherchée (texte brut).', 'Mettre ce savoir-faire au service…'),
     currentActivity: text('Activité du moment (« en ce moment »).', 'Bénévolat'),
     seekingFormat: text('Format de poste recherché.', 'Temps partiel ou missions freelance'),
+    seekingFormatShort: text(
+      'Format recherché, version courte de la tuile Statut.',
+      'Temps partiel ou freelance court',
+    ),
     seekingLocation: text('Lieu de travail recherché.', 'Paris · hybride ou à distance'),
     seekingAvailability: text('Disponibilité.', 'Immédiate'),
     cvPath: z
@@ -64,7 +68,7 @@ export const ProfileSchema = z
       .meta({
         description:
           'Chemin du CV en PDF, propre à la langue, servi par le front : relatif à la racine du site (un seul `/` en tête), sans espace.',
-        examples: ['/cv/cv-fr.pdf'],
+        examples: ['/cv/CV-Nom-FR.pdf'],
       }),
   })
   .meta({ id: 'Profile', description: 'Profil public, traduit selon `lang`.' });

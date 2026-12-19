@@ -19,6 +19,7 @@ const groups: SkillGroup[] = [
         iconPath: null,
         groupSlug: 'langages',
         mainStackOrder: 1,
+        mainStackNote: null,
       },
       {
         slug: 'php',
@@ -28,6 +29,7 @@ const groups: SkillGroup[] = [
         iconPath: null,
         groupSlug: 'langages',
         mainStackOrder: null,
+        mainStackNote: null,
       },
     ],
   },

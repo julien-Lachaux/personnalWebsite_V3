@@ -29,6 +29,24 @@
  * Curseur de l'encart « IA » vide (lot F6b) : un cycle de clignotement en `--dur-cursor-blink` (1,1 s,
  * placeholder D27, absent du handoff). Sous mouvement réduit, 0,01 ms comme les autres : le curseur
  * reste affiché, fixe.
+ *
+ * Sections Statut et IA (handoff v7, `design-tokens.json`, `motion`) : pulsation de la pastille du
+ * Statut `--dur-status-pulse` (2,2 s), flux du schéma IA `--dur-ia-flow` (1,4 s), flèche du bouton
+ * « Explorer » `--dur-ia-nudge` (1,6 s), pulsation du schéma IA `--dur-ia-pulse` (2,2 s, même cycle que
+ * celle du Statut). Sous mouvement réduit, 0,01 ms comme les autres (les composants coupent en plus ces
+ * animations infinies).
+ *
+ * Flèche « faire défiler » (handoff v7, `motion.scrollBounce`, RC106-2) : un rebond en
+ * `--dur-scroll-bounce` (1,4 s), réduit et coupé de même.
+ *
+ * Préloader « carrés » (D83, lot 139) : attente puis deux sauts complets du carré vert en
+ * `--dur-preloader-intro` (1,5 s), premier jalon de `PRELOADER_TIMELINE` (app/domain/preloader.ts, qui le
+ * vérifie) ; la commande du bas s'écrit en `--dur-preloader-type` (675 ms) après
+ * `--dur-preloader-type-delay` (600 ms), avant d'être lancée à la fin de l'introduction. Sous mouvement réduit, la
+ * surcouche ne s'affiche pas (script de tête) ; la durée est réduite comme les autres.
+ *
+ * Bandeau mobile ton sur ton (SPEC v8 § V8-6, D76) : au changement de section, fond et trait inférieur
+ * passent d'une couleur à l'autre en `--dur-header-tone` (0,2 s), 0,01 ms sous mouvement réduit.
  */
 :root {
   --dur-slide: 340ms;
@@ -36,6 +54,15 @@
   --dur-egg-line: 350ms;
   --dur-egg-bar: 1400ms;
   --dur-cursor-blink: 1100ms;
+  --dur-status-pulse: 2200ms;
+  --dur-ia-flow: 1400ms;
+  --dur-ia-nudge: 1600ms;
+  --dur-ia-pulse: 2200ms;
+  --dur-scroll-bounce: 1400ms;
+  --dur-preloader-intro: 1500ms;
+  --dur-preloader-type: 675ms;
+  --dur-preloader-type-delay: 600ms;
+  --dur-header-tone: 200ms;
 }
 
 /* Mouvement réduit : mêmes sélecteurs que les durées de tokens.css. */
@@ -44,6 +71,15 @@
   --dur-egg-line: 0.01ms;
   --dur-egg-bar: 0.01ms;
   --dur-cursor-blink: 0.01ms;
+  --dur-status-pulse: 0.01ms;
+  --dur-ia-flow: 0.01ms;
+  --dur-ia-nudge: 0.01ms;
+  --dur-ia-pulse: 0.01ms;
+  --dur-scroll-bounce: 0.01ms;
+  --dur-preloader-intro: 0.01ms;
+  --dur-preloader-type: 0.01ms;
+  --dur-preloader-type-delay: 0.01ms;
+  --dur-header-tone: 0.01ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -52,5 +88,14 @@
     --dur-egg-line: 0.01ms;
     --dur-egg-bar: 0.01ms;
     --dur-cursor-blink: 0.01ms;
+    --dur-status-pulse: 0.01ms;
+    --dur-ia-flow: 0.01ms;
+    --dur-ia-nudge: 0.01ms;
+    --dur-ia-pulse: 0.01ms;
+    --dur-scroll-bounce: 0.01ms;
+    --dur-preloader-intro: 0.01ms;
+    --dur-preloader-type: 0.01ms;
+    --dur-preloader-type-delay: 0.01ms;
+    --dur-header-tone: 0.01ms;
   }
 }

@@ -36,7 +36,6 @@ set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 KEEP_RELEASES=3
-STATIC_COMPOSE_FILE="${REPO_DIR}/docker/compose.vps-static.yml"
 SITE_DIR="${DEPLOY_DIR}/site"
 ERRORS_DIR="${STATIC_ERRORS_DIR:-/srv/site-perso-errors}"
 VERSION_PATTERN='^[0-9]+\.[0-9]+\.[0-9]+$'
@@ -64,16 +63,6 @@ esac
 if [ -n "${version}" ] && ! [[ "${version}" =~ ${VERSION_PATTERN} ]]; then
   die "version invalide : « ${version} » (attendu X.Y.Z)"
 fi
-
-# Commande compose de la pile statique ; l'environnement facultatif n'est lu que s'il existe.
-static_compose() {
-  local cmd files=(-f "${STATIC_COMPOSE_FILE}")
-  read -r -a cmd <<<"${DEPLOY_COMPOSE}"
-  if [ -f "${ENV_FILE}" ]; then
-    files+=(--env-file "${ENV_FILE}")
-  fi
-  STATIC_SITE_DIR="${SITE_DIR}" "${cmd[@]}" "${files[@]}" "$@"
-}
 
 # Version vers laquelle `current` pointe (vide si aucune).
 active_version() {
@@ -175,22 +164,6 @@ download_and_extract() {
   trap - EXIT
 }
 
-# Sous sshd, ni session de connexion ni ~/.profile : DOCKER_HOST est posé ici, puis vérifié.
-setup_docker_host() {
-  [ -n "${SSH_CONNECTION:-}" ] || return 0
-  local socket
-  if [ -z "${DOCKER_HOST:-}" ]; then
-    DOCKER_HOST="unix://${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock"
-  fi
-  export DOCKER_HOST
-  case "${DOCKER_HOST}" in
-  unix://*)
-    socket="${DOCKER_HOST#unix://}"
-    [ -S "${socket}" ] || die "DOCKER_HOST : aucun socket à ${socket} (systemctl --user enable --now podman.socket)"
-    ;;
-  esac
-}
-
 # Le moteur doit répondre avant toute bascule : `version` (fournisseur compose) puis `ps` (le moteur lui-même).
 check_engine() {
   static_compose version >/dev/null || die "« ${DEPLOY_COMPOSE} » ne répond pas à « version » : version active inchangée"
@@ -257,7 +230,7 @@ if [ "${DRY_RUN}" = "1" ]; then
   exit 0
 fi
 
-setup_docker_host
+setup_docker_host ssh
 mkdir -p "${SITE_DIR}/releases"
 if [ "${mode}" = "deploy" ]; then
   if [ -d "${SITE_DIR}/releases/${version}" ] && [ "$(active_version)" = "${version}" ]; then

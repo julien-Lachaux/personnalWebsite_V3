@@ -154,13 +154,9 @@ const config = {
 
   // Greffons chargés par chemin résolu depuis CE paquet : avec pnpm (node_modules isolés), le
   // motif par défaut `@stryker-mutator/*` ne cherche qu'à côté de @stryker-mutator/core, dans le
-  // magasin pnpm, où le lanceur et le vérificateur ne sont pas visibles.
+  // magasin pnpm, où le lanceur n'est pas visible.
   // Le dernier est ce fichier : il apporte les deux greffons d'exclusion par motif (plus haut).
-  plugins: [
-    import.meta.resolve('@stryker-mutator/vitest-runner'),
-    import.meta.resolve('@stryker-mutator/typescript-checker'),
-    import.meta.url,
-  ],
+  plugins: [import.meta.resolve('@stryker-mutator/vitest-runner'), import.meta.url],
   ignorers: ['drizzle-schema-metadata', 'log-context'],
 
   // Lanceur Vitest : il reprend la configuration Vitest du paquet (plugin SWC d'unplugin-swc
@@ -222,11 +218,11 @@ const config = {
     break: process.env['MUTATION_GROUP'] === undefined ? 99 : null,
   },
 
-  // Vérificateur TypeScript : un mutant qui ne compile pas (tsconfig.json : src et tests) est
-  // classé « CompileError » sans lancer de test, au lieu d'être compté tué ou survivant.
-  // tsconfig.stryker.json = tsconfig.json, sans réécriture de chemins par Stryker (voir ce fichier).
-  checkers: ['typescript'],
-  tsconfigFile: 'tsconfig.stryker.json',
+  // Pas de vérificateur TypeScript (décision de Julien du 18 déc. 2026, lot 125) : chaque mutant est
+  // évalué par les tests, même s'il ne compilerait pas. Le vérificateur classait « CompileError »,
+  // hors du score, 530 mutants de 83 fichiers (dont tout le dépôt de la page IA) : ils n'étaient
+  // jamais confrontés aux tests. Vitest transpile sans vérifier les types (SWC) : un mutant mal
+  // typé tourne normalement et doit être tué par un test.
 
   // Rapports dans reports/mutation/ (gitignoré) : HTML à ouvrir, JSON pour l'analyse, texte en console.
   reporters: ['html', 'json', 'clear-text', 'progress'],

@@ -15,20 +15,14 @@ export class FindAiOverviewUseCase {
       return null;
     }
     return {
-      title: overview.title,
-      inProductLabel: overview.inProductLabel,
-      inProductItems: [...overview.inProductItems],
-      dailyLabel: overview.dailyLabel,
-      dailyText: overview.dailyText,
-      skills: overview.skills.map((skill) => ({
-        slug: skill.slug,
-        name: skill.name,
-        level: skill.level,
-        icon: skill.icon,
-        iconPath: skill.iconPath,
-        groupSlug: skill.groupSlug,
-        mainStackOrder: skill.mainStackOrder,
-      })),
+      tile: {
+        tags: [...overview.tile.tags],
+        hook: { ...overview.tile.hook },
+        text: overview.tile.text,
+        button: overview.tile.button,
+      },
+      // La page, validée par le dépôt, est servie sans transformation (copie profonde).
+      page: structuredClone(overview.page),
     };
   }
 }

@@ -12,6 +12,7 @@ const linked = (slug: string, shownInStack: boolean): ExperienceSkill => ({
   iconPath: null,
   groupSlug: 'langages',
   mainStackOrder: null,
+  mainStackNote: null,
   shownInStack,
 });
 

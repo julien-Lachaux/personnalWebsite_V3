@@ -15,6 +15,15 @@ function toDto(project: Project): ProjectDto {
     title: project.title,
     description: project.description,
     skills: project.skills.map((skill) => ({ ...skill })),
+    status: project.status,
+    startedOn: project.startedOn,
+    endedOn: project.endedOn,
+    aiShare: project.aiShare,
+    stackLabels: [...project.stackLabels],
+    short: project.short,
+    how: project.how,
+    note: project.note,
+    points: [...project.points],
   };
 }
 

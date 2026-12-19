@@ -26,7 +26,8 @@ describe('GET /api/v1/tools', () => {
 
   const get = (url: string) => app.inject({ method: 'GET', url });
 
-  it('renvoie [] sur la base seedée (aucun outil)', async () => {
+  it('renvoie [] sur une table vide', async () => {
+    await sql`delete from tools`;
     const response = await get('/api/v1/tools');
 
     expect(response.statusCode).toBe(200);
@@ -45,7 +46,8 @@ describe('GET /api/v1/tools', () => {
   describe('avec des fixtures', () => {
     beforeAll(async () => {
       // « editeur » (sort_order 1) : fr seul ; « api-client » (2) : fr + en, sans url ni icône ;
-      // « cache » (0) : non publié.
+      // « cache » (0) : non publié. La table ne contient que ces outils.
+      await sql`delete from tools`;
       await sql`
         insert into tools (slug, url, icon_path, sort_order, published)
         values

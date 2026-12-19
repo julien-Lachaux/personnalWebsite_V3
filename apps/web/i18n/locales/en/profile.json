@@ -1,11 +1,14 @@
 {
   "profile": {
+    "titleAccent": "first",
     "situation": {
-      "now": "right now",
+      "title": "Status",
       "seeking": "what I’m looking for",
-      "format": "format",
-      "location": "location",
-      "availability": "availability"
+      "now": "right now"
+    },
+    "stack": {
+      "title": "stack",
+      "deepening": "{tech} · deepening my skills"
     },
     "social": {
       "label": "Social links"

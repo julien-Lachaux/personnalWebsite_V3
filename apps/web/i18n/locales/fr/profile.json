@@ -1,11 +1,14 @@
 {
   "profile": {
+    "titleAccent": "last",
     "situation": {
-      "now": "en ce moment",
-      "seeking": "ce que je recherche",
-      "format": "format",
-      "location": "lieu",
-      "availability": "disponibilité"
+      "title": "Statut",
+      "seeking": "ce que je cherche",
+      "now": "en ce moment"
+    },
+    "stack": {
+      "title": "stack",
+      "deepening": "{tech} · en cours d’approfondissement"
     },
     "social": {
       "label": "Réseaux"

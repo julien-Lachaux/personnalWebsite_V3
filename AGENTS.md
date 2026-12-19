@@ -60,6 +60,19 @@ pnpm stack:up | stack:ps | stack:logs | stack:down [--volumes]   # pile locale =
   règle axe ; régénérer une capture attendue ; coder en dur une sortie pour une entrée de test ;
   surcharger une comparaison ; garder un état caché ; affaiblir l'oracle (fixtures, snapshots,
   seuils, configuration de test, délais, sélection des tests, épinglages, CI).
+- Exception aux délais (D70, décision de Julien du 14 déc. 2026), pour les seuls parcours Playwright
+  et seulement si la cause de l'échec est un dépassement du délai d'un test : le délai par défaut
+  est de 60 s (`TEST_MAX_TEST_TIMEOUT`) et une relance peut l'allonger de 30 s, au plus
+  `TEST_MAX_TIMEOUT_RETRIES` fois (5 par défaut, soit 210 s).
+  `apps/web/test/support/e2e-run.mjs` (`test:e2e` du front) sort alors avec le code **75** et propose la relance : l'agent **s'arrête et demande
+  à Julien** (question posée dans la session, état « en attente de votre action »), relance après
+  sa réponse avec la commande donnée, et jamais au-delà du plafond (code 1 : ce n'est plus la
+  charge, arrêt et compte rendu). Le délai configuré reste la référence : une réussite obtenue
+  seulement avec un délai allongé se signale au compte rendu du lot. Réglages des parcours, jamais
+  écrits en dur : lus dans l'environnement puis le `.env` racine, la CI posant les siens dans ses
+  workflows ; `TEST_MAX_TEST_TIMEOUT` (60000 ms), `TEST_MAX_FAILURES` (3, 1 en CI),
+  `TEST_MAX_TIMEOUT_RETRIES` (5), défauts uniques dans `apps/web/test/support/e2e-limits.ts` ;
+  `TEST_MAX_WORKERS` (sans valeur : max(1, floor((cœurs − 2) / 2)), `playwright.config.ts`).
 - Les dev-\* ajoutent des tests ; qa et qa-front n'écrivent que des tests ; seul le correcteur
   modifie un test existant, quand le triage l'a établi faux. Exception : dev-contrats, dev-sql et
   dev-api modifient un test rendu obsolète par un brief validé (`docs/briefs/`), sous autorisation « tests » et
@@ -89,25 +102,37 @@ pnpm stack:up | stack:ps | stack:logs | stack:down [--volumes]   # pile locale =
   fichiers touchés, mutation des seuls fichiers touchés
   (`bash scripts/test-lock.sh pnpm --filter <paquet> exec stryker run --mutate <fichiers>`, chemins
   relatifs au paquet), `pnpm integrity`, et `pnpm hooks:test` ou `pnpm integrity:test` si les
-  garde-fous sont touchés. Le pre-commit vérifie formatage, lint, typecheck et tests ; jamais
-  `--no-verify`.
+  garde-fous sont touchés. Le pre-commit vérifie formatage et lint des seuls fichiers indexés
+  (contenu de l'index), puis typecheck et tests unitaires des paquets touchés et de leurs
+  dépendants (`.husky/affected-checks.mjs`, tout le monorepo pour un fichier racine global) ; le
+  pre-push, typecheck et tests unitaires de tout le monorepo ; jamais `--no-verify`.
 - Machine partagée : conteneurs isolés par worktree et arrêtés en fin de lot (`pnpm db:down`) ;
   sous Podman, ne jamais tuer un processus podman ni l'interrompre par `timeout`, une seule pile
   complète à la fois ; journaux de commandes nommés par lot (`check-<lot>.log`). Détail : skill
   `worktree`.
-- Un seul jeu de tests à la fois par machine : les tests passent par les scripts racine
+- N jeux de tests au plus à la fois par machine (`TEST_LOCK_SLOTS`, défaut 2 ou `auto`,
+  environnement puis `.env` racine du worktree) : les tests passent par les scripts racine
   (`pnpm test`, `test:e2e`, `test:coverage`, `test:mutation`, `hooks:test`, `husky:test`, `check`,
-  et le pre-commit), qui prennent le verrou `scripts/test-lock.sh` commun à tous les worktrees ;
+  le pre-commit et le pre-push), qui
+  prennent une place du verrou `scripts/test-lock.sh` commun à tous les worktrees ;
   jamais `vitest` ni `pnpm --filter … test` en direct. Un seul paquet :
   `pnpm test:coverage --filter=<paquet>` ; une autre commande de test :
   `bash scripts/test-lock.sh <commande…>`. Détail : skill `worktree`.
+- Déport sur le runner (lot 146) : `TEST_RUNNER=runq` dans le `.env` des worktrees de `vps-dev-1`
+  seulement (jamais sur le poste ni en CI) envoie tout ce qui passe par `test-lock.sh` dans la file
+  du runner ; ni l'environnement ni les fichiers ignorés ne partent, jamais de secret dans une
+  commande déportée. Détail : skill `worktree`, « Déport sur le runner ».
+- Cache Turborepo commun aux worktrees (D69) : `TURBO_CACHE_DIR`, posée par le lanceur ; un
+  journal rejoué (`cache hit, replaying logs`) peut citer chemins et durées d'un autre worktree,
+  son résultat reste juste. Détail : skill `worktree`, « Cache Turborepo ».
 
 ## Données personnelles
 
 Aucun e-mail, téléphone ou donnée personnelle de Julien dans le dépôt (code, SQL, tests, fixtures,
-docs) : placeholders (`contact@example.org`). Seule exception (D22) : son CV
-`apps/web/public/cv/cv-fr.pdf`, versionné tel quel (e-mail et téléphone visibles), métadonnées
-nettoyées ; ce n'est pas une fuite, et l'exception ne couvre que ce fichier.
+docs) : placeholders (`contact@example.org`). Seule exception (D22) : ses CV
+`apps/web/public/cv/CV-Julien-Lachaux-FR.pdf` et `-EN.pdf` (D82), versionnés tels quels (e-mail et téléphone visibles),
+seule la localisation retirée des métadonnées (D67) ; ce n'est pas une fuite, et l'exception ne
+couvre que ces deux fichiers.
 
 ## Git
 

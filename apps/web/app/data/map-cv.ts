@@ -4,6 +4,7 @@
 // les technos et les expériences se prêtent à `domain/filter` (slugs en puces et mots-clés cachés).
 import {
   type AiOverview,
+  type AiOverviewPage,
   type Cv,
   type Experience,
   type Profile,
@@ -20,7 +21,8 @@ import {
   type Locale,
 } from '../domain/format.js';
 import {
-  type AiView,
+  type AiOverviewView,
+  type AiPageView,
   type CvLabels,
   type CvView,
   type ExperienceView,
@@ -29,6 +31,8 @@ import {
   type ProfileView,
   type RecommendationView,
   type StackChipView,
+  type StackItemView,
+  type StatusView,
   type TechsView,
 } from './cv-view.js';
 
@@ -48,7 +52,7 @@ export function mapName(profile: Pick<Profile, 'firstName' | 'lastName'>): strin
   return `${profile.firstName} ${profile.lastName}`;
 }
 
-/** Profil. */
+/** Profil, sans l'encadré « en ce moment » (passé au Statut, D56). */
 export function mapProfile(profile: Profile): ProfileView {
   const lines = TITLE_LINES.exec(profile.title);
   return {
@@ -58,13 +62,18 @@ export function mapProfile(profile: Profile): ProfileView {
     taglines: profile.taglines,
     intro: profile.intro,
     mission: profile.mission,
-    currently: profile.currentActivity,
-    lookingFor: {
-      format: profile.seekingFormat,
-      location: profile.seekingLocation,
-      availability: profile.seekingAvailability,
-    },
     cvPath: profile.cvPath,
+  };
+}
+
+/** Statut (docs/04, « Statut (BF-18) ») : champs « seeking* » et activité en cours du profil. */
+export function mapStatus(profile: Profile): StatusView {
+  return {
+    availability: profile.seekingAvailability,
+    formatShort: profile.seekingFormatShort,
+    format: profile.seekingFormat,
+    location: profile.seekingLocation,
+    currently: profile.currentActivity,
   };
 }
 
@@ -151,6 +160,20 @@ export function mapTechs(skillGroups: readonly SkillGroup[]): TechsView {
 }
 
 /**
+ * Stack principale du Profil (SPEC v8 V8-4) : compétences qui ont un rang, triées par rang ; une précision
+ * (`mainStackNote`) marque la techno en cours d'approfondissement.
+ */
+export function mapProfileStack(skillGroups: readonly SkillGroup[]): StackItemView[] {
+  return skillGroups
+    .flatMap((group) => group.skills)
+    .flatMap((skill) =>
+      skill.mainStackOrder === null ? [] : [{ rank: skill.mainStackOrder, skill }],
+    )
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ skill }) => ({ label: skill.name, deepening: skill.mainStackNote !== null }));
+}
+
+/**
  * Recommandations publiées (l'API ne sert que celles-là) : liste vide si aucune. La date suit la
  * langue de la citation (`locale`, `fr` en repli) pour que la ligne de contexte reste homogène.
  */
@@ -167,17 +190,37 @@ export function mapRecommendations(
       formatRecommendationDate(recommendation.recommendedOn, recommendation.locale),
     paragraphs: recommendation.paragraphs,
     lang: recommendation.locale,
+    original:
+      recommendation.original === null
+        ? null
+        : { lang: recommendation.original.locale, paragraphs: recommendation.original.paragraphs },
   }));
 }
 
-/** Section IA ; `null` quand l'API ne la sert pas. */
-export function mapAi(aiOverview: AiOverview | null): AiView | null {
+/**
+ * Section IA : tuile servie telle quelle, page mappée ; `null` quand l'API ne la sert pas
+ * (placeholder D27).
+ */
+export function mapAi(aiOverview: AiOverview | null): AiOverviewView | null {
   if (aiOverview === null) return null;
+  return { tile: aiOverview.tile, page: mapAiPage(aiOverview.page) };
+}
+
+/**
+ * Page IA (SPEC v8 § V8-8) : accroche, six parties et appel final, champ par champ. Reçoit la page
+ * déjà extraite : `mapAi` reste le seul lecteur de `AiOverview`.
+ */
+export function mapAiPage(page: AiOverviewPage): AiPageView {
   return {
-    title: aiOverview.title,
-    inProduct: { label: aiOverview.inProductLabel, items: aiOverview.inProductItems },
-    daily: { label: aiOverview.dailyLabel, text: aiOverview.dailyText },
-    tags: aiOverview.skills.map((skill) => ({ slug: skill.slug, name: skill.name })),
+    title: page.title,
+    intro: page.intro,
+    level: page.level,
+    method: page.method,
+    loops: page.loops,
+    team: page.team,
+    examples: page.examples,
+    product: page.product,
+    closingQuestion: page.closingQuestion,
   };
 }
 
@@ -191,6 +234,8 @@ export function mapCv(cv: Cv, labels: CvLabels): CvView {
     experiences: mapExperiences(cv.experiences, cv.locale, labels),
     techs: mapTechs(cv.skillGroups),
     recommendations: mapRecommendations(cv.recommendations),
+    status: mapStatus(cv.profile),
+    stack: mapProfileStack(cv.skillGroups),
     ai: mapAi(cv.aiOverview),
   };
 }

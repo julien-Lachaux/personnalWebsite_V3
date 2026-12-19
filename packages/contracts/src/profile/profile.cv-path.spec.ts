@@ -19,14 +19,15 @@ const valid = {
   mission: 'Mission.',
   currentActivity: 'Activité du moment.',
   seekingFormat: 'Temps partiel',
+  seekingFormatShort: 'Temps partiel court',
   seekingLocation: 'Paris',
   seekingAvailability: 'Immédiate',
-  cvPath: '/cv/cv-fr.pdf',
+  cvPath: '/cv/CV-Nom-FR.pdf',
 };
 
 describe('ProfileSchema.cvPath : refus des antislashs et des hôtes externes (BF-16)', () => {
-  it('accepte /cv/cv-fr.pdf', () => {
-    expect(ProfileSchema.safeParse({ ...valid, cvPath: '/cv/cv-fr.pdf' }).success).toBe(true);
+  it('accepte /cv/CV-Nom-FR.pdf', () => {
+    expect(ProfileSchema.safeParse({ ...valid, cvPath: '/cv/CV-Nom-FR.pdf' }).success).toBe(true);
   });
 
   it.each([

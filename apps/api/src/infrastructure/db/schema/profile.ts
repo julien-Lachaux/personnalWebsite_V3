@@ -27,6 +27,8 @@ export const profileTranslations = pgTable(
     mission: text('mission').notNull(),
     currentActivity: text('current_activity').notNull(),
     seekingFormat: text('seeking_format').notNull(),
+    // Ligne courte de la tuile Statut (BF-18) ; déclarée, lue par le dépôt avec BF-18 partie API.
+    seekingFormatShort: text('seeking_format_short').notNull(),
     seekingLocation: text('seeking_location').notNull(),
     seekingAvailability: text('seeking_availability').notNull(),
     cvPath: text('cv_path').notNull(),

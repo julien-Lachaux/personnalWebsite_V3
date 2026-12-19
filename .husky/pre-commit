@@ -1,5 +1,19 @@
 # Avant chaque commit (husky lance ce fichier par `sh -e` : la première commande en échec arrête) :
 # 1. formatage Prettier des seuls fichiers indexés, contenu de l'index (L14-09, quelques secondes) ;
-# 2. lint, typecheck et tests unitaires (les e2e sont dans `pnpm check` et en CI).
+# 2. ESLint des seuls fichiers indexés, contenu de l'index (L114-02) : le lint complet reste dans
+#    `pnpm lint`, `pnpm check` et la CI ;
+# 3. typecheck et tests unitaires des paquets touchés par les fichiers indexés et de leurs dépendants
+#    (lot 117, `.husky/affected-checks.mjs`), paquets entiers, sous le verrou des tests ; un fichier
+#    racine global (turbo.json, tsconfig.base.json, lockfile…) : tout le monorepo. Journaux des seules
+#    tâches en échec (`--output-logs=errors-only`), complets : un échec n'est jamais en cache. La suite
+#    complète tourne au pre-push (`.husky/pre-push`) et en CI ; les e2e dans `pnpm check` et en CI.
+# Repli : quand `core.hooksPath` désigne le `.husky/_` du checkout principal, c'est ce fichier qui
+# tourne dans un worktree dont la branche n'a pas encore `.husky/affected-checks.mjs` (antérieure au
+# lot 117) : on y garde l'ancienne passe complète plutôt que d'échouer.
 pnpm format:staged
-bash scripts/test-lock.sh pnpm turbo run lint typecheck test
+pnpm lint:staged
+if [ -f .husky/affected-checks.mjs ]; then
+  node .husky/affected-checks.mjs --output-logs=errors-only
+else
+  bash scripts/test-lock.sh pnpm turbo run typecheck test
+fi

@@ -1,4 +1,10 @@
-import { type Cv, CvSchema, type Locale } from '@siteperso/contracts';
+import {
+  aiOverviewPageFrExample,
+  aiOverviewTileFrExample,
+  type Cv,
+  CvSchema,
+  type Locale,
+} from '@siteperso/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { GetCvUseCase, type LocalizedUseCase } from './get-cv.use-case.js';
@@ -11,6 +17,7 @@ const skill = {
   iconPath: null,
   groupSlug: 'langages',
   mainStackOrder: 1,
+  mainStackNote: null,
 };
 
 /** Contenu fictif valide pour `CvSchema` (jamais de donnée réelle). */
@@ -27,9 +34,10 @@ const data: Omit<Cv, 'locale'> = {
     mission: 'Mission.',
     currentActivity: 'Activité du moment.',
     seekingFormat: 'Temps partiel',
+    seekingFormatShort: 'Temps partiel court',
     seekingLocation: 'Paris',
     seekingAvailability: 'Immédiate',
-    cvPath: '/cv/cv-fr.pdf',
+    cvPath: '/cv/CV-Nom-FR.pdf',
   },
   socialLinks: [
     { slug: 'github', kind: 'github', url: 'https://github.com/example', label: 'GitHub' },
@@ -67,6 +75,15 @@ const data: Omit<Cv, 'locale'> = {
       title: 'Projet',
       description: 'Description.',
       skills: [skill],
+      status: 'done',
+      startedOn: '2026-11-01',
+      endedOn: '2026-12-01',
+      aiShare: 'agents',
+      stackLabels: ['TypeScript'],
+      short: 'Accroche.',
+      how: 'Avec des agents IA.',
+      note: null,
+      points: ['Premier point.'],
     },
   ],
   tools: [
@@ -115,15 +132,12 @@ const data: Omit<Cv, 'locale'> = {
       recommendedOn: '2025-12-08',
       paragraphs: ['Paragraphe.'],
       locale: 'fr',
+      original: null,
     },
   ],
   aiOverview: {
-    title: 'L’IA',
-    inProductLabel: 'dans le produit',
-    inProductItems: ['Usage'],
-    dailyLabel: 'au quotidien',
-    dailyText: 'Texte.',
-    skills: [skill],
+    tile: aiOverviewTileFrExample,
+    page: aiOverviewPageFrExample,
   },
 };
 

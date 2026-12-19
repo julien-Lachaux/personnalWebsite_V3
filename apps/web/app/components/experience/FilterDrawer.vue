@@ -116,6 +116,7 @@ const linkedMainStack = computed(() =>
    de suite. */
 .filter-drawer {
   display: grid;
+  min-height: 0;
   grid-template-rows: 0fr;
   opacity: 0;
   visibility: hidden;
@@ -136,15 +137,18 @@ const linkedMainStack = computed(() =>
 }
 
 .filter-drawer__clip {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
   overflow: hidden;
 }
 
-/* Hauteur bornée : au-delà, la liste défile (zone atteignable au clavier par les boutons qu'elle contient). */
+/* Hauteur bornée par la place libre de la section (ExperienceSection, L112-01) : au-delà, la liste défile
+   (zone atteignable au clavier par les boutons qu'elle contient). */
 .filter-drawer__scroll {
   display: flex;
   flex-direction: column;
-  max-height: min(22.5rem, 50vh);
+  min-height: 0;
   padding: 0.625rem 0.125rem 0.125rem;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -162,7 +166,7 @@ const linkedMainStack = computed(() =>
   margin-inline-end: 0.25rem;
   color: var(--violet);
   font-family: var(--font-mono);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-meta);
   font-weight: var(--font-weight-bold);
 }
 
@@ -174,6 +178,11 @@ const linkedMainStack = computed(() =>
 
 .filter-drawer__close {
   align-self: flex-end;
+}
+
+/* « Toutes les technos (N) » à 15 px, « Fermer » restant à 14 px (maquette v8, L143). */
+.filter-drawer__actions .base-button--link {
+  font-size: var(--font-size-body);
 }
 
 .filter-drawer__chevron {

@@ -1,4 +1,6 @@
 // Exemples valides partagés par les tests (exclus du build). Contenu fictif : aucune donnée réelle.
+import { aiOverviewTileFrExample } from '../ai-overview/ai-overview.fixtures.js';
+import { aiOverviewPageFrExample } from '../ai-overview/ai-overview.page.fixtures.js';
 import { type Cv } from './cv.js';
 
 export const skillExample = {
@@ -9,6 +11,7 @@ export const skillExample = {
   iconPath: null,
   groupSlug: 'langages',
   mainStackOrder: 1,
+  mainStackNote: null,
 };
 
 export const cvExample: Cv = {
@@ -25,9 +28,10 @@ export const cvExample: Cv = {
     mission: 'Mission.',
     currentActivity: 'Activité du moment.',
     seekingFormat: 'Temps partiel',
+    seekingFormatShort: 'Temps partiel court',
     seekingLocation: 'Paris · hybride',
     seekingAvailability: 'Immédiate',
-    cvPath: '/cv/cv-fr.pdf',
+    cvPath: '/cv/CV-Nom-FR.pdf',
   },
   socialLinks: [
     { slug: 'github', kind: 'github', url: 'https://github.com/example', label: 'GitHub' },
@@ -73,6 +77,15 @@ export const cvExample: Cv = {
       title: 'Projet',
       description: 'Description.',
       skills: [skillExample],
+      status: 'done',
+      startedOn: '2026-11-01',
+      endedOn: '2026-12-01',
+      aiShare: 'agents',
+      stackLabels: ['TypeScript'],
+      short: 'Accroche.',
+      how: 'Avec des agents IA.',
+      note: null,
+      points: ['Premier point.'],
     },
   ],
   tools: [
@@ -122,14 +135,11 @@ export const cvExample: Cv = {
       recommendedOn: '2025-12-08',
       paragraphs: ['Premier paragraphe.', 'Second paragraphe.'],
       locale: 'fr',
+      original: null,
     },
   ],
   aiOverview: {
-    title: 'L’IA',
-    inProductLabel: 'dans le produit',
-    inProductItems: ['Premier usage', 'Second usage'],
-    dailyLabel: 'au quotidien',
-    dailyText: 'Usage quotidien.',
-    skills: [skillExample],
+    tile: aiOverviewTileFrExample,
+    page: aiOverviewPageFrExample,
   },
 };

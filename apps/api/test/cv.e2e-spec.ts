@@ -4,6 +4,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { resetTestDatabase } from './support/database.js';
+import {
+  expectedExperiences,
+  expectedLanguages,
+  expectedSkillGroups,
+  fromDatabase,
+} from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 
 const ExperiencesSchema = z.array(ExperienceSchema);
@@ -38,9 +44,13 @@ describe('GET /api/v1/cv', () => {
     expect(response.headers['content-type']).toContain('application/json');
     const cv = CvSchema.parse(response.json());
     expect(cv.locale).toBe('fr');
-    expect(cv.skillGroups).toHaveLength(7);
-    expect(cv.experiences).toHaveLength(8);
-    expect(cv.languages).toHaveLength(2);
+    const skillGroups = await fromDatabase((sql) => expectedSkillGroups(sql));
+    const experiences = await fromDatabase((sql) => expectedExperiences(sql));
+    const languages = await fromDatabase((sql) => expectedLanguages(sql));
+    expect([skillGroups.length, experiences.length, languages.length]).not.toContain(0);
+    expect(cv.skillGroups).toMatchObject(skillGroups);
+    expect(cv.experiences).toMatchObject(experiences);
+    expect(cv.languages).toMatchObject(languages);
   });
 
   it('?lang=en renvoie locale en et un contenu traduit', async () => {

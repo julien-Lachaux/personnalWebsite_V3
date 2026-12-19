@@ -30,6 +30,7 @@ const employment: Experience = {
       iconPath: null,
       groupSlug: 'langages',
       mainStackOrder: 1,
+      mainStackNote: null,
       shownInStack: true,
     },
   ],

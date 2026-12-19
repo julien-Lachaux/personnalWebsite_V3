@@ -37,8 +37,10 @@ describe('taille du titre d’une tuile', () => {
     expect(declarations('tokens.css')['|:root']?.['--font-size-h3-tile']).toBe('1.375rem');
   });
 
-  it('le titre de l’IA l’utilise, sans taille écrite en dur', () => {
-    const style = source('components/ai/AiSection.vue');
+  // L'ancien titre de l'IA (AiSection, retirée au lot 105) l'utilisait ; le titre d'une carte d'XP le
+  // porte aujourd'hui.
+  it('le titre d’une carte d’XP l’utilise, sans taille écrite en dur', () => {
+    const style = source('components/experience/CardHeader.vue');
     expect(style).toContain('font-size: var(--font-size-h3-tile)');
     expect(style).not.toContain('1.375rem');
   });

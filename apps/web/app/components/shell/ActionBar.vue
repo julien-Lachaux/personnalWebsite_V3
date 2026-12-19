@@ -16,7 +16,7 @@ defineProps<{
 </script>
 
 <template>
-  <div class="action-bar" :class="{ 'action-bar--hidden': hidden }" :inert="hidden">
+  <div class="action-bar" data-action-bar :class="{ 'action-bar--hidden': hidden }" :inert="hidden">
     <div class="action-bar__clip">
       <div class="action-bar__buttons">
         <ContactButton class="action-bar__contact" size="md" />
@@ -81,8 +81,11 @@ defineProps<{
   min-width: 0;
 }
 
+/* Bouton « CV PDF » de la barre mobile à 15 px, « Lancer l'entretien » restant à 16 px (maquette v8,
+   L143). */
 .action-bar__cv :deep(.cv-menu__trigger) {
   min-width: 0;
+  font-size: var(--font-size-body);
   overflow-wrap: anywhere;
   white-space: normal;
 }

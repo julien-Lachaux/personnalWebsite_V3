@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { buildPolicy, collectHashes } from '../../../scripts/deploy/csp-hashes.mjs';
+import { message, profileTitle } from './support/content.js';
 import { PUBLIC_DIR, watch as watchPage } from './support/csp-watch.js';
 import { analyzeWcag22AA, gotoMounted } from './support/e2e.js';
 
@@ -27,13 +28,20 @@ function deployedPolicy(): string {
 const watch = (page: Page, policy: string) =>
   watchPage(page, policy, { tolerateNotFoundDocument: true });
 
+// Titres attendus lus dans les données du site (P122-1, support/content.ts) : titre du profil pour
+// l'accueil, libellés d'interface pour les pages annexes et d'erreur.
 const pages = [
-  { path: '/', status: 200, lang: 'fr', heading: 'Développeur full-stack' },
-  { path: '/en', status: 200, lang: 'en', heading: 'Full-stack developer' },
-  { path: '/accessibilite', status: 200, lang: 'fr', heading: 'Déclaration d’accessibilité' },
-  { path: '/en/accessibility', status: 200, lang: 'en', heading: 'Accessibility statement' },
-  { path: '/route-inconnue', status: 404, lang: 'fr', heading: 'Page introuvable' },
-  { path: '/en/route-inconnue', status: 404, lang: 'en', heading: 'Page not found' },
+  { path: '/', status: 200, lang: 'fr', heading: profileTitle('fr') },
+  { path: '/en', status: 200, lang: 'en', heading: profileTitle('en') },
+  { path: '/accessibilite', status: 200, lang: 'fr', heading: message('fr', 'declaration.title') },
+  {
+    path: '/en/accessibility',
+    status: 200,
+    lang: 'en',
+    heading: message('en', 'declaration.title'),
+  },
+  { path: '/route-inconnue', status: 404, lang: 'fr', heading: message('fr', 'notFound.title') },
+  { path: '/en/route-inconnue', status: 404, lang: 'en', heading: message('en', 'notFound.title') },
 ] as const;
 
 test.describe('CSP stricte du déploiement', () => {

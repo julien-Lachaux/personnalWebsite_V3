@@ -17,21 +17,78 @@
  * `--target-min` : taille minimale d'une cible de pointeur plus petite que les 44 px tactiles
  * (WCAG 2.2, 2.5.8 : 24 × 24 px CSS), en px car le critère ne suit pas la taille du texte. Les puces
  * de techno gardent la hauteur de la maquette sur mobile et tablette (décision D17).
+ *
+ * Barres de titre de Profil, XP et Recos (L106-08, carte 144, décision de Julien du 11 déc. 2026) :
+ * en thème sombre seulement, même mécanique que Statut et IA (`--hl-bar`, `--ia-bar`…) : fond
+ * `--file-bar` #2D2750, trait inférieur `--file-line`, invite `>_` et nom de fichier en `--violet`
+ * (7,0:1 sur le fond en sombre, 9,6:1 en sombre renforcé). Thème clair inchangé : barre `--bar`, trait
+ * `--line`, invite `--accent`, titre `--text`. Hors de tokens.css, qui reste le handoff à l'identique
+ * (tokens.spec.ts compare chaque palette au handoff).
+ *
+ *   palette                     --file-bar  --file-line                  --file-prompt  --file-title
+ *   clair, et renforcé          var(--bar)  var(--line)                  var(--accent)  var(--text)
+ *   sombre (posé ou système),   #2d2750     rgba(189, 176, 242, 0.45)    var(--violet)  var(--violet)
+ *   et renforcé
  */
 
 :root {
   --line-control: var(--line);
   --border-control: var(--border-width) solid var(--line-control);
   --target-min: 24px;
+  --file-bar: var(--bar);
+  --file-line: var(--line);
+  --file-prompt: var(--accent);
+  --file-title: var(--text);
+  --hl-pill-fg: #ffffff;
+  --hl-pill-bg: var(--hl);
+  --hl-pill-dot: #ffffff;
+  --hl-pill-sh: 2px 2px 0 #14262b;
+  --ia-neon-fg: var(--ia-on);
+  --ia-neon-bg: var(--ia);
+  --ia-neon-sh: 2px 2px 0 #14262b;
+  --glow-spot-neon: #ffffff;
+  --glow-spot-hl: #ffffff;
+  --glow-spot-ia: #ffffff;
+  --glow-halo: 0.3;
 }
 
 :root[data-theme='sombre'] {
   --line-control: #66798a;
+  --file-bar: #2d2750;
+  --file-line: rgba(189, 176, 242, 0.45);
+  --file-prompt: var(--violet);
+  --file-title: var(--violet);
+  --hl-pill-fg: var(--hl);
+  --hl-pill-bg: var(--hl-bg);
+  --hl-pill-dot: var(--hl);
+  --hl-pill-sh: 0 0 14px rgba(255, 140, 198, 0.5), inset 0 0 8px rgba(255, 140, 198, 0.18);
+  --ia-neon-fg: var(--ia);
+  --ia-neon-bg: rgba(255, 165, 82, 0.1);
+  --ia-neon-sh: 0 0 4px rgba(255, 165, 82, 0.35), inset 0 0 4px rgba(255, 165, 82, 0.1);
+  --glow-spot-neon: #d9fff0;
+  --glow-spot-hl: #ffe3f1;
+  --glow-spot-ia: #ffc891;
+  --glow-halo: 0.5;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     --line-control: #66798a;
+    --file-bar: #2d2750;
+    --file-line: rgba(189, 176, 242, 0.45);
+    --file-prompt: var(--violet);
+    --file-title: var(--violet);
+    --hl-pill-fg: var(--hl);
+    --hl-pill-bg: var(--hl-bg);
+    --hl-pill-dot: var(--hl);
+    --hl-pill-sh: 0 0 14px rgba(255, 140, 198, 0.5), inset 0 0 8px rgba(255, 140, 198, 0.18);
+    --ia-neon-fg: var(--ia);
+    --ia-neon-bg: rgba(255, 165, 82, 0.1);
+    --ia-neon-sh: 0 0 4px rgba(255, 165, 82, 0.35), inset 0 0 4px rgba(255, 165, 82, 0.1);
+    --glow-spot-neon: #d9fff0;
+    --glow-spot-hl: #ffe3f1;
+    --glow-spot-ia: #ffc891;
+    --glow-halo: 0.5;
   }
 }
 

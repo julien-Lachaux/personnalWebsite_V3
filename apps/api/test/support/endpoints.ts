@@ -25,8 +25,8 @@ export interface Endpoint {
   schema: z.ZodType;
   /** Forme de la réponse. */
   shape: 'object' | 'list';
-  /** Nombre d'éléments attendu sur la base seedée (`null` pour un objet). */
-  seededCount: number | null;
+  /** `true` : liste non vide sur la base seedée (son contenu attendu est dérivé de la base). */
+  seededNonEmpty: boolean;
 }
 
 /** Les 14 routes de contenu en lecture seule, sous `/api/v1`. */
@@ -36,93 +36,93 @@ export const ENDPOINTS: readonly Endpoint[] = [
     path: '/api/v1/profile',
     schema: ProfileSchema,
     shape: 'object',
-    seededCount: null,
+    seededNonEmpty: false,
   },
   {
     name: 'socialLinks',
     path: '/api/v1/social-links',
     schema: z.array(SocialLinkSchema),
     shape: 'list',
-    seededCount: 2,
+    seededNonEmpty: true,
   },
   {
     name: 'skillGroups',
     path: '/api/v1/skill-groups',
     schema: z.array(SkillGroupSchema),
     shape: 'list',
-    seededCount: 7,
+    seededNonEmpty: true,
   },
   {
     name: 'skills',
     path: '/api/v1/skills',
     schema: z.array(SkillSchema),
     shape: 'list',
-    seededCount: 34,
+    seededNonEmpty: true,
   },
   {
     name: 'experiences',
     path: '/api/v1/experiences',
     schema: z.array(ExperienceSchema),
     shape: 'list',
-    seededCount: 8,
+    seededNonEmpty: true,
   },
   {
     name: 'projects',
     path: '/api/v1/projects',
     schema: z.array(ProjectSchema),
     shape: 'list',
-    seededCount: 0,
+    seededNonEmpty: false,
   },
   {
     name: 'tools',
     path: '/api/v1/tools',
     schema: z.array(ToolSchema),
     shape: 'list',
-    seededCount: 0,
+    seededNonEmpty: false,
   },
   {
     name: 'resources',
     path: '/api/v1/resources',
     schema: z.array(ResourceSchema),
     shape: 'list',
-    seededCount: 0,
+    seededNonEmpty: false,
   },
   {
     name: 'certifications',
     path: '/api/v1/certifications',
     schema: z.array(CertificationSchema),
     shape: 'list',
-    seededCount: 3,
+    seededNonEmpty: true,
   },
   {
     name: 'education',
     path: '/api/v1/education',
     schema: z.array(EducationSchema),
     shape: 'list',
-    seededCount: 3,
+    seededNonEmpty: true,
   },
   {
     name: 'languages',
     path: '/api/v1/languages',
     schema: z.array(LanguageSchema),
     shape: 'list',
-    seededCount: 2,
+    seededNonEmpty: true,
   },
   {
     name: 'recommendations',
     path: '/api/v1/recommendations',
     schema: z.array(RecommendationSchema),
     shape: 'list',
-    seededCount: 3,
+    seededNonEmpty: true,
   },
   {
     name: 'aiOverview',
     path: '/api/v1/ai-overview',
     schema: AiOverviewSchema,
     shape: 'object',
-    seededCount: null,
+    seededNonEmpty: false,
   },
-  { name: 'cv', path: '/api/v1/cv', schema: CvSchema, shape: 'object', seededCount: null },
+  { name: 'cv', path: '/api/v1/cv', schema: CvSchema, shape: 'object', seededNonEmpty: false },
 ];
 
 /** Toutes les tables de traductions (`<table>_translations`). */

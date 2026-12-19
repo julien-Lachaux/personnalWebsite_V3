@@ -1,4 +1,4 @@
-import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -13,6 +13,7 @@ import {
   seedsDirectory,
   testDatabaseUrl,
 } from '../support/database.js';
+import { FRENCH_TYPOGRAPHY_FAULT } from '../support/typography.js';
 
 const NEW_COLUMNS = [
   'title_badge',
@@ -104,36 +105,40 @@ describe('profil restructuré (BF-1)', () => {
           empty: value == null || value.length === 0,
         }).toEqual({ locale: row['locale'], column, empty: false });
       }
-      expect(row['taglines']).toHaveLength(2);
-      expect(row['title_badge']).toBe('senior');
+      expect(row['taglines']).toHaveLength(rows[0]?.['taglines']?.length ?? 0);
     }
   });
 
-  it('seede le titre « Développeur full-stack » et le chemin du CV de chaque langue', async () => {
+  it('seede un titre traduit et, pour chaque langue, le chemin d’un CV versionné', async () => {
     const rows = await sql<{ locale: string; title: string; cv_path: string }[]>`
       select locale, title, cv_path from profile_translations order by locale`;
+    const files = (await readdir(join(seedsDirectory, '../../apps/web/public/cv'))).sort();
 
-    expect(rows).toEqual([
-      { locale: 'en', title: 'Full-stack developer', cv_path: '/cv/cv-en.pdf' },
-      { locale: 'fr', title: 'Développeur full-stack', cv_path: '/cv/cv-fr.pdf' },
-    ]);
+    expect(rows.map((row) => row.locale)).toEqual(['en', 'fr']);
+    expect(rows.map((row) => row.cv_path)).toEqual(files.map((file) => `/cv/${file}`));
+    for (const row of rows) {
+      expect(row.cv_path.toLowerCase()).toContain(`-${row.locale}.`);
+      expect(row.title).not.toBe('');
+    }
+    expect(rows[0]?.title).not.toBe(rows[1]?.title);
   });
 
-  it('seede le texte français du handoff (accroches, recherche)', async () => {
-    const [row] = await sql<
+  it('seede un texte français traduit, à la typographie française (accroches, recherche)', async () => {
+    const [en, fr] = await sql<
       { taglines: string[]; seeking_format: string; seeking_availability: string }[]
     >`
       select taglines, seeking_format, seeking_availability
-      from profile_translations where locale = 'fr'`;
+      from profile_translations order by locale`;
 
-    expect(row?.taglines).toEqual([
-      'NestJS, Vue.js — données, ETL et analytics',
-      'Développement assisté par IA et agentique',
-    ]);
-    expect(row?.seeking_format).toBe(
-      'Temps partiel (3 jours par semaine) ou missions freelance courtes',
-    );
-    expect(row?.seeking_availability).toBe('Immédiate');
+    expect(fr?.taglines).not.toEqual(en?.taglines);
+    for (const tagline of fr?.taglines ?? []) {
+      expect(tagline).not.toBe('');
+      expect(tagline).not.toMatch(FRENCH_TYPOGRAPHY_FAULT);
+    }
+    for (const key of ['seeking_format', 'seeking_availability'] as const) {
+      expect(fr?.[key], key).not.toBe(en?.[key]);
+      expect(fr?.[key], key).not.toMatch(FRENCH_TYPOGRAPHY_FAULT);
+    }
   });
 
   it.each(NEW_COLUMNS)('refuse une valeur nulle pour %s', async (column) => {

@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 // l'anglais ont exactement les mêmes clés (les deux langues livrées au même commit).
 
 const localesRoot = join(import.meta.dirname, '../i18n/locales');
-const sections = ['shell', 'profile', 'experience', 'recommendations', 'ai'];
+const sections = ['shell', 'profile', 'status', 'experience', 'recommendations', 'ai'];
 
 type Messages = Record<string, unknown>;
 

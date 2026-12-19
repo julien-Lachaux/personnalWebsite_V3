@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AI_EXTRA_HEIGHT,
   BREAKPOINTS,
   EXPANDED_MAX_WIDTH,
-  FOLDED_HEIGHT,
   GAP,
   PAGE_MAX_WIDTH,
+  RECOMMENDATIONS_MIN_HEIGHT,
   SIDE_MIN_WIDTH,
   TABLET_COLUMN_WIDTH,
   TILE_CHROME,
@@ -12,6 +13,11 @@ import {
   computeLayout,
 } from './layout.js';
 import type { ContentHeight, MosaicLayout, Rect, TileId, TileLayout } from './layout-types.js';
+
+// Géométrie v8 (SPEC v8 § V8-1 et § V8-4, D72) : le Profil seul dans la colonne gauche, à la hauteur de
+// son contenu plafonnée à la hauteur utile ; IA en haut à droite (SPEC v7 § 4.3), XP et IA agrandies sur
+// toute la hauteur ; ordre des sections de D73 sans Projets (provisoire) ; D68 (colonne latérale
+// d'aperçus) et D41 (Profil non réduit) restent appliquées.
 
 type Heights = Partial<Record<TileId, number>>;
 
@@ -39,8 +45,8 @@ function rects(layout: MosaicLayout): Record<TileId, Rect> {
   return {
     profile: layout.tiles.profile.rect,
     experience: layout.tiles.experience.rect,
-    recommendations: layout.tiles.recommendations.rect,
     ai: layout.tiles.ai.rect,
+    recommendations: layout.tiles.recommendations.rect,
   };
 }
 
@@ -52,7 +58,7 @@ const r = (x: number, y: number, width: number, height: number): Rect => ({ x, y
 
 describe('constantes', () => {
   it('reprennent les valeurs de la spécification et des tokens', () => {
-    expect(TILE_ORDER).toEqual(['profile', 'experience', 'recommendations', 'ai']);
+    expect(TILE_ORDER).toEqual(['profile', 'experience', 'ai', 'recommendations']);
     expect(GAP).toBe(12);
     expect(PAGE_MAX_WIDTH).toBe(1440);
     expect(EXPANDED_MAX_WIDTH).toBe(868);
@@ -60,7 +66,8 @@ describe('constantes', () => {
     expect(TABLET_COLUMN_WIDTH).toBe(640);
     expect(BREAKPOINTS).toEqual({ tablet: 768, portable: 1024, desktop: 1200 });
     expect(TILE_CHROME).toEqual({ width: 3, height: 48 });
-    expect(FOLDED_HEIGHT).toBe(49);
+    expect(RECOMMENDATIONS_MIN_HEIGHT).toBe(240);
+    expect(AI_EXTRA_HEIGHT).toBe(72);
   });
 });
 
@@ -102,8 +109,8 @@ describe('mode selon la largeur', () => {
 });
 
 describe('mosaïque 3 colonnes', () => {
-  it('desktop 1280×844 : Profil pleine hauteur (contenu plus haut que la zone), XP, IA puis Recos', () => {
-    // Zone sous la barre de 56 px : 1280×788. Capture desktop-1280_mosaique : IA et Recos de 376 px.
+  it('desktop 1280×844 : Profil seul à gauche, plafonné à la hauteur utile, XP, IA puis Recos', () => {
+    // Zone sous la barre de 56 px : 1280×788, hauteur utile 764, plafond du Profil (V8-4).
     const asked: [TileId, number][] = [];
     const layout = mosaic(
       { width: 1280, height: 788 },
@@ -117,14 +124,18 @@ describe('mosaïque 3 colonnes', () => {
     expect(rects(layout)).toEqual({
       profile: r(12, 12, 420, 764),
       experience: r(444, 12, 432, 764),
-      ai: r(888, 12, 380, 376),
-      recommendations: r(888, 400, 380, 376),
+      ai: r(888, 12, 380, 512),
+      recommendations: r(888, 536, 380, 240),
     });
     expect(layout.area).toEqual(r(0, 0, 1280, 788));
     expect(layout.expanded).toBeNull();
     expect(layout.columns).toBe(3);
-    // Le Profil est mesuré à sa largeur intérieure (420 px moins les bordures) et lui seul.
-    expect(asked).toEqual([['profile', 417]]);
+    // Le Profil est mesuré à la largeur intérieure de sa colonne (420 px moins les bordures), l'IA à
+    // celle de la sienne (380 px) ; ni XP ni Recos.
+    expect(asked).toEqual([
+      ['profile', 417],
+      ['ai', 377],
+    ]);
   });
 
   it('marque toutes les tuiles visibles, en place de mosaïque, sans poussée', () => {
@@ -139,7 +150,7 @@ describe('mosaïque 3 colonnes', () => {
     }
   });
 
-  it('donne au Profil la hauteur de son contenu sur un écran haut', () => {
+  it('donne au Profil la hauteur de son contenu sur un écran haut, rien dessous', () => {
     // 1280×1056 : zone de 1000 px, contenu du Profil de 700 px, plus 48 px de chrome.
     const layout = mosaic(
       { width: 1280, height: 1000 },
@@ -148,36 +159,45 @@ describe('mosaïque 3 colonnes', () => {
     expect(rects(layout)).toEqual({
       profile: r(12, 12, 420, 748),
       experience: r(444, 12, 432, 976),
-      ai: r(888, 12, 380, 482),
-      recommendations: r(888, 506, 380, 482),
+      ai: r(888, 12, 380, 724),
+      recommendations: r(888, 748, 380, 240),
     });
   });
 
-  it('donne au Profil toute la hauteur quand sa hauteur n’est pas encore mesurée', () => {
+  it('donne au Profil son plafond, toute la hauteur utile, quand sa hauteur n’est pas encore mesurée', () => {
     const layout = mosaic({ width: 1280, height: 1000 });
     expect(tile(layout, 'profile').rect).toEqual(r(12, 12, 420, 976));
   });
 
-  it('plafonne la hauteur du Profil à la zone quand le contenu la dépasse de peu', () => {
-    // Contenu 716 + 48 = 764 = hauteur de la zone : pile pleine hauteur.
-    expect(
+  it('plafonne la hauteur du Profil à la hauteur utile (V8-4)', () => {
+    // Contenu 716 + 48 = 764 = hauteur utile (788 − 2 × 12).
+    const profileHeight = (content: number): number =>
       tile(
-        mosaic({ width: 1280, height: 788 }, { contentHeight: heights({ profile: 716 }) }),
+        mosaic({ width: 1280, height: 788 }, { contentHeight: heights({ profile: content }) }),
         'profile',
-      ).rect.height,
-    ).toBe(764);
-    expect(
-      tile(
-        mosaic({ width: 1280, height: 788 }, { contentHeight: heights({ profile: 715 }) }),
-        'profile',
-      ).rect.height,
-    ).toBe(763);
-    expect(
-      tile(
-        mosaic({ width: 1280, height: 788 }, { contentHeight: heights({ profile: 717 }) }),
-        'profile',
-      ).rect.height,
-    ).toBe(764);
+      ).rect.height;
+    expect(profileHeight(716)).toBe(764);
+    expect(profileHeight(715)).toBe(763);
+    expect(profileHeight(717)).toBe(764);
+  });
+
+  it('donne à l’IA la hauteur de son contenu plus 72 px, Recos prend le reste', () => {
+    // Contenu de 200 px : 200 + 48 + 72 = 320.
+    const layout = mosaic({ width: 1280, height: 788 }, { contentHeight: heights({ ai: 200 }) });
+    expect(tile(layout, 'ai').rect).toEqual(r(888, 12, 380, 320));
+    expect(tile(layout, 'recommendations').rect).toEqual(r(888, 344, 380, 432));
+  });
+
+  it('plafonne l’IA pour laisser 240 px à Recos', () => {
+    // Plafond : 764 − 12 − 240 = 512, soit un contenu de 392 px.
+    const aiHeight = (content: number): number =>
+      tile(mosaic({ width: 1280, height: 788 }, { contentHeight: heights({ ai: content }) }), 'ai')
+        .rect.height;
+    expect(aiHeight(391)).toBe(511);
+    expect(aiHeight(392)).toBe(512);
+    expect(aiHeight(393)).toBe(512);
+    const tall = mosaic({ width: 1280, height: 788 }, { contentHeight: heights({ ai: 600 }) });
+    expect(tile(tall, 'recommendations').rect).toEqual(r(888, 536, 380, 240));
   });
 
   it('desktop à 1200 px : XP étroite (352 px), colonnes fixes de 420 et 380 px', () => {
@@ -185,17 +205,18 @@ describe('mosaïque 3 colonnes', () => {
     expect(rects(layout)).toEqual({
       profile: r(12, 12, 420, 676),
       experience: r(444, 12, 352, 676),
-      ai: r(808, 12, 380, 332),
-      recommendations: r(808, 356, 380, 332),
+      ai: r(808, 12, 380, 424),
+      recommendations: r(808, 448, 380, 240),
     });
   });
 
-  it('répartit une hauteur impaire sans trou ni recouvrement', () => {
+  it('donne son plafond à l’IA non mesurée et remplit une hauteur impaire sans trou ni recouvrement', () => {
     const layout = mosaic({ width: 1280, height: 789 });
-    const { ai, recommendations } = rects(layout);
-    expect(ai).toEqual(r(888, 12, 380, 377));
-    expect(recommendations).toEqual(r(888, 401, 380, 376));
+    const { ai, recommendations, profile } = rects(layout);
+    expect(ai).toEqual(r(888, 12, 380, 513));
+    expect(recommendations).toEqual(r(888, 537, 380, 240));
     expect(recommendations.y + recommendations.height).toBe(789 - GAP);
+    expect(profile.y + profile.height).toBe(789 - GAP);
   });
 
   it('grand écran 1440×900 : zone de 1440 px, XP de 592 px', () => {
@@ -204,8 +225,8 @@ describe('mosaïque 3 colonnes', () => {
     expect(rects(layout)).toEqual({
       profile: r(12, 12, 420, 820),
       experience: r(444, 12, 592, 820),
-      ai: r(1048, 12, 380, 404),
-      recommendations: r(1048, 428, 380, 404),
+      ai: r(1048, 12, 380, 568),
+      recommendations: r(1048, 592, 380, 240),
     });
   });
 
@@ -215,8 +236,8 @@ describe('mosaïque 3 colonnes', () => {
     expect(rects(layout)).toEqual({
       profile: r(252, 12, 420, 1000),
       experience: r(684, 12, 592, 1000),
-      ai: r(1288, 12, 380, 494),
-      recommendations: r(1288, 518, 380, 494),
+      ai: r(1288, 12, 380, 748),
+      recommendations: r(1288, 772, 380, 240),
     });
   });
 
@@ -231,10 +252,27 @@ describe('mosaïque 3 colonnes', () => {
     expect(mosaic({ width: 1921, height: 1000 }).area.x).toBe(241);
     expect(mosaic({ width: 1920, height: 1000 }).area.x).toBe(240);
   });
+
+  it('zone très basse : aucune hauteur négative, le Profil garde la hauteur utile', () => {
+    // Hauteur utile de 76 px : plafond de l'IA négatif, ramené à 0 ; le Profil plafonné à 76 px.
+    const layout = mosaic(
+      { width: 1280, height: 100 },
+      { contentHeight: heights({ profile: 300, ai: 300 }) },
+    );
+    expect(tile(layout, 'profile').rect).toEqual(r(12, 12, 420, 76));
+    expect(tile(layout, 'ai').rect).toEqual(r(888, 12, 380, 0));
+    expect(tile(layout, 'recommendations').rect).toEqual(r(888, 24, 380, 64));
+  });
+
+  it('zone très basse : le Profil ne prend jamais une hauteur négative', () => {
+    // Hauteur utile de −4 px (zone de 20 px, moins les deux marges) : le Profil ramené à 0.
+    const layout = mosaic({ width: 1280, height: 20 });
+    expect(tile(layout, 'profile').rect.height).toBe(0);
+  });
 });
 
 describe('mosaïque 2 colonnes', () => {
-  it('portable 1024×768 : Profil 360 px pleine hauteur, XP à 56 %, IA et Recos côte à côte', () => {
+  it('portable 1024×768 : Profil seul à gauche (360 px), XP à 56 %, IA et Recos côte à côte', () => {
     const layout = mosaic({ width: 1024, height: 712 });
     expect(rects(layout)).toEqual({
       profile: r(12, 12, 360, 688),
@@ -245,7 +283,7 @@ describe('mosaïque 2 colonnes', () => {
     expect(layout.area).toEqual(r(0, 0, 1024, 712));
   });
 
-  it('ne mesure pas le Profil et ne le raccourcit pas, même avec un contenu court', () => {
+  it('mesure le Profil à 357 px (SPEC v7 § 4.1), jamais l’IA ni Recos', () => {
     const asked: [TileId, number][] = [];
     const layout = mosaic(
       { width: 1024, height: 712 },
@@ -256,32 +294,35 @@ describe('mosaïque 2 colonnes', () => {
         },
       },
     );
-    expect(tile(layout, 'profile').rect.height).toBe(688);
-    expect(asked).toEqual([]);
+    expect(tile(layout, 'profile').rect).toEqual(r(12, 12, 360, 148));
+    expect(tile(layout, 'ai').rect).toEqual(r(384, 403, 308, 297));
+    expect(asked).toEqual([['profile', 357]]);
   });
 
   it('remplit exactement la zone, au pixel près, pour des hauteurs et largeurs impaires', () => {
     const layout = mosaic({ width: 1101, height: 701 });
-    const { experience, ai, recommendations } = rects(layout);
+    const { experience, ai, recommendations, profile } = rects(layout);
     expect(experience.y + experience.height + GAP).toBe(ai.y);
     expect(ai.y + ai.height).toBe(701 - GAP);
     expect(ai.x + ai.width + GAP).toBe(recommendations.x);
     expect(recommendations.x + recommendations.width).toBe(1101 - GAP);
     expect(ai.width).toBe(Math.round((1101 - 408) / 2));
     expect(recommendations.width).toBe(1101 - 408 - ai.width);
+    expect(profile.y + profile.height).toBe(701 - GAP);
   });
 });
 
 describe('tuile agrandie avec colonne latérale (desktop)', () => {
-  it('XP agrandie à 1280×788 : tuile de 868 px à gauche, Profil en haut de la colonne, Recos et IA repliées (D42)', () => {
-    // Place restante de 376 px (au moins 340) : le Profil prend la hauteur libérée, Recos et IA se
-    // réduisent à leur barre de titre dessous.
+  it('XP agrandie à 1280×788 : tuile de 868 px à gauche, Profil, IA et Recos en aperçus de même hauteur (D68)', () => {
+    // Place restante de 376 px (au moins 340) : les trois autres tuiles se partagent la colonne
+    // latérale à parts égales, dans l'ordre des sections : 764 + 12 = 776 px en trois parts arrondies
+    // (259, 258, 259), gouttière ôtée : 247, 246 et 247 px.
     const layout = mosaic({ width: 1280, height: 788 }, { expanded: 'experience' });
     expect(rects(layout)).toEqual({
       experience: r(12, 12, 868, 764),
-      profile: r(892, 12, 376, 642),
-      recommendations: r(892, 666, 376, FOLDED_HEIGHT),
-      ai: r(892, 727, 376, FOLDED_HEIGHT),
+      profile: r(892, 12, 376, 247),
+      ai: r(892, 271, 376, 246),
+      recommendations: r(892, 529, 376, 247),
     });
     expect(layout.expanded).toBe('experience');
     expect(tile(layout, 'experience')).toMatchObject({
@@ -289,16 +330,11 @@ describe('tuile agrandie avec colonne latérale (desktop)', () => {
       placement: 'expanded',
       push: null,
     });
-    expect(tile(layout, 'profile')).toMatchObject({
-      visible: true,
-      placement: 'side',
-      push: null,
-    });
-    for (const id of ['recommendations', 'ai'] as const) {
-      expect(tile(layout, id)).toMatchObject({ visible: true, placement: 'folded', push: null });
+    for (const id of ['profile', 'ai', 'recommendations'] as const) {
+      expect(tile(layout, id)).toMatchObject({ visible: true, placement: 'side', push: null });
     }
     // La colonne latérale se termine à la marge basse de la zone.
-    expect(727 + FOLDED_HEIGHT).toBe(788 - GAP);
+    expect(529 + 247).toBe(788 - GAP);
   });
 
   it('accepte la colonne latérale à 340 px exactement, la refuse à 339 px', () => {
@@ -306,65 +342,111 @@ describe('tuile agrandie avec colonne latérale (desktop)', () => {
     const withSide = mosaic({ width: 1244, height: 788 }, { expanded: 'experience' });
     expect(tile(withSide, 'profile')).toMatchObject({
       placement: 'side',
-      rect: r(892, 12, 340, 642),
+      rect: r(892, 12, 340, 247),
     });
-    expect(tile(withSide, 'recommendations')).toMatchObject({
-      placement: 'folded',
-      rect: r(892, 666, 340, FOLDED_HEIGHT),
+    expect(tile(withSide, 'ai')).toMatchObject({
+      placement: 'side',
+      rect: r(892, 271, 340, 246),
     });
     const without = mosaic({ width: 1243, height: 788 }, { expanded: 'experience' });
     expect(tile(without, 'profile').placement).toBe('pushed');
   });
 
-  it('IA agrandie : XP prend la hauteur libérée, Profil et Recos se replient dessous dans cet ordre', () => {
+  it('IA agrandie sur toute la hauteur : Profil, XP et Recos en aperçus dans cet ordre', () => {
     const layout = mosaic({ width: 1280, height: 788 }, { expanded: 'ai' });
     expect(tile(layout, 'ai')).toMatchObject({ placement: 'expanded', rect: r(12, 12, 868, 764) });
-    expect(tile(layout, 'experience')).toMatchObject({
+    expect(tile(layout, 'profile')).toMatchObject({
       placement: 'side',
       visible: true,
       push: null,
-      rect: r(892, 12, 376, 642),
+      rect: r(892, 12, 376, 247),
     });
-    expect(tile(layout, 'profile')).toMatchObject({
-      placement: 'folded',
-      rect: r(892, 666, 376, FOLDED_HEIGHT),
+    expect(tile(layout, 'experience')).toMatchObject({
+      placement: 'side',
+      rect: r(892, 271, 376, 246),
     });
     expect(tile(layout, 'recommendations')).toMatchObject({
-      placement: 'folded',
-      rect: r(892, 727, 376, FOLDED_HEIGHT),
+      placement: 'side',
+      rect: r(892, 529, 376, 247),
     });
   });
 
-  it('XP prend toute la hauteur libérée, une gouttière au-dessus des tuiles repliées', () => {
-    for (const expanded of ['profile', 'recommendations', 'ai'] as const) {
+  it('chaque tuile agrandie : les trois autres en aperçus dans l’ordre des sections, sans trou (D68)', () => {
+    // Parts de 776 px arrondies sans trou : 259, 258 et 259 px, gouttière ôtée.
+    const slots = [r(892, 12, 376, 247), r(892, 271, 376, 246), r(892, 529, 376, 247)];
+    for (const expanded of TILE_ORDER) {
       const layout = mosaic({ width: 1280, height: 788 }, { expanded });
-      const experience = tile(layout, 'experience').rect;
-      const folded = (['profile', 'recommendations', 'ai'] as const).filter(
-        (id) => tile(layout, id).placement === 'folded',
-      );
-      const first = tile(layout, folded[0]!).rect;
-      expect(experience.y).toBe(GAP);
-      expect(first.y).toBe(experience.y + experience.height + GAP);
-      expect(experience.height).toBe(764 - folded.length * (FOLDED_HEIGHT + GAP));
+      const others = TILE_ORDER.filter((id) => id !== expanded);
+      expect(others, expanded).toHaveLength(3);
+      others.forEach((id, index) => {
+        expect(tile(layout, id), `${expanded}/${id}`).toEqual({
+          id,
+          rect: slots[index],
+          visible: true,
+          placement: 'side',
+          push: null,
+        });
+      });
+      const last = tile(layout, others[2]!).rect;
+      expect(last.y + last.height, expanded).toBe(788 - GAP);
+      expect(tile(layout, expanded).placement, expanded).toBe('expanded');
     }
   });
 
-  it('XP agrandie : le Profil garde le haut de la colonne, Recos et IA se replient dessous dans cet ordre', () => {
+  it('XP agrandie : le Profil garde le haut de la colonne, IA et Recos dessous dans cet ordre', () => {
     const layout = mosaic({ width: 1280, height: 788 }, { expanded: 'experience' });
-    const ys = (['profile', 'recommendations', 'ai'] as const).map((id) => tile(layout, id).rect.y);
-    expect(ys).toEqual([12, 666, 727]);
-    // Une gouttière entre le Profil et la première tuile repliée.
+    const ys = (['profile', 'ai', 'recommendations'] as const).map((id) => tile(layout, id).rect.y);
+    expect(ys).toEqual([12, 271, 529]);
+    // Une gouttière entre le Profil et l'aperçu suivant.
     const profile = tile(layout, 'profile').rect;
-    expect(profile.y + profile.height + GAP).toBe(666);
+    expect(profile.y + profile.height + GAP).toBe(271);
+  });
+
+  it('hauteur impaire (1280×701) : bornes arrondies au pixel, la colonne finit sur la marge basse', () => {
+    // 677 + 12 = 689 px en trois parts arrondies : 230, 229 et 230 px, gouttière ôtée.
+    const layout = mosaic({ width: 1280, height: 701 }, { expanded: 'experience' });
+    expect(rects(layout)).toMatchObject({
+      profile: r(892, 12, 376, 218),
+      ai: r(892, 242, 376, 217),
+      recommendations: r(892, 471, 376, 218),
+    });
+    expect(471 + 218).toBe(701 - GAP);
+  });
+
+  it('les aperçus suivent la hauteur de la zone : 1440×844, 1920×1024 et 3440×1440', () => {
+    const cases = [
+      { zone: { width: 1440, height: 844 }, x: 892, heights: [265, 266, 265], ys: [12, 289, 567] },
+      {
+        zone: { width: 1920, height: 1024 },
+        x: 1132,
+        heights: [325, 326, 325],
+        ys: [12, 349, 687],
+      },
+      {
+        zone: { width: 3440, height: 1440 },
+        x: 1892,
+        heights: [464, 464, 464],
+        ys: [12, 488, 964],
+      },
+    ];
+    for (const { zone, x, heights: sizes, ys } of cases) {
+      const layout = mosaic(zone, { expanded: 'ai' });
+      const side = (['profile', 'experience', 'recommendations'] as const).map(
+        (id) => tile(layout, id).rect,
+      );
+      expect(side, `${zone.width}×${zone.height}`).toEqual(
+        ys.map((y, index) => r(x, y, 536, sizes[index]!)),
+      );
+    }
   });
 
   it('XP agrandie : le Profil ne prend jamais une hauteur négative quand la zone est trop basse', () => {
-    const layout = mosaic({ width: 1280, height: 100 }, { expanded: 'experience' });
+    const layout = mosaic({ width: 1280, height: 40 }, { expanded: 'experience' });
     expect(tile(layout, 'profile').rect.height).toBe(0);
   });
 
   it('ne donne jamais une hauteur négative à XP quand la zone est trop basse', () => {
-    const layout = mosaic({ width: 1280, height: 100 }, { expanded: 'ai' });
+    const layout = mosaic({ width: 1280, height: 40 }, { expanded: 'ai' });
     expect(tile(layout, 'experience').rect.height).toBe(0);
   });
 
@@ -386,20 +468,22 @@ describe('tuile agrandie avec colonne latérale (desktop)', () => {
     expect(tile(layout, 'recommendations').rect.height).toBe(764);
   });
 
-  it('XP agrandie ignore la hauteur de son contenu : toujours pleine hauteur', () => {
-    const asked: TileId[] = [];
-    const layout = mosaic(
-      { width: 1280, height: 788 },
-      {
-        expanded: 'experience',
-        contentHeight: (id) => {
-          asked.push(id);
-          return 100;
+  it('XP et IA agrandies ignorent la hauteur de leur contenu : toujours pleine hauteur', () => {
+    for (const expanded of ['experience', 'ai'] as const) {
+      const asked: [TileId, number][] = [];
+      const layout = mosaic(
+        { width: 1280, height: 788 },
+        {
+          expanded,
+          contentHeight: (id, width) => {
+            asked.push([id, width]);
+            return 100;
+          },
         },
-      },
-    );
-    expect(tile(layout, 'experience').rect.height).toBe(764);
-    expect(asked).not.toContain('experience');
+      );
+      expect(tile(layout, expanded).rect.height, expanded).toBe(764);
+      expect(asked, expanded).not.toContainEqual([expanded, 865]);
+    }
   });
 
   it('mesure la tuile agrandie à sa largeur intérieure de 865 px', () => {
@@ -414,9 +498,11 @@ describe('tuile agrandie avec colonne latérale (desktop)', () => {
         },
       },
     );
-    // Le Profil est aussi mesuré à sa largeur de mosaïque (sa place si la tuile redevient réduite).
+    // Profil et IA sont aussi mesurés à leur largeur de mosaïque (leur place si la tuile redevient
+    // réduite).
     expect(asked).toEqual([
       ['profile', 417],
+      ['ai', 377],
       ['recommendations', 865],
     ]);
   });
@@ -434,104 +520,71 @@ describe('tuile agrandie avec colonne latérale (desktop)', () => {
   });
 });
 
-describe('empilement Profil et IA', () => {
-  // Contenus à 865 px : le Profil de 250 px et l'IA de 200 px, plus 48 px de chrome chacun.
-  const both = heights({ profile: 250, ai: 200 });
+describe('Profil agrandi : les autres dans la colonne latérale (SPEC v7 § 4.4, D68)', () => {
+  // Contenu du Profil à 865 px : 250 px, plus 48 px de chrome.
+  const profileContent = heights({ profile: 250 });
 
-  it('Profil agrandi : l’IA vient dessous à la même largeur, le reste passe à droite', () => {
+  it('Profil agrandi à la hauteur de son contenu : XP, IA et Recos en aperçus dans cet ordre', () => {
     const layout = mosaic(
       { width: 1280, height: 788 },
-      { expanded: 'profile', contentHeight: both },
+      { expanded: 'profile', contentHeight: profileContent },
     );
     expect(rects(layout)).toEqual({
       profile: r(12, 12, 868, 298),
-      ai: r(12, 322, 868, 248),
-      experience: r(892, 12, 376, 703),
-      recommendations: r(892, 727, 376, FOLDED_HEIGHT),
+      experience: r(892, 12, 376, 247),
+      ai: r(892, 271, 376, 246),
+      recommendations: r(892, 529, 376, 247),
     });
-    expect(tile(layout, 'ai')).toMatchObject({ placement: 'stacked', visible: true, push: null });
-    expect(tile(layout, 'experience').placement).toBe('side');
-    expect(tile(layout, 'recommendations').placement).toBe('folded');
+    expect(tile(layout, 'profile')).toMatchObject({ placement: 'expanded', visible: true });
+    for (const id of ['experience', 'ai', 'recommendations'] as const) {
+      expect(tile(layout, id), id).toMatchObject({ placement: 'side', visible: true, push: null });
+    }
   });
 
-  it('IA agrandie : le Profil vient dessous', () => {
-    const layout = mosaic({ width: 1280, height: 788 }, { expanded: 'ai', contentHeight: both });
-    expect(tile(layout, 'ai')).toMatchObject({ placement: 'expanded', rect: r(12, 12, 868, 248) });
-    expect(tile(layout, 'profile')).toMatchObject({
-      placement: 'stacked',
-      rect: r(12, 272, 868, 298),
-    });
-  });
-
-  it('empile quand la somme des deux tuiles et de la gouttière égale la hauteur disponible', () => {
-    // 764 = 12 + 448 + 304 : Profil 400 + 48, IA 256 + 48.
-    const exact = mosaic(
-      { width: 1280, height: 788 },
-      { expanded: 'profile', contentHeight: heights({ profile: 400, ai: 256 }) },
-    );
-    expect(tile(exact, 'ai').placement).toBe('stacked');
-    const tooTall = mosaic(
-      { width: 1280, height: 788 },
-      { expanded: 'profile', contentHeight: heights({ profile: 400, ai: 257 }) },
-    );
-    expect(tile(tooTall, 'ai').placement).toBe('folded');
-  });
-
-  it('n’empile pas quand les deux ne tiennent pas : le Profil est plafonné et l’IA se replie à droite', () => {
+  it('Profil agrandi trop haut : plafonné à la hauteur utile', () => {
     const layout = mosaic(
       { width: 1280, height: 788 },
-      { expanded: 'profile', contentHeight: heights({ profile: 900, ai: 300 }) },
+      { expanded: 'profile', contentHeight: heights({ profile: 900 }) },
     );
     expect(tile(layout, 'profile')).toMatchObject({
       placement: 'expanded',
       rect: r(12, 12, 868, 764),
     });
-    expect(tile(layout, 'ai').placement).toBe('folded');
   });
 
-  it('n’empile pas tant que l’autre tuile n’est pas mesurée', () => {
-    const profileOnly = mosaic(
-      { width: 1280, height: 788 },
-      { expanded: 'profile', contentHeight: heights({ profile: 250 }) },
-    );
-    expect(tile(profileOnly, 'ai').placement).toBe('folded');
-    expect(tile(profileOnly, 'profile').rect.height).toBe(298);
-    const aiOnly = mosaic(
-      { width: 1280, height: 788 },
-      { expanded: 'profile', contentHeight: heights({ ai: 200 }) },
-    );
-    expect(tile(aiOnly, 'ai').placement).toBe('folded');
-    expect(tile(aiOnly, 'profile').rect.height).toBe(764);
-  });
-
-  it('n’empile jamais XP ni Recos agrandies, même avec des contenus courts', () => {
-    for (const expanded of ['experience', 'recommendations'] as const) {
+  it('aucune autre tuile visible ne partage l’abscisse de la tuile agrandie, même avec des contenus courts', () => {
+    for (const expanded of TILE_ORDER) {
       const layout = mosaic({ width: 1280, height: 788 }, { expanded, contentHeight: () => 100 });
-      for (const id of TILE_ORDER) {
-        expect(tile(layout, id).placement, `${expanded}/${id}`).not.toBe('stacked');
+      const x = tile(layout, expanded).rect.x;
+      for (const id of TILE_ORDER.filter((other) => other !== expanded)) {
+        expect(tile(layout, id).visible, `${expanded}/${id}`).toBe(true);
+        expect(tile(layout, id).rect.x, `${expanded}/${id}`).not.toBe(x);
       }
     }
   });
 
-  it('centre la pile sans colonne latérale et pousse les autres tuiles', () => {
-    // Portable 1024×712 : pas de place à côté, Profil agrandi + IA dessous.
-    const layout = mosaic(
+  it('sans colonne latérale (1024×712) : le Profil agrandi centré, les autres poussées', () => {
+    const profile = mosaic(
       { width: 1024, height: 712 },
-      { expanded: 'profile', contentHeight: both },
+      { expanded: 'profile', contentHeight: profileContent },
     );
-    expect(tile(layout, 'profile')).toMatchObject({
+    expect(tile(profile, 'profile')).toMatchObject({
       placement: 'expanded',
       rect: r(78, 12, 868, 298),
     });
-    expect(tile(layout, 'ai')).toMatchObject({ placement: 'stacked', rect: r(78, 322, 868, 248) });
-    expect(tile(layout, 'experience')).toMatchObject({ placement: 'pushed', push: 'right' });
-    expect(tile(layout, 'recommendations')).toMatchObject({ placement: 'pushed', push: 'right' });
+    for (const id of ['experience', 'ai', 'recommendations'] as const) {
+      expect(tile(profile, id), id).toMatchObject({
+        placement: 'pushed',
+        push: 'right',
+        visible: false,
+      });
+    }
   });
 });
 
 describe('tuile agrandie sans place latérale (poussée)', () => {
   it('XP agrandie à 1024×768 : tuile centrée, les autres sortent par la gauche, le bas et la droite', () => {
-    // Capture portable-1024_xp-agrandi : 868 px de large, centrée.
+    // 868 px de large, centrée.
     const layout = mosaic({ width: 1024, height: 712 }, { expanded: 'experience' });
     expect(tile(layout, 'experience')).toMatchObject({
       placement: 'expanded',
@@ -561,11 +614,12 @@ describe('tuile agrandie sans place latérale (poussée)', () => {
     });
   });
 
-  it('IA agrandie à 1024 : XP sort par le haut, Profil par la gauche, Recos par la droite', () => {
+  it('IA agrandie à 1024 : XP sort par le haut, le Profil par la gauche, Recos par la droite', () => {
     const layout = mosaic({ width: 1024, height: 712 }, { expanded: 'ai' });
     expect(tile(layout, 'experience')).toMatchObject({ push: 'top', rect: r(384, -379, 628, 379) });
     expect(tile(layout, 'profile').push).toBe('left');
     expect(tile(layout, 'recommendations').push).toBe('right');
+    expect(tile(layout, 'ai').rect).toEqual(r(78, 12, 868, 688));
   });
 
   it('Recos agrandie à 1024 : toutes les autres sortent par la gauche', () => {
@@ -588,25 +642,25 @@ describe('tuile agrandie sans place latérale (poussée)', () => {
     expect(tile(layout, 'profile').rect).toEqual(r(78, 12, 868, 688));
   });
 
-  it('3 colonnes sans place latérale (1200 px) : Recos sort sous IA, IA au-dessus de Recos', () => {
+  it('3 colonnes sans place latérale (1200 px) : Recos sort sous l’IA, l’IA au-dessus de Recos', () => {
     const iaMax = mosaic({ width: 1200, height: 700 }, { expanded: 'ai' });
     expect(tile(iaMax, 'recommendations')).toMatchObject({
       push: 'bottom',
-      rect: r(808, 700, 380, 332),
+      rect: r(808, 700, 380, 240),
     });
     expect(tile(iaMax, 'experience').push).toBe('left');
     expect(tile(iaMax, 'profile').push).toBe('left');
     const recosMax = mosaic({ width: 1200, height: 700 }, { expanded: 'recommendations' });
-    expect(tile(recosMax, 'ai')).toMatchObject({ push: 'top', rect: r(808, -332, 380, 332) });
+    expect(tile(recosMax, 'ai')).toMatchObject({ push: 'top', rect: r(808, -424, 380, 424) });
   });
 
-  it('3 colonnes sans place latérale : XP agrandie, Profil à gauche, IA et Recos à droite', () => {
+  it('3 colonnes sans place latérale : XP agrandie, le Profil à gauche, IA et Recos à droite', () => {
     const layout = mosaic({ width: 1200, height: 700 }, { expanded: 'experience' });
     expect(tile(layout, 'profile')).toMatchObject({ push: 'left', rect: r(-420, 12, 420, 676) });
-    expect(tile(layout, 'ai')).toMatchObject({ push: 'right', rect: r(1200, 12, 380, 332) });
+    expect(tile(layout, 'ai')).toMatchObject({ push: 'right', rect: r(1200, 12, 380, 424) });
     expect(tile(layout, 'recommendations')).toMatchObject({
       push: 'right',
-      rect: r(1200, 356, 380, 332),
+      rect: r(1200, 448, 380, 240),
     });
     expect(tile(layout, 'experience').rect).toEqual(r(166, 12, 868, 676));
   });

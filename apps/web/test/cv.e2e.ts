@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { expect, test } from '@playwright/test';
@@ -9,7 +9,7 @@ import { analyzeWcag22AA, gotoMounted } from './support/e2e.js';
 // taille d'écran, le bouton ouvre la liste des deux versions. Une version dont le fichier est dans
 // public/cv/ est un lien vers un vrai PDF (200, `application/pdf`, signature `%PDF-`), suivi par le
 // navigateur lui-même (`fetch` dans la page), jamais un 404 ; sinon l'entrée reste affichée, inactive
-// (`aria-disabled`, sans adresse), avec la mention « (bientôt) ». Déposer `cv-<langue>.pdf` change
+// (`aria-disabled`, sans adresse), avec la mention « (bientôt) ». Déposer le fichier de la langue (D82) change
 // l'attendu sans changer le test. La liste ouverte reste dans l'écran (barre du haut ou barre d'actions).
 
 const cvDirectory = join(import.meta.dirname, '../public/cv');
@@ -39,7 +39,11 @@ for (const { code, path, labels, soon } of LOCALES) {
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
     for (const language of ['fr', 'en'] as const) {
-      const present = existsSync(join(cvDirectory, `cv-${language}.pdf`));
+      // D82 : le fichier d'une langue est celui de public/cv/ dont le nom finit par -<langue>.pdf.
+      const file = readdirSync(cvDirectory).find((name) =>
+        name.toLowerCase().endsWith(`-${language}.pdf`),
+      );
+      const present = file !== undefined;
       const name = present ? labels[language] : `${labels[language]} ${soon}`;
       const item = page.getByRole('link', { name, exact: true });
       await expect(item).toBeInViewport();
@@ -49,7 +53,7 @@ for (const { code, path, labels, soon } of LOCALES) {
         await expect(item).not.toHaveAttribute('href');
         continue;
       }
-      await expect(item).toHaveAttribute('href', `/cv/cv-${language}.pdf`);
+      await expect(item).toHaveAttribute('href', `/cv/${file}`);
       await expect(item).toHaveAttribute('hreflang', language);
       await expect(item).toHaveAttribute('type', 'application/pdf');
       const response = await page.evaluate(async (url) => {
@@ -60,7 +64,7 @@ for (const { code, path, labels, soon } of LOCALES) {
           type: result.headers.get('content-type'),
           signature: String.fromCharCode(...bytes.subarray(0, 5)),
         };
-      }, `/cv/cv-${language}.pdf`);
+      }, `/cv/${file}`);
       expect(response).toEqual({ status: 200, type: 'application/pdf', signature: '%PDF-' });
     }
   });

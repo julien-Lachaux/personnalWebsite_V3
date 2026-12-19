@@ -3,7 +3,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { gotoMounted } from './support/e2e.js';
 
 // D43 (lot F12) : le séparateur de « FR | EN » ne bouge pas au changement de langue et la langue
-// courante prend la couleur d'accent ; D41 : le texte du Profil a la taille de celui de la section IA.
+// courante prend la couleur d'accent ; D84, qui l'emporte sur D41 : le texte du Profil et celui de la
+// section IA ont au bureau les tailles de la maquette v8.
 // Mesures dans le navigateur (boîtes et styles calculés), à la taille de chaque projet : 1280 (bureau) et
 // 390 (mobile) en particulier. Preuves de comportement, sans lecture du source CSS.
 
@@ -55,22 +56,27 @@ test.describe('sélecteur de langue (D43)', () => {
   });
 });
 
-test.describe('tailles de texte du Profil et de l’IA (D41)', () => {
-  test('le texte du Profil a la taille calculée de celui de la section IA', async ({ page }) => {
-    // Sous 1024 px, une seule section est affichée à la fois : rien à comparer.
+test.describe('tailles de texte du Profil et de l’IA (maquette v8, D84)', () => {
+  test('intro du Profil à 17 px ; phrase de l’encadré et texte de la section IA à 16 px', async ({
+    page,
+  }) => {
+    // Valeurs de la planche 1920, en vigueur dès 1024 px ; celles de la planche 390 sont vérifiées
+    // ailleurs (`text-sizes-l143.e2e.ts`, `profile/text-sizes.spec.ts`).
     if (page.viewportSize()!.width < 1024) return;
     await page.goto('/');
     await expect(page.locator('.app-shell[data-mode="mosaic"]')).toHaveCount(1);
 
-    const size = (selector: string) =>
-      page
-        .locator(selector)
-        .first()
-        .evaluate((element) => getComputedStyle(element).fontSize);
-
-    const intro = await size('.profile__intro');
-    expect(await size('.profile__mission')).toBe(intro);
-    expect(await size('.ai__text')).toBe(intro);
-    expect(await size('.ai__list')).toBe(intro);
+    await expect(page.locator('.profile__intro').first()).toHaveCSS('font-size', '17px');
+    // La mission est la phrase de l'encadré Statut du Profil (V8-1).
+    await expect(page.locator('.situation__sentence').first()).toHaveCSS('font-size', '16px');
+    // Texte courant de la section IA (SPEC v8 § V8-8), hors cartes, sur la page affichée dans la tuile
+    // agrandie par « Explorer » : note de la partie 01 et phrases de la partie 04.
+    await page.locator('.ai-tile__button').click();
+    await expect(page.locator('.ai-page')).toHaveCount(1);
+    for (const selector of ['.ai-scale__note', '.ai-crew__principles']) {
+      const text = page.locator(`.ai-page ${selector}`);
+      await expect(text, selector).toHaveCount(1);
+      await expect(text, selector).toHaveCSS('font-size', '16px');
+    }
   });
 });

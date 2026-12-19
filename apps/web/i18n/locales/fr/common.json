@@ -47,7 +47,7 @@
       "title": "Contenus non accessibles",
       "none": "Aucun défaut d’accessibilité n’est recensé à ce jour. Cette liste sera établie par l’audit.",
       "items": [
-        "Le CV au format PDF (menu « CV PDF ») n’est pas balisé : il n’a ni structure (titres, listes), ni langue déclarée, ni titre de document, ce qui le rend difficile à lire avec un lecteur d’écran. {language} Alternative : le contenu du CV est présenté dans la page elle-même, et je peux le transmettre sous une autre forme sur demande."
+        "Le CV au format PDF (menu « CV PDF ») est balisé (structure, langue et titre déclarés), mais pas encore conforme à la norme PDF/UA : des éléments décoratifs ne sont pas marqués comme tels, ses liens n’ont pas de description alternative et certaines listes sont mal structurées, ce qui peut gêner la lecture avec un lecteur d’écran. {language} Alternative : le contenu du CV est présenté dans la page elle-même, et je peux le transmettre sous une autre forme sur demande."
       ],
       "cvLanguage": {
         "frenchOnly": "Il est rédigé en français, y compris depuis la version anglaise du site.",
@@ -87,5 +87,14 @@
     "next": "Rien n’est perdu : réessayez dans quelques instants, ou revenez un peu plus tard.",
     "retry": "Réessayer",
     "back": "Retour à l’accueil"
+  },
+  "preview": {
+    "experience": {
+      "heading": "Postes récents",
+      "summary": "{n} expérience depuis {year} | {n} expériences depuis {year}"
+    },
+    "recommendations": {
+      "count": "{n} recommandation publiée sur LinkedIn | {n} recommandations publiées sur LinkedIn"
+    }
   }
 }

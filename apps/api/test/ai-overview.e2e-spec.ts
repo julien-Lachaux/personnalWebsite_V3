@@ -7,10 +7,11 @@ import { AI_OVERVIEW_REPOSITORY } from '../src/application/ai-overview/ports/ai-
 import { openTestSql, resetTestDatabase } from './support/database.js';
 import { appWithOverrides } from './support/override-app.js';
 import { expectProblem } from './support/problem.js';
+import { expectedAiOverview, fromDatabase } from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 import { validate } from './support/validate.js';
 
-describe('GET /api/v1/ai-overview (BF-5)', () => {
+describe('GET /api/v1/ai-overview (BF-5, BF-33)', () => {
   let app: NestFastifyApplication;
 
   beforeAll(async () => {
@@ -48,34 +49,25 @@ describe('GET /api/v1/ai-overview (BF-5)', () => {
     }
   }
 
+  const seeded = (lang: 'fr' | 'en' = 'fr') => fromDatabase((sql) => expectedAiOverview(sql, lang));
+
   describe('base seedée', () => {
-    it('sert la section en français par défaut, avec ses deux compétences ordonnées', async () => {
+    it('sert la tuile et la page en français par défaut', async () => {
       const fr = await overview();
 
-      expect(fr).toMatchObject({
-        title: 'L’IA, dans le produit et au quotidien',
-        inProductLabel: 'dans le produit · Nopillo, 2026',
-        dailyLabel: 'au quotidien',
-      });
-      expect(fr.inProductItems).toHaveLength(3);
-      expect(fr.inProductItems[0]).toBe('OCR pour les tickets de caisse et les factures');
-      expect(fr.dailyText).toMatch(/^Usage quotidien de l’IA/);
-      expect(fr.skills.map((skill) => skill.slug)).toEqual(['mastra', 'agentic-development']);
+      expect(fr).toStrictEqual(await seeded());
       expect(await overview('fr')).toStrictEqual(fr);
     });
 
-    it('?lang=en sert la ligne en entière, compétences comprises', async () => {
+    it('?lang=en sert la ligne en entière, tuile et page', async () => {
       const fr = await overview('fr');
       const en = await overview('en');
 
-      expect(en.title).toBe('AI, in the product and day to day');
-      expect(en.dailyLabel).toBe('day to day');
-      expect(en.inProductItems).toHaveLength(3);
-      for (const key of ['inProductLabel', 'dailyText'] as const) {
-        expect(en[key], key).not.toBe(fr[key]);
-      }
-      expect(en.inProductItems).not.toEqual(fr.inProductItems);
-      expect(en.skills.map((skill) => skill.slug)).toEqual(fr.skills.map((skill) => skill.slug));
+      expect(en).toStrictEqual(await seeded('en'));
+      expect(en.tile.button).not.toBe(fr.tile.button);
+      expect(en.page.intro).not.toBe(fr.page.intro);
+      expect(en.page.level.currentLevel).toBe(fr.page.level.currentLevel);
+      expect(en.page.method.steps).toHaveLength(fr.page.method.steps.length);
     });
 
     it.each(['fr', 'en'] as const)('cv.aiOverview est égal à la route (lang=%s)', async (lang) => {
@@ -104,48 +96,14 @@ describe('GET /api/v1/ai-overview (BF-5)', () => {
       await resetTestDatabase();
     });
 
-    it('sans ligne en, ?lang=en sert la ligne fr entière', async () => {
+    it('sans ligne en, ?lang=en sert la ligne fr entière, route et /cv', async () => {
       await alter((sql) => sql`delete from ai_overview_translations where locale = 'en'`);
 
-      const fr = await overview('fr');
       const en = await overview('en');
 
-      expect(en.title).toBe('L’IA, dans le produit et au quotidien');
-      const { skills: enSkills, ...enRest } = en;
-      const { skills: frSkills, ...frRest } = fr;
-      expect(enRest).toStrictEqual(frRest);
-      // Les compétences gardent leur propre ligne de traduction.
-      expect(enSkills.map((skill) => skill.slug)).toEqual(frSkills.map((skill) => skill.slug));
-    });
-
-    it('suit ai_overview_skills.sort_order', async () => {
-      await alter(
-        (sql) => sql`
-          update ai_overview_skills set sort_order = 10
-          where skill_id = (select id from skills where slug = 'mastra')`,
-      );
-
-      expect((await overview()).skills.map((skill) => skill.slug)).toEqual([
-        'agentic-development',
-        'mastra',
-      ]);
-    });
-
-    it.each([
-      ['non publiée', "update skills set published = false where slug = 'mastra'"],
-      ['marquée deleted_at', "update skills set deleted_at = now() where slug = 'mastra'"],
-      [
-        'd’un groupe non publié',
-        `update skill_groups set published = false
-         where id = (select group_id from skills where slug = 'mastra')`,
-      ],
-    ])('écarte une compétence %s, de la route comme de /cv', async (_label, statement) => {
-      await alter((sql) => sql.unsafe(statement));
-
-      for (const lang of ['fr', 'en'] as const) {
-        expect((await overview(lang)).skills.map((skill) => skill.slug)).not.toContain('mastra');
-        expect((await cvOverview(lang))?.skills.map((skill) => skill.slug)).not.toContain('mastra');
-      }
+      expect(en).toStrictEqual(await seeded('fr'));
+      expect(en).toStrictEqual(await overview('fr'));
+      expect(await cvOverview('en')).toStrictEqual(en);
     });
 
     it.each([

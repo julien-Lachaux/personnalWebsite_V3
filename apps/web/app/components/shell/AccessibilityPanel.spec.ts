@@ -366,14 +366,16 @@ describe('AccessibilityPanel : déclaration et conformité', () => {
     expect(link.text()).toBe('Déclaration d’accessibilité');
   });
 
-  it('indique que le statut de conformité reste à compléter après audit', async () => {
+  // Correction 5 de Julien (9 déc. 2026) : même état que la page `/accessibilite`, « non conforme » mis
+  // en valeur par `<strong>` (graisse, pas la couleur seule).
+  it('déclare le site non conforme tant qu’il n’est pas audité', async () => {
     const wrapper = await mountPanel();
 
     const status = wrapper.get('p.a11y-panel__status');
     expect(status.text()).toBe(
-      'Réglages mémorisés sur cet appareil. Conformité RGAA 4.1 : [à compléter après audit].',
+      'Réglages mémorisés sur cet appareil. Conformité RGAA 4.1 : non conforme (site pas encore audité).',
     );
-    expect(status.get('em').text()).toBe('[à compléter après audit]');
+    expect(status.get('strong').text()).toBe('non conforme');
   });
 
   it('dit la même chose en anglais', async () => {
@@ -381,8 +383,8 @@ describe('AccessibilityPanel : déclaration et conformité', () => {
 
     expect(wrapper.get('a.a11y-panel__link').text()).toBe('Accessibility statement');
     expect(wrapper.get('p.a11y-panel__status').text()).toBe(
-      'Settings are saved on this device. RGAA 4.1 conformance: [to be completed after the audit].',
+      'Settings are saved on this device. RGAA 4.1 conformance: non-compliant (site not yet audited).',
     );
-    expect(wrapper.get('p.a11y-panel__status em').text()).toBe('[to be completed after the audit]');
+    expect(wrapper.get('p.a11y-panel__status strong').text()).toBe('non-compliant');
   });
 });

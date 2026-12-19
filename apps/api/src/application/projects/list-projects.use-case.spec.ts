@@ -25,8 +25,18 @@ function project(overrides: Partial<Project> = {}): Project {
         iconPath: null,
         groupSlug: 'langages',
         mainStackOrder: 1,
+        mainStackNote: null,
       },
     ],
+    status: 'done',
+    startedOn: '2026-11-01',
+    endedOn: '2026-12-01',
+    aiShare: 'agents',
+    stackLabels: ['TypeScript', 'NestJS'],
+    short: 'Accroche.',
+    how: 'Avec des agents IA.',
+    note: 'Code publié plus tard.',
+    points: ['Premier point.', 'Second point.'],
     ...overrides,
   };
 }
@@ -66,6 +76,7 @@ describe('ListProjectsUseCase', () => {
       iconPath: null,
       groupSlug: 'g',
       mainStackOrder: null,
+      mainStackNote: null,
     }));
     const repository = new InMemoryProjectsRepository([
       project({ slug: 'z-premier', skills }),
@@ -104,5 +115,41 @@ describe('ListProjectsUseCase', () => {
     const [result] = await new ListProjectsUseCase(repository).execute('fr');
 
     expect(ProjectSchema.parse(result).year).toBeNull();
+  });
+
+  it('reporte le détail du projet champ par champ', async () => {
+    const repository = new InMemoryProjectsRepository([project()]);
+
+    const [result] = await new ListProjectsUseCase(repository).execute('fr');
+
+    expect(result).toMatchObject({
+      status: 'done',
+      startedOn: '2026-11-01',
+      endedOn: '2026-12-01',
+      aiShare: 'agents',
+      stackLabels: ['TypeScript', 'NestJS'],
+      short: 'Accroche.',
+      how: 'Avec des agents IA.',
+      note: 'Code publié plus tard.',
+      points: ['Premier point.', 'Second point.'],
+    });
+  });
+
+  it('accepte un projet en cours sans fin, sans texte ni liste (contrat nullable)', async () => {
+    const empty = {
+      status: 'in_progress',
+      endedOn: null,
+      aiShare: null,
+      stackLabels: [],
+      short: null,
+      how: null,
+      note: null,
+      points: [],
+    } satisfies Partial<Project>;
+    const repository = new InMemoryProjectsRepository([project(empty)]);
+
+    const [result] = await new ListProjectsUseCase(repository).execute('fr');
+
+    expect(ProjectSchema.parse(result)).toMatchObject(empty);
   });
 });

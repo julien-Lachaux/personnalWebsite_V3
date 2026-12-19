@@ -16,19 +16,26 @@
     },
     "test": {
       "dependsOn": ["^build"],
-      "passThroughEnv": ["TEST_MAX_WORKERS"]
+      "passThroughEnv": ["TEST_MAX_WORKERS", "TEST_MAX_TEST_TIMEOUT"]
     },
     "test:e2e": {
       "dependsOn": ["^build"],
       "cache": false,
       "env": ["DATABASE_URL", "PORT", "HOST", "CORS_ORIGIN", "NODE_ENV"],
-      "passThroughEnv": ["TEST_MAX_WORKERS", "CONTAINER_ENGINE"]
+      "passThroughEnv": [
+        "TEST_MAX_WORKERS",
+        "TEST_MAX_TEST_TIMEOUT",
+        "TEST_MAX_FAILURES",
+        "TEST_MAX_TIMEOUT_RETRIES",
+        "TEST_TIMEOUT_RETRY",
+        "CONTAINER_ENGINE"
+      ]
     },
     "test:coverage": {
       "dependsOn": ["^build"],
       "cache": false,
       "env": ["DATABASE_URL", "PORT", "HOST", "CORS_ORIGIN", "NODE_ENV"],
-      "passThroughEnv": ["TEST_MAX_WORKERS", "CONTAINER_ENGINE"],
+      "passThroughEnv": ["TEST_MAX_WORKERS", "TEST_MAX_TEST_TIMEOUT", "CONTAINER_ENGINE"],
       "outputs": ["coverage/**"]
     },
     "test:mutation": {
@@ -45,12 +52,19 @@
     "@siteperso/web#test": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env.test"],
-      "passThroughEnv": ["TEST_MAX_WORKERS"]
+      "passThroughEnv": ["TEST_MAX_WORKERS", "TEST_MAX_TEST_TIMEOUT"]
     },
     "@siteperso/web#test:e2e": {
       "dependsOn": ["^build", "lint", "typecheck", "test:coverage"],
       "cache": false,
-      "env": ["NUXT_PUBLIC_*", "PLAYWRIGHT_PORT", "WEB_E2E_PORT", "CI"]
+      "env": ["NUXT_PUBLIC_*", "PLAYWRIGHT_PORT", "WEB_E2E_PORT", "CI"],
+      "passThroughEnv": [
+        "TEST_MAX_WORKERS",
+        "TEST_MAX_TEST_TIMEOUT",
+        "TEST_MAX_FAILURES",
+        "TEST_MAX_TIMEOUT_RETRIES",
+        "TEST_TIMEOUT_RETRY"
+      ]
     }
   }
 }

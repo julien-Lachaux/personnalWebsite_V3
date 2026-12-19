@@ -8,11 +8,13 @@
 # Caddy monte aussi ./Caddyfile depuis le dépôt : sous Podman avec SELinux (Fedora), le conteneur ne
 # peut pas le lire (« open /etc/caddy/Caddyfile: permission denied », redémarrage en boucle) tant
 # que l'étiquetage n'est pas levé ; `label=disable` le lève sans réétiqueter le fichier de l'hôte.
-# no-new-privileges est repris, que compose fusionne ou remplace la liste de compose.prod.yml.
+# `!override` (Compose 2.24 ou plus, comme compose.spillway.yml) remplace la liste de compose.prod.yml,
+# d'où la reprise de no-new-privileges : sans lui, la fusion dépend de la version de compose, qui
+# dédoublonne (v5.8.0) ou refuse l'entrée en double (« array items[0,1] must be unique »).
 services:
   caddy:
     oom_score_adj: 500
-    security_opt:
+    security_opt: !override
       - no-new-privileges:true
       - label=disable
   api:

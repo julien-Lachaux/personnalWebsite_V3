@@ -13,6 +13,7 @@ import {
   seedsDirectory,
   testDatabaseUrl,
 } from '../support/database.js';
+import { QA_GROUP, qaExperience, qaLink, qaSkill, seedsCopy } from '../support/seeds.js';
 
 /** Entités publiables : table, table de traduction et colonne de clé étrangère. */
 const TRANSLATED = [
@@ -85,7 +86,7 @@ describe('seeds SQL (base de test)', () => {
     });
 
     expect(await countRows(sql, tables)).toEqual(before);
-    expect(before['experiences']).toBe(8);
+    expect(before['experiences']).toBeGreaterThan(0);
     expect(before['profile']).toBe(1);
   });
 
@@ -203,49 +204,57 @@ describe('convergence de la base vers les seeds', () => {
   });
 
   it('supprime une liaison compétence ajoutée à la main et absente des seeds', async () => {
-    await sql`
+    const [added] = await sql<{ experience_id: number; skill_id: number }[]>`
       insert into experience_skills (experience_id, skill_id)
-      select e.id, s.id from experiences e, skills s where e.slug = 'nopillo' and s.slug = 'php'`;
+      select e.id, s.id from experiences e cross join skills s
+      where not exists (
+        select 1 from experience_skills l where l.experience_id = e.id and l.skill_id = s.id)
+      order by e.id, s.id limit 1
+      returning experience_id, skill_id`;
 
     const lines: string[] = [];
     await run(seedsDirectory, (line) => lines.push(line));
 
     const rows = await sql`
-      select 1 from experience_skills es
-      join experiences e on e.id = es.experience_id join skills s on s.id = es.skill_id
-      where e.slug = 'nopillo' and s.slug = 'php'`;
+      select 1 from experience_skills
+      where experience_id = ${added!.experience_id} and skill_id = ${added!.skill_id}`;
     expect(rows).toHaveLength(0);
     expect(lines.join('\n')).toContain('experience_skills : 1 ligne(s) absente(s) des seeds');
   });
 
   it('supprime une liaison et une traduction retirées d’un fichier de seed', async () => {
-    const directory = await seedsWith('0004_experiences.sql', (content) =>
-      content
-        .replace("  ('nopillo', 'docker', 6, true),\n", '')
-        .replace(
-          /insert into experiences_translations[^;]*'en',\s*'Senior Software Engineer'[\s\S]*?where p\.slug = 'nopillo'\s*on conflict[^;]*;/,
-          '',
-        ),
-    );
-
-    await run(directory);
-
-    const links = await sql`
+    const directory = join(workDirectory, 'seeds');
+    const links = () => sql`
       select 1 from experience_skills es join experiences e on e.id = es.experience_id
-      join skills s on s.id = es.skill_id where e.slug = 'nopillo' and s.slug = 'docker'`;
-    expect(links).toHaveLength(0);
-    const translations = await sql<{ locale: string }[]>`
-      select locale from experiences_translations t join experiences e on e.id = t.experience_id
-      where e.slug = 'nopillo' order by 1`;
-    expect(translations.map((row) => row.locale)).toEqual(['fr']);
+      where e.slug = 'qa-experience'`;
+    const locales = async () =>
+      (
+        await sql<{ locale: string }[]>`
+          select locale from experiences_translations t join experiences e on e.id = t.experience_id
+          where e.slug = 'qa-experience' order by 1`
+      ).map((row) => row.locale);
+    const skill = QA_GROUP + qaSkill('qa-a');
+    await run(
+      await seedsCopy(directory, { add: skill + qaExperience(['fr', 'en']) + qaLink('qa-a') }),
+    );
+    expect(await links()).toHaveLength(1);
+    expect(await locales()).toEqual(['en', 'fr']);
+
+    await run(await seedsCopy(directory, { add: skill + qaExperience(['fr']) }));
+
+    expect(await links()).toHaveLength(0);
+    expect(await locales()).toEqual(['fr']);
   });
 
   it('refuse une instruction de seed qui ne touche aucune ligne (slug inconnu) et ne change rien', async () => {
     const tables = await tableNames(sql);
     const before = await snapshot(sql, tables);
-    const broken = await seedsWith('0002_social_links.sql', (content) =>
-      content.replaceAll("where p.slug = 'linkedin'", "where p.slug = 'linkedinn'"),
-    );
+    // La première jointure par slug du fichier réel vise un slug qui n'existe pas.
+    const broken = await seedsWith('0002_social_links.sql', (content) => {
+      const edited = content.replace(/where p\.slug = '[^']+'/, "where p.slug = 'qa-inconnu'");
+      expect(edited).not.toBe(content);
+      return edited;
+    });
 
     await expect(run(broken)).rejects.toThrow(
       /0002_social_links : une instruction n'a touché aucune ligne/,
@@ -284,9 +293,15 @@ describe('convergence de la base vers les seeds', () => {
   it('refuse un slug inconnu dans une liste de liaisons, même si les autres lignes existent', async () => {
     const tables = await tableNames(sql);
     const before = await snapshot(sql, tables);
-    const broken = await seedsWith('0004_experiences.sql', (content) =>
-      content.replace("('nopillo', 'elysia', 2, true)", "('nopillo', 'elysiaa', 2, true)"),
-    );
+    // La première compétence de la liste de liaisons du fichier réel n'existe pas.
+    const broken = await seedsWith('0004_experiences.sql', (content) => {
+      const edited = content.replace(
+        /(insert into experience_skills [^;]*?\(values\s*\(\s*'[^']+',\s*)'[^']+'/,
+        "$1'qa-inconnue'",
+      );
+      expect(edited).not.toBe(content);
+      return edited;
+    });
 
     await expect(run(broken)).rejects.toThrow(/null value|not-null/i);
     expect(await snapshot(sql, tables)).toEqual(before);
@@ -356,12 +371,15 @@ describe('convergence de la base vers les seeds', () => {
   });
 
   it('ne touche pas aux tables que les seeds ne mentionnent pas (projets sans seed)', async () => {
-    await sql`insert into projects (slug) values ('qa-projet-main')`;
+    await sql`delete from projects`;
+    await sql`
+      insert into projects (slug, status, started_on)
+      values ('qa-projet-main', 'done', '2026-01-01')`;
     await sql`
       insert into projects_translations (project_id, locale, title, description)
       select id, 'fr', 'Projet', 'Description' from projects where slug = 'qa-projet-main'`;
 
-    await run(seedsDirectory);
+    await run(await seedsCopy(join(workDirectory, 'seeds'), { withoutTable: 'projects' }));
 
     const rows = await sql`select 1 from projects_translations`;
     expect(rows).toHaveLength(1);

@@ -12,7 +12,7 @@ export interface LinkView {
   readonly label: string;
 }
 
-/** Section « profil » : titre, accroches, texte et « ce que je recherche ». */
+/** Section « profil » : titre, accroches, textes (l'encadré « en ce moment » est passé au Statut, D56). */
 export interface ProfileView {
   /** Titre complet (« Développeur full-stack »). */
   readonly title: string;
@@ -23,13 +23,6 @@ export interface ProfileView {
   readonly taglines: readonly string[];
   readonly intro: string;
   readonly mission: string;
-  /** « En ce moment ». */
-  readonly currently: string;
-  readonly lookingFor: {
-    readonly format: string;
-    readonly location: string;
-    readonly availability: string;
-  };
   /** Chemin du CV en PDF, propre à la langue (fichier statique du front). */
   readonly cvPath: string;
 }
@@ -40,6 +33,15 @@ export interface LinksView {
   readonly github: LinkView | null;
   /** « Recommandations publiées sur LinkedIn ». */
   readonly linkedinRecommendations: LinkView | null;
+}
+
+/**
+ * Techno de la stack principale du Profil (SPEC v8 V8-4) ; `deepening` : en cours d'approfondissement
+ * (`Skill.mainStackNote` renseigné), puce en pointillé. Le texte de la précision est un libellé du front.
+ */
+export interface StackItemView {
+  readonly label: string;
+  readonly deepening: boolean;
 }
 
 /** Puce de la pile d'une expérience. */
@@ -97,14 +99,153 @@ export interface RecommendationView {
   readonly paragraphs: readonly string[];
   /** Langue du texte de la carte (`fr` en repli, même sur la page `en`) : attribut `lang`. */
   readonly lang: Locale;
+  /**
+   * Version originale d'une citation servie traduite (BF-24) : sa langue (attribut `lang`) et ses
+   * paragraphes ; `null` quand la citation est servie dans sa langue d'origine.
+   */
+  readonly original: { readonly lang: Locale; readonly paragraphs: readonly string[] } | null;
 }
 
-/** Section IA. */
-export interface AiView {
+/**
+ * Statut, affiché dans le Profil (docs/04 « Statut (BF-18) ») : pastille (`StatusPill`, libellé
+ * « disponible · » de `status.json`) et encadré Statut (`ProfileSituation`, libellés de
+ * `profile.situation` dans `profile.json`).
+ */
+export interface StatusView {
+  /** Disponibilité de la pastille, après « disponible · » (`profile.seekingAvailability`). */
+  readonly availability: string;
+  /** Format court (`profile.seekingFormatShort`) : plus affiché depuis le retrait de la tuile Statut. */
+  readonly formatShort: string;
+  /** Format recherché, dans l'encadré Statut (`profile.seekingFormat`). */
+  readonly format: string;
+  /** Lieu, dans l'encadré Statut (`profile.seekingLocation`). */
+  readonly location: string;
+  /** Activité en cours, « en ce moment » de l'encadré Statut (`profile.currentActivity`). */
+  readonly currently: string;
+}
+
+// Section IA : tuile et page, calquées sur `AiOverviewTile` et `AiOverviewPage` du contrat, en
+// lecture seule.
+
+/** Texte dont une partie est mise en relief : `lead + emphasis + tail`, concaténés tels quels. */
+export interface AiHighlightedTextView {
+  readonly lead: string;
+  readonly emphasis: string;
+  /** Peut être vide. */
+  readonly tail: string;
+}
+
+/** Élément titré, rendu « titre » (gras) puis « texte ». */
+export interface AiEntryView {
   readonly title: string;
-  readonly inProduct: { readonly label: string; readonly items: readonly string[] };
-  readonly daily: { readonly label: string; readonly text: string };
-  readonly tags: readonly { readonly slug: string; readonly name: string }[];
+  readonly text: string;
+}
+
+/** Tuile de la mosaïque (SPEC v7 § 6.1). */
+export interface AiTileView {
+  /** Lignes de l'étiquette, dans l'ordre. */
+  readonly tags: readonly string[];
+  readonly hook: AiHighlightedTextView;
+  readonly text: string;
+  /** Libellé du bouton, sans la flèche (décorative, rendue par la tuile). */
+  readonly button: string;
+}
+
+/** Section IA servie : tuile de la mosaïque et page (bloc agrandi, onglet). */
+export interface AiOverviewView {
+  readonly tile: AiTileView;
+  readonly page: AiPageView;
+}
+
+// Page IA (SPEC v8 § V8-8), calquée sur `AiOverviewPage` du contrat (BF-33).
+
+/** En-tête commun aux six parties : étiquette (sans numéro, il vient de la position) et titre. */
+export interface AiPartTitleView {
+  readonly label: string;
+  readonly title: string;
+}
+
+/** 01 · où j'en suis : échelle des niveaux et niveau marqué. */
+export interface AiLevelPartView extends AiPartTitleView {
+  /** Nom accessible de l'échelle (`<ol>`). */
+  readonly scaleLabel: string;
+  /** Niveaux, du premier au dernier (au moins deux). */
+  readonly levels: readonly string[];
+  /** Rang (à partir de 1) du niveau marqué, au plus le nombre de niveaux. */
+  readonly currentLevel: number;
+  readonly currentLabel: string;
+  /** Marque du niveau suivant, absente du rendu quand le niveau marqué est le dernier. */
+  readonly nextLabel: string;
+  readonly note: string;
+}
+
+/** 02 · ma méthode : étapes, dans l'ordre. */
+export interface AiMethodPartView extends AiPartTitleView {
+  readonly steps: readonly AiEntryView[];
+}
+
+/** 03 · deux boucles : développement (schéma) et amélioration (liste). */
+export interface AiLoopsPartView extends AiPartTitleView {
+  readonly development: {
+    readonly title: string;
+    readonly frequency: string;
+    /** Temps du schéma, dans l'ordre ; les flèches sont rendues par le front. */
+    readonly stages: readonly string[];
+    /** Reprise de la boucle, après le dernier temps. */
+    readonly repeatLabel: string;
+    readonly text: string;
+  };
+  readonly improvement: {
+    readonly title: string;
+    readonly frequency: string;
+    readonly items: readonly string[];
+  };
+}
+
+/** Principe de l'équipe : « titre » en gras puis « texte », qui peut être vide. */
+export interface AiPrincipleView {
+  readonly title: string;
+  readonly text: string;
+}
+
+/** 04 · mon équipe d'agents : schéma à trois cases (moi, agent principal, agents) et principes. */
+export interface AiTeamPartView extends AiPartTitleView {
+  /** Nom accessible du schéma (`role="group"`). */
+  readonly diagramLabel: string;
+  readonly lead: AiEntryView;
+  readonly coordinator: AiEntryView;
+  readonly agents: {
+    readonly title: string;
+    readonly text: string;
+    readonly tags: readonly string[];
+  };
+  readonly principles: readonly AiPrincipleView[];
+}
+
+/** 05 · exemples : réalisations et lien vers Projets (V8-3). */
+export interface AiExamplesPartView extends AiPartTitleView {
+  readonly items: readonly AiEntryView[];
+  /** Libellé du lien vers Projets, sans la flèche (décorative, rendue par le front). */
+  readonly projectsLinkLabel: string;
+}
+
+/** 06 · dans le produit : réalisations IA en entreprise. */
+export interface AiProductPartView extends AiPartTitleView {
+  readonly items: readonly AiEntryView[];
+}
+
+/** Page IA v8 : accroche, six parties dans l'ordre d'affichage, appel final. */
+export interface AiPageView {
+  readonly title: AiHighlightedTextView;
+  readonly intro: string;
+  readonly level: AiLevelPartView;
+  readonly method: AiMethodPartView;
+  readonly loops: AiLoopsPartView;
+  readonly team: AiTeamPartView;
+  readonly examples: AiExamplesPartView;
+  readonly product: AiProductPartView;
+  /** Appel final, avant le bouton « Lancer l'entretien » (libellé et lien du front). */
+  readonly closingQuestion: string;
 }
 
 /** Tout ce que la page affiche, pour une langue. */
@@ -121,8 +262,11 @@ export interface CvView {
   readonly techs: TechsView;
   /** Vide si aucune recommandation n'est publiée (état vide prévu par la section). */
   readonly recommendations: readonly RecommendationView[];
-  /** `null` si la section IA est absente ou supprimée. */
-  readonly ai: AiView | null;
+  readonly status: StatusView;
+  /** Stack principale du Profil agrandi et de l'onglet (SPEC v8 V8-4), par rang. */
+  readonly stack: readonly StackItemView[];
+  /** `null` si la section IA est absente ou supprimée (placeholder D27). */
+  readonly ai: AiOverviewView | null;
 }
 
 /** Libellés d'interface injectés par l'appelant (i18n) : `data/` n'en porte aucun. */

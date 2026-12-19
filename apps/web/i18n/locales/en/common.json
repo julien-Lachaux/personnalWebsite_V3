@@ -47,7 +47,7 @@
       "title": "Inaccessible content",
       "none": "No accessibility issue has been identified so far. This list will be drawn up by the audit.",
       "items": [
-        "The CV in PDF format (“CV PDF” menu) is untagged: it has no structure (headings, lists), no declared language and no document title, which makes it hard to read with a screen reader. {language} Alternative: the content of the CV is presented on the page itself, and I can send it in another form on request."
+        "The CV in PDF format (“CV PDF” menu) is tagged (structure, language and title declared), but not yet compliant with the PDF/UA standard: some decorative elements are not marked as such, its links have no alternative description and some lists are poorly structured, which can hinder reading with a screen reader. {language} Alternative: the content of the CV is presented on the page itself, and I can send it in another form on request."
       ],
       "cvLanguage": {
         "frenchOnly": "It is written in French, including from the English version of the site.",
@@ -87,5 +87,14 @@
     "next": "Nothing is lost: please try again in a few moments, or come back a little later.",
     "retry": "Try again",
     "back": "Back to the home page"
+  },
+  "preview": {
+    "experience": {
+      "heading": "Recent positions",
+      "summary": "{n} experience since {year} | {n} experiences since {year}"
+    },
+    "recommendations": {
+      "count": "{n} recommendation published on LinkedIn | {n} recommendations published on LinkedIn"
+    }
   }
 }

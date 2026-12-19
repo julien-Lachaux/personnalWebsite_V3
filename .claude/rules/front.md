@@ -7,9 +7,12 @@ paths:
 
 Nuxt 4 (`@siteperso/web`), TypeScript strict (options de `tsconfig.base.json` reportées dans
 `nuxt.config.ts`), génération statique (`nuxt generate` → `.output/public`) : aucun serveur Node du
-front en production. Référence du design : `apps/web/design/handoff-v6/` (copie versionnée du
-handoff v6, D7 ; `SPEC.md` fait foi, captures de `design/reference/` = oracles de régression
-visuelle ; exclu de Prettier et d'ESLint).
+front en production. Référence du design : `apps/web/design/handoff-v7/` (D52 : cinq sections
+Profil · Statut · XP · IA · Recos, couleurs de section, page IA, corrections du 9 déc. 2026 ;
+`SPEC.md` v7 fait foi pour ce qu'elle décrit, planches `.dc.html` de `design/reference/`, sans
+capture), puis `apps/web/design/handoff-v6/` pour le reste (copie versionnée du handoff v6, D7 ;
+captures de `design/reference/` = oracles de régression visuelle) ; les décisions de docs/05
+priment sur les deux ; dossiers exclus de Prettier et d'ESLint.
 
 ```
 apps/web/
@@ -30,7 +33,8 @@ apps/web/
     data/                 port CvSource, ApiCvSource, FixtureCvSource, mapping contrat → vue
                           (docs/04) ; n'importe aucun composant ni aucune page
     components/base/      éléments de base (partagés, lead-architecte)
-    components/<section>/ un dossier par section : profile, experience, recommendations, ai, shell
+    components/<section>/ un dossier par section : profile, status (Statut, D53), experience,
+                          recommendations, ai, shell
     components/shell/AppShell.vue   coquille de la page : en-têtes selon le mode, <main id="contenu">,
                           onglets et glissement, un slot par section (partagé, lead)
     components/home/      HomePage : CV lu au build (useCv), mapCv, sections dans AppShell (partagé)
@@ -48,10 +52,10 @@ apps/web/
                           des préférences), control-tokens.css (tokens ajoutés par décision :
                           bordure des contrôles D12, cible minimale D17), base.css (reset, focus,
                           réglages), motion.css (@keyframes partagés : glissement des onglets ;
-                          durées hors handoff --dur-slide, --dur-egg-line, --dur-egg-bar, réduites
-                          avec les autres) ; fichiers partagés
+                          durées hors handoff --dur-slide, --dur-egg-line, --dur-egg-bar,
+                          --dur-preloader-drop, réduites avec les autres) ; fichiers partagés
   i18n/locales/<langue>/  libellés d'interface, fr/ et en/ : common.json (partagé) et un fichier
-                          par section (shell, profile, experience, recommendations, ai) qui ne
+                          par section (shell, profile, status, experience, recommendations, ai) qui ne
                           porte que son espace de clés ; mêmes clés dans les deux langues
                           (app/i18n-messages.spec.ts)
   public/                 fonts/<police>/ (woff2 + OFL.txt, D6), cv/cv-<langue>.pdf (D22), favicon
@@ -122,7 +126,8 @@ apps/web/
   `--ease-*`), jamais une couleur, une police ou une durée écrite en dur ; aucune taille de texte en
   px (vérifié par `app/assets/css/tokens.spec.ts`, avec la fidélité au handoff et les contrastes des
   quatre palettes). Classes globales : `.skip-link` (lien d'évitement, visible au focus) et
-  `.visually-hidden`. Polices dans `public/fonts/` (Fontsource 5.3.0, OFL), aucune requête tierce.
+  `.visually-hidden`. Polices dans `public/fonts/` (Fontsource 5.3.0, OFL), aucune requête tierce ;
+  Space Grotesk et JetBrains Mono (sous-ensembles latins) préchargées par `nuxt.config.ts`.
   Polices de repli ajustées (D51 (4)) : faces `local()` de `fonts.css` (« Space Grotesk
   Fallback », « … Fallback Roboto », « JetBrains Mono Fallback »), descripteurs calculés par capsize
   et recalculés par `fonts-fallback.spec.ts` (jamais réglés à l'œil) ; citées par les piles
@@ -140,9 +145,10 @@ apps/web/
   (sans `/api/v1`) ; une API injoignable fait échouer `nuxt generate` avec sa cause, jamais de repli
   sur les fixtures. Liens externes en `rel="noopener noreferrer"`.
 - **CV PDF (D22)** : seule exception à la règle des données personnelles, décidée par Julien :
-  `apps/web/public/cv/cv-fr.pdf` est son CV tel quel, e-mail et téléphone visibles compris ; ce n'est
-  pas une fuite et aucune revue ne le signale comme telle. Ses métadonnées sont nettoyées
-  (`bash apps/web/scripts/clean-cv-pdf.sh <source> <destination>`, vérifié par `app/cv-pdf.spec.ts`).
+  `apps/web/public/cv/cv-fr.pdf` et `cv-en.pdf` sont ses CV tels quels, e-mail et téléphone visibles
+  compris ; ce n'est pas une fuite et aucune revue ne le signale comme telle. Seule la localisation est
+  retirée des métadonnées, titre, langue et balisage gardés (D67 ;
+  `bash apps/web/scripts/clean-cv-pdf.sh <source> <destination>`, vérifié par `app/cv-pdf.spec.ts`).
   Le bouton « CV PDF » est un menu des deux versions (D44) : une version absente de `public/cv/`
   (liste relevée au build, `runtimeConfig.public.cvFiles`) reste affichée, inactive, avec
   « (bientôt) » (`app/domain/cv-link.ts`, `useCvLink`).
@@ -151,6 +157,14 @@ apps/web/
   unique de `app/domain/root-attributes.ts` (partagée avec `usePreferencesSync`). Toute modification
   du script change son empreinte `THEME_SCRIPT_SHA256` (vérifiée par un test) ; la CSP la reçoit
   par `scripts/deploy/csp-hashes.mjs`, qui relève les empreintes sur les pages générées.
+- **Préloader (D83)** : second script de tête (`app/domain/preloader-script.ts`, posé juste après
+  celui du thème, empreinte `PRELOADER_SCRIPT_SHA256` vérifiée par un test) : classe `preloading`
+  posée sur `<html>` seulement si `data-motion="normal"`, retirée au plus tard à 1,8 s, à toute
+  touche et à tout appui ; surcouche `components/base/SitePreloader.vue` (app.vue, après
+  `<NuxtLayout>`), plan calculé dans `app/domain/preloader.ts` depuis le DOM affiché. `transform` et
+  `opacity` seulement ; aucun élément affiché ne change de place (carrés de vol nés sur leur cible) ;
+  aucun texte en opacité partielle (contraste relevé par axe pendant le chargement). Parcours :
+  `test/preloader.e2e.ts`.
 - **Mosaïque avant le montage (D49)** : tant que la coquille n'a pas de mode (page générée,
   sans JavaScript), `AppShell` rend `TileGrid`, que sa CSS place en grille aux rectangles de la vue
   d'ensemble de `computeLayout` (px, `round()`, requêtes média aux seuils de `BREAKPOINTS`) ; sous
@@ -202,7 +216,15 @@ apps/web/
   `nuxt` de `apps/web/vitest.config.ts` (seule clé lue dans le `.env` racine ; sous Turborepo,
   `@siteperso/web#test` ne la reçoit que par ce `.env`) et les `workers` de
   `apps/web/playwright.config.ts` (environnement puis `.env` racine ; `--workers` l'emporte ; sans
-  valeur, moitié des cœurs ; invalide, Playwright s'arrête : `app/playwright-workers.spec.ts`).
+  valeur, CI comprise, max(1, floor((cœurs logiques − 2) / 2)) ; invalide, Playwright s'arrête :
+  `app/playwright-workers.spec.ts`).
+- Réglages des parcours (D70), lus comme `TEST_MAX_WORKERS`, entiers positifs validés, défauts dans
+  `apps/web/test/support/e2e-limits.ts`, valeurs de la CI dans ses workflows : `TEST_MAX_TEST_TIMEOUT`
+  (délai d'un test, 60000 ms ; `--timeout` l'emporte), `TEST_MAX_FAILURES` (`maxFailures`, 3 ; 1 en
+  CI), `TEST_MAX_TIMEOUT_RETRIES` (5). `test:e2e` passe par `test/support/e2e-run.mjs` : délai
+  dépassé = code 75, journal `apps/web/e2e-runs.log`, relance proposée à +30 s, l'agent s'arrête et
+  demande à Julien (AGENTS.md) ; au-delà du plafond, code 1. Pas de code 75 quand le rapport porte
+  une erreur globale (hors d'un test) : ce n'est pas un délai dépassé.
 
 ```sh
 pnpm --filter @siteperso/web generate        # pages statiques fr et en dans apps/web/.output/public

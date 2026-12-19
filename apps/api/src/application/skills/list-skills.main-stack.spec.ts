@@ -13,6 +13,7 @@ const skill = (slug: string, mainStackOrder: number | null): Skill => ({
   iconPath: null,
   groupSlug: 'langages',
   mainStackOrder,
+  mainStackNote: null,
 });
 
 /** L'ordre du dépôt (sort_order) est gardé : le tri par rang est l'affaire du front. */

@@ -61,8 +61,8 @@
       "reset": "Reset",
       "resetDone": "Settings reset: the site follows your system preferences again.",
       "declaration": "Accessibility statement",
-      "status": "Settings are saved on this device. RGAA 4.1 conformance: {pending}.",
-      "pending": "[to be completed after the audit]"
+      "status": "Settings are saved on this device. RGAA 4.1 conformance: {conformance} (site not yet audited).",
+      "conformance": "non-compliant"
     },
     "headings": {
       "profile": "Profile",

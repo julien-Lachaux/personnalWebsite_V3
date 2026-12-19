@@ -19,6 +19,9 @@ name: Release
 #   - lot 76 (décision de Julien du 25 nov. 2026) : après la publication, le job « deploiement » déploie la version
 #     sur le VPS par SSH, sans geste manuel ni approbation (la porte humaine est la fusion de la PR de release).
 #     Environnement GitHub `vps-prod-1`, réservé à `main` (docs/deploiement.md, « Déploiement automatique »).
+#     Amendé au lot 142 (décision de Julien du 16 déc. 2026) : le SSH passe par le tailnet. Le job porte une action
+#     épinglée, qui crée un nœud Tailscale éphémère, et la seule permission `id-token: write` ; toujours ni checkout
+#     ni jeton d'écriture.
 # Aucun robot n'écrit sur main ni sur la branche de release : la version et le changelog sont commités
 # par la session principale (pnpm release:prepare) et relus par Julien dans la pull request.
 #
@@ -38,7 +41,7 @@ permissions:
   contents: read
 
 env:
-  NODE_VERSION: '26.14.0'
+  NODE_VERSION: '26.15.0'
 
 jobs:
   controle:
@@ -221,9 +224,13 @@ jobs:
     name: Déploiement
     needs: [etiquette, publier]
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    # Ni jeton GitHub, ni checkout, ni installation, ni action : le `ssh` de l'image, la clé de l'environnement.
-    permissions: {}
+    # Borne haute, calculée sans mesure : connexion au tailnet avec les reprises de l'action (environ 6 min),
+    # attente de joignabilité (90 s au plus), puis déploiement distant (environ 4 min 30).
+    timeout-minutes: 15
+    # Toujours ni checkout ni jeton d'écriture : une seule action, épinglée, puis le `ssh` de l'image et la clé de
+    # l'environnement. Seule permission : le jeton d'identité (OIDC) que Tailscale échange contre un nœud éphémère.
+    permissions:
+      id-token: write
     # Secrets de cet environnement seulement, réservé à `main` (« Deployment branches ») ; le port, facultatif,
     # vaut 22 si son secret est absent. Aucune valeur n'est affichée : le job ne s'en remet pas au masquage.
     environment: vps-prod-1
@@ -232,6 +239,25 @@ jobs:
       group: deploy-vps-prod-1
       cancel-in-progress: false
     steps:
+      # Le SSH du serveur n'est joignable que par le tailnet (décision de Julien du 16 déc. 2026). Nœud éphémère,
+      # créé par fédération d'identité (aucune clé Tailscale durable), retiré par l'étape de fin de l'action.
+      # Pas de sonde de l'hôte par l'action : elle pourrait l'afficher. `log-mode: quiet` la tient muette même en
+      # mode débogage des étapes, où elle imprimerait sinon les pairs du nœud.
+      # Client épinglé : `sha256sum` est celle de l'archive amd64 de cette version, relevée le 16 déc. 2026 dans le
+      # `.sha256` de pkgs.tailscale.com/stable puis recalculée sur l'archive téléchargée. Montée de version : lire
+      # `TarballsVersion` de pkgs.tailscale.com/stable/?mode=json, télécharger l'archive, lancer `sha256sum` et
+      # comparer au `.sha256` publié. `use-cache: false` : sur un succès du cache, l'action installe les binaires
+      # sans les comparer à `sha256sum`.
+      - name: Nœud éphémère du tailnet
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ secrets.TS_AUDIENCE }}
+          tags: tag:spillway-ci
+          version: '1.106.6'
+          sha256sum: c5913f5e0ffe507759df6bdc318c6668b808dd798dd48ccdb085403c3b702eb7
+          use-cache: 'false'
+          log-mode: quiet
       - name: Déploiement de la version sur le VPS
         env:
           VERSION: ${{ needs.etiquette.outputs.version }}
@@ -254,6 +280,14 @@ jobs:
           dir="$(mktemp -d)"
           trap 'rm -rf "$dir"' EXIT
           umask 077
+          # Les premiers paquets d'un nœud qui vient de rejoindre le tailnet peuvent se perdre : quatre sondes
+          # muettes au plus, espacées de 3 s, arrêtées à la première clé reçue. Le scan qui suit est le cinquième
+          # essai, et le seul qui fait foi.
+          for _ in 1 2 3 4; do
+            ssh-keyscan -T 15 -t ed25519 -p "$port" -- "$SSH_HOST" >"$dir/scan" 2>/dev/null || true
+            [ -z "$(awk '!/^[[:space:]]*(#|$)/' "$dir/scan")" ] || break
+            sleep 3
+          done
           # Clé d'hôte épinglée : la clé présentée n'entre dans known_hosts que si son empreinte est l'attendue.
           # Sa sortie d'erreur (« # hôte:port SSH-2.0-… » sous OpenSSH 9.6, erreurs de nom ou de connexion) cite
           # l'hôte et le port : elle n'est pas affichée.

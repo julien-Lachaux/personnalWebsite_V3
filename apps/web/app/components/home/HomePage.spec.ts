@@ -97,7 +97,10 @@ describe('page d’accueil (fixtures)', () => {
     expect(experience.text()).toContain('filtrer par techno');
     expect(experience.text()).toContain('OpenClassrooms');
     expect(wrapper.get('#section-recommendations').text()).toContain('Voir sur LinkedIn');
-    expect(wrapper.get('#section-ai').text()).toContain(cvFr.aiOverview?.title);
+    expect(wrapper.get('#section-ai').text()).toContain(cvFr.aiOverview!.tile.text);
+    expect(wrapper.find('#section-status').exists()).toBe(false);
+    expect(profile.find('.status-pill').exists()).toBe(true);
+    expect(profile.get('.situation').text()).toContain(cvFr.profile.seekingLocation);
   });
 
   it('en anglais : contenu de la fixture anglaise et libellés anglais', async () => {
@@ -114,7 +117,11 @@ describe('page d’accueil (fixtures)', () => {
     const experience = wrapper.get('#section-experience');
     expect(experience.get('[role="search"]').attributes('aria-label')).toBe('Filter experiences');
     expect(experience.text()).toContain('filter by tech');
-    expect(wrapper.get('#section-ai').text()).toContain(cvEn.aiOverview?.title);
+    expect(wrapper.get('#section-ai').text()).toContain(cvEn.aiOverview!.tile.text);
+    expect(wrapper.find('#section-status').exists()).toBe(false);
+    expect(wrapper.get('#section-profile .situation').text()).toContain(
+      cvEn.profile.seekingLocation,
+    );
   });
 
   it('donne à la page le titre « prénom nom · titre du profil »', async () => {
@@ -127,13 +134,21 @@ describe('page d’accueil (fixtures)', () => {
   it('relie le CV PDF de la langue et la déclaration d’accessibilité localisée', async () => {
     const wrapper = await mountPage('/en');
 
-    // Menu du CV (D44) : les deux versions ; pas de cv-en.pdf, l'entrée anglaise est inactive.
+    // Menu du CV (D44, D82) : les deux versions, les fichiers réels de public/cv/ (relevés au build)
+    // trouvés par leur suffixe de langue, bien que les fixtures disent /cv/cv-<langue>.pdf.
+    const files = useRuntimeConfig().public.cvFiles;
     const [french, english] = wrapper.findAll('.cv-menu__item');
-    expect(french!.attributes()).toMatchObject({ href: '/cv/cv-fr.pdf', hreflang: 'fr' });
+    expect(french!.attributes()).toMatchObject({
+      href: `/cv/${files.find((name) => name.endsWith('-FR.pdf'))}`,
+      hreflang: 'fr',
+    });
     expect(french!.text()).toBe('French version');
-    expect(english!.attributes()).toMatchObject({ 'aria-disabled': 'true' });
-    expect(english!.attributes()).not.toHaveProperty('href');
-    expect(english!.text()).toBe('English version (coming soon)');
+    expect(english!.attributes()).toMatchObject({
+      href: `/cv/${files.find((name) => name.endsWith('-EN.pdf'))}`,
+      hreflang: 'en',
+    });
+    expect(english!.attributes()).not.toHaveProperty('aria-disabled');
+    expect(english!.text()).toBe('English version');
     expect(wrapper.get('.a11y-panel__link').attributes('href')).toBe('/en/accessibility');
   });
 });

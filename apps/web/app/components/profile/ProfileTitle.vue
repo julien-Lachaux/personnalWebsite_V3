@@ -8,6 +8,11 @@
 // Pas de `nowrap` : la seconde ligne passe à la ligne si la pastille ne tient pas (texte agrandi à
 // 130 %, reflux WCAG 1.4.10). Un mot plus large que la fenêtre (« Développeur » à 320 px, texte agrandi
 // ou espacé) se coupe au lieu de déborder (`overflow-wrap: anywhere`, RA-3).
+//
+// `accent` (V8-4, D75) : titre « Ingénieur en IA » sur une seule ligne, suivi de la pastille ; la partie en
+// accent est la dernière (`last`, français) ou la première (`first`, « AI Engineer »), l'autre en gras
+// (`domain/profile`). Sans `accent`, la présentation sur deux lignes ci-dessus.
+import { type TitleAccent, titleParts } from '../../domain/profile.js';
 import SeniorBadge from '../base/SeniorBadge.vue';
 
 withDefaults(
@@ -17,13 +22,24 @@ withDefaults(
     /** Texte de la pastille accolée au titre (`ProfileView.badge`) ; vide : pas de pastille. */
     badge: string;
     tag?: 'h1' | 'div';
+    /** Côté du titre en accent, titre sur une ligne ; absent : deux lignes. */
+    accent?: TitleAccent | undefined;
   }>(),
-  { tag: 'div' },
+  { tag: 'div', accent: undefined },
 );
 </script>
 
 <template>
-  <component :is="tag" class="profile-title">
+  <component :is="tag" v-if="accent !== undefined" class="profile-title profile-title--inline">
+    <span class="profile-title__text">
+      <template v-for="(part, index) in titleParts(lines, accent)" :key="index">
+        <template v-if="index > 0">{{ ' ' }}</template>
+        <span :class="`profile-title__${part.emphasis}`">{{ part.text }}</span>
+      </template>
+    </span>
+    <SeniorBadge v-if="badge">{{ badge }}</SeniorBadge>
+  </component>
+  <component :is="tag" v-else class="profile-title">
     <span class="profile-title__first">{{ lines[0] }}</span>
     <span class="profile-title__second">
       <span v-if="lines[1]" class="profile-title__accent">{{ lines[1] }}</span>
@@ -39,14 +55,22 @@ withDefaults(
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: var(--font-size-h1-mobile);
+  font-size: var(--font-size-profile-title-mobile);
   font-weight: var(--font-weight-regular);
   line-height: 1.04;
   letter-spacing: -0.02em;
 }
 
-.profile-title__first {
+.profile-title__first,
+.profile-title__bold {
   font-weight: var(--font-weight-bold);
+}
+
+/* Titre sur une ligne (V8-4) : texte puis pastille, qui passe dessous si elle ne tient pas. */
+.profile-title--inline {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
 }
 
 .profile-title__second {
@@ -67,15 +91,11 @@ withDefaults(
   }
 }
 
+/* Maquette v8 (L143) : 40 px au bureau, planche 1920 comprise ; la tablette (768 à 1023 px), absente
+   des planches, garde sa taille. */
 @media (min-width: 1024px) {
   .profile-title {
     font-size: var(--font-size-h1-portable);
-  }
-}
-
-@media (min-width: 1200px) {
-  .profile-title {
-    font-size: var(--font-size-h1-desktop);
   }
 }
 </style>

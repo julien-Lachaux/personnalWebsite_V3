@@ -13,6 +13,7 @@ import {
   seedsDirectory,
   testDatabaseUrl,
 } from '../support/database.js';
+import { qaExperience } from '../support/seeds.js';
 
 /**
  * Refus de fin de seed (docs/01) quand plusieurs lignes sont fautives : le message les nomme toutes,
@@ -72,33 +73,40 @@ describe('db:seed : refus qui nomment plusieurs lignes', () => {
   it('traductions en incomplètes', async () => {
     const directory = await seedsPlus(
       'en_lacunaires',
-      `update experiences_translations set location = null
-       where locale = 'en'
-         and experience_id in (select id from experiences where slug in ('nopillo', 'contentsquare'));`,
+      `${qaExperience(['fr', 'en'], 'qa-b-lacunaire')}
+       ${qaExperience(['fr', 'en'], 'qa-a-lacunaire')}
+       update experiences_translations set location = case locale when 'fr' then 'Lieu' end
+       where experience_id in (
+         select id from experiences where slug in ('qa-b-lacunaire', 'qa-a-lacunaire'));`,
     );
 
     const error = await failureOf(directory);
 
     expect(error?.message).toBe(
       'Traduction en incomplète (elle serait servie telle quelle, avec des champs vides) : ' +
-        'experiences/contentsquare (location), experiences/nopillo (location). ' +
+        'experiences/qa-a-lacunaire (location), experiences/qa-b-lacunaire (location). ' +
         "Compléter la ligne en ou la retirer (l'API sert alors le fr entier).",
     );
   });
 
   it('références vers des compétences marquées supprimées', async () => {
-    // Compétences ajoutées à la main (absentes des seeds, donc marquées), liées à un projet hors seeds.
+    // Compétences ajoutées à la main (absentes des seeds, donc marquées), liées à un projet d'un seed
+    // ajouté : un projet hors seeds serait marqué lui aussi (projects est seedée).
     await sql`
       insert into skills (slug, group_id, level, icon)
-      select slug, (select id from skill_groups where slug = 'devops'), 3, 'devicon'
+      select slug, (select min(id) from skill_groups), 3, 'devicon'
       from (values ('qa-orpheline-b'), ('qa-orpheline-a')) as v(slug)`;
-    await sql`insert into projects (slug) values ('qa-projet')`;
-    await sql`
-      insert into project_skills (project_id, skill_id)
-      select p.id, s.id from projects p, skills s
-      where p.slug = 'qa-projet' and s.slug like 'qa-orpheline-%'`;
+    const directory = await seedsPlus(
+      'projet',
+      `insert into projects (slug, status, started_on) values ('qa-projet', 'done', '2026-01-01')
+         on conflict (slug) do update set slug = excluded.slug;
+       insert into project_skills (project_id, skill_id)
+         select p.id, s.id from projects p, skills s
+         where p.slug = 'qa-projet' and s.slug like 'qa-orpheline-%'
+         on conflict (project_id, skill_id) do update set sort_order = excluded.sort_order;`,
+    );
 
-    const error = await failureOf(seedsDirectory);
+    const error = await failureOf(directory);
 
     expect(error?.message).toBe(
       "Référence vers une ligne marquée supprimée (la ligne disparaîtrait de l'API) : " +

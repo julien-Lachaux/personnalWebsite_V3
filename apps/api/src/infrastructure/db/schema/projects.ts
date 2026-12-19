@@ -1,5 +1,6 @@
 import {
   boolean,
+  date,
   index,
   integer,
   pgTable,
@@ -9,7 +10,7 @@ import {
   timestamp,
 } from 'drizzle-orm/pg-core';
 
-import { localeCode } from './enums.js';
+import { localeCode, projectAiShare, projectStatus } from './enums.js';
 import { skills } from './skills.js';
 
 export const projects = pgTable(
@@ -25,6 +26,11 @@ export const projects = pgTable(
     sortOrder: integer('sort_order').notNull().default(0),
     published: boolean('published').notNull().default(true),
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'date' }),
+    status: projectStatus('status').notNull(),
+    startedOn: date('started_on', { mode: 'string' }).notNull(),
+    endedOn: date('ended_on', { mode: 'string' }),
+    aiShare: projectAiShare('ai_share'),
+    stackLabels: text('stack_labels').array().notNull().default([]),
   },
   (table) => [index('projects_published_sort_order_idx').on(table.published, table.sortOrder)],
 );
@@ -39,6 +45,10 @@ export const projectsTranslations = pgTable(
     title: text('title').notNull(),
     description: text('description').notNull(),
     imageAlt: text('image_alt'),
+    short: text('short'),
+    how: text('how'),
+    note: text('note'),
+    points: text('points').array().notNull().default([]),
   },
   (table) => [primaryKey({ columns: [table.projectId, table.locale] })],
 );

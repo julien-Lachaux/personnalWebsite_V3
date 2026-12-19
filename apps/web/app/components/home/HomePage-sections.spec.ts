@@ -77,7 +77,7 @@ describe('page d’accueil : sections branchées (bureau)', () => {
     const wrapper = await mountPage('/');
 
     const profile = wrapper.get('#section-profile');
-    expect(profile.get('.profile-title__first').text()).toBe('Développeur');
+    expect(profile.get('.profile-title__bold').text()).toBe('Développeur');
     expect(profile.get('.profile-title__accent').text()).toBe('full-stack');
     expect(profile.get('.profile-title .senior-badge').text()).toBe('senior');
     expect(profile.get('.profile-title').element.tagName).toBe('DIV');
@@ -88,19 +88,21 @@ describe('page d’accueil : sections branchées (bureau)', () => {
     expect(wrapper.get('#section-recommendations').findAll('figure')).toHaveLength(
       cvFr.recommendations.length,
     );
-    expect(wrapper.get('#section-ai h3').text()).toBe(cvFr.aiOverview?.title);
+    const hook = cvFr.aiOverview!.tile.hook;
+    expect(wrapper.get('#section-ai h3').text()).toBe(`${hook.lead}${hook.emphasis}`);
   });
 
   it('en anglais : contenu de la fixture anglaise et libellés anglais', async () => {
     width(true);
     const wrapper = await mountPage('/en');
 
-    expect(wrapper.get('#section-profile .profile-title__first').text()).toBe('Full-stack');
-    expect(wrapper.get('#section-profile .profile-title__accent').text()).toBe('developer');
+    expect(wrapper.get('#section-profile .profile-title__accent').text()).toBe('Full-stack');
+    expect(wrapper.get('#section-profile .profile-title__bold').text()).toBe('developer');
     const experience = wrapper.get('#section-experience');
     expect(experience.findAll('article')).toHaveLength(cvEn.experiences.length);
     expect(experience.get('.experience-section__filter').text()).toContain('filter by tech');
-    expect(wrapper.get('#section-ai h3').text()).toBe(cvEn.aiOverview?.title);
+    const hook = cvEn.aiOverview!.tile.hook;
+    expect(wrapper.get('#section-ai h3').text()).toBe(`${hook.lead}${hook.emphasis}`);
   });
 
   it('un seul h1 : celui de la coquille, masqué visuellement ; aucun contenu provisoire', async () => {
@@ -115,7 +117,11 @@ describe('page d’accueil : sections branchées (bureau)', () => {
     const paragraphs = wrapper.findAll('main p').map((paragraph) => paragraph.text());
     expect(paragraphs).not.toContain('8 expériences');
     expect(paragraphs).not.toContain('3 recommandations');
-    expect(paragraphs).not.toContain(cvFr.aiOverview?.title);
+    const hook = cvFr.aiOverview!.tile.hook;
+    expect(paragraphs).not.toContain(`${hook.lead}${hook.emphasis}`);
+    // Ni le contenu provisoire du Statut (lot 100), remplacé par la section réelle (L105-01).
+    expect(wrapper.find('.status-placeholder').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('contenu à venir');
   });
 });
 

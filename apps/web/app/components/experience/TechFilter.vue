@@ -212,16 +212,18 @@ defineExpose({ closeOnScroll });
 </template>
 
 <style scoped>
+/* `min-height: 0` jusqu'au panneau : il rétrécit à la hauteur libre de la section (ExperienceSection). */
 .tech-filter {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
+  min-height: 0;
 }
 
 .tech-filter__label {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-meta);
   font-weight: var(--font-weight-bold);
 }
 
@@ -231,5 +233,6 @@ defineExpose({ closeOnScroll });
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  min-height: 0;
 }
 </style>

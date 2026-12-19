@@ -112,7 +112,7 @@ describe('page d’accueil : placeholder de la section IA', () => {
     apiWithoutAi();
     const wrapper = await mountPage('/');
 
-    await wrapper.findAll('.bottom-nav button')[3]!.trigger('click');
+    await wrapper.findAll('.bottom-nav button')[2]!.trigger('click');
     await nextTick();
 
     const section = wrapper.get('#section-ai');
@@ -120,12 +120,14 @@ describe('page d’accueil : placeholder de la section IA', () => {
     expect(section.get('.ai-placeholder__line').text()).toBe('placeholder');
   });
 
-  it('avec une section IA : le contenu normal, pas de placeholder', async () => {
+  it('avec une section IA : la tuile IA, pas de placeholder', async () => {
     width(true);
     const wrapper = await mountPage('/');
 
     const section = wrapper.get('#section-ai');
-    expect(section.get('h3').text()).toBe(cvFr.aiOverview?.title);
+    const hook = cvFr.aiOverview!.tile.hook;
+    expect(section.get('h3').text()).toBe(`${hook.lead}${hook.emphasis}`);
+    expect(section.findAll('.ai-tile')).toHaveLength(1);
     expect(section.find('.ai-placeholder').exists()).toBe(false);
     expect(wrapper.findAll('.ai-placeholder')).toHaveLength(0);
   });

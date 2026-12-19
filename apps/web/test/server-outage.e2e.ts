@@ -19,7 +19,7 @@ const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 /** `--accent` (fond du bouton plein) et `--on` (son texte) de tokens.css, sans réglage enregistré. */
 const SOLID = {
-  light: { background: 'rgb(31, 92, 77)', color: 'rgb(255, 255, 255)' },
+  light: { background: 'rgb(33, 93, 75)', color: 'rgb(255, 255, 255)' },
   dark: { background: 'rgb(127, 209, 181)', color: 'rgb(16, 26, 33)' },
 } as const;
 

@@ -17,6 +17,7 @@ const recommendations: RecommendationView[] = [
     context: 'Responsable direct de Julien · 8 décembre 2025',
     paragraphs: ['Premier paragraphe de la première.', 'Second paragraphe de la première.'],
     lang: 'fr',
+    original: null,
   },
   {
     slug: 'seconde',
@@ -25,6 +26,7 @@ const recommendations: RecommendationView[] = [
     context: 'Responsable direct de Julien · 25 septembre 2020',
     paragraphs: ['Unique paragraphe de la seconde.'],
     lang: 'fr',
+    original: null,
   },
 ];
 

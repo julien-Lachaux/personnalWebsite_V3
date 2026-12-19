@@ -1,4 +1,8 @@
-import { AiOverviewSchema } from '@siteperso/contracts';
+import {
+  aiOverviewPageFrExample,
+  AiOverviewSchema,
+  aiOverviewTileFrExample,
+} from '@siteperso/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { type AiOverview } from '../../domain/ai-overview/ai-overview.js';
@@ -8,31 +12,8 @@ import { GetAiOverviewUseCase } from './get-ai-overview.use-case.js';
 import { type AiOverviewRepository } from './ports/ai-overview-repository.port.js';
 
 const overview: AiOverview = {
-  title: 'Titre',
-  inProductLabel: 'Produit',
-  inProductItems: ['Usage 1', 'Usage 2'],
-  dailyLabel: 'Quotidien',
-  dailyText: 'Texte',
-  skills: [
-    {
-      slug: 'mastra',
-      name: 'Mastra',
-      level: 3,
-      icon: 'mastra',
-      iconPath: '/icons/mastra.svg',
-      groupSlug: 'ia',
-      mainStackOrder: null,
-    },
-    {
-      slug: 'typescript',
-      name: 'TypeScript',
-      level: 5,
-      icon: 'typescript',
-      iconPath: null,
-      groupSlug: 'langages',
-      mainStackOrder: 1,
-    },
-  ],
+  tile: aiOverviewTileFrExample,
+  page: aiOverviewPageFrExample,
 };
 
 function repositoryOf(value: AiOverview | null): AiOverviewRepository & { locales: string[] } {
@@ -47,21 +28,17 @@ function repositoryOf(value: AiOverview | null): AiOverviewRepository & { locale
 }
 
 describe('FindAiOverviewUseCase (BF-5)', () => {
-  it('transmet la langue et reporte chaque champ, compétences dans l’ordre du dépôt', async () => {
+  it('transmet la langue et reporte la tuile et la page', async () => {
     const repository = repositoryOf(overview);
 
     const result = await new FindAiOverviewUseCase(repository).execute('en');
 
     expect(repository.locales).toEqual(['en']);
     expect(AiOverviewSchema.parse(result)).toStrictEqual({
-      title: 'Titre',
-      inProductLabel: 'Produit',
-      inProductItems: ['Usage 1', 'Usage 2'],
-      dailyLabel: 'Quotidien',
-      dailyText: 'Texte',
-      skills: overview.skills.map((skill) => ({ ...skill })),
+      tile: aiOverviewTileFrExample,
+      page: aiOverviewPageFrExample,
     });
-    expect(result?.inProductItems).not.toBe(overview.inProductItems);
+    expect(result?.page.method.steps).not.toBe(overview.page.method.steps);
   });
 
   it('renvoie null quand la section est absente', async () => {
@@ -77,7 +54,7 @@ describe('GetAiOverviewUseCase (BF-5)', () => {
     const result = await new GetAiOverviewUseCase(find).execute('fr');
 
     expect(repository.locales).toEqual(['fr']);
-    expect(result.title).toBe('Titre');
+    expect(result.tile.button).toBe(aiOverviewTileFrExample.button);
   });
 
   it('lève EntityNotFoundError (404) nommant la section quand elle est absente', async () => {

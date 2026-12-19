@@ -24,6 +24,7 @@ export class GetProfileUseCase {
       mission: profile.mission,
       currentActivity: profile.currentActivity,
       seekingFormat: profile.seekingFormat,
+      seekingFormatShort: profile.seekingFormatShort,
       seekingLocation: profile.seekingLocation,
       seekingAvailability: profile.seekingAvailability,
       cvPath: profile.cvPath,

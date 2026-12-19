@@ -4,8 +4,8 @@ import { TILE_ORDER } from '../../domain/layout.js';
 import { SECTION_FILES, SECTION_IDS, SITE_HANDLE } from './sections.js';
 
 describe('sections', () => {
-  it('suivent l’ordre des tuiles : Profil, XP, Recos, IA', () => {
-    expect(SECTION_IDS).toEqual(['profile', 'experience', 'recommendations', 'ai']);
+  it('suivent l’ordre des tuiles : Profil, XP, IA, Recos (SPEC v8 § V8-2, D73, sans Projets)', () => {
+    expect(SECTION_IDS).toEqual(['profile', 'experience', 'ai', 'recommendations']);
     expect(SECTION_IDS).toEqual(TILE_ORDER);
   });
 
@@ -13,8 +13,8 @@ describe('sections', () => {
     expect(SECTION_FILES).toEqual({
       profile: 'profil.cv',
       experience: 'experience.log',
-      recommendations: 'recommandations.md',
       ai: 'ia.md',
+      recommendations: 'recommandations.md',
     });
     expect(Object.keys(SECTION_FILES)).toEqual([...SECTION_IDS]);
   });

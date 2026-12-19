@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { openTestSql, resetTestDatabase } from './support/database.js';
 import { expectProblem } from './support/problem.js';
+import { expectedProfile, fromDatabase } from './support/seeded-content.js';
 import { startTestApp } from './support/test-app.js';
 import { validate } from './support/validate.js';
 
@@ -40,24 +41,10 @@ describe('GET /api/v1/profile : champs du design v6 (BF-1)', () => {
   }
 
   describe('base seedée', () => {
-    it('sert en français les textes du handoff, sans headline, bio ni availability', async () => {
+    it('sert en français les textes de la base, sans headline, bio ni availability', async () => {
       const fr = await profile('fr');
 
-      expect(fr).toMatchObject({
-        title: 'Développeur full-stack',
-        titleBadge: 'senior',
-        taglines: [
-          'NestJS, Vue.js — données, ETL et analytics',
-          'Développement assisté par IA et agentique',
-        ],
-        seekingAvailability: 'Immédiate',
-        cvPath: '/cv/cv-fr.pdf',
-      });
-      expect(fr.intro).toMatch(/^Depuis 2017/);
-      expect(fr.mission).toMatch(/^Je souhaite/);
-      expect(fr.currentActivity).toMatch(/^Bénévole/);
-      expect(fr.seekingFormat).toMatch(/^Temps partiel/);
-      expect(fr.seekingLocation).toMatch(/^Paris/);
+      expect(fr).toMatchObject(await fromDatabase((sql) => expectedProfile(sql, 'fr')));
       for (const key of ['headline', 'bio', 'availability']) {
         expect(fr).not.toHaveProperty(key);
       }
@@ -67,9 +54,9 @@ describe('GET /api/v1/profile : champs du design v6 (BF-1)', () => {
       const fr = await profile('fr');
       const en = await profile('en');
 
-      expect(en.cvPath).toBe('/cv/cv-en.pdf');
-      expect(en.seekingAvailability).toBe('Immediate');
-      expect(en.taglines).toHaveLength(2);
+      expect(en).toMatchObject(await fromDatabase((sql) => expectedProfile(sql, 'en')));
+      expect(en.cvPath).not.toBe(fr.cvPath);
+      expect(en.taglines).toHaveLength(fr.taglines.length);
       expect(en.taglines).not.toEqual(fr.taglines);
       for (const key of ['intro', 'mission', 'currentActivity', 'seekingFormat'] as const) {
         expect(en[key], key).not.toBe(fr[key]);
@@ -146,7 +133,7 @@ describe('GET /api/v1/profile : champs du design v6 (BF-1)', () => {
       const en = await profile('en');
 
       expect(en).toStrictEqual(fr);
-      expect(en.cvPath).toBe('/cv/cv-fr.pdf');
+      expect(en.cvPath).toBe((await fromDatabase((sql) => expectedProfile(sql, 'fr'))).cvPath);
       const cv = validate(CvSchema, (await get('/api/v1/cv?lang=en')).json());
       expect(cv.profile).toStrictEqual(fr);
     });

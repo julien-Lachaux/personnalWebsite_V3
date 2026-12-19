@@ -10,7 +10,7 @@ describe('BottomNav', () => {
     const nav = wrapper.get('nav');
     expect(nav.attributes('aria-label')).toBe('Sections');
     const buttons = nav.findAll('button');
-    expect(buttons.map((button) => button.text())).toEqual(['Profil', 'XP', 'Recos', 'IA']);
+    expect(buttons.map((button) => button.text())).toEqual(['Profil', 'XP', 'IA', 'Recos']);
     for (const button of buttons) {
       expect(button.attributes('type')).toBe('button');
       expect(button.get('svg').attributes('aria-hidden')).toBe('true');
@@ -24,11 +24,22 @@ describe('BottomNav', () => {
     expect(new Set(icons).size).toBe(4);
   });
 
+  it('nomme la section de chaque onglet (couleur de section de l’onglet actif)', async () => {
+    const wrapper = await mountSuspended(BottomNav, { route: '/', props: { active: 'ai' } });
+
+    expect(wrapper.findAll('button').map((button) => button.attributes('data-section'))).toEqual([
+      'profile',
+      'experience',
+      'ai',
+      'recommendations',
+    ]);
+  });
+
   it.each([
     ['profile', 'Profil'],
     ['experience', 'XP'],
-    ['recommendations', 'Recos'],
     ['ai', 'IA'],
+    ['recommendations', 'Recos'],
   ] as const)('marque %s comme page courante, et lui seul', async (id, label) => {
     const wrapper = await mountSuspended(BottomNav, { route: '/', props: { active: id } });
 
@@ -45,8 +56,8 @@ describe('BottomNav', () => {
     expect(wrapper.emitted('select')).toEqual([
       ['profile'],
       ['experience'],
-      ['recommendations'],
       ['ai'],
+      ['recommendations'],
     ]);
   });
 
@@ -56,8 +67,8 @@ describe('BottomNav', () => {
     expect(wrapper.findAll('button').map((button) => button.text())).toEqual([
       'Profile',
       'XP',
-      'Recs',
       'AI',
+      'Recs',
     ]);
   });
 });

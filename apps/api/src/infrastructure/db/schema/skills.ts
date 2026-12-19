@@ -73,6 +73,8 @@ export const skillsTranslations = pgTable(
       .references(() => skills.id, { onDelete: 'cascade' }),
     locale: localeCode('locale').notNull(),
     name: text('name').notNull(),
+    // Précision affichée à côté du nom dans la stack principale (BF-25) : null = aucune.
+    mainStackNote: text('main_stack_note'),
   },
   (table) => [primaryKey({ columns: [table.skillId, table.locale] })],
 );

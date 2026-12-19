@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Préloader mobile — carrés qui se posent</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+[data-theme="sombre"]{--bg:#101A21;--card:#17242D;--line:#3A4B57;--muted:#A9B6BE;--g:rgba(77,255,180,.08);--gb:#4DFFB4;--v:#2D2750;--vb:rgba(189,176,242,.45);--o:#3C2B1B;--ob:rgba(255,165,82,.45);--gs:0 0 14px rgba(77,255,180,.5),inset 0 0 8px rgba(77,255,180,.18);--vs:4px 4px 0 #215D4B;--os:4px 4px 0 #734B27}
+[data-theme="clair"]{--bg:#E6EBE5;--card:#FFFFFF;--line:#14262B;--muted:#4F5B5E;--g:#295B43;--gb:#295B43;--v:#DAD2EE;--vb:#14262B;--o:#FAE2CF;--ob:#8F4F00;--gs:2px 2px 0 #14262B;--vs:4px 4px 0 #215D4B;--os:4px 4px 0 #8F4F00}
+.tile{position:absolute;display:block;box-sizing:border-box;animation-fill-mode:both}
+@keyframes ov{0%,57%{opacity:1;visibility:visible}70%,100%{opacity:0;visibility:hidden}}
+@keyframes cap{0%,40%{opacity:1}48%,100%{opacity:0}}
+@keyframes blink{50%{opacity:0}}
+@keyframes t0{0%{left:165px;top:372px;width:60px;height:60px;opacity:1;border-radius:8px;transform:none}6%{left:165px;top:372px;width:60px;height:60px;opacity:1}10%{left:159px;top:384px;width:72px;height:48px}14%{left:170px;top:350px;width:50px;height:72px}18%{left:165px;top:372px;width:60px;height:60px;opacity:1}19%{opacity:1}26%{left:165px;top:272px;width:60px;height:60px}32%{left:165px;top:372px;width:60px;height:60px}34%{left:160px;top:379px;width:70px;height:53px}37%{left:165px;top:372px;width:60px;height:60px;border-radius:12px;transform:none;opacity:1}52%{left:0px;top:713px;width:390px;height:131px;border-radius:0px}58%,100%{left:0px;top:713px;width:390px;height:131px;border-radius:0px;opacity:1}}
+@keyframes t1{0%{left:165px;top:372px;width:60px;height:60px;opacity:0;border-radius:8px;transform:none}6%{left:165px;top:372px;width:60px;height:60px;opacity:0}10%{left:159px;top:384px;width:72px;height:48px}14%{left:170px;top:350px;width:50px;height:72px}18%{left:165px;top:372px;width:60px;height:60px;opacity:0}19%{opacity:1}26%{left:237px;top:297px;width:60px;height:60px}32%{left:237px;top:372px;width:60px;height:60px}34%{left:232px;top:379px;width:70px;height:53px}37%{left:237px;top:372px;width:60px;height:60px;border-radius:12px;transform:none;opacity:1}52%{left:0px;top:0px;width:390px;height:713px;border-radius:0px}58%,100%{left:0px;top:0px;width:390px;height:713px;border-radius:0px;opacity:1}}
+@keyframes t2{0%{left:165px;top:372px;width:60px;height:60px;opacity:0;border-radius:8px;transform:none}6%{left:165px;top:372px;width:60px;height:60px;opacity:0}10%{left:159px;top:384px;width:72px;height:48px}14%{left:170px;top:350px;width:50px;height:72px}18%{left:165px;top:372px;width:60px;height:60px;opacity:0}19%{opacity:1}26%{left:21px;top:322px;width:60px;height:60px}32%{left:21px;top:372px;width:60px;height:60px}34%{left:16px;top:379px;width:70px;height:53px}37%{left:21px;top:372px;width:60px;height:60px;border-radius:12px;transform:none;opacity:1}46%,100%{left:21px;top:372px;width:60px;height:60px;transform:scale(0) rotate(45deg);opacity:0}}
+@keyframes t3{0%{left:165px;top:372px;width:60px;height:60px;opacity:0;border-radius:8px;transform:none}6%{left:165px;top:372px;width:60px;height:60px;opacity:0}10%{left:159px;top:384px;width:72px;height:48px}14%{left:170px;top:350px;width:50px;height:72px}18%{left:165px;top:372px;width:60px;height:60px;opacity:0}19%{opacity:1}26%{left:93px;top:297px;width:60px;height:60px}32%{left:93px;top:372px;width:60px;height:60px}34%{left:88px;top:379px;width:70px;height:53px}37%{left:93px;top:372px;width:60px;height:60px;border-radius:12px;transform:none;opacity:1}46%,100%{left:93px;top:372px;width:60px;height:60px;transform:scale(0) rotate(45deg);opacity:0}}
+@keyframes t4{0%{left:165px;top:372px;width:60px;height:60px;opacity:0;border-radius:8px;transform:none}6%{left:165px;top:372px;width:60px;height:60px;opacity:0}10%{left:159px;top:384px;width:72px;height:48px}14%{left:170px;top:350px;width:50px;height:72px}18%{left:165px;top:372px;width:60px;height:60px;opacity:0}19%{opacity:1}26%{left:309px;top:322px;width:60px;height:60px}32%{left:309px;top:372px;width:60px;height:60px}34%{left:304px;top:379px;width:70px;height:53px}37%{left:309px;top:372px;width:60px;height:60px;border-radius:12px;transform:none;opacity:1}46%,100%{left:309px;top:372px;width:60px;height:60px;transform:scale(0) rotate(45deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.ov{display:none}}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="width: 390px; height: 844px; position: relative; overflow: hidden">
+<div style="position: absolute; inset: 0; z-index: 0; isolation: isolate">
+<sc-if value="{{dark}}" hint-placeholder-val="{{ true }}"><dc-import name="S-mobile-390-sombre" hint-size="390px,844px"></dc-import></sc-if>
+<sc-if value="{{light}}" hint-placeholder-val="{{ false }}"><dc-import name="S-mobile-390-clair" hint-size="390px,844px"></dc-import></sc-if>
+</div>
+<div class="ov" role="status" aria-label="Chargement du site" style="position: absolute; inset: 0; z-index: 10; background: var(--bg); animation: ov 4.8s infinite both">
+<div aria-hidden="true">
+<span class="tile" style="background: var(--v); border: 1.5px solid var(--vb); box-shadow: var(--vs); animation: t1 4.8s 0.03s cubic-bezier(.5,0,.3,1) infinite both"></span>
+<span class="tile" style="background: var(--v); border: 1.5px solid var(--vb); box-shadow: var(--vs); animation: t2 4.8s 0.06s cubic-bezier(.5,0,.3,1) infinite both"></span>
+<span class="tile" style="background: var(--o); border: 1.5px solid var(--ob); box-shadow: var(--os); animation: t3 4.8s 0.09s cubic-bezier(.5,0,.3,1) infinite both"></span>
+<span class="tile" style="background: var(--v); border: 1.5px solid var(--vb); box-shadow: var(--vs); animation: t4 4.8s 0.12s cubic-bezier(.5,0,.3,1) infinite both"></span>
+<span class="tile" style="background: var(--g); border: 1.5px solid var(--gb); box-shadow: var(--gs); animation: t0 4.8s 0.00s cubic-bezier(.5,0,.3,1) infinite both"></span>
+<p style="position: absolute; left: 0; right: 0; top: 502px; margin: 0; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--muted); animation: cap 4.8s infinite both">{{caption}}<span style="animation: blink 1s steps(1) infinite">▌</span></p>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["sombre", "clair"], "default": "sombre"}, "caption": {"editor": "enum", "options": ["$ npm run julien-lachaux --cv", "on ouvre le profil…", "huile de coude en cours…", "mes agents préparent le profil…", "on assemble la mosaïque…", "chargement du profil…"], "default": "$ npm run julien-lachaux --cv"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const theme = this.props.theme ?? 'sombre';
+    return { theme, dark: theme === 'sombre', light: theme === 'clair', caption: this.props.caption ?? "$ npm run julien-lachaux --cv" };
+  }
+}
+</script>
+</body>
+</html>

@@ -16,6 +16,8 @@ export interface Profile {
   readonly currentActivity: string;
   /** Ce que Julien recherche : format, lieu, disponibilité. */
   readonly seekingFormat: string;
+  /** Format recherché, version courte de la tuile Statut. */
+  readonly seekingFormatShort: string;
   readonly seekingLocation: string;
   readonly seekingAvailability: string;
   /** Chemin du CV en PDF servi par le front, propre à la langue. */

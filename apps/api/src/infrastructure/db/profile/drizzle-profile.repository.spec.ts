@@ -37,9 +37,10 @@ const ROW = [
   'Mission',
   'En ce moment',
   'Format',
+  'Format court',
   'Lieu',
   'Immédiate',
-  '/cv/cv-fr.pdf',
+  '/cv/CV-Nom-FR.pdf',
 ];
 
 describe('DrizzleProfileRepository : champs du design v6 (BF-1)', () => {
@@ -59,9 +60,10 @@ describe('DrizzleProfileRepository : champs du design v6 (BF-1)', () => {
       mission: 'Mission',
       currentActivity: 'En ce moment',
       seekingFormat: 'Format',
+      seekingFormatShort: 'Format court',
       seekingLocation: 'Lieu',
       seekingAvailability: 'Immédiate',
-      cvPath: '/cv/cv-fr.pdf',
+      cvPath: '/cv/CV-Nom-FR.pdf',
     });
   });
 
