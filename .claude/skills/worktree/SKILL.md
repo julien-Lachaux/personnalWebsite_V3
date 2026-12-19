@@ -109,6 +109,18 @@ lus dans `<fichier>.info`) ; un appel imbriqué (`check` → `hooks:test`) passe
   `TEST_RUNNER_FALLBACK` (même lecture) `local`, défaut, annonce le repli et lance la commande sur
   place sous le verrou local (avec `TEST_RUNNER=off`, pour qu'un `test-lock.sh` lancé par la
   commande ne reparte pas vers le runner), ou `fail`, code 69 ; autre valeur : code 2.
+- Code 69 ambigu : `test-lock.sh` ne distingue pas le 69 de `runq-remote` (rien n'a tourné) d'une
+  commande déportée qui sort elle-même en 69 (rare, `EX_UNAVAILABLE`). Elle a alors tourné : la
+  sortie montre déjà `runq : démarrage de …` puis `runq : fin de … : code 69` avant le message de
+  repli, et la commande est relancée sur place (ou 69 rendu avec `fail`). Ce n'est pas une panne
+  du runner : lire l'échec dans la sortie distante, relancer au besoin avec `TEST_RUNNER=off` dans
+  l'environnement de la commande. La levée de l'ambiguïté revient à `runq-remote` (hors dépôt) : à
+  signaler, pas à contourner dans le script.
+- `TEST_LOCK=0` ne se combine jamais avec un `TEST_RUNNER=runq` venu du `.env` :
+  `TEST_LOCK=0 pnpm husky:test` tourne sur place, mais `.husky/tests/test-lock.test.mjs` lance le
+  vrai script en ne retirant que `TEST_LOCK` et `TEST_LOCK_HELD` ; le script relit `TEST_RUNNER=runq`
+  dans le `.env` et chaque cas part au vrai runner. Pour tester le verrou sans le runner :
+  `TEST_RUNNER=off pnpm husky:test`.
 - Transmis : l'instantané git de l'arbre de travail (fichiers suivis modifiés ou non, fichiers
   nouveaux non ignorés) avec la base `origin/develop` (pour `pnpm integrity`, ajout de `runq-remote`,
   hors dépôt), les arguments, un libellé (`<worktree>@<branche>`) et le sous-dossier.

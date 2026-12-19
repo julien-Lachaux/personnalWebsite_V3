@@ -671,8 +671,11 @@ Posés par Julien dans la console Tailscale, hors dépôt. Aucune valeur d'ident
 - Règle d'accès : `tag:spillway-ci` vers `tag:spillway-prod`, `tcp:22` seulement. Les tests de la politique vérifient
   que la CI atteint la production en 22, et ni son 443, ni le serveur de développement, ni le runner.
 - Identité fédérée (_Settings > Trust credentials_) : émetteur GitHub, portée `auth_keys`, tag `tag:spillway-ci`, sujet
-  exact `repo:julien-Lachaux/personnalWebsite_V3:environment:vps-prod-1`. Seul un job de ce dépôt qui déclare
-  l'environnement `vps-prod-1` obtient un jeton. Ses deux valeurs affichées vont dans les secrets
+  exact `repo:julien-Lachaux@24686495/personnalWebsite_V3@1462854840:environment:vps-prod-1`. Le dépôt utilise les
+  sujets OIDC immuables de GitHub, qui ajoutent l'identifiant du compte et celui du dépôt ; le préfixe se lit avec
+  `gh api repos/julien-Lachaux/personnalWebsite_V3/actions/oidc/customization/sub` (`sub_claim_prefix`). Un sujet
+  à l'ancien format (sans identifiants) est refusé : « Cannot validate subject » dans Tailscale, 403 « Unauthorized »
+  dans le job. Seul un job de ce dépôt qui déclare l'environnement `vps-prod-1` obtient un jeton. Ses deux valeurs affichées vont dans les secrets
   `TS_OAUTH_CLIENT_ID` et `TS_AUDIENCE`.
 
 #### Réglages du serveur
@@ -690,8 +693,9 @@ publique. Contrôle final, depuis une machine hors tailnet : le port 22 de l'adr
 
 #### Dépannage du job « Déploiement »
 
-- Échec à l'étape « Nœud éphémère du tailnet » : vérifier que le sujet de l'identité fédérée est exactement celui de
-  l'environnement du job (dépôt et `vps-prod-1`), que `tag:spillway-ci` existe dans la politique et est celui de
+- Échec à l'étape « Nœud éphémère du tailnet » (403 « Unauthorized » à l'échange du jeton) : vérifier que le sujet
+  de l'identité fédérée est exactement celui de l'environnement du job, au format immuable ci-dessus (dépôt et
+  `vps-prod-1`), que `tag:spillway-ci` existe dans la politique et est celui de
   l'identité, puis les secrets `TS_OAUTH_CLIENT_ID` et `TS_AUDIENCE`. Une somme différente (« SHA256 checksum
   mismatch ») se vérifie avant toute modification de `sha256sum`.
 - « une clé d'hôte ed25519 attendue » alors que le nœud a rejoint le tailnet : serveur injoignable. Vérifier la règle
