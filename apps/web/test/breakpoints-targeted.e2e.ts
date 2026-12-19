@@ -5,7 +5,7 @@ import type { Rect, TileId } from '../app/domain/layout-types.js';
 import { expectAxeClean, gotoMounted, waitForSettledAnimations } from './support/e2e.js';
 
 // Lot 148 (PW-3, brief front-001) : tests ciblés des plages de largeur sans projet depuis le retrait
-// de `portable-1024`, `desktop-1280`, `grand-1440` et `ultra-3440` (tableau de docs/05, « Points de
+// des anciens projets portable-1024, desktop-1280, grand-1440 et ultra-3440 (tableau de docs/05, « Points de
 // rupture et parcours »). Chaque test pose sa fenêtre par `test.use({ viewport })` :
 // - mosaïque 2 colonnes (1024 à 1199 px) : tuiles à la place de `computeLayout`, XP agrandie poussant
 //   les autres tuiles hors zone et les rendant inertes, axe WCAG 2.2 AA ;

@@ -31,7 +31,7 @@ const SETTINGS = [
 ] as const;
 
 // Fenêtre des planches (lot 148, PW-2) : le parcours ne tourne que dans `fullhd-1920` (`pinnedSpecs`) et
-// pose lui-même 1280 × 844, taille du projet `desktop-1280` qui le portait avant.
+// pose lui-même 1280 × 844, taille de l'ancien projet desktop-1280 qui le portait avant.
 test.use({ viewport: { width: 1280, height: 844 } });
 
 /** Agrandit `target` par son bouton et attend la fin de l'animation. */

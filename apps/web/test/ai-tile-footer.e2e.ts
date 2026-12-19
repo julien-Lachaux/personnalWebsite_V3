@@ -93,7 +93,7 @@ for (const code of Object.keys(LOCALES) as (keyof typeof LOCALES)[]) {
     await expectFooter(page, explore);
   });
 
-  // Lot 148 (PW-2) : la plage 2 colonnes se vérifiait depuis le projet `portable-1024`, retiré ; chaque
+  // Lot 148 (PW-2) : la plage 2 colonnes se vérifiait depuis l'ancien projet portable-1024, retiré ; chaque
   // largeur est posée par le test lui-même, quel que soit le projet.
   for (const width of PORTABLE_WIDTHS) {
     test.describe(`${width} × 768`, () => {
