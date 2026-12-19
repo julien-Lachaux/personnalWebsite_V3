@@ -27,10 +27,13 @@ const PREVIEWED: readonly Tile[] = TILES;
 /** Deux tuiles agrandies à tour de rôle : à elles deux, les quatre aperçus passent en colonne. */
 const EXPANSIONS = ['profile', 'recommendations'] as const;
 
-/** Viewports du critère (L136-02). */
-const DESKTOP = ['desktop-1280', 'fullhd-1920'];
-/** Viewport des planches v8, où les aperçus tiennent dans la tuile. */
-const PLANCHE = 'fullhd-1920';
+// Lot 148 (PW-2) : le parcours ne tourne que dans `fullhd-1920` (`pinnedSpecs`) et pose lui-même ses
+// fenêtres par `test.use({ viewport })`, sans sortie muette.
+/** Fenêtres du critère (L136-02) ; `planche` : celle des planches v8, où les aperçus tiennent dans la tuile. */
+const DESKTOP = [
+  { width: 1280, height: 844, planche: false },
+  { width: 1920, height: 1080, planche: true },
+] as const;
 
 const FOCUSABLE =
   'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable="true"]';
@@ -87,130 +90,149 @@ async function geometry(page: Page, id: Tile): Promise<PreviewGeometry> {
 }
 
 for (const code of Object.keys(LOCALES) as LocaleCode[]) {
-  for (const target of TILES) {
-    test(`L136 (${code}) : ${target} agrandie, aperçus latéraux centrés, sans défilement`, async ({
-      page,
-    }, testInfo) => {
-      if (!DESKTOP.includes(testInfo.project.name)) return;
-      await gotoMounted(page, LOCALES[code]);
+  for (const size of DESKTOP) {
+    const label = `${size.width} × ${size.height}`;
+    test.describe(`${code}, ${label}`, () => {
+      test.use({ viewport: { width: size.width, height: size.height } });
+      for (const target of TILES) {
+        test(`L136 (${code}, ${label}) : ${target} agrandie, aperçus latéraux centrés, sans défilement`, async ({
+          page,
+        }) => {
+          await gotoMounted(page, LOCALES[code]);
 
-      // Mosaïque : aucun aperçu, les corps sont ceux de la v7.
-      await expect(page.locator('[data-preview]')).toHaveCount(0);
+          // Mosaïque : aucun aperçu, les corps sont ceux de la v7.
+          await expect(page.locator('[data-preview]')).toHaveCount(0);
 
-      await expand(page, target);
-      const side = PREVIEWED.filter((id) => id !== target);
-      await expect(page.locator('[data-preview]')).toHaveCount(side.length);
-      // La tuile agrandie garde son contenu complet.
-      await expect(page.locator(`[data-tile="${target}"] [data-preview]`)).toHaveCount(0);
-      await expect(page.locator(`[data-tile="${target}"] .tile-grid__content`)).toBeVisible();
+          await expand(page, target);
+          const side = PREVIEWED.filter((id) => id !== target);
+          await expect(page.locator('[data-preview]')).toHaveCount(side.length);
+          // La tuile agrandie garde son contenu complet.
+          await expect(page.locator(`[data-tile="${target}"] [data-preview]`)).toHaveCount(0);
+          await expect(page.locator(`[data-tile="${target}"] .tile-grid__content`)).toBeVisible();
 
-      for (const id of side) {
-        const tile = page.locator(`[data-tile="${id}"]`);
-        await expect(tile.locator('[data-preview]'), id).toBeVisible();
-        await expect(tile.locator('.tile-grid__content'), id).toBeHidden();
-        const box = await geometry(page, id);
-        expect(box.fills, `${id} occupe le corps`).toBe(true);
-        expect(box.overflowY, id).toBe('hidden');
-        if (testInfo.project.name !== PLANCHE) continue;
-        expect(box.scrolls, `${id} sans débordement`).toBe(false);
-        // Centré : marges égales de part et d'autre, rien de coupé (marges positives).
-        expect(Math.min(box.top, box.bottom, box.left, box.right), `${id} coupé`).toBeGreaterThan(
-          -1,
-        );
-        expect(Math.abs(box.top - box.bottom), `${id} centré verticalement`).toBeLessThanOrEqual(1);
-        expect(Math.abs(box.left - box.right), `${id} centré horizontalement`).toBeLessThanOrEqual(
-          1,
-        );
+          for (const id of side) {
+            const tile = page.locator(`[data-tile="${id}"]`);
+            await expect(tile.locator('[data-preview]'), id).toBeVisible();
+            await expect(tile.locator('.tile-grid__content'), id).toBeHidden();
+            const box = await geometry(page, id);
+            expect(box.fills, `${id} occupe le corps`).toBe(true);
+            expect(box.overflowY, id).toBe('hidden');
+            if (!size.planche) continue;
+            expect(box.scrolls, `${id} sans débordement`).toBe(false);
+            // Centré : marges égales de part et d'autre, rien de coupé (marges positives).
+            expect(
+              Math.min(box.top, box.bottom, box.left, box.right),
+              `${id} coupé`,
+            ).toBeGreaterThan(-1);
+            expect(
+              Math.abs(box.top - box.bottom),
+              `${id} centré verticalement`,
+            ).toBeLessThanOrEqual(1);
+            expect(
+              Math.abs(box.left - box.right),
+              `${id} centré horizontalement`,
+            ).toBeLessThanOrEqual(1);
+          }
+
+          if (side.includes('experience')) {
+            const preview = page.locator('[data-tile="experience"] [data-preview]');
+            await expect(preview.locator(FOCUSABLE)).toHaveCount(0);
+            await expect(preview.locator('li')).toHaveCount(3);
+          }
+        });
       }
 
-      if (side.includes('experience')) {
-        const preview = page.locator('[data-tile="experience"] [data-preview]');
-        await expect(preview.locator(FOCUSABLE)).toHaveCount(0);
-        await expect(preview.locator('li')).toHaveCount(3);
-      }
+      test(`L136 (${code}, ${label}) : axe WCAG 2.2 AA, aperçus latéraux`, async ({ page }) => {
+        for (const theme of ['clair', 'sombre'] as const) {
+          await storePreferences(page, { theme });
+          for (const target of EXPANSIONS) {
+            await gotoMounted(page, LOCALES[code]);
+            await expand(page, target);
+            await expectAxeClean(page, `${theme}, ${target} agrandie`);
+          }
+        }
+      });
     });
   }
 
-  test(`L136 (${code}) : axe WCAG 2.2 AA, aperçus latéraux`, async ({ page }, testInfo) => {
-    if (!DESKTOP.includes(testInfo.project.name)) return;
-    for (const theme of ['clair', 'sombre'] as const) {
-      await storePreferences(page, { theme });
+  test.describe(`${code}, 1280 × 844, texte agrandi`, () => {
+    test.use({ viewport: { width: 1280, height: 844 } });
+    test(`L136 (${code}) : texte à 130 %, aperçus alignés en haut, qui défilent au lieu d'être coupés`, async ({
+      page,
+    }) => {
+      await storePreferences(page, { theme: 'sombre', textSize: 130 });
       for (const target of EXPANSIONS) {
         await gotoMounted(page, LOCALES[code]);
         await expand(page, target);
-        await expectAxeClean(page, `${theme}, ${target} agrandie`);
-      }
-    }
-  });
 
-  test(`L136 (${code}) : texte à 130 %, aperçus alignés en haut, qui défilent au lieu d'être coupés`, async ({
-    page,
-  }, testInfo) => {
-    if (testInfo.project.name !== 'desktop-1280') return;
-    await storePreferences(page, { theme: 'sombre', textSize: 130 });
-    for (const target of EXPANSIONS) {
-      await gotoMounted(page, LOCALES[code]);
-      await expand(page, target);
-
-      for (const id of PREVIEWED.filter((tile) => tile !== target)) {
-        const preview = page.locator(`[data-tile="${id}"] [data-preview]`);
-        await expect(preview, id).toHaveCSS('overflow-y', 'auto');
-        // Rien de coupé en haut : le contenu commence au bord de la zone de contenu, et ce qui dépasse
-        // se lit en faisant défiler l'aperçu jusqu'au bout.
-        const state = await preview.evaluate((element) => {
-          const style = getComputedStyle(element);
-          const top =
-            element.firstElementChild!.getBoundingClientRect().top -
-            element.getBoundingClientRect().top -
-            parseFloat(style.paddingTop);
-          const overflows = element.scrollHeight > element.clientHeight;
-          element.scrollTop = element.scrollHeight;
-          return { top, overflows, scrolled: element.scrollTop > 0 };
-        });
-        expect(Math.abs(state.top), id).toBeLessThanOrEqual(1);
-        expect(state.scrolled, id).toBe(state.overflows);
+        for (const id of PREVIEWED.filter((tile) => tile !== target)) {
+          const preview = page.locator(`[data-tile="${id}"] [data-preview]`);
+          await expect(preview, id).toHaveCSS('overflow-y', 'auto');
+          // Rien de coupé en haut : le contenu commence au bord de la zone de contenu, et ce qui dépasse
+          // se lit en faisant défiler l'aperçu jusqu'au bout.
+          const state = await preview.evaluate((element) => {
+            const style = getComputedStyle(element);
+            const top =
+              element.firstElementChild!.getBoundingClientRect().top -
+              element.getBoundingClientRect().top -
+              parseFloat(style.paddingTop);
+            const overflows = element.scrollHeight > element.clientHeight;
+            element.scrollTop = element.scrollHeight;
+            return { top, overflows, scrolled: element.scrollTop > 0 };
+          });
+          expect(Math.abs(state.top), id).toBeLessThanOrEqual(1);
+          expect(state.scrolled, id).toBe(state.overflows);
+        }
+        // P136-1 : un aperçu qui défile est une région atteignable au clavier (`scrollable-region-focusable`,
+        // WCAG 2.1.1), sans rien de focalisable à l'intérieur.
+        await expectAxeClean(
+          page,
+          `sombre, texte 130 %, aperçus qui défilent (${code}, ${target})`,
+        );
       }
-      // P136-1 : un aperçu qui défile est une région atteignable au clavier (`scrollable-region-focusable`,
-      // WCAG 2.1.1), sans rien de focalisable à l'intérieur.
-      await expectAxeClean(page, `sombre, texte 130 %, aperçus qui défilent (${code}, ${target})`);
-    }
+    });
   });
 }
 
-test('L136 : bandeau mobile ton sur ton, mandarine pour l’IA, violet ailleurs, fondu coupé si réduit', async ({
-  page,
-}, testInfo) => {
-  if (testInfo.project.name !== 'mobile-390') return;
-  for (const theme of ['clair', 'sombre'] as const) {
-    for (const contrast of [false, true]) {
-      await storePreferences(page, { theme, highContrast: contrast });
-      await gotoMounted(page, '/');
-      const header = page.locator('.mobile-header');
-      const token = (name: string): Promise<string> =>
-        page.evaluate((variable) => {
-          const probe = document.createElement('div');
-          probe.style.backgroundColor = `var(${variable})`;
-          document.body.append(probe);
-          const value = getComputedStyle(probe).backgroundColor;
-          probe.remove();
-          return value;
-        }, name);
+test.describe('bandeau mobile, 390 × 844', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  test('L136 : bandeau mobile ton sur ton, mandarine pour l’IA, violet ailleurs, fondu coupé si réduit', async ({
+    page,
+  }) => {
+    for (const theme of ['clair', 'sombre'] as const) {
+      for (const contrast of [false, true]) {
+        await storePreferences(page, { theme, highContrast: contrast });
+        await gotoMounted(page, '/');
+        const header = page.locator('.mobile-header');
+        const token = (name: string): Promise<string> =>
+          page.evaluate((variable) => {
+            const probe = document.createElement('div');
+            probe.style.backgroundColor = `var(${variable})`;
+            document.body.append(probe);
+            const value = getComputedStyle(probe).backgroundColor;
+            probe.remove();
+            return value;
+          }, name);
 
-      await expect(header).toHaveCSS('transition-duration', '0.2s, 0.2s');
-      await expect(header).toHaveCSS('background-color', await token('--file-bar'));
-      await page.locator('.bottom-nav__tab').filter({ hasText: 'IA' }).click();
-      await waitForSettledAnimations(page);
-      await expect(header).toHaveCSS('background-color', await token('--ia-bar'));
-      await expect(header.locator('.mobile-header__title')).toHaveCSS('color', await token('--ia'));
-      await expectAxeClean(page, `${theme}, contraste ${String(contrast)}, onglet IA`);
+        await expect(header).toHaveCSS('transition-duration', '0.2s, 0.2s');
+        await expect(header).toHaveCSS('background-color', await token('--file-bar'));
+        await page.locator('.bottom-nav__tab').filter({ hasText: 'IA' }).click();
+        await waitForSettledAnimations(page);
+        await expect(header).toHaveCSS('background-color', await token('--ia-bar'));
+        await expect(header.locator('.mobile-header__title')).toHaveCSS(
+          'color',
+          await token('--ia'),
+        );
+        await expectAxeClean(page, `${theme}, contraste ${String(contrast)}, onglet IA`);
+      }
     }
-  }
 
-  await storePreferences(page, { reduceMotion: true });
-  await gotoMounted(page, '/');
-  // Chaque durée listée vaut au plus 0,01 ms (base.css force aussi les transitions).
-  const durations = await page
-    .locator('.mobile-header')
-    .evaluate((header) => getComputedStyle(header).transitionDuration.split(','));
-  for (const duration of durations) expect(parseFloat(duration)).toBeLessThanOrEqual(0.00001);
+    await storePreferences(page, { reduceMotion: true });
+    await gotoMounted(page, '/');
+    // Chaque durée listée vaut au plus 0,01 ms (base.css force aussi les transitions).
+    const durations = await page
+      .locator('.mobile-header')
+      .evaluate((header) => getComputedStyle(header).transitionDuration.split(','));
+    for (const duration of durations) expect(parseFloat(duration)).toBeLessThanOrEqual(0.00001);
+  });
 });
