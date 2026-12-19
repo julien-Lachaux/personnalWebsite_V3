@@ -195,8 +195,9 @@ apps/web/
   Couverture 100 % sur `apps/web/app` (`.ts` et
   `.vue`), mêmes règles que le back, dans `pnpm test:coverage`. Mutation Stryker sur `app/domain/` et
   `app/data/` (seuil 100). Parcours Playwright `test/**/*.e2e.ts` contre le site généré : un projet
-  par taille d'écran des maquettes (390, 834, 1024, 1280, 1440, 1920, 3440), schémas clair et
-  sombre, fr et en ; ils ne comptent pas dans la couverture (D3). Navigateurs dans le service
+  par taille d'écran (`mobile-390`, `tablette-834`, `fullhd-1920`, lot 148 ; les plages sans projet
+  sont couvertes par des tests ciblés, `test.use({ viewport })`, tableau de `docs/05`), schémas clair
+  et sombre, fr et en ; ils ne comptent pas dans la couverture (D3). Navigateurs dans le service
   docker `playwright` (image officielle épinglée par digest, même version que `@playwright/test`),
   le lanceur et le serveur statique (`sirv`) sur l'hôte ; `test:e2e` génère le site sur les
   fixtures (`pnpm --filter @siteperso/web generate:fixtures` : `NUXT_CV_SOURCE=fixtures`, adresse
