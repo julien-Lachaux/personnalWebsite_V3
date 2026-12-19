@@ -24,17 +24,20 @@ async function measure(page: Page, path: string) {
   return { height: box!.height, tabs, overflow };
 }
 
-test.describe('barre du haut du bureau (F12-BARRE)', () => {
-  test('même hauteur et une seule ligne en français et en anglais', async ({ page }) => {
-    if (!WIDTHS.includes(page.viewportSize()!.width)) return;
+// Lot 148 (PW-2) : les projets de 1024 et 1280 px sont retirés ; chaque largeur est posée par le test
+// lui-même (quel que soit le projet), sans sortie muette.
+for (const width of WIDTHS) {
+  test.describe(`barre du haut du bureau (F12-BARRE), ${width} px`, () => {
+    test.use({ viewport: { width, height: 844 } });
+    test('même hauteur et une seule ligne en français et en anglais', async ({ page }) => {
+      const fr = await measure(page, '/');
+      const en = await measure(page, '/en');
 
-    const fr = await measure(page, '/');
-    const en = await measure(page, '/en');
-
-    expect(en.height, `hauteur fr ${fr.height}, en ${en.height}`).toBe(fr.height);
-    expect(new Set(fr.tabs).size, `onglets fr ${fr.tabs.join()}`).toBe(1);
-    expect(new Set(en.tabs).size, `onglets en ${en.tabs.join()}`).toBe(1);
-    expect(fr.overflow).toBeLessThanOrEqual(0);
-    expect(en.overflow).toBeLessThanOrEqual(0);
+      expect(en.height, `hauteur fr ${fr.height}, en ${en.height}`).toBe(fr.height);
+      expect(new Set(fr.tabs).size, `onglets fr ${fr.tabs.join()}`).toBe(1);
+      expect(new Set(en.tabs).size, `onglets en ${en.tabs.join()}`).toBe(1);
+      expect(fr.overflow).toBeLessThanOrEqual(0);
+      expect(en.overflow).toBeLessThanOrEqual(0);
+    });
   });
-});
+}

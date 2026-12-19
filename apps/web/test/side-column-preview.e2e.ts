@@ -30,8 +30,9 @@ const SETTINGS = [
   ['sombre', 130],
 ] as const;
 
-/** Viewport des maquettes visé par le critère (projet `desktop-1280`). */
-const PROJECT = 'desktop-1280';
+// Fenêtre des planches (lot 148, PW-2) : le parcours ne tourne que dans `fullhd-1920` (`pinnedSpecs`) et
+// pose lui-même 1280 × 844, taille de l'ancien projet desktop-1280 qui le portait avant.
+test.use({ viewport: { width: 1280, height: 844 } });
 
 /** Agrandit `target` par son bouton et attend la fin de l'animation. */
 async function expand(page: Page, target: Tile): Promise<void> {
@@ -90,8 +91,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
     for (const target of TILES) {
       test(`L111 (${code}, ${theme}, texte ${textSize} %) : ${target} agrandie, colonne latérale sans défilement ni barre`, async ({
         page,
-      }, testInfo) => {
-        if (testInfo.project.name !== PROJECT) return;
+      }) => {
         await storePreferences(page, { theme, textSize });
         await gotoMounted(page, LOCALES[code]);
 
@@ -141,10 +141,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
 
   for (const theme of THEMES) {
     for (const target of TILES) {
-      test(`L111 (${code}, ${theme}) : ${target} agrandie, axe WCAG 2.2 AA`, async ({
-        page,
-      }, testInfo) => {
-        if (testInfo.project.name !== PROJECT) return;
+      test(`L111 (${code}, ${theme}) : ${target} agrandie, axe WCAG 2.2 AA`, async ({ page }) => {
         await storePreferences(page, { theme });
         await gotoMounted(page, LOCALES[code]);
         await expand(page, target);
@@ -156,8 +153,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
   for (const target of TILES) {
     test(`D68 (${code}) : ${target} agrandie, aperçus de même hauteur, contenu de chacun (maquette)`, async ({
       page,
-    }, testInfo) => {
-      if (testInfo.project.name !== PROJECT) return;
+    }) => {
       await gotoMounted(page, LOCALES[code]);
       await expand(page, target);
       const column = await sideColumn(page, target);
@@ -203,8 +199,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
 
     test(`D68 (${code}) : ${target} agrandie, écran bas (1280 × 500), rien ne déborde ni ne passe sur une barre de titre`, async ({
       page,
-    }, testInfo) => {
-      if (testInfo.project.name !== PROJECT) return;
+    }) => {
       await page.setViewportSize({ width: 1280, height: 500 });
       await gotoMounted(page, LOCALES[code]);
       await expand(page, target);
@@ -276,8 +271,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
 
     test(`D68 (${code}) : ${target} agrandie, Tab dans un aperçu : l'élément focalisé reste visible`, async ({
       page,
-    }, testInfo) => {
-      if (testInfo.project.name !== PROJECT) return;
+    }) => {
       await gotoMounted(page, LOCALES[code]);
       await expand(page, target);
 
@@ -305,8 +299,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
     for (const id of TILES.filter((tile) => tile !== target)) {
       test(`L111 (${code}) : ${target} agrandie, ${id} s'atteint au clavier et s'ouvre`, async ({
         page,
-      }, testInfo) => {
-        if (testInfo.project.name !== PROJECT) return;
+      }) => {
         await gotoMounted(page, LOCALES[code]);
         await expand(page, target);
         const tile = page.locator(`[data-tile="${id}"]`);

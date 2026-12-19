@@ -91,19 +91,49 @@ const reporters: ReporterDescription[] = [
   ...(jsonReport === '' ? [] : [['json', { outputFile: jsonReport }] as ReporterDescription]),
 ];
 
-/** Tailles d'écran des maquettes v6 (nom de capture de référence : `<écran>-<largeur>`). */
+/**
+ * Tailles d'écran des projets (nom de capture de référence des maquettes : `<écran>-<largeur>`). Trois
+ * projets depuis le lot 148 (décision de Julien du 17 déc. 2026, brief front-001) : un par mode de la
+ * coquille (onglets mobile, onglets tablette, mosaïque). Les autres points de rupture sont couverts par
+ * des tests ciblés (`test.use({ viewport })`) : tableau de docs/05-front-organisation.md, « Points de
+ * rupture et parcours ».
+ */
 export const viewports = [
   { name: 'mobile-390', width: 390, height: 844 },
   { name: 'tablette-834', width: 834, height: 1112 },
-  { name: 'portable-1024', width: 1024, height: 768 },
-  { name: 'desktop-1280', width: 1280, height: 844 },
-  { name: 'grand-1440', width: 1440, height: 900 },
   { name: 'fullhd-1920', width: 1920, height: 1080 },
-  { name: 'ultra-3440', width: 3440, height: 1440 },
 ] as const;
+
+type ViewportName = (typeof viewports)[number]['name'];
+
+/**
+ * Parcours épinglés (lot 148, PW-1) : ils ne tournent que dans les projets listés, ceux où ils vérifient
+ * quelque chose ; tous les autres tournent dans les trois. Les projets ne diffèrent que par la taille de
+ * la fenêtre : un test épinglé à une autre taille la pose lui-même (`test.use({ viewport })`) et tourne
+ * dans un seul projet. Aucun marqueur de saut (AGENTS.md). Les noms de fichiers et de projets sont
+ * vérifiés par `test/support/check-project-names.mjs`.
+ */
+export const pinnedSpecs: Readonly<Record<string, readonly ViewportName[]>> = {
+  // Colonne latérale de la tuile agrandie, planches 1280 × 844 (fenêtre posée par le test).
+  'side-column-preview.e2e.ts': ['fullhd-1920'],
+  // Aperçus latéraux à 1920 × 1080 (planches v8) et 1280 × 844, bandeau mobile à 390 × 844.
+  'side-previews.e2e.ts': ['fullhd-1920'],
+  // Onglet IA à 320 × 256 (fenêtre posée par le test, depuis le mode onglets).
+  'v7-ai-reflow-320.e2e.ts': ['mobile-390'],
+  // Fichiers dont chaque test pose sa fenêtre par `test.use({ viewport })` : un seul projet suffit.
+  // Barre du haut à 1024 et 1280 × 844.
+  'top-bar-height.e2e.ts': ['fullhd-1920'],
+  // Montage sans déplacement à 1024, 1280 et 1920 (mosaïque), 390 et 834 (onglets).
+  'hydration-shift.e2e.ts': ['fullhd-1920'],
+  // Mosaïque 2 colonnes à 1024, 1100 et 1199 × 768 ; écran bas 800 × 400.
+  'breakpoints-targeted.e2e.ts': ['fullhd-1920'],
+};
 
 const projects: Project[] = viewports.map(({ name, width, height }) => ({
   name,
+  testIgnore: Object.entries(pinnedSpecs)
+    .filter(([, names]) => !names.includes(name))
+    .map(([file]) => `**/${file}`),
   use: { browserName: 'chromium', viewport: { width, height } },
 }));
 

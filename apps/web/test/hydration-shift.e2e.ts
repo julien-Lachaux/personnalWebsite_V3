@@ -146,128 +146,154 @@ function expectSameRect(page: Page, actual: Rect, expected: Rect, id: TileId, la
   }
 }
 
+// Lot 148 (PW-2) : les projets de 1024, 1280, 1440 et 3440 px sont retirés. Chaque test pose lui-même
+// sa fenêtre, au bureau (2 colonnes à 1024, 3 colonnes dès 1200) comme en mobile et en tablette, au
+// lieu de se taire hors de sa plage de tailles.
+const DESKTOP_SIZES = [
+  { width: 1024, height: 768 },
+  { width: 1280, height: 844 },
+  { width: 1920, height: 1080 },
+] as const;
+const TABS_SIZES = [
+  { width: 390, height: 844 },
+  { width: 834, height: 1112 },
+] as const;
+
 for (const path of PATHS) {
-  test.describe(`${path}`, () => {
-    test('bureau : tuiles avant le montage à leur place montée, celle de computeLayout', async ({
-      page,
-    }) => {
-      if (!desktop(page)) return;
+  for (const size of DESKTOP_SIZES) {
+    test.describe(`${path}, ${size.width} × ${size.height}`, () => {
+      test.use({ viewport: size });
 
-      await openStatic(page, path);
-      const before = await snapshot(page);
-      const layout = computeLayout({
-        zone: before.zone,
-        expanded: null,
-        contentHeight: (id) => {
-          const natural = before.natural[id];
-          return natural === undefined ? undefined : Math.ceil(natural + 0.5);
-        },
-      });
-      if (layout.mode !== 'mosaic') throw new Error('mosaïque attendue');
-      for (const id of TILES) {
-        expectSameRect(page, before.tiles[id], layout.tiles[id].rect, id, 'avant / computeLayout');
-      }
-
-      await openMounted(page, path);
-      const after = await snapshot(page);
-      expect(after.zone).toEqual(before.zone);
-      for (const id of TILES) {
-        expectSameRect(page, after.tiles[id], before.tiles[id], id, 'après / avant');
-        for (const key of ['x', 'y'] as const) {
-          expect(
-            Math.abs(after.contents[id][key] - before.contents[id][key]),
-            `contenu de ${id} : ${key}`,
-          ).toBeLessThan(tolerance(page, id, key));
+      test('bureau : tuiles avant le montage à leur place montée, celle de computeLayout', async ({
+        page,
+      }) => {
+        await openStatic(page, path);
+        const before = await snapshot(page);
+        const layout = computeLayout({
+          zone: before.zone,
+          expanded: null,
+          contentHeight: (id) => {
+            const natural = before.natural[id];
+            return natural === undefined ? undefined : Math.ceil(natural + 0.5);
+          },
+        });
+        if (layout.mode !== 'mosaic') throw new Error('mosaïque attendue');
+        for (const id of TILES) {
+          expectSameRect(
+            page,
+            before.tiles[id],
+            layout.tiles[id].rect,
+            id,
+            'avant / computeLayout',
+          );
         }
-      }
+
+        await openMounted(page, path);
+        const after = await snapshot(page);
+        expect(after.zone).toEqual(before.zone);
+        for (const id of TILES) {
+          expectSameRect(page, after.tiles[id], before.tiles[id], id, 'après / avant');
+          for (const key of ['x', 'y'] as const) {
+            expect(
+              Math.abs(after.contents[id][key] - before.contents[id][key]),
+              `contenu de ${id} : ${key}`,
+            ).toBeLessThan(tolerance(page, id, key));
+          }
+        }
+      });
+
+      test('bureau sans JavaScript : la page ne défile pas, chaque tuile défile seule, « agrandir » sans effet, axe', async ({
+        page,
+      }) => {
+        await openStatic(page, path);
+        await expect(page.locator('.top-bar')).toBeVisible();
+        await expect(page.locator('.tile__bar:visible')).toHaveCount(TILES.length);
+        expect(
+          await page.evaluate(() => document.scrollingElement!.scrollHeight <= window.innerHeight),
+        ).toBe(true);
+
+        const before = await snapshot(page);
+        for (const id of TILES) {
+          if (id === 'experience') continue;
+          const body = page.locator(`[data-tile="${id}"] .tile__body`);
+          expect(await body.evaluate((element) => getComputedStyle(element).overflowY)).toBe(
+            'auto',
+          );
+          const overflows = await body.evaluate(
+            (element) => element.scrollHeight > element.clientHeight,
+          );
+          if (!overflows) continue;
+          await body.hover();
+          await page.mouse.wheel(0, 200);
+          await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+          expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        }
+
+        await page.locator('[data-tile="profile"] .tile__toggle').click();
+        const after = await snapshot(page);
+        for (const id of TILES) expectSameRect(page, after.tiles[id], before.tiles[id], id, 'clic');
+        await expect(page.locator('.tile-grid__tile--expanded')).toHaveCount(0);
+
+        await expectAxeClean(page, `${path} avant le montage`);
+      });
     });
+  }
 
-    test('bureau sans JavaScript : la page ne défile pas, chaque tuile défile seule, « agrandir » sans effet, axe', async ({
-      page,
-    }) => {
-      if (!desktop(page)) return;
+  for (const size of TABS_SIZES) {
+    test.describe(`${path}, ${size.width} × ${size.height}`, () => {
+      test.use({ viewport: size });
 
-      await openStatic(page, path);
-      await expect(page.locator('.top-bar')).toBeVisible();
-      await expect(page.locator('.tile__bar:visible')).toHaveCount(TILES.length);
-      expect(
-        await page.evaluate(() => document.scrollingElement!.scrollHeight <= window.innerHeight),
-      ).toBe(true);
+      test('mobile et tablette : le Profil avant le montage à la place de l’onglet Profil monté', async ({
+        page,
+      }) => {
+        const profile = page.locator('#contenu .profile');
+        await openStatic(page, path);
+        await expect(profile).toHaveCount(1);
+        await expect(profile).toBeVisible();
+        await expect(page.locator('.tile__bar:visible')).toHaveCount(0);
+        await expect(page.locator('[data-tile]:visible')).toHaveCount(TILES.length);
+        expect(
+          await page
+            .locator('[data-tile]:visible')
+            .evaluateAll((elements) =>
+              elements.map((element) => element.getAttribute('data-tile')),
+            ),
+        ).toEqual([...TILES]);
+        await expect(page.locator('.top-bar')).toBeHidden();
+        await expect(page.locator('.bottom-nav')).toBeVisible();
+        const before = await profile.boundingBox();
+        const text = await profile.innerText();
+        await expectAxeClean(page, `${path} avant le montage`);
 
-      const before = await snapshot(page);
-      for (const id of TILES) {
-        if (id === 'experience') continue;
-        const body = page.locator(`[data-tile="${id}"] .tile__body`);
-        expect(await body.evaluate((element) => getComputedStyle(element).overflowY)).toBe('auto');
-        const overflows = await body.evaluate(
-          (element) => element.scrollHeight > element.clientHeight,
-        );
-        if (!overflows) continue;
-        await body.hover();
-        await page.mouse.wheel(0, 200);
-        await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-        expect(await page.evaluate(() => window.scrollY)).toBe(0);
-      }
+        await openMounted(page, path);
+        await expect(page.locator('.tile-grid')).toHaveCount(0);
+        const after = await profile.boundingBox();
+        for (const key of ['x', 'y', 'width', 'height'] as const) {
+          expect(Math.abs((after?.[key] ?? -1) - (before?.[key] ?? -2)), key).toBeLessThan(SAME);
+        }
+        expect(await profile.innerText()).toBe(text);
+      });
 
-      await page.locator('[data-tile="profile"] .tile__toggle').click();
-      const after = await snapshot(page);
-      for (const id of TILES) expectSameRect(page, after.tiles[id], before.tiles[id], id, 'clic');
-      await expect(page.locator('.tile-grid__tile--expanded')).toHaveCount(0);
-
-      await expectAxeClean(page, `${path} avant le montage`);
+      test('mobile et tablette : sans JavaScript, le texte de chaque section est lisible', async ({
+        page,
+      }) => {
+        await openStatic(page, path);
+        await expect(page.locator('h1')).toHaveCount(1);
+        for (const id of TILES) {
+          const heading = page.locator(
+            `[data-tile="${id}"] h2:not(:is(.situation, .profile-stack) > h2)`,
+          );
+          await expect(heading, `${id} : un seul h2`).toHaveCount(1);
+          await expect(heading, `${id} : titre visible`).toBeVisible();
+          const section = page.locator(`[data-tile="${id}"] #section-${id}`);
+          const box = await section.boundingBox();
+          expect(box?.height ?? 0, `${id} : section rendue`).toBeGreaterThan(40);
+          expect(
+            (await section.innerText()).trim().length,
+            `${id} : texte visible`,
+          ).toBeGreaterThan(20);
+        }
+      });
     });
-
-    test('mobile et tablette : le Profil avant le montage à la place de l’onglet Profil monté', async ({
-      page,
-    }) => {
-      if (desktop(page)) return;
-
-      const profile = page.locator('#contenu .profile');
-      await openStatic(page, path);
-      await expect(profile).toHaveCount(1);
-      await expect(profile).toBeVisible();
-      await expect(page.locator('.tile__bar:visible')).toHaveCount(0);
-      await expect(page.locator('[data-tile]:visible')).toHaveCount(TILES.length);
-      expect(
-        await page
-          .locator('[data-tile]:visible')
-          .evaluateAll((elements) => elements.map((element) => element.getAttribute('data-tile'))),
-      ).toEqual([...TILES]);
-      await expect(page.locator('.top-bar')).toBeHidden();
-      await expect(page.locator('.bottom-nav')).toBeVisible();
-      const before = await profile.boundingBox();
-      const text = await profile.innerText();
-      await expectAxeClean(page, `${path} avant le montage`);
-
-      await openMounted(page, path);
-      await expect(page.locator('.tile-grid')).toHaveCount(0);
-      const after = await profile.boundingBox();
-      for (const key of ['x', 'y', 'width', 'height'] as const) {
-        expect(Math.abs((after?.[key] ?? -1) - (before?.[key] ?? -2)), key).toBeLessThan(SAME);
-      }
-      expect(await profile.innerText()).toBe(text);
-    });
-
-    test('mobile et tablette : sans JavaScript, le texte de chaque section est lisible', async ({
-      page,
-    }) => {
-      if (desktop(page)) return;
-
-      await openStatic(page, path);
-      await expect(page.locator('h1')).toHaveCount(1);
-      for (const id of TILES) {
-        const heading = page.locator(
-          `[data-tile="${id}"] h2:not(:is(.situation, .profile-stack) > h2)`,
-        );
-        await expect(heading, `${id} : un seul h2`).toHaveCount(1);
-        await expect(heading, `${id} : titre visible`).toBeVisible();
-        const section = page.locator(`[data-tile="${id}"] #section-${id}`);
-        const box = await section.boundingBox();
-        expect(box?.height ?? 0, `${id} : section rendue`).toBeGreaterThan(40);
-        expect((await section.innerText()).trim().length, `${id} : texte visible`).toBeGreaterThan(
-          20,
-        );
-      }
-    });
-  });
+  }
 }

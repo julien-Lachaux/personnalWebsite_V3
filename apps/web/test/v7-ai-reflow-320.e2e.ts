@@ -6,7 +6,7 @@ import { gotoMounted, storePreferences, waitForSettledAnimations } from './suppo
 // de Julien du 11 déc. 2026) : à 320 px de large (zoom de 400 % sur 1280 px) avec le texte à 115 et
 // 130 %, espacement 1.4.12 ou non, l'onglet IA ne crée aucun défilement horizontal de la page. Le
 // schéma décoratif de l'en-tête de la page IA débordait à droite du titre. Une fois par langue, dans le
-// projet mobile (la fenêtre est réduite à 320 × 256 px ; les autres projets n'apportent rien).
+// projet `mobile-390`, le seul où il tourne (`pinnedSpecs`, lot 148) ; la fenêtre est réduite à 320 × 256 px.
 
 const LOCALES = {
   fr: { path: '/', nav: 'Sections', tab: 'IA' },
@@ -22,8 +22,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
     for (const textSpacing of [false, true]) {
       test(`RA-3 (${code}) : onglet IA à 320 px, texte ${textSize} %, espacement 1.4.12 ${
         textSpacing ? 'oui' : 'non'
-      }, aucun défilement horizontal`, async ({ page }, testInfo) => {
-        if (testInfo.project.name !== 'mobile-390') return;
+      }, aucun défilement horizontal`, async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 256 });
         await storePreferences(page, { theme: 'sombre', textSize, textSpacing });
         await gotoMounted(page, locale.path);

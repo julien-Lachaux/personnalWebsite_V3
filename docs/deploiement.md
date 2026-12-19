@@ -1014,10 +1014,11 @@ Règles des rulesets de branche :
   rebase) ;
 - contrôles requis, noms exacts des jobs (une matrice donne un contrôle par valeur), sans exiger une branche à
   jour (`strict_required_status_checks_policy: false`) :
-  - communs aux deux branches, quatorze : `Qualité (format, lint, typecheck, build, tests)`,
+  - communs aux deux branches, dix (quatorze avant le lot 148) : `Qualité (format, lint, typecheck, build, tests)`,
     `Garde-fous (intégrité des tests, hooks des agents)`, `Tests e2e et couverture 100 % (PostgreSQL 16)`,
-    `Front (lint, typecheck, couverture 100 %)`, les sept `Front parcours Playwright + axe (<projet>)` (mobile-390,
-    tablette-834, portable-1024, desktop-1280, grand-1440, fullhd-1920, ultra-3440),
+    `Front (lint, typecheck, couverture 100 %)`, les trois `Front parcours Playwright + axe (<projet>)` (mobile-390,
+    tablette-834, fullhd-1920 ; `portable-1024`, `desktop-1280`, `grand-1440` et `ultra-3440` sont retirés,
+    à ôter des règles de branche de GitHub juste avant la fusion du lot 148),
     `Analyse statique (actionlint des workflows, shellcheck des scripts)`, `Image Docker de l'API (build sans push)`,
     `Pile locale complète (Caddy, API, front, PostgreSQL) et scénarios de production` ;
   - `develop` ajoute `Revue PR (Claude)` (le job ne tourne que vers `develop`) ;
@@ -1111,7 +1112,7 @@ cache d'incrément : l'amorçage se fait par `workflow_dispatch` sur `develop`, 
 ### Mesures et budget du JavaScript du front (lot F11, F11-06, D50)
 
 Le job `front-parcours` génère le site sur fixtures ; son étape « Mesures et budget du JavaScript du site
-généré » (entrée `desktop-1280` seulement : le site est le même pour les sept écrans) lance
+généré » (entrée `fullhd-1920` seulement : le site est le même pour les trois écrans) lance
 `node scripts/ci/front-bundle-budget.mjs` sur `apps/web/.output/public`, sans régénérer. Elle échoue si :
 
 - un script de `_nuxt/*.js` contient Zod (`._zod.`, `ZodError`), la lecture de l'API du CV ou un texte long des
