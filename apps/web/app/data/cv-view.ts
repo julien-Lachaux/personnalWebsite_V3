@@ -124,8 +124,8 @@ export interface StatusView {
   readonly currently: string;
 }
 
-// Section IA (SPEC v7 § 6, docs/04 « IA, v7 ») : tuile et page, calquées sur `AiOverviewTile` et
-// `AiOverviewPage` du contrat (BF-19), en lecture seule.
+// Section IA : tuile et page, calquées sur `AiOverviewTile` et `AiOverviewPage` du contrat, en
+// lecture seule.
 
 /** Texte dont une partie est mise en relief : `lead + emphasis + tail`, concaténés tels quels. */
 export interface AiHighlightedTextView {
@@ -154,10 +154,10 @@ export interface AiTileView {
 /** Section IA servie : tuile de la mosaïque et page (bloc agrandi, onglet). */
 export interface AiOverviewView {
   readonly tile: AiTileView;
-  readonly page: AiPageV8View;
+  readonly page: AiPageView;
 }
 
-// Page IA v8 (SPEC v8 § V8-8), calquée sur `AiOverviewPageV8` du contrat (BF-30).
+// Page IA (SPEC v8 § V8-8), calquée sur `AiOverviewPage` du contrat (BF-33).
 
 /** En-tête commun aux six parties : étiquette (sans numéro, il vient de la position) et titre. */
 export interface AiPartTitleView {
@@ -235,7 +235,7 @@ export interface AiProductPartView extends AiPartTitleView {
 }
 
 /** Page IA v8 : accroche, six parties dans l'ordre d'affichage, appel final. */
-export interface AiPageV8View {
+export interface AiPageView {
   readonly title: AiHighlightedTextView;
   readonly intro: string;
   readonly level: AiLevelPartView;

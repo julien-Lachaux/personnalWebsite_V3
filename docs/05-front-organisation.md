@@ -154,6 +154,10 @@ son `LISEZMOI.md`). D82 est prise par le lot 137.
 | --- | --- | --- |
 | D84 | Tailles de texte identiques à la maquette v8 (décision de Julien du 16 déc. 2026, 20 h 09 : « On fait comme sur la maquette. Tout doit être identique à la maquette. ») | Chaque taille de texte est celle de la maquette v8, élément par élément, dans toutes les sections : planche `S-mobile-390` sous 1024 px, planche `S-fullhd-1920` dès 1024 px (`apps/web/design/handoff-v8/design/reference/`, valeurs calculées par `getComputedStyle` dans Chromium). Un élément absent des planches garde sa taille (titre du Profil entre 768 et 1023 px, par exemple). Alignement par des jetons en rem de `tokens.css` : un jeton du handoff garde sa valeur (fidélité vérifiée par `tokens.spec.ts`) et un écart prend un jeton nommé « hors design-tokens.json ». Là où elle contredit l'alignement du Profil (D41) ou de l'Expérience (D45) sur la section IA, la maquette l'emporte ; les tests qui portaient D41 ou D45 ont été modifiés sous autorisation (`Justification-test`, tickets L143-03 et L143-04). Les polices suivent aussi la maquette (décision de Julien du 17 déc. 2026). Tests : `app/components/text-sizes-l143.spec.ts` et `test/text-sizes-l143.e2e.ts`. |
 
+### Décision du 15 décembre 2026 (page IA v8 unique, lot 125)
+
+17 déc. 2026 : page IA v8 unique en base, migration 0024.
+
 ## Structure d'`apps/web`
 
 ```

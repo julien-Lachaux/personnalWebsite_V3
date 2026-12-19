@@ -18,7 +18,7 @@ describe('OpenAPI : schémas nommés de la section IA (BF-22)', () => {
 
     expect(overview?.properties['tile']).toEqual(ref('AiOverviewTile'));
     expect(overview?.properties['page']).toEqual(ref('AiOverviewPage'));
-    expect(overview?.required).toEqual(expect.arrayContaining(['tile', 'page', 'title']));
+    expect(overview?.required).toEqual(expect.arrayContaining(['tile', 'page']));
   });
 
   it('la tuile et la page réutilisent AiHighlightedText et AiEntry', () => {
@@ -38,12 +38,11 @@ describe('OpenAPI : schémas nommés de la section IA (BF-22)', () => {
     expect(schemas['AiOverviewPage']?.required).toEqual([
       'title',
       'intro',
-      'method',
-      'team',
-      'guardrails',
-      'tools',
-      'example',
       'level',
+      'method',
+      'loops',
+      'team',
+      'examples',
       'product',
       'closingQuestion',
     ]);

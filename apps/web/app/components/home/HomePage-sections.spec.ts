@@ -117,7 +117,8 @@ describe('page d’accueil : sections branchées (bureau)', () => {
     const paragraphs = wrapper.findAll('main p').map((paragraph) => paragraph.text());
     expect(paragraphs).not.toContain('8 expériences');
     expect(paragraphs).not.toContain('3 recommandations');
-    expect(paragraphs).not.toContain(cvFr.aiOverview?.title);
+    const hook = cvFr.aiOverview!.tile.hook;
+    expect(paragraphs).not.toContain(`${hook.lead}${hook.emphasis}`);
     // Ni le contenu provisoire du Statut (lot 100), remplacé par la section réelle (L105-01).
     expect(wrapper.find('.status-placeholder').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('contenu à venir');

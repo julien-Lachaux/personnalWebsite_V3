@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { AiOverviewPagePartsSchema, AiOverviewPageSchema } from './ai-overview.page.js';
+import { AiOverviewPageSchema } from './ai-overview.page.js';
 import {
   AiEntrySchema,
   AiHighlightedTextSchema,
@@ -35,13 +35,11 @@ describe('métadonnées OpenAPI de la section IA (BF-19)', () => {
     expect(meta(AiEntrySchema).id).toBe('AiEntry');
     expect(meta(AiOverviewTileSchema).id).toBe('AiOverviewTile');
     expect(meta(AiOverviewPageSchema).id).toBe('AiOverviewPage');
-    expect(meta(AiOverviewPagePartsSchema).id).toBeUndefined();
   });
 
   it.each([
     ['AiOverviewTile', AiOverviewTileSchema],
     ['AiOverviewPage', AiOverviewPageSchema],
-    ['AiOverviewPageParts', AiOverviewPagePartsSchema],
   ] as const)('décrit chaque nœud de %s, exemples valides sur chaque feuille', (_, root) => {
     for (const { path, schema } of walk(root)) {
       const { description, examples } = meta(schema);

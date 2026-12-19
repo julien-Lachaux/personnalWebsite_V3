@@ -171,7 +171,7 @@ const contentRoutes: ContentRoute[] = [
     operationId: 'getAiOverview',
     tag: 'IA',
     summary: 'Section IA',
-    description: 'La section IA, traduite selon `lang`, avec ses compétences liées.',
+    description: 'La section IA, traduite selon `lang` : tuile de la mosaïque et page.',
     schema: AiOverviewSchema,
   },
   {

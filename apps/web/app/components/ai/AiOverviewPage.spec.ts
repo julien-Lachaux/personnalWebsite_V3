@@ -1,15 +1,15 @@
-import { aiOverviewPageV8EnExample, aiOverviewPageV8FrExample } from '@siteperso/contracts';
+import { aiOverviewPageEnExample, aiOverviewPageFrExample } from '@siteperso/contracts';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { h, type VNode } from 'vue';
 import { useRuntimeConfig } from '#imports';
 
-import { type AiPageV8View } from '../../composables/ai/ai-view.js';
+import { type AiPageView } from '../../composables/ai/ai-view.js';
 import AiOverviewPage from './AiOverviewPage.vue';
 
 // Adresse de test : un placeholder, jamais une vraie adresse.
 const PLACEHOLDER = 'contact@example.org';
-const page: AiPageV8View = aiOverviewPageV8FrExample;
+const page: AiPageView = aiOverviewPageFrExample;
 
 let original = '';
 
@@ -159,7 +159,7 @@ describe('AiOverviewPage (page IA v8, SPEC V8-8)', () => {
   it('parle anglais sur la page anglaise : contenu servi et bouton de contact', async () => {
     const wrapper = await mountSuspended(AiOverviewPage, {
       route: '/en',
-      props: { page: aiOverviewPageV8EnExample, projectsAvailable: true },
+      props: { page: aiOverviewPageEnExample, projectsAvailable: true },
     });
 
     expect(wrapper.get('h2').text()).toBe('AI, in the product and in my daily work');

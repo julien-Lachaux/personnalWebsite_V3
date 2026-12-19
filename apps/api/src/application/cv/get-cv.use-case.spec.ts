@@ -1,6 +1,5 @@
 import {
   aiOverviewPageFrExample,
-  aiOverviewPageV8FrExample,
   aiOverviewTileFrExample,
   type Cv,
   CvSchema,
@@ -137,15 +136,8 @@ const data: Omit<Cv, 'locale'> = {
     },
   ],
   aiOverview: {
-    title: 'L’IA',
-    inProductLabel: 'dans le produit',
-    inProductItems: ['Usage'],
-    dailyLabel: 'au quotidien',
-    dailyText: 'Texte.',
-    skills: [skill],
     tile: aiOverviewTileFrExample,
     page: aiOverviewPageFrExample,
-    pageV8: aiOverviewPageV8FrExample,
   },
 };
 

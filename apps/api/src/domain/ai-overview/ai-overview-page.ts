@@ -1,7 +1,7 @@
 /**
- * Page « IA » (bloc agrandi) et tuile de la mosaïque, handoff v7 (BF-21), déjà traduites. Texte brut
- * partout. Les tableaux des parties ne sont pas `readonly` : la structure entière, validée par le
- * contrat à la lecture, est copiée telle quelle (`structuredClone`) par le cas d'usage.
+ * Page « IA » (bloc agrandi, v8 : BF-32, BF-33) et tuile de la mosaïque, déjà traduites. Texte brut
+ * partout. La page entière, validée par le contrat à la lecture, est copiée telle quelle
+ * (`structuredClone`) par le cas d'usage : ses tableaux ne sont donc pas `readonly`.
  */
 
 /** Texte dont `emphasis` est mis en relief : `lead + emphasis + tail`, concaténés tels quels. */
@@ -27,61 +27,51 @@ export interface AiOverviewTile {
   readonly button: string;
 }
 
-/** En-tête commun aux sept parties. */
+/** En-tête commun aux six parties. */
 interface AiPagePartHeader {
-  readonly navLabel: string;
   readonly label: string;
   readonly title: string;
 }
 
-/** Les sept parties de la page, dans l'ordre du sommaire (colonne `page_parts`). */
-export interface AiOverviewPageParts {
-  readonly method: AiPagePartHeader & { readonly steps: AiEntry[]; readonly note: string };
-  readonly team: AiPagePartHeader & {
-    readonly diagramLabel: string;
-    readonly lead: AiEntry;
-    readonly coordinator: AiEntry;
-    readonly agents: {
-      readonly title: string;
-      readonly families: { readonly name: string; readonly roles: string[] }[];
-    };
-    readonly checks: {
-      readonly title: string;
-      readonly items: string[];
-      readonly conclusion: AiHighlightedText;
-    };
-    readonly principles: AiEntry[];
-  };
-  readonly guardrails: AiPagePartHeader & { readonly items: AiEntry[]; readonly note: string };
-  readonly tools: AiPagePartHeader & {
-    readonly groups: { readonly name: string; readonly tools: AiEntry[] }[];
-  };
-  readonly example: AiPagePartHeader & {
-    readonly figures: { readonly value: string; readonly text: string }[];
-    readonly highlights: AiEntry[];
-    readonly source: { readonly note: string; readonly linkLabel: string; readonly url: string };
-  };
+/** Titre et rythme d'une des deux boucles. */
+interface AiLoopHeader {
+  readonly title: string;
+  readonly frequency: string;
+}
+
+/** Page « IA » : titre, chapeau, six parties et appel final. */
+export interface AiOverviewPage {
+  readonly title: AiHighlightedText;
+  readonly intro: string;
   readonly level: AiPagePartHeader & {
     readonly scaleLabel: string;
-    readonly levels: AiEntry[];
+    readonly levels: string[];
     /** Rang (à partir de 1) du niveau marqué. */
     readonly currentLevel: number;
     readonly currentLabel: string;
     readonly nextLabel: string;
-    readonly nextTitle: string;
-    readonly nextSteps: AiEntry[];
     readonly note: string;
   };
-  readonly product: AiPagePartHeader & {
-    readonly items: { readonly meta: string; readonly title: string; readonly text: string }[];
-    readonly note: string;
+  readonly method: AiPagePartHeader & { readonly steps: AiEntry[] };
+  readonly loops: AiPagePartHeader & {
+    readonly development: AiLoopHeader & {
+      readonly stages: string[];
+      readonly repeatLabel: string;
+      readonly text: string;
+    };
+    readonly improvement: AiLoopHeader & { readonly items: string[] };
   };
-}
-
-/** Page « IA » : titre, chapeau, sept parties et appel final. */
-export interface AiOverviewPage {
-  readonly title: AiHighlightedText;
-  readonly intro: string;
-  readonly parts: AiOverviewPageParts;
+  readonly team: AiPagePartHeader & {
+    readonly diagramLabel: string;
+    readonly lead: AiEntry;
+    readonly coordinator: AiEntry;
+    readonly agents: { readonly title: string; readonly text: string; readonly tags: string[] };
+    readonly principles: AiEntry[];
+  };
+  readonly examples: AiPagePartHeader & {
+    readonly items: AiEntry[];
+    readonly projectsLinkLabel: string;
+  };
+  readonly product: AiPagePartHeader & { readonly items: AiEntry[] };
   readonly closingQuestion: string;
 }

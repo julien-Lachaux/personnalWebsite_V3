@@ -20,28 +20,20 @@ import { startTestApp } from '../support/test-app.js';
 import { FRENCH_TYPOGRAPHY_FAULT } from '../support/typography.js';
 import { validate } from '../support/validate.js';
 
-const PART_KEYS = ['example', 'guardrails', 'level', 'method', 'product', 'team', 'tools'];
-
-/** Colonnes v7 `not null` et non vides (check `<> ''`). */
+/** Colonnes de la tuile `not null` et non vides (check `<> ''`). */
 const NON_EMPTY_COLUMNS = [
   'tile_hook_lead',
   'tile_hook_emphasis',
   'tile_text',
   'tile_button',
-  'page_title_lead',
-  'page_title_emphasis',
-  'page_intro',
-  'page_closing_question',
 ] as const;
 
-/** Colonnes v7 `not null` où le vide est permis (fin d'accroche, fin de titre). */
-const TAIL_COLUMNS = ['tile_hook_tail', 'page_title_tail'] as const;
+/** Colonnes de la tuile `not null` où le vide est permis (fin d'accroche). */
+const TAIL_COLUMNS = ['tile_hook_tail'] as const;
 
-const ALL_COLUMNS = [...NON_EMPTY_COLUMNS, ...TAIL_COLUMNS, 'tile_tags', 'page_parts'] as const;
+const ALL_COLUMNS = [...NON_EMPTY_COLUMNS, ...TAIL_COLUMNS, 'tile_tags'] as const;
 
-type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
-
-interface V7Row {
+interface TileRow {
   locale: string;
   tile_tags: string[];
   tile_hook_lead: string;
@@ -49,47 +41,13 @@ interface V7Row {
   tile_hook_tail: string;
   tile_text: string;
   tile_button: string;
-  page_title_lead: string;
-  page_title_emphasis: string;
-  page_title_tail: string;
-  page_intro: string;
-  page_closing_question: string;
-  page_parts: Record<string, Json>;
-}
-
-/** Forme d'une valeur JSON : clés et longueurs de tableaux, types des feuilles (textes exclus). */
-function shape(value: Json): Json {
-  if (Array.isArray(value)) return value.map(shape);
-  if (value !== null && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, shape(inner)]));
-  }
-  return typeof value;
-}
-
-/** Toutes les chaînes d'une valeur JSON, avec leur chemin. */
-function strings(value: Json, path = ''): [string, string][] {
-  if (Array.isArray(value))
-    return value.flatMap((inner, index) => strings(inner, `${path}[${index}]`));
-  if (value !== null && typeof value === 'object') {
-    return Object.entries(value).flatMap(([key, inner]) => strings(inner, `${path}.${key}`));
-  }
-  return typeof value === 'string' ? [[path, value]] : [];
-}
-
-/** Lit un chemin simple (`a.b[0].c`) dans une valeur JSON. */
-function at(value: Json, path: string): Json {
-  return path
-    .split(/\.|\[|\]/)
-    .filter((key) => key !== '')
-    .reduce<Json>((current, key) => (current as Record<string, Json>)[key] ?? null, value);
 }
 
 /**
- * BF-20 (brief back-007) : section « IA » du handoff v7 sur ai_overview_translations (migration 0020,
- * seed 0007). Les anciennes colonnes et ai_overview_skills restent (BF-23) ; l'API ne sert pas encore
- * les nouvelles colonnes (BF-21). La validation de `page_parts` par le schéma Zod vient avec BF-21.
+ * BF-20 (brief back-007) : tuile de la section « IA » sur ai_overview_translations (migration 0020,
+ * seed 0007). La page v7 a été supprimée par BF-35 (migration 0024) : seule la tuile est testée ici.
  */
-describe('section IA v7 (BF-20)', () => {
+describe('section IA, tuile (BF-20, BF-35)', () => {
   let sql: Sql;
   let workDirectory: string;
 
@@ -102,12 +60,11 @@ describe('section IA v7 (BF-20)', () => {
       log,
     });
 
-  const rows = () => sql<V7Row[]>`
-    select locale, tile_tags, tile_hook_lead, tile_hook_emphasis, tile_hook_tail, tile_text, tile_button,
-      page_title_lead, page_title_emphasis, page_title_tail, page_intro, page_closing_question, page_parts
+  const rows = () => sql<TileRow[]>`
+    select locale, tile_tags, tile_hook_lead, tile_hook_emphasis, tile_hook_tail, tile_text, tile_button
     from ai_overview_translations order by locale`;
 
-  async function row(locale: 'fr' | 'en'): Promise<V7Row> {
+  async function row(locale: 'fr' | 'en'): Promise<TileRow> {
     const found = (await rows()).find((candidate) => candidate.locale === locale);
     if (found === undefined) throw new Error(`Traduction ${locale} absente`);
     return found;
@@ -130,8 +87,8 @@ describe('section IA v7 (BF-20)', () => {
     };
   });
 
-  describe('migration 0020 : colonnes et contraintes', () => {
-    it('ajoute les colonnes, toutes not null, aux types attendus, en gardant les anciennes', async () => {
+  describe('colonnes et contraintes de la tuile', () => {
+    it('garde les colonnes de la tuile, toutes not null, aux types attendus', async () => {
       const columns = await sql<{ column_name: string; type: string; is_nullable: string }[]>`
         select c.column_name, c.is_nullable, format_type(a.atttypid, a.atttypmod) as type
         from information_schema.columns c
@@ -141,22 +98,9 @@ describe('section IA v7 (BF-20)', () => {
       const byName = new Map(columns.map((column) => [column.column_name, column]));
 
       for (const column of ALL_COLUMNS) {
-        const expected =
-          column === 'tile_tags' ? 'text[]' : column === 'page_parts' ? 'jsonb' : 'text';
+        const expected = column === 'tile_tags' ? 'text[]' : 'text';
         expect(byName.get(column), column).toMatchObject({ type: expected, is_nullable: 'NO' });
       }
-      for (const old of [
-        'title',
-        'in_product_label',
-        'in_product_items',
-        'daily_label',
-        'daily_text',
-      ]) {
-        expect(byName.has(old), old).toBe(true);
-      }
-      const [skills] = await sql<{ name: string | null }[]>`
-        select to_regclass('public.ai_overview_skills')::text as name`;
-      expect(skills?.name).toBe('ai_overview_skills');
     });
 
     it.each(ALL_COLUMNS)('refuse une valeur nulle pour %s', async (column) => {
@@ -196,33 +140,7 @@ describe('section IA v7 (BF-20)', () => {
       expect((await row('en')).tile_tags).toEqual(['Une']);
     });
 
-    it.each([
-      ['un tableau', `'[]'`],
-      ['une chaîne', `'"texte"'`],
-      ['un nombre', `'1'`],
-      ['un JSON null', `'null'`],
-      ['un objet vide', `'{}'`],
-      ...PART_KEYS.map((missing): [string, string] => [
-        `un objet sans « ${missing} »`,
-        `'${JSON.stringify(Object.fromEntries(PART_KEYS.filter((key) => key !== missing).map((key) => [key, {}])))}'`,
-      ]),
-    ])('refuse page_parts avec %s', async (_label, value) => {
-      await expect(
-        sql.unsafe(
-          `update ai_overview_translations set page_parts = ${value}::jsonb where locale = 'en'`,
-        ),
-      ).rejects.toThrow(/ai_overview_translations_page_parts_check/);
-    });
-
-    it('accepte un objet portant les sept parties', async () => {
-      const parts = Object.fromEntries(PART_KEYS.map((key) => [key, {}]));
-
-      await sql`update ai_overview_translations set page_parts = ${sql.json(parts)} where locale = 'en'`;
-
-      expect(Object.keys((await row('en')).page_parts).sort()).toEqual(PART_KEYS);
-    });
-
-    it('s’applique à une base déjà seedée : vide les traductions, garde la section et ses étiquettes', async () => {
+    it('0020 s’applique à une base déjà seedée : vide les traductions, garde la section', async () => {
       const directory = join(workDirectory, 'migrations');
       for (const entry of await readdir(migrationsDirectory)) {
         if (entry.endsWith('.sql') && entry < '0020') {
@@ -239,10 +157,6 @@ describe('section IA v7 (BF-20)', () => {
         values
           (1, 'fr', 'T', 'P', array['A'], 'Q', 'X'),
           (1, 'en', 'T', 'P', array['A'], 'Q', 'X')`;
-      await sql`insert into skill_groups (slug) values ('groupe')`;
-      await sql`
-        insert into skills (slug, group_id, level, icon) select 'mastra', id, 3, 'mastra' from skill_groups`;
-      await sql`insert into ai_overview_skills (ai_overview_id, skill_id) select 1, id from skills`;
 
       const result = await runMigrations({
         databaseUrl: testDatabaseUrl(),
@@ -258,12 +172,11 @@ describe('section IA v7 (BF-20)', () => {
       expect(result.applied).toEqual(fromV7);
       expect(await sql`select 1 from ai_overview_translations`).toHaveLength(0);
       expect(await sql`select id from ai_overview`).toEqual([{ id: 1 }]);
-      expect(await sql`select 1 from ai_overview_skills`).toHaveLength(1);
     });
   });
 
   describe('seed 0007', () => {
-    it('seede les deux langues, chaque colonne v7 remplie', async () => {
+    it('seede les deux langues, chaque colonne de la tuile remplie', async () => {
       const seeded = await rows();
 
       expect(seeded.map((found) => found.locale)).toEqual(['en', 'fr']);
@@ -275,7 +188,7 @@ describe('section IA v7 (BF-20)', () => {
       }
     });
 
-    it('seede une tuile, un titre, un chapeau et un appel final en français, distincts de l’anglais', async () => {
+    it('seede une tuile en français, distincte de l’anglais', async () => {
       const fr = await row('fr');
       const en = await row('en');
 
@@ -292,117 +205,13 @@ describe('section IA v7 (BF-20)', () => {
       }
     });
 
-    it('seede des parties françaises à la typographie française, traduites en anglais', async () => {
-      const fr = (await row('fr')).page_parts;
-      const en = (await row('en')).page_parts;
-
-      for (const [path, text] of strings(fr)) {
-        expect(text, path).not.toMatch(FRENCH_TYPOGRAPHY_FAULT);
-      }
-      for (const path of [
-        'method.title',
-        'method.steps[0].text',
-        'team.checks.conclusion.emphasis',
-        'example.source.note',
-        'product.note',
-      ]) {
-        expect(at(fr, path), path).not.toBe('');
-        expect(at(fr, path), path).not.toBe(at(en, path));
-      }
-    });
-
-    it.each(['fr', 'en'] as const)(
-      'page_parts (%s) porte exactement les sept parties',
-      async (locale) => {
-        expect(Object.keys((await row(locale)).page_parts).sort()).toEqual(PART_KEYS);
-      },
-    );
-
-    it.each([
-      ['fr', 'en'],
-      ['en', 'fr'],
-    ] as const)(
-      'page_parts (%s) : aucune liste vide, autant d’éléments qu’en %s',
-      async (locale, other) => {
-        const counts = async (locale: 'fr' | 'en') => {
-          const parts = (await row(locale)).page_parts;
-          const length = (path: string) => (at(parts, path) as Json[]).length;
-          const lengths = (path: string, inner: string) =>
-            (at(parts, path) as Json[]).map((_, index) => length(`${path}[${index}].${inner}`));
-
-          return {
-            steps: length('method.steps'),
-            families: lengths('team.agents.families', 'roles'),
-            checks: length('team.checks.items'),
-            principles: length('team.principles'),
-            guardrails: length('guardrails.items'),
-            tools: lengths('tools.groups', 'tools'),
-            figures: length('example.figures'),
-            highlights: length('example.highlights'),
-            levels: length('level.levels'),
-            nextSteps: length('level.nextSteps'),
-            product: length('product.items'),
-          };
-        };
-        const found = await counts(locale);
-
-        for (const [name, count] of Object.entries(found)) {
-          const all = [count].flat();
-          expect(all.length, name).toBeGreaterThan(0);
-          expect(Math.min(...all), name).toBeGreaterThan(0);
-        }
-        expect(found).toEqual(await counts(other));
-      },
-    );
-
-    it('donne à la traduction anglaise exactement la structure du français', async () => {
+    it('donne à la tuile anglaise la structure de la française', async () => {
       const fr = await row('fr');
       const en = await row('en');
 
-      expect(shape(en.page_parts)).toEqual(shape(fr.page_parts));
       expect(en.tile_tags).toHaveLength(fr.tile_tags.length);
       expect(en.tile_hook_tail).toBe(fr.tile_hook_tail);
     });
-
-    it('garde en anglais les chiffres, le niveau, l’URL et les dates du français', async () => {
-      const fr = (await row('fr')).page_parts;
-      const en = (await row('en')).page_parts;
-      const digits = (value: Json) => (typeof value === 'string' ? value : '').replace(/\D/g, '');
-
-      const figures = (at(fr, 'example.figures') as Json[]).length;
-      expect(figures).toBeGreaterThan(0);
-      expect(at(en, 'example.figures') as Json[]).toHaveLength(figures);
-      for (let index = 0; index < figures; index += 1) {
-        const value = digits(at(fr, `example.figures[${index}].value`));
-        expect(value).not.toBe('');
-        expect(digits(at(en, `example.figures[${index}].value`))).toBe(value);
-      }
-      expect(at(en, 'example.source.url')).toBe(at(fr, 'example.source.url'));
-      expect(at(en, 'level.currentLevel')).toBe(at(fr, 'level.currentLevel'));
-      // Les nombres d'une date ou d'une version survivent à la traduction, dans un ordre libre.
-      const numbers = (value: Json) =>
-        (typeof value === 'string' ? (value.match(/\d+/g) ?? []) : []).sort();
-      for (const path of ['example.figures[0].text', 'example.source.note']) {
-        expect(numbers(at(en, path)), path).toEqual(numbers(at(fr, path)));
-      }
-    });
-
-    it.each(['fr', 'en'] as const)(
-      'page_parts (%s) : texte brut non vide partout (tail excepté), niveau marqué dans l’échelle',
-      async (locale) => {
-        const parts = (await row(locale)).page_parts;
-
-        for (const [path, text] of strings(parts)) {
-          if (!path.endsWith('.tail')) expect(text, path).not.toBe('');
-          expect(text, path).not.toMatch(/<[a-z/]|\*\*|\[À COMPLÉTER/i);
-        }
-        const levels = (at(parts, 'level.levels') as Json[]).length;
-        expect(levels).toBeGreaterThanOrEqual(2);
-        expect(at(parts, 'level.currentLevel')).toBeGreaterThanOrEqual(1);
-        expect(at(parts, 'level.currentLevel')).toBeLessThanOrEqual(levels);
-        expect(at(parts, 'example.source.url')).toMatch(/^https:\/\//);
-      },
-    );
 
     it('ne contient aucune donnée de contact (e-mail, mailto, téléphone)', async () => {
       const found = await sql`
@@ -425,18 +234,13 @@ describe('section IA v7 (BF-20)', () => {
       expect(await snapshot()).toEqual(before);
     });
 
-    it('remet le contenu du seed sur une page modifiée à la main', async () => {
-      const parts = Object.fromEntries(PART_KEYS.map((key) => [key, {}]));
+    it('remet le contenu du seed sur une tuile modifiée à la main', async () => {
       const seeded = await row('fr');
-      await sql`
-        update ai_overview_translations
-        set page_parts = ${sql.json(parts)}, tile_button = 'Manuel' where locale = 'fr'`;
+      await sql`update ai_overview_translations set tile_button = 'Manuel' where locale = 'fr'`;
 
       await seed();
 
-      const fr = await row('fr');
-      expect(fr.tile_button).toBe(seeded.tile_button);
-      expect(fr.page_parts).toEqual(seeded.page_parts);
+      expect((await row('fr')).tile_button).toBe(seeded.tile_button);
     });
   });
 
@@ -459,31 +263,29 @@ describe('section IA v7 (BF-20)', () => {
     }
 
     async function stored(locale: 'fr' | 'en') {
-      const [found] = await sql<{ title: string; daily_label: string }[]>`
-        select title, daily_label from ai_overview_translations where locale = ${locale}`;
+      const [found] = await sql<{ tile_text: string; page: unknown }[]>`
+        select tile_text, page from ai_overview_translations where locale = ${locale}`;
       if (found === undefined) throw new Error(`Traduction ${locale} absente`);
       return found;
     }
 
-    it('sert les anciens champs de la ligne en quand elle existe', async () => {
+    it('sert la tuile et la page de la ligne en quand elle existe', async () => {
       const en = await overview('en');
       const expected = await stored('en');
 
-      expect(en.title).toBe(expected.title);
-      expect(en.dailyLabel).toBe(expected.daily_label);
-      expect(en.title).not.toBe((await stored('fr')).title);
+      expect(en.tile.text).toBe(expected.tile_text);
+      expect(en.page).toStrictEqual(expected.page);
+      expect(en.tile.text).not.toBe((await stored('fr')).tile_text);
     });
 
     it('sans ligne en, sert la ligne fr entière pour ?lang=en', async () => {
       await sql`delete from ai_overview_translations where locale = 'en'`;
 
-      const { skills: enSkills, ...en } = await overview('en');
-      const { skills: frSkills, ...fr } = await overview('fr');
+      const en = await overview('en');
 
-      expect(en).toStrictEqual(fr);
-      expect(en.title).toBe((await stored('fr')).title);
-      // Les compétences gardent leur propre ligne de traduction.
-      expect(enSkills.map((skill) => skill.slug)).toEqual(frSkills.map((skill) => skill.slug));
+      expect(en).toStrictEqual(await overview('fr'));
+      expect(en.tile.text).toBe((await stored('fr')).tile_text);
+      expect(en.page).toStrictEqual((await stored('fr')).page);
     });
   });
 });

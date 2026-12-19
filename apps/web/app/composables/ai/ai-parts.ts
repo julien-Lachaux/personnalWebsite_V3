@@ -2,7 +2,7 @@
 // affiché d'une partie, marque d'un niveau de l'échelle. Les numéros viennent de la
 // position (brief back-007, « Ce qui reste au front ») ; la marque « la suite » n'existe que si un
 // niveau suit le niveau marqué.
-import { type AiPageV8View } from './ai-view.js';
+import { type AiPageView } from './ai-view.js';
 
 /**
  * Les six parties de la page IA v8 (SPEC v8 § V8-8), dans l'ordre d'affichage, sans sommaire :
@@ -15,7 +15,7 @@ export const AI_OVERVIEW_PART_KEYS = [
   'team',
   'examples',
   'product',
-] as const satisfies readonly (keyof AiPageV8View)[];
+] as const satisfies readonly (keyof AiPageView)[];
 
 export type AiOverviewPartKey = (typeof AI_OVERVIEW_PART_KEYS)[number];
 

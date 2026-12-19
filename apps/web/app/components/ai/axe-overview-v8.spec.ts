@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 
-import { aiOverviewPageV8EnExample, aiOverviewPageV8FrExample } from '@siteperso/contracts';
+import { aiOverviewPageEnExample, aiOverviewPageFrExample } from '@siteperso/contracts';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -62,7 +62,7 @@ describe('axe sur la page IA v8', () => {
 
   it('ne signale rien sur la page, avec le bouton vers Projets', async () => {
     const host = await mountInPage(() =>
-      h(AiOverviewPage, { page: aiOverviewPageV8FrExample, projectsAvailable: true }),
+      h(AiOverviewPage, { page: aiOverviewPageFrExample, projectsAvailable: true }),
     );
 
     expect(await violationsIn(host)).toEqual([]);
@@ -70,7 +70,7 @@ describe('axe sur la page IA v8', () => {
 
   it('ne signale rien sur la page anglaise', async () => {
     const host = await mountInPage(
-      () => h(AiOverviewPage, { page: aiOverviewPageV8EnExample, projectsAvailable: true }),
+      () => h(AiOverviewPage, { page: aiOverviewPageEnExample, projectsAvailable: true }),
       '/en',
     );
 

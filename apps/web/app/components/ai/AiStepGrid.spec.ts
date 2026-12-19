@@ -1,10 +1,10 @@
-import { aiOverviewPageV8FrExample } from '@siteperso/contracts';
+import { aiOverviewPageFrExample } from '@siteperso/contracts';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { describe, expect, it } from 'vitest';
 
 import AiStepGrid from './AiStepGrid.vue';
 
-const method = aiOverviewPageV8FrExample.method;
+const method = aiOverviewPageFrExample.method;
 
 describe('AiStepGrid (02 · ma méthode, v8)', () => {
   it('liste les quatre étapes dans l’ordre, titre puis phrase, numéros décoratifs', async () => {
