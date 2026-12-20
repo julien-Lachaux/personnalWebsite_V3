@@ -2,9 +2,9 @@
 
 /**
  * Les sections (SPEC v8 § V8-1 et § V8-2, D72, D73) : Statut n'en est plus une, son contenu passe au
- * Profil ; Projets viendra avec sa section (ordre provisoire, à revalider par Julien).
+ * Profil ; Projets est la cinquième section (D74, carte 155), entre XP et IA.
  */
-export type TileId = 'profile' | 'experience' | 'ai' | 'recommendations';
+export type TileId = 'profile' | 'experience' | 'projects' | 'ai' | 'recommendations';
 
 /** Rectangle en pixels, dans le repère de la zone des tuiles (origine en haut à gauche). */
 export interface Rect {
@@ -50,7 +50,7 @@ export interface LayoutInput {
 /**
  * - `mosaic` : place de la mosaïque ;
  * - `expanded` : tuile agrandie ;
- * - `side` : aperçu dans la colonne latérale à droite de la tuile agrandie : les trois autres tuiles,
+ * - `side` : aperçu dans la colonne latérale à droite de la tuile agrandie : les quatre autres tuiles,
  *   de même hauteur, dans l'ordre des sections (D68) ;
  * - `pushed` : sortie de la zone (invisible, non focalisable).
  */

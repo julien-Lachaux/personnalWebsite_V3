@@ -10,7 +10,7 @@ import { tabStops, useTileFocusOrder } from './useTileFocusOrder.js';
 // l'ordre visuel des tuiles aux frontières de tuile, l'ordre du document ailleurs. jsdom ne calcule pas la
 // visibilité : `checkVisibility` est remplacé par l'attribut `data-hidden`.
 
-const TILES: readonly TileId[] = ['profile', 'experience', 'ai', 'recommendations'];
+const TILES: readonly TileId[] = ['profile', 'experience', 'projects', 'ai', 'recommendations'];
 
 const mounted: VueWrapper[] = [];
 const elements: HTMLElement[] = [];
