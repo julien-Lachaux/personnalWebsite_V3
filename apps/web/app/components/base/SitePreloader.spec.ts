@@ -6,6 +6,8 @@ import {
   PRELOADER_CLASS,
   PRELOADER_ELASTIC_MAX_MS,
   PRELOADER_ELASTIC_TIMELINE,
+  PRELOADER_NEON_AVAILABLE,
+  PRELOADER_NEON_SENIOR,
 } from '../../domain/preloader.js';
 import SitePreloader from './SitePreloader.vue';
 
@@ -63,7 +65,7 @@ function add(tag: string, attributes: Record<string, string>, rect: number[]): H
 }
 
 /** Fait progresser le composant : résout tous les nextTick et requestAnimationFrame en attente,
-   jusqu'à ce qu'aucune animation ne reste en attente ou que le nombre maximal de tours soit atteint. */
+ * jusqu'à ce qu'aucune animation ne reste en attente ou que le nombre maximal de tours soit atteint. */
 async function flush(): Promise<void> {
   for (let round = 0; round < 20; round++) {
     while (rafCallbacks.size > 0) {
@@ -77,10 +79,21 @@ function playedLength(): number {
   return played.length;
 }
 
+function rootClasses(): string[] {
+  return [...document.documentElement.classList];
+}
+
+function cancelMock(animation: Played): { calls: unknown[] } {
+  return (animation.cancel as unknown as { mock: { calls: unknown[] } }).mock;
+}
+
 beforeEach(() => {
   played = [];
   rafCallbacks.clear();
   timeouts.splice(0);
+  document.documentElement.classList.remove(PRELOADER_CLASS);
+  document.documentElement.classList.remove(PRELOADER_NEON_AVAILABLE);
+  document.documentElement.classList.remove(PRELOADER_NEON_SENIOR);
   Object.defineProperty(document, 'timeline', {
     configurable: true,
     get: () => ({ currentTime: 100 }),
@@ -135,18 +148,20 @@ afterEach(() => {
   vi.restoreAllMocks();
   Reflect.deleteProperty(document, 'timeline');
   document.documentElement.classList.remove(PRELOADER_CLASS);
+  document.documentElement.classList.remove(PRELOADER_NEON_AVAILABLE);
+  document.documentElement.classList.remove(PRELOADER_NEON_SENIOR);
   fixtures.splice(0).forEach((element) => element.remove());
 });
 
 describe('SitePreloader : sauts élastiques (carte 184)', () => {
-  it('rend une surcouche cachée aux technologies d’assistance, sans rien de focalisable', async () => {
+  it('rend une surcouche cachée aux technologies d’assistance, sans rien de focalisable ni de pastille', async () => {
     const wrapper = await mountSuspended(SitePreloader);
     await settle();
 
     const overlay = wrapper.get('.site-preloader');
     expect(overlay.attributes('aria-hidden')).toBe('true');
     expect(wrapper.find('a, button, input, [tabindex]').exists()).toBe(false);
-    expect(wrapper.find('.site-preloader__pill--on').exists()).toBe(false);
+    expect(wrapper.find('.site-preloader__pill').exists()).toBe(false);
     expect(wrapper.find('.site-preloader__dough').exists()).toBe(true);
     expect(playedLength()).toBe(0);
   });
@@ -193,22 +208,19 @@ describe('SitePreloader : sauts élastiques (carte 184)', () => {
     // Le composant a lancé le rAF de start() : au moins une animation a été jouée.
     await vi.waitFor(() => expect(playedLength()).toBeGreaterThan(0), { timeout: 5000 });
 
-    const green = wrapper.get('.site-preloader__square--origin').element as HTMLElement;
+    const overlayElement = wrapper.get('.site-preloader').element;
+    const green = wrapper.get('.site-preloader__square--origin').element;
     const onGreen = played.filter((animation) => animation.element === green);
     expect(onGreen.length).toBeGreaterThanOrEqual(2);
 
     // Le filet SVG est rendu et son tracé évolue au décollage.
-    const dough = wrapper.find('.site-preloader__dough');
-    expect(dough.exists()).toBe(true);
-    const path = dough.find('path');
-    expect(path.exists()).toBe(true);
-
-    // Pastilles éteintes avant 3 850 ms.
-    expect(wrapper.find('.site-preloader__pill--on').exists()).toBe(false);
+    const dough = overlayElement.querySelector('.site-preloader__dough');
+    expect(dough).not.toBeNull();
+    const path = dough!.querySelector('path');
+    expect(path).not.toBeNull();
 
     // Le fondu de la surcouche est joué sur l'overlay.
-    const overlay = wrapper.get('.site-preloader').element as HTMLElement;
-    const onOverlay = played.filter((animation) => animation.element === overlay);
+    const onOverlay = played.filter((animation) => animation.element === overlayElement);
     expect(onOverlay.length).toBe(1);
     expect(onOverlay[0]!.options).toMatchObject({
       delay: PRELOADER_ELASTIC_TIMELINE.fadeStart,
@@ -224,39 +236,90 @@ describe('SitePreloader : sauts élastiques (carte 184)', () => {
     expect(document.documentElement.classList.contains(PRELOADER_CLASS)).toBe(false);
   });
 
-  it('allume les pastilles néon à 3 850 ms puis 4 130 ms (senior +280 ms)', async () => {
+  it('allume « disponible » à 3 850 ms puis « senior » 280 ms après sur la racine', async () => {
     document.documentElement.classList.add(PRELOADER_CLASS);
 
     add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
     add('section', { 'data-tile': 'profile' }, [100, 400, 300, 200]);
 
-    const wrapper = await mountSuspended(SitePreloader);
+    await mountSuspended(SitePreloader);
     await settle();
     await flush();
 
     await vi.waitFor(() => expect(playedLength()).toBeGreaterThan(0), { timeout: 5000 });
 
-    expect(wrapper.find('.site-preloader__pill--on').exists()).toBe(false);
+    expect(rootClasses()).not.toContain(PRELOADER_NEON_AVAILABLE);
+    expect(rootClasses()).not.toContain(PRELOADER_NEON_SENIOR);
 
     // « disponible » à 3 850 ms.
     runTimeout(PRELOADER_ELASTIC_TIMELINE.neonStart);
     await settle();
-    expect(wrapper.find('.site-preloader__pill--available').classes()).toContain(
-      'site-preloader__pill--on',
-    );
-    expect(wrapper.find('.site-preloader__pill--senior').classes()).not.toContain(
-      'site-preloader__pill--on',
-    );
+    expect(rootClasses()).toContain(PRELOADER_NEON_AVAILABLE);
+    expect(rootClasses()).not.toContain(PRELOADER_NEON_SENIOR);
 
     // « senior » 280 ms après (délai absolu : 3 850 + 280).
     runTimeout(PRELOADER_ELASTIC_TIMELINE.neonStart + PRELOADER_ELASTIC_TIMELINE.neonGap);
     await settle();
-    expect(wrapper.find('.site-preloader__pill--senior').classes()).toContain(
-      'site-preloader__pill--on',
-    );
+    expect(rootClasses()).toContain(PRELOADER_NEON_SENIOR);
   });
 
-  it('annule ses animations au démontage', async () => {
+  it('arrête ses animations quand le script de tête retire la classe de la racine', async () => {
+    document.documentElement.classList.add(PRELOADER_CLASS);
+
+    add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
+    add('section', { 'data-tile': 'profile' }, [100, 400, 300, 200]);
+
+    await mountSuspended(SitePreloader);
+    await settle();
+    await flush();
+
+    await vi.waitFor(() => expect(playedLength()).toBeGreaterThan(0), { timeout: 5000 });
+    const avant = played.length;
+
+    // Le script de tête retire le marqueur (Échap, clic, toucher ou délai de secours).
+    document.documentElement.classList.remove(PRELOADER_CLASS);
+    await settle();
+    await settle();
+
+    // Le MutationObserver a arrêté le composant : ses animations sont annulées.
+    for (const animation of played.slice(0, avant)) {
+      expect(cancelMock(animation).calls.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('ignore une autre modification des classes de la racine', async () => {
+    document.documentElement.classList.add(PRELOADER_CLASS);
+
+    add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
+    add('section', { 'data-tile': 'profile' }, [100, 400, 300, 200]);
+
+    await mountSuspended(SitePreloader);
+    await settle();
+    await flush();
+
+    await vi.waitFor(() => expect(playedLength()).toBeGreaterThan(0), { timeout: 5000 });
+    const annulésAvant = played.filter((a) => cancelMock(a).calls.length > 0).length;
+
+    // Un changement de classe qui ne retire pas PRELOADER_CLASS est ignoré.
+    document.documentElement.classList.add('autre-classe');
+    await settle();
+    await settle();
+
+    expect(document.documentElement.classList.contains(PRELOADER_CLASS)).toBe(true);
+    expect(played.filter((a) => cancelMock(a).calls.length > 0).length).toBe(annulésAvant);
+  });
+
+  it('n’anime rien si la classe est retirée avant la mesure', async () => {
+    document.documentElement.classList.add(PRELOADER_CLASS);
+
+    await mountSuspended(SitePreloader);
+    document.documentElement.classList.remove(PRELOADER_CLASS);
+    await settle();
+
+    expect(playedLength()).toBe(0);
+  });
+
+  it('annule ses animations et son observateur au démontage', async () => {
     document.documentElement.classList.add(PRELOADER_CLASS);
 
     add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
@@ -274,17 +337,7 @@ describe('SitePreloader : sauts élastiques (carte 184)', () => {
     }
   });
 
-  it('n’anime rien si la classe est retirée avant la mesure', async () => {
-    document.documentElement.classList.add(PRELOADER_CLASS);
-
-    await mountSuspended(SitePreloader);
-    document.documentElement.classList.remove(PRELOADER_CLASS);
-    await settle();
-
-    expect(playedLength()).toBe(0);
-  });
-
-  it('windowsOf retourne [] sans fenêtre (ligne 86)', async () => {
+  it('joue les sauts même sans fenêtre de cible', async () => {
     document.documentElement.classList.add(PRELOADER_CLASS);
     // Pas d’élément [data-tile], .app-shell__section ou .annex-page__window.
     add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
@@ -296,17 +349,17 @@ describe('SitePreloader : sauts élastiques (carte 184)', () => {
     expect(playedLength()).toBeGreaterThan(0);
   });
 
-  it('passe par l’arrêt du filet quand le composant est démonté pendant le vol (if stopped)', async () => {
+  it('nettoie le filet et arrête les images par frame au démontage pendant le vol', async () => {
     document.documentElement.classList.add(PRELOADER_CLASS);
     add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
 
     const wrapper = await mountSuspended(SitePreloader);
     await settle(); // start() résout son premier await nextTick()
-    await settle(); // start() résout son await new Promise(rAF) et appelle animateDough()
+    await settle(); // start() résout son await rAF et appelle animateDough()
     runRaf(1); // start() continue jusqu’à animateDough() qui enregistre un prochain rAF
     await settle(); // laisse start() finir sa boucle de sauts
-    wrapper.unmount(); // stopped = true, stop() nettoie le filet
-    runRaf(1); // le prochain rAF de animateDough voit stopped=true → return
+    wrapper.unmount(); // stopped = true, stop() nettoie le filet et l’observateur
+    runRaf(1); // le prochain rAF de animateDough voit stopped=true et s’arrête
   });
 
   it('ne fait pas d’envol pour un carré sans cible (fenêtre masquée, target null)', async () => {
