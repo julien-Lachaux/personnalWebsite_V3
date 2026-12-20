@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Barre du haut du bureau, dès 1024 px (F3-02, SPEC § 3.4 et § 3.5) : nom du site, vue d'ensemble,
-// onglets des sections (Profil · XP · IA · Recos, SPEC v7 § 3.4 et D73), « Lancer
+// onglets des sections (Profil · XP · Projets · IA · Recos, SPEC v7 § 3.4, D73 ; Projets, D74), « Lancer
 // l'entretien », CV PDF, accessibilité, langue, thème. Le contenu s'aligne sur la zone de 1440 px (la
 // barre elle-même, fond et bordure, couvre toute la largeur).
 // Composant sans état : `active` est la section agrandie (`null` : mosaïque, « vue d'ensemble »), la

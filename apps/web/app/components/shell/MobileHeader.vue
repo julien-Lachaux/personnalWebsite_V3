@@ -9,7 +9,9 @@
 // control-tokens.css) pour toutes les sections sauf l'IA, mandarine (`--ia-bar`, `--ia-line`, `--ia`)
 // pour l'IA. Le changement de section fond d'une couleur à l'autre en `--dur-header-tone` (0,2 s),
 // ramenée à 0,01 ms par la réduction des animations (motion.css).
-import { SECTION_FILES, SITE_HANDLE, type SectionId } from '../../composables/shell/sections.js';
+import { useI18n } from '#imports';
+
+import { sectionFile, SITE_HANDLE, type SectionId } from '../../composables/shell/sections.js';
 import HeaderControls from './HeaderControls.vue';
 
 defineProps<{
@@ -18,6 +20,8 @@ defineProps<{
   /** Page de la déclaration d'accessibilité (adresse localisée). */
   declarationUrl: string;
 }>();
+
+const { locale } = useI18n();
 </script>
 
 <template>
@@ -25,7 +29,7 @@ defineProps<{
     <p class="mobile-header__title">
       <span aria-hidden="true" class="mobile-header__prompt">&gt;_</span>{{ ' '
       }}<span class="mobile-header__handle visually-hidden">{{ SITE_HANDLE }}/</span
-      ><span>{{ SECTION_FILES[active] }}</span>
+      ><span>{{ sectionFile(active, locale) }}</span>
     </p>
     <HeaderControls :declaration-url="declarationUrl" />
   </header>

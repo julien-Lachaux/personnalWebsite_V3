@@ -7,6 +7,7 @@ describe('MobileHeader', () => {
   it.each([
     ['profile', 'profil.cv'],
     ['experience', 'experience.log'],
+    ['projects', 'projets.md'],
     ['recommendations', 'recommandations.md'],
     ['ai', 'ia.md'],
   ] as const)('affiche >_ julien-lachaux/%s avec le fichier de l’onglet', async (id, file) => {
@@ -57,5 +58,17 @@ describe('MobileHeader', () => {
     expect(wrapper.get('button[aria-haspopup="dialog"]').attributes('aria-label')).toBe(
       'Accessibility options',
     );
+  });
+
+  it.each([
+    ['profile', 'profile.cv'],
+    ['projects', 'projects.md'],
+  ] as const)('traduit le nom de fichier en anglais (%s)', async (id, file) => {
+    const wrapper = await mountSuspended(MobileHeader, {
+      route: '/en',
+      props: { active: id, declarationUrl: '/en/accessibilite' },
+    });
+
+    expect(wrapper.get('.mobile-header__title').text()).toBe(`>_ julien-lachaux/${file}`);
   });
 });
