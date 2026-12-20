@@ -24,7 +24,8 @@ for (const locale of LOCALES) {
       await gotoMounted(page, locale.path);
       const tabs = tabsMode(page);
       if (tabs) {
-        await page.locator('.bottom-nav button').nth(2).click();
+        // Onglets : Profil, XP, Projets, IA, Recos (D73 ; Projets, carte 155) : l'IA est le quatrième.
+        await page.locator('.bottom-nav button').nth(3).click();
       } else {
         await page.locator('[data-tile="ai"] .tile__toggle').click();
         await waitForSettledAnimations(page, page.locator('.tile-grid'));
@@ -37,7 +38,7 @@ for (const locale of LOCALES) {
       await expect(page.locator('.app-shell[data-mode]')).toHaveCount(1);
 
       if (tabs) {
-        await expect(page.locator('.bottom-nav button').nth(2)).toHaveAttribute(
+        await expect(page.locator('.bottom-nav button').nth(3)).toHaveAttribute(
           'aria-current',
           'true',
         );
@@ -71,9 +72,11 @@ test('d’une tuile agrandie à l’autre, la mosaïque ne coupe jamais l’anim
 
   // Par la barre du haut : à 1024 px, la tuile agrandie occupe toute la mosaïque et les autres tuiles
   // n'ont plus de bouton visible ; l'onglet de la barre fait le même déplacement à toutes les tailles.
-  const tabs = { profile: 1, experience: 2, ai: 3, recommendations: 4 } as const;
+  // Menu : vue d'ensemble, Profil, XP, Projets, IA, Recos (D73 ; Projets, carte 155).
+  const tabs = { profile: 1, experience: 2, projects: 3, ai: 4, recommendations: 5 } as const;
   for (const id of [
     'experience',
+    'projects',
     'ai',
     'recommendations',
     'profile',

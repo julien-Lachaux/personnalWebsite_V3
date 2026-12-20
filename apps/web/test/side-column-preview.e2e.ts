@@ -18,7 +18,7 @@ import {
 const LOCALES = { fr: '/', en: '/en' } as const;
 type LocaleCode = keyof typeof LOCALES;
 
-const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 type Tile = (typeof TILES)[number];
 
 const THEMES = ['clair', 'sombre'] as const;
@@ -105,7 +105,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         const column = await sideColumn(page, target);
         expect(column).toEqual(TILES.filter((id) => id !== target));
         const open = page.locator('.tile-grid__tile--side');
-        await expect(open).toHaveCount(3);
+        await expect(open).toHaveCount(4);
 
         // D76 : au texte agrandi (130 %), l'aperçu limité s'aligne en haut et défile ; il est le seul
         // élément qui défile dans sa tuile.

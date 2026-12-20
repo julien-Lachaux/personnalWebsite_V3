@@ -33,9 +33,9 @@ const LOCALES = {
     path: '/',
     nav: 'Sections',
     overview: 'Vue d’ensemble',
-    tabs: ['Profil', 'XP', 'IA', 'Recos'],
+    tabs: ['Profil', 'XP', 'Projets', 'IA', 'Recos'],
     expand: (name: string) => `Agrandir ${name}`,
-    tileNames: ['Profil', 'Expérience', 'IA', 'Recommandations'],
+    tileNames: ['Profil', 'Expérience', 'Projets', 'IA', 'Recommandations'],
     explore: /Explorer ma méthode IA/,
     toc: 'Sommaire de la page IA',
     contact: 'Lancer l’entretien',
@@ -45,9 +45,9 @@ const LOCALES = {
     path: '/en',
     nav: 'Sections',
     overview: 'Overview',
-    tabs: ['Profile', 'XP', 'AI', 'Recs'],
+    tabs: ['Profile', 'XP', 'Projects', 'AI', 'Recs'],
     expand: (name: string) => `Expand ${name}`,
-    tileNames: ['Profile', 'Experience', 'AI', 'Recommendations'],
+    tileNames: ['Profile', 'Experience', 'Projects', 'AI', 'Recommendations'],
     explore: /Explore my AI method/,
     toc: 'Contents of the AI page',
     contact: 'Start the interview',
@@ -57,7 +57,7 @@ const LOCALES = {
 
 type LocaleCode = keyof typeof LOCALES;
 
-const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 type TileId = (typeof TILES)[number];
 
 interface Box {
@@ -136,7 +136,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       expect(visited).toEqual(names);
 
       if (tabsMode(page)) return;
-      // Mosaïque : les tuiles se lisent au clavier dans l'ordre Profil, XP, IA, Recos.
+      // Mosaïque : les tuiles se lisent au clavier dans l'ordre Profil, XP, Projets, IA, Recos.
       await expect(page.locator('[data-tile]')).toHaveCount(TILES.length);
       const order = await page
         .locator('[data-tile]')
@@ -157,13 +157,16 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       }
     });
 
-    test('hauteur agrandie : toute la zone pour XP et IA', async ({ page }) => {
+    test('hauteur agrandie : toute la zone pour XP, Projets et IA (SPEC v8 § V8-3)', async ({
+      page,
+    }) => {
       if (!(await openMosaic(page, locale.path))) return;
       const grid = await box(page.locator('.tile-grid'));
 
       for (const [id, name] of [
         ['experience', locale.tileNames[1]],
-        ['ai', locale.tileNames[2]],
+        ['projects', locale.tileNames[2]],
+        ['ai', locale.tileNames[3]],
       ] as const) {
         await expand(page, id, locale.expand(name));
         const expanded = await box(tile(page, id));
@@ -187,7 +190,8 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
 
       for (const [id, name] of [
         ['profile', locale.tileNames[0]],
-        ['recommendations', locale.tileNames[3]],
+        ['projects', locale.tileNames[2]],
+        ['recommendations', locale.tileNames[4]],
       ] as const) {
         await expand(page, id, locale.expand(name));
         const xp = tile(page, 'experience');
@@ -234,7 +238,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       if (tabsMode(page)) {
         // Onglet IA : titre h2 visible de 30 px (SPEC v7 § 3.1) ; l'onglet IA est la page.
         const nav = page.getByRole('navigation', { name: locale.nav }).last();
-        for (const [index, id] of [[2, '#section-ai']] as const) {
+        for (const [index, id] of [[3, '#section-ai']] as const) {
           await nav.getByRole('button', { name: locale.tabs[index], exact: true }).click();
           await waitForSettledAnimations(page);
           const heading = page
