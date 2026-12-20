@@ -11,7 +11,7 @@ import TileGrid from './TileGrid.vue';
 // CSS). Sans ce slot, hors colonne latérale ou en mosaïque, rien ne change. Zone simulée de
 // 1280 × 788 px (le DOM de test ne calcule aucune mise en page).
 
-const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 /** Tuiles qui fournissent un aperçu, sauf dans le test qui en prive une. */
 const PREVIEWED: readonly TileId[] = TILES;
 

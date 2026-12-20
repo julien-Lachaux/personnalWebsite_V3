@@ -12,7 +12,7 @@ import TileGrid from './TileGrid.vue';
 // dès le premier placement ; sans bouton rendu (page IA), une ligne. Le DOM de test ne calcule aucune mise
 // en page : zone, observateur et mesures simulés.
 
-const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 const CONTENT = 200;
 
 /** Hauteur du bouton dans le clone mesuré ; mesures relevées (largeur du clone, clone hors écran). */

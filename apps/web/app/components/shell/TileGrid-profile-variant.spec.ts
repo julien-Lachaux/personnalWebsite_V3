@@ -13,7 +13,7 @@ import TileGrid from './TileGrid.vue';
 // de la hauteur disponible (recette du 18 déc. 2026). Le DOM de test ne calcule aucune mise en page :
 // zone, hauteurs des clones et images simulées.
 
-const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 const ZONE: Zone = { width: 1280, height: 788 };
 /** Profil : forme de la mosaïque et forme agrandie, plus haute mais sous la hauteur de la zone. */
 const PROFILE = { short: 300, full: 600 } as const;

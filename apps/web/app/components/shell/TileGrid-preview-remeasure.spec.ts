@@ -13,7 +13,7 @@ import TileGrid from './TileGrid.vue';
 // DOM de test ne calcule aucune mise en page : tailles rapportées par un `ResizeObserver` de remplacement,
 // mesures comptées par les clones hors écran du contenu.
 
-const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 
 /** `ResizeObserver` de remplacement : déclenchement manuel, taille choisie. */
 class FakeResizeObserver {

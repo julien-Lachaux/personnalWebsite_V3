@@ -13,7 +13,7 @@ import TileGrid from './TileGrid.vue';
 // tuile agrandie, dans la même image, sans couper les transitions. Le DOM de test ne calcule aucune mise
 // en page : zone, hauteurs des clones et images simulées.
 
-const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 const ZONE: Zone = { width: 1280, height: 788 };
 /** Hauteurs des contenus : forme courte et forme agrandie de l'IA ; autres. */
 const HEIGHTS = {

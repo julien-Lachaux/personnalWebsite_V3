@@ -14,11 +14,11 @@
 // Mise en page selon la largeur de la page (requête de conteneur `ai-page`, seuil 42 rem), tailles de
 // texte et de cible selon l'écran (1024 px), comme la page v7.
 import { useI18n } from '#imports';
-import { useId } from 'vue';
+import { computed, useId } from 'vue';
 
 import { AI_OVERVIEW_PART_KEYS, partNumber } from '../../composables/ai/ai-parts.js';
 import { type AiPageView } from '../../composables/ai/ai-view.js';
-import { SECTION_FILES } from '../../composables/shell/sections.js';
+import { sectionFile } from '../../composables/shell/sections.js';
 import { useContactLink } from '../../composables/shell/useContactLink.js';
 import BaseButton from '../base/Button.vue';
 import LinkButton from '../base/LinkButton.vue';
@@ -41,10 +41,10 @@ withDefaults(
 
 const emit = defineEmits<{ 'open-projects': [] }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const id = useId();
 const contact = useContactLink();
-const file = SECTION_FILES.ai;
+const file = computed(() => sectionFile('ai', locale.value));
 </script>
 
 <template>
