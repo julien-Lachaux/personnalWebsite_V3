@@ -34,6 +34,40 @@ export function formatPeriod(
   return formatter.format(new Date(dateStart)) + PERIOD_SEPARATOR + end;
 }
 
+/** Mois seul, sans année (« nov. », « Nov »), en UTC : la période courte des projets. */
+function monthOnlyFormatter(locale: Locale): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
+}
+
+/**
+ * Période d'un projet (SPEC v8 § V8-3, planches `S-*`), plus compacte que celle des expériences :
+ * « déc. 2026 – aujourd'hui » en cours ; « nov. – déc. 2026 » dans l'année de début (une fois) ;
+ * « janv. 2017 » quand début et fin tombent le même mois ; sinon « nov. 2026 – mars 2027 ». Dates ISO
+ * `AAAA-MM-JJ` (champs `startedOn` et `endedOn` de l'API, premier jour du mois).
+ */
+export function formatProjectPeriod(
+  startedOn: string,
+  endedOn: string | null,
+  locale: Locale,
+  presentLabel: string,
+): string {
+  const start = new Date(startedOn);
+  if (endedOn === null) {
+    return monthFormatter(locale).format(start) + PERIOD_SEPARATOR + presentLabel;
+  }
+  const end = new Date(endedOn);
+  const sameYear = start.getUTCFullYear() === end.getUTCFullYear();
+  if (!sameYear) {
+    return (
+      monthFormatter(locale).format(start) + PERIOD_SEPARATOR + monthFormatter(locale).format(end)
+    );
+  }
+  if (start.getUTCMonth() === end.getUTCMonth()) return monthFormatter(locale).format(start);
+  return (
+    monthOnlyFormatter(locale).format(start) + PERIOD_SEPARATOR + monthFormatter(locale).format(end)
+  );
+}
+
 /** Données de la ligne « lieu, mode · contrat » d'une expérience (champs de l'API). */
 export interface ExperienceMeta {
   readonly location: string | null;
