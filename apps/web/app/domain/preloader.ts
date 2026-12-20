@@ -345,6 +345,11 @@ export const PRELOADER_ELASTIC_TIMELINE = Object.freeze({
 /** Fermeture de secours : surcouche fermée avant 5 s. */
 export const PRELOADER_ELASTIC_MAX_MS = 4900;
 
+/** Classe posée sur `<html>` quand la pastille « disponible » de la page s'allume (opacité + filter seulement). */
+export const PRELOADER_NEON_AVAILABLE = 'preloader-neon-available';
+/** Classe posée sur `<html>` quand la pastille « senior » de la page s'allume (opacité + filter seulement). */
+export const PRELOADER_NEON_SENIOR = 'preloader-neon-senior';
+
 /** Origine commune de la chorégraphie : le départ réel de l’intro CSS du carré vert.
  * Retourne 0 si aucune animation `site-preloader-intro` n’est trouvée sur l’élément.
  * `now` : valeur de `document.timeline.currentTime` (ms). */

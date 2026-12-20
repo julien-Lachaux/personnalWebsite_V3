@@ -18,8 +18,6 @@
 // lead-architecte.
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 
-import { useI18n } from '#imports';
-
 import { SITE_HANDLE } from '../../composables/shell/sections.js';
 import {
   arcState,
@@ -36,6 +34,8 @@ import {
   PRELOADER_CLASS,
   PRELOADER_ELASTIC_MAX_MS,
   PRELOADER_ELASTIC_TIMELINE,
+  PRELOADER_NEON_AVAILABLE,
+  PRELOADER_NEON_SENIOR,
   PRELOADER_STAGGER,
   radiusState,
   stretchState,
@@ -48,7 +48,6 @@ import {
 /** Texte du bas (carte Trello, D83) : le même en français et en anglais. */
 const PROMPT = '$ ';
 const COMMAND = `npm run ${SITE_HANDLE} --cv`;
-const { t } = useI18n();
 
 const overlay = ref<HTMLElement | null>(null);
 const green = ref<HTMLElement | null>(null);
@@ -57,15 +56,13 @@ const caption = ref<HTMLElement | null>(null);
 const squares = ref<PlannedSquare[]>([]);
 /** Carrés de vol, un par carré qui a une cible, vert compris (rendus au montage). */
 const flights = ref<PlannedSquare[]>([]);
-/** Pastilles néon allumées. */
-const neonAvailable = ref(false);
-const neonSenior = ref(false);
 /** Filet de pâte au décollage (chemin SVG et opacité, animés image par image). */
 const dough = ref<SVGSVGElement | null>(null);
 const doughD = ref('');
 const doughOpacity = ref(0);
 
 const animations: Animation[] = [];
+let observer: MutationObserver | null = null;
 let stopped = false;
 
 function rectOf(element: Element): Rect {
@@ -116,9 +113,21 @@ function close(): void {
 
 function stop(): void {
   stopped = true;
+  observer?.disconnect();
   doughD.value = '';
   doughOpacity.value = 0;
   animations.forEach((animation) => animation.cancel());
+}
+
+/** Observe la classe de la racine : quand le script de tête retire `PRELOADER_CLASS`
+ * (Échap, clic, toucher ou délai de secours), le composant arrête ses animations.
+ * Les autres changements de classe de la racine sont ignorés. */
+function watchRoot(): void {
+  const root = document.documentElement;
+  observer = new MutationObserver(() => {
+    if (!root.classList.contains(PRELOADER_CLASS)) stop();
+  });
+  observer.observe(root, { attributes: true, attributeFilter: ['class'] });
 }
 
 /** Frames d'un saut élastique complet (appel, vol en parabole avec ressort, atterrissage).
@@ -336,12 +345,15 @@ async function start(): Promise<void> {
       );
     }
   }
-  // Pastilles néon : « disponible » à 3,85 s, « senior » 0,28 s après.
+  // Pastilles néon de la page (« disponible · immédiatement » et « senior ») : invisibles
+  // jusqu'à 3,85 s, puis elles s'allument en néon (opacité + filter seulement, aucun décalage de
+  // mise en page) par l'ajout d'une classe sur <html>. « senior » 0,28 s après « disponible ».
+  // Rien ne se déclenche si le préloader a été fermé entre-temps.
   setTimeout(() => {
-    neonAvailable.value = true;
+    if (!stopped) document.documentElement.classList.add(PRELOADER_NEON_AVAILABLE);
   }, PRELOADER_ELASTIC_TIMELINE.neonStart);
   setTimeout(() => {
-    neonSenior.value = true;
+    if (!stopped) document.documentElement.classList.add(PRELOADER_NEON_SENIOR);
   }, PRELOADER_ELASTIC_TIMELINE.neonStart + PRELOADER_ELASTIC_TIMELINE.neonGap);
   // Fondu de la surcouche, puis fermeture.
   play(overlay.value!, [{ opacity: 1 }, { opacity: 0 }], fadeStart, fadeEnd, 'linear')
@@ -356,6 +368,7 @@ onMounted(() => {
     close();
     return;
   }
+  watchRoot();
   void start();
 });
 
@@ -377,20 +390,6 @@ onBeforeUnmount(stop);
     <svg ref="dough" class="site-preloader__dough" :style="{ opacity: doughOpacity }">
       <path :d="doughD" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
     </svg>
-    <div class="site-preloader__pills">
-      <span
-        class="site-preloader__pill site-preloader__pill--available"
-        :class="{ 'site-preloader__pill--on': neonAvailable }"
-        :aria-label="t('preloader.available')"
-        >{{ t('preloader.available') }}</span
-      >
-      <span
-        class="site-preloader__pill site-preloader__pill--senior"
-        :class="{ 'site-preloader__pill--on': neonSenior }"
-        :aria-label="t('preloader.senior')"
-        >{{ t('preloader.senior') }}</span
-      >
-    </div>
     <p ref="caption" class="site-preloader__caption" lang="en">
       <span class="site-preloader__line"
         >{{ PROMPT }}<span class="site-preloader__typed">{{ COMMAND }}</span
@@ -464,30 +463,8 @@ onBeforeUnmount(stop);
   pointer-events: none;
 }
 
-/* Pastilles néon : invisible jusqu'à 3,85 s, puis allumage (opacité + filter seulement). */
-.site-preloader__pills {
-  position: absolute;
-  bottom: 1rem;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  gap: 1rem;
-  opacity: 0;
-}
-
-.site-preloader__pill {
-  opacity: 0;
-  filter: brightness(0.4);
-  transition:
-    opacity 1.3s,
-    filter 1.3s;
-}
-
-.site-preloader__pill--on {
-  opacity: 1;
-  filter: brightness(1);
-}
+/* Pastilles néon de la page : gérées par StatusPill et SeniorBadge via les classes
+   preloader-neon-available / preloader-neon-senior posées sur <html> par le préloader. */
 
 .site-preloader__caption {
   position: absolute;

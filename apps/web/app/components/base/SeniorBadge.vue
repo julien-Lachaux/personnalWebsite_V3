@@ -39,6 +39,18 @@
   white-space: nowrap;
 }
 
+/* Préloader « sauts élastiques » (carte 184) : la pastille « senior » de la page est invisible
+   pendant la surcouche (html.preloading), puis s'allume en néon (opacité + filter seulement, aucun
+   décalage de mise en page) quand le préloader pose preloader-neon-senior sur <html> (0,28 s après
+   « disponible »). Rien sous mouvement réduit (le script de tête ne pose pas preloading). */
+html.preloading .senior-badge {
+  opacity: 0;
+}
+html.preloader-neon-senior .senior-badge {
+  opacity: 1;
+  filter: brightness(1);
+}
+
 /* Lueur tournante (L108-02, docs/05 D64) : un tour en 4 s. `::before` : arc de lumière qui fait le tour
    du contour (dégradé conique tourné par `--glow-a`, masqué sur la bordure) ; `::after` : halo flou
    qui le suit, hors de la pastille (jamais sous le texte), flou de 7 px, débord de 4 px, opacité 0,5

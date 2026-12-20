@@ -113,7 +113,6 @@ const SAME_IN_BOTH = new Map<string, string>([
   ['shell.nav.label', 'Sections'],
   ['shell.sections.experience', 'XP'],
   ['shell.actions.cv', 'CV PDF'],
-  ['shell.preloader.senior', 'senior'],
   ['ai.placeholder.text', 'placeholder'],
 ]);
 
