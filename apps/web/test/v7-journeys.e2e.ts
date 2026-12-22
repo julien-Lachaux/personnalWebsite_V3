@@ -15,8 +15,9 @@ import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.j
 // - la colonne latérale : XP montre d'abord le dernier poste, le schéma IA y est visible (aperçu de la
 //   maquette, D63 et D68) ;
 // - la page IA au clavier : « Explorer » (Entrée) ouvre le bloc et y met le focus, accroche en h2 sans
-//   sommaire, six parties numérotées 01 à 06, Nopillo en dernier, appel final atteint par Tab et aux
-//   couleurs de la section, pas de pastille « à relire » ; titre h2 visible de 30 px de l'onglet IA.
+//   sommaire, six parties numérotées 01 à 06, Nopillo en dernier, « Voir tous les projets » puis appel
+//   final atteints par Tab, ce dernier aux couleurs de la section, pas de pastille « à relire » ; titre
+//   h2 visible de 30 px de l'onglet IA.
 // Le mode se déduit de la largeur du projet : chaque test vérifie le comportement de la sienne.
 
 /** Marge et gouttière de la mosaïque (SPEC v7 § 3.4). */
@@ -39,6 +40,7 @@ const LOCALES = {
     explore: /Explorer ma méthode IA/,
     toc: 'Sommaire de la page IA',
     contact: 'Lancer l’entretien',
+    projects: 'Voir tous les projets',
     toReview: /à relire/i,
   },
   en: {
@@ -51,6 +53,7 @@ const LOCALES = {
     explore: /Explore my AI method/,
     toc: 'Contents of the AI page',
     contact: 'Start the interview',
+    projects: 'See all projects',
     toReview: /to review|à relire/i,
   },
 } as const;
@@ -273,11 +276,13 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       }
       await expect(parts.last()).toHaveAttribute('id', /product$/);
 
-      // Au clavier, le premier contrôle de la page est l'appel final : les parties n'en ont aucun, et
-      // le bouton Projets n'existe pas tant que la section Projets n'est pas affichée.
+      // Au clavier, le premier contrôle de la page est le bouton vers Projets, sous les exemples
+      // (carte 155), puis l'appel final : les autres parties n'en ont aucun.
       const contact = ai.getByRole('link', { name: locale.contact });
       await expect(contact).toHaveCount(1);
-      await expect(ai.locator('.ai-overview__projects')).toHaveCount(0);
+      const projects = ai.getByRole('button', { name: locale.projects, exact: true });
+      await expect(projects).toHaveCount(1);
+      await expect(ai.locator('.ai-overview__projects')).toHaveCount(1);
       await page.evaluate(() => {
         const start = document.querySelector('#section-ai');
         if (start instanceof HTMLElement) {
@@ -285,6 +290,8 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
           start.focus();
         }
       });
+      await page.keyboard.press('Tab');
+      await expect(projects).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(contact).toBeFocused();
 
