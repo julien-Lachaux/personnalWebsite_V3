@@ -6,19 +6,22 @@
 //   emphasis + tail`, `emphasis` en couleur de section, schéma décoratif, chapeau ;
 // - six parties numérotées « 01 » à « 06 » (position dans `AI_OVERVIEW_PART_KEYS`), régions nommées
 //   par leur `h3` (`AiPart`) : où j'en suis, méthode, deux boucles, équipe, exemples, dans le produit ;
-// - sous les exemples, le bouton « Voir tous les projets → » qui ouvre la section Projets (V8-3) :
+// - sous les exemples, le bouton « Voir tous les projets » qui ouvre la section Projets (V8-3) :
 //   événement `open-projects`, bouton rendu seulement quand le parent a une section à ouvrir
-//   (`projectsAvailable`) — jamais de contrôle sans effet ;
+//   (`projectsAvailable`) — jamais de contrôle sans effet. Sa flèche est une icône SVG décorative
+//   comme les autres du site : axe ne mesure pas un texte d'un seul caractère (« → » classé emoji,
+//   `nonBmp`, le contraste du nœud reste « non mesuré ») ; l'icône hérite de la couleur du bouton
+//   (`currentColor`, contraste du texte mesuré par axe) ;
 // - appel final et « Lancer l'entretien » aux couleurs de la section (`mailto:` de
 //   `NUXT_PUBLIC_CONTACT_EMAIL` ; sans adresse valide, pas de lien, comme `ContactButton`).
 // Mise en page selon la largeur de la page (requête de conteneur `ai-page`, seuil 42 rem), tailles de
 // texte et de cible selon l'écran (1024 px), comme la page v7.
 import { useI18n } from '#imports';
-import { useId } from 'vue';
+import { computed, useId } from 'vue';
 
 import { AI_OVERVIEW_PART_KEYS, partNumber } from '../../composables/ai/ai-parts.js';
 import { type AiPageView } from '../../composables/ai/ai-view.js';
-import { SECTION_FILES } from '../../composables/shell/sections.js';
+import { sectionFile } from '../../composables/shell/sections.js';
 import { useContactLink } from '../../composables/shell/useContactLink.js';
 import BaseButton from '../base/Button.vue';
 import LinkButton from '../base/LinkButton.vue';
@@ -41,10 +44,10 @@ withDefaults(
 
 const emit = defineEmits<{ 'open-projects': [] }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const id = useId();
 const contact = useContactLink();
-const file = SECTION_FILES.ai;
+const file = computed(() => sectionFile('ai', locale.value));
 </script>
 
 <template>
@@ -83,7 +86,22 @@ const file = SECTION_FILES.ai;
           @click="emit('open-projects')"
         >
           {{ page.examples.projectsLinkLabel }}
-          <template #trailing>→</template>
+          <template #trailing>
+            <svg
+              aria-hidden="true"
+              focusable="false"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M4 12h16M13 5l7 7-7 7" />
+            </svg>
+          </template>
         </BaseButton>
       </template>
       <AiCardList v-else :items="page.product.items" />

@@ -93,6 +93,9 @@
       "heading": "Postes récents",
       "summary": "{n} expérience depuis {year} | {n} expériences depuis {year}"
     },
+    "projects": {
+      "heading": "Projets en cours"
+    },
     "recommendations": {
       "count": "{n} recommandation publiée sur LinkedIn | {n} recommandations publiées sur LinkedIn"
     }

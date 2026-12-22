@@ -10,17 +10,18 @@ import { expectAxeClean, gotoMounted, waitForSettledAnimations } from './support
 // - bureau (≥ 1024 px) : rectangles des tuiles et de leur contenu avant le montage (application
 //   bloquée : seul le script de thème s'exécute) égaux à ceux d'après le montage, et à ceux de
 //   `computeLayout` (la CSS et la mise en page restent d'accord) ; seul écart admis, celui des tuiles à
-//   hauteur de contenu (SPEC v7 § 4.3 et v8 § V8-4 : Profil, IA en 3 colonnes ; hauteur du contenu
-//   dans la CSS, arrondie au pixel supérieur par la mise en page : moins de 3 px) et de ce qui les suit
-//   dans leur colonne (haut et hauteur de Recos en 3 colonnes) ;
+//   hauteur de contenu (SPEC v7 § 4.3, v8 § V8-3 et § V8-4 : Profil, IA en 3 colonnes, Projets dans la
+//   colonne centrale ; hauteur du contenu dans la CSS, arrondie au pixel supérieur par la mise en page :
+//   moins de 3 px), de ce qui les suit dans leur colonne (Recos sous l'IA en 3 colonnes ; XP au-dessus
+//   du plafond de Projets dans la colonne centrale, aux deux tailles) ;
 // - sans JavaScript (D49) : la page ne défile pas, chaque tuile défile seule, le bouton « agrandir »
 //   reste sans effet ; barres de titre affichées ; axe WCAG 2.2 AA ;
 // - mobile et tablette : le Profil avant le montage à la place exacte de l'onglet Profil monté, sans
 //   décor de tuile ni autre section.
 
-const TILES: readonly TileId[] = ['profile', 'experience', 'ai', 'recommendations'];
+const TILES: readonly TileId[] = ['profile', 'experience', 'projects', 'ai', 'recommendations'];
 /** Tuiles à hauteur de contenu dans la vue d'ensemble, mesurées par la mosaïque. */
-const CONTENT_SIZED: readonly TileId[] = ['profile', 'ai'];
+const CONTENT_SIZED: readonly TileId[] = ['profile', 'ai', 'projects'];
 const PATHS = ['/', '/en'] as const;
 /** Écart admis (px) entre deux rectangles qui doivent être égaux (arrondis du moteur). */
 const SAME = 0.02;
@@ -35,10 +36,16 @@ function tolerance(page: Page, id: TileId, key: 'x' | 'y' | 'width' | 'height'):
   const rounded: Partial<Record<TileId, readonly string[]>> = threeColumns(page)
     ? {
         profile: ['height'],
+        experience: ['height'],
+        projects: ['y', 'height'],
         ai: ['height'],
         recommendations: ['y', 'height'],
       }
-    : { profile: ['height'] };
+    : {
+        profile: ['height'],
+        experience: ['height'],
+        projects: ['y', 'height'],
+      };
   return rounded[id]?.includes(key) === true ? PROFILE_HEIGHT : SAME;
 }
 

@@ -19,7 +19,7 @@ import {
 const LOCALES = { fr: '/', en: '/en' } as const;
 type LocaleCode = keyof typeof LOCALES;
 
-const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 type Tile = (typeof TILES)[number];
 
 /** Sections qui ont un aperçu limité : les quatre (le Statut n'est plus une section, D72). */

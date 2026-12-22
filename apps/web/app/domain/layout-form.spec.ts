@@ -20,11 +20,13 @@ function mosaic(expanded: TileId | null, contentHeight: ContentHeight): MosaicLa
 }
 
 describe('computeLayout : forme du contenu', () => {
-  it('vue d’ensemble : Profil et IA à la hauteur de leur forme courte', () => {
+  it('vue d’ensemble : Profil, IA et Projets à la hauteur de leur forme courte', () => {
     const layout = mosaic(null, forms(5000));
     const short = mosaic(null, () => 100);
 
-    for (const id of ['profile', 'ai'] as const) {
+    // Projets (carte 155) : mesuré dans sa forme de mosaïque (cartes des projets en cours), jamais
+    // dans sa forme agrandie (liste complète), qui prend toute la hauteur agrandie.
+    for (const id of ['profile', 'ai', 'projects'] as const) {
       expect(layout.tiles[id].rect, id).toEqual(short.tiles[id].rect);
     }
   });

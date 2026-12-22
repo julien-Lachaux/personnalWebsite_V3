@@ -24,9 +24,9 @@ const LOCALES = {
   fr: {
     path: '/',
     heading: 'Développeur full-stack',
-    sections: ['Profil', 'Expérience', 'IA', 'Recommandations'],
-    tabs: ['Profil', 'XP', 'IA', 'Recos'],
-    files: ['profil.cv', 'experience.log', 'ia.md', 'recommandations.md'],
+    sections: ['Profil', 'Expérience', 'Projets', 'IA', 'Recommandations'],
+    tabs: ['Profil', 'XP', 'Projets', 'IA', 'Recos'],
+    files: ['profil.cv', 'experience.log', 'projets.md', 'ia.md', 'recommandations.md'],
     skip: 'Aller au contenu',
     panelTrigger: 'Options d’accessibilité',
     panelName: 'Réglages d’accessibilité',
@@ -38,9 +38,9 @@ const LOCALES = {
   en: {
     path: '/en',
     heading: 'Full-stack developer',
-    sections: ['Profile', 'Experience', 'AI', 'Recommendations'],
-    tabs: ['Profile', 'XP', 'AI', 'Recs'],
-    files: ['profil.cv', 'experience.log', 'ia.md', 'recommandations.md'],
+    sections: ['Profile', 'Experience', 'Projects', 'AI', 'Recommendations'],
+    tabs: ['Profile', 'XP', 'Projects', 'AI', 'Recs'],
+    files: ['profile.cv', 'experience.log', 'projects.md', 'ai.md', 'recommendations.md'],
     skip: 'Skip to content',
     panelTrigger: 'Accessibility options',
     panelName: 'Accessibility settings',
@@ -79,7 +79,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       } else {
         await expect(page.locator('.mobile-header, .bottom-nav, .action-bar')).toHaveCount(0);
         await expect(page.locator('.top-bar')).toBeVisible();
-        await expect(page.locator('main section:visible')).toHaveCount(4);
+        await expect(page.locator('main section:visible')).toHaveCount(5);
         await expect(page.locator('#titre-profile')).toBeVisible();
       }
     });
@@ -145,8 +145,14 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         await tabs.nth(2).focus();
         await page.keyboard.press('Space');
         await expect(tabs.nth(2)).toHaveAttribute('aria-current', 'true');
-        await expect(page.locator('#section-ai')).toBeVisible();
+        await expect(page.locator('#section-projects')).toBeVisible();
         await expect(page.locator('.mobile-header')).toContainText(locale.files[2]);
+
+        await tabs.nth(3).focus();
+        await page.keyboard.press('Enter');
+        await expect(tabs.nth(3)).toHaveAttribute('aria-current', 'true');
+        await expect(page.locator('#section-ai')).toBeVisible();
+        await expect(page.locator('.mobile-header')).toContainText(locale.files[3]);
         // h1 toujours présent pour les lecteurs d'écran, masqué visuellement hors du Profil.
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(locale.heading);
       } else {
@@ -181,7 +187,8 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
 
       const cases = [
         { index: 1, color: '--accent', background: null },
-        { index: 2, color: '--ia', background: '--ia-bg' },
+        { index: 2, color: '--accent', background: null },
+        { index: 3, color: '--ia', background: '--ia-bg' },
       ] as const;
       for (const { index, color, background } of cases) {
         const tab = tabs.nth(index + offset);

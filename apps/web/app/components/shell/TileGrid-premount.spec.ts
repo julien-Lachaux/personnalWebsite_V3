@@ -168,10 +168,10 @@ function span(sizes: number[], gap: number, start: number, end: number): [number
   return [before, inside + gap * (end - start - 1)];
 }
 
-/** Groupes de colonnes de `TileGrid`, dans l'ordre des sections (lot 100 ; Profil seul à gauche, V8-4). */
+/** Groupes de colonnes de `TileGrid`, dans l'ordre des sections (lot 100 ; Profil seul à gauche, V8-4 ; XP et Projets au milieu, V8-3). */
 const GROUPS: readonly { name: string; tiles: readonly TileId[] }[] = [
   { name: 'left', tiles: ['profile'] },
-  { name: 'middle', tiles: ['experience'] },
+  { name: 'middle', tiles: ['experience', 'projects'] },
   { name: 'right', tiles: ['ai', 'recommendations'] },
 ];
 
@@ -296,7 +296,7 @@ describe('TileGrid avant le montage : CSS de la page générée et computeLayout
     });
   }
 
-  it('sous 1024 px, aucune grille : la page générée montre les quatre sections dans le flux', () => {
+  it('sous 1024 px, aucune grille : la page générée montre les cinq sections dans le flux', () => {
     expect(cssRects({ width: BREAKPOINTS.portable - 1, height: 800 })).toBeNull();
     const tile = '.tile-grid .tile-grid__tile';
     expect(declarations(tile, BREAKPOINTS.portable - 1)['display']).toBe('block');

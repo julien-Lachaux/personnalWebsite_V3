@@ -18,16 +18,24 @@
 //   complète dans la tuile agrandie et dans l'onglet (`expanded` du slot) : `AiTile` / `AiOverviewPage`. Le
 //   bouton « Explorer » de la tuile IA ouvre la section (`open` du slot :
 //   tuile agrandie, ou onglet IA). En colonne latérale (`side` du slot), la tuile IA est un aperçu
-//   (D68) : étiquette, schéma (D63) et bouton, sans accroche ni phrase.
-// - Colonne latérale (D76, SPEC v8 § V8-5) : Profil, XP, IA et Recos y montrent leur aperçu limité
-//   (slots `<section>-preview`), à la place de leur corps ; le contenu de la tuile reste monté, dans sa
-//   forme de la mosaïque. L'aperçu XP et la citation de l'aperçu Recos sont tirés des données
-//   (`experiencePreview` sur le contrat, `previewQuote` désignée par `RECOMMENDATION_PREVIEW`).
+//   (D68) : étiquette, schéma (D63) et bouton, sans accroche ni phrase. Le bouton « Voir tous les
+//   projets » de la page IA (SPEC v8 § V8-8) ouvre la section Projets (`openSection` de la coquille,
+//   SPEC v8 § V8-3) ; le bouton n'est rendu que s'il y a des projets.
+// - Projets (D74, carte 155) : les projets en cours en cartes dans la tuile de la mosaïque
+//   (`ProjectsTile`, le bouton « Voir les N projets » ouvre la tuile agrandie), la liste complète en
+//   deux groupes dans la tuile agrandie et l'onglet (`ProjectsSection`) ; aperçu limité en colonne
+//   latérale (D76, `ProjectsPreview`).
+// - Colonne latérale (D76, SPEC v8 § V8-5) : Profil, XP, Projets, IA et Recos y montrent leur aperçu
+//   limité (slots `<section>-preview`), à la place de leur corps ; le contenu de la tuile reste monté,
+//   dans sa forme de la mosaïque. L'aperçu XP et la citation de l'aperçu Recos sont tirés des données
+//   (`experiencePreview` sur le contrat, `previewQuote` désignée par `RECOMMENDATION_PREVIEW`) ;
+//   l'aperçu Projets montre les projets en cours (`ProjectsPreview`).
 // - IA absente (`view.ai` nul, l'API ne sert pas de section IA) : le placeholder terminal (D27, D28), dans
 //   la tuile comme dans l'onglet, jamais une tuile ou un onglet vide.
 import { computed, useTemplateRef } from 'vue';
 import { useI18n, useLocalePath } from '#imports';
 
+import { type SectionId } from '../../composables/shell/sections.js';
 import { usePageSeo } from '../../composables/seo/useSeo.js';
 import { useCv } from '../../composables/use-cv.js';
 import { mapCv } from '../../data/map-cv.js';
@@ -42,6 +50,9 @@ import ExperiencePreview from '../experience/ExperiencePreview.vue';
 import ExperienceSection from '../experience/ExperienceSection.vue';
 import ProfilePreview from '../profile/ProfilePreview.vue';
 import ProfileSection from '../profile/ProfileSection.vue';
+import ProjectsPreview from '../projects/ProjectsPreview.vue';
+import ProjectsSection from '../projects/ProjectsSection.vue';
+import ProjectsTile from '../projects/ProjectsTile.vue';
 import RecommendationsPreview from '../recommendations/RecommendationsPreview.vue';
 import RecommendationsSection from '../recommendations/RecommendationsSection.vue';
 import AppShell from '../shell/AppShell.vue';
@@ -74,6 +85,17 @@ const experience = useTemplateRef<ExperienceSectionExposed>('experience');
 /** Zone qui défile de la section Expérience (nulle avant le montage). */
 const scrollers = computed(() => ({ experience: experience.value?.scroller ?? null }));
 
+/** Ce que la coquille expose (`defineExpose`) : ouvrir une section depuis la page IA. */
+interface AppShellExposed {
+  openSection(id: SectionId): void;
+}
+
+const shell = useTemplateRef<AppShellExposed>('shell');
+/** Le bouton « Voir tous les projets » de la page IA ouvre la section Projets. */
+function openProjects(): void {
+  shell.value?.openSection('projects');
+}
+
 // Titre et description de la page, tirés de la vue (nom et intitulé du CV, lot F11, RC-5) : aucun nom
 // écrit dans les libellés.
 usePageSeo(() => ({
@@ -87,6 +109,7 @@ usePageSeo(() => ({
 
 <template>
   <AppShell
+    ref="shell"
     :heading="view.profile.title"
     :cv-path="view.profile.cvPath"
     :declaration-url="localePath('/accessibilite')"
@@ -110,6 +133,10 @@ usePageSeo(() => ({
         :techs="view.techs"
       />
     </template>
+    <template #projects="{ expanded, open }">
+      <ProjectsSection v-if="expanded" :projects="view.projects" />
+      <ProjectsTile v-else :projects="view.projects" @open="open" />
+    </template>
     <template #recommendations>
       <RecommendationsSection
         :recommendations="view.recommendations"
@@ -118,7 +145,12 @@ usePageSeo(() => ({
     </template>
     <template #ai="{ expanded, side, open }">
       <AiPlaceholder v-if="view.ai === null" />
-      <AiOverviewPage v-else-if="expanded" :page="view.ai.page" />
+      <AiOverviewPage
+        v-else-if="expanded"
+        :page="view.ai.page"
+        :projects-available="view.projects.length > 0"
+        @open-projects="openProjects"
+      />
       <AiTile v-else :tile="view.ai.tile" :side="side" @explore="open" />
     </template>
     <template #profile-preview>
@@ -126,6 +158,9 @@ usePageSeo(() => ({
     </template>
     <template #experience-preview>
       <ExperiencePreview :preview="experienceOverview" />
+    </template>
+    <template #projects-preview>
+      <ProjectsPreview :projects="view.projects" />
     </template>
     <template v-if="view.ai !== null" #ai-preview="{ open }">
       <AiPreview :tile="view.ai.tile" @explore="open" />

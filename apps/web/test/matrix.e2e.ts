@@ -14,14 +14,14 @@ const LOCALES = {
   fr: {
     path: '/',
     nav: 'Sections',
-    tabs: ['Profil', 'XP', 'IA', 'Recos'],
+    tabs: ['Profil', 'XP', 'Projets', 'IA', 'Recos'],
     expand: /^Agrandir /,
     collapse: /^Réduire /,
   },
   en: {
     path: '/en',
     nav: 'Sections',
-    tabs: ['Profile', 'XP', 'AI', 'Recs'],
+    tabs: ['Profile', 'XP', 'Projects', 'AI', 'Recs'],
     expand: /^Expand /,
     collapse: /^Collapse /,
   },
@@ -36,8 +36,8 @@ const PALETTES = [
   { name: 'sombre renforcé', theme: 'sombre', highContrast: true },
 ] as const;
 
-const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
-const SECTIONS = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
+const SECTIONS = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 
 for (const code of Object.keys(LOCALES) as LocaleCode[]) {
   const locale = LOCALES[code];

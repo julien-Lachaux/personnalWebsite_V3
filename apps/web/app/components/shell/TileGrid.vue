@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Mosaïque des tuiles du bureau (lot F6, COMPOSANTS « TileGrid », SPEC v7 § 3.3 à § 4.4, SPEC v8
-// § V8-1 et § V8-2) : les sections dans des `BaseTile` (`profil.cv`, `experience.log`, `ia.md`,
-// `recommandations.md` ; Statut n'est plus une tuile, D72), placées en absolu dans la zone sous la barre du haut selon `computeLayout`
+// § V8-1, § V8-2 et § V8-3) : les sections dans des `BaseTile` (`profil.cv`, `experience.log`,
+// `projets.md`, `ia.md`, `recommandations.md` ; Statut n'est plus une tuile, D72 ; Projets, D74 et
+// carte 155), placées en absolu dans la zone sous la barre du haut selon `computeLayout`
 // (`useMosaic`). Composant partagé de la coquille, réservé au lead-architecte ; `AppShell` le rend à partir de 1024 px.
 //
 // - Zone : la taille de la racine, posée sur tout son parent positionné (le `<main>` de la coquille :
@@ -17,8 +18,8 @@
 //   utile ; taille de texte normale, jamais réduit ; il défile comme IA et Recos quand son contenu
 //   dépasse la tuile.
 // - XP : la tuile ne défile pas, la liste de la section défile seule (hauteur définie par la tuile).
-// - Tuile agrandie (D68, décision de Julien du 14 déc. 2026) : les trois autres tuiles sont des aperçus
-//   de même hauteur dans la colonne latérale, dans l'ordre des sections. Chaque aperçu est rogné, sans
+// - Tuile agrandie (D68, décision de Julien du 14 déc. 2026) : les quatre autres tuiles sont des
+//   aperçus de même hauteur dans la colonne latérale, dans l'ordre des sections. Chaque aperçu est rogné, sans
 //   défilement ni barre ni arrêt de tabulation sur le corps ; son contenu reste lu et atteignable, son
 //   bouton l'agrandit. XP y masque sa zone de filtre (SPEC v7 § 13.6) ; l'IA y garde étiquette, schéma
 //   (D63) et bouton, sans accroche ni phrase.
@@ -76,7 +77,7 @@ import {
 } from 'vue';
 import { useI18n } from '#imports';
 
-import { SECTION_FILES, type SectionSlotProps } from '../../composables/shell/sections.js';
+import { sectionFile, type SectionSlotProps } from '../../composables/shell/sections.js';
 import { useMosaic } from '../../composables/shell/useMosaic.js';
 import { useTileFocusOrder } from '../../composables/shell/useTileFocusOrder.js';
 import type { TileId } from '../../domain/layout-types.js';
@@ -95,24 +96,26 @@ type TileSlotProps = Pick<SectionSlotProps, 'expanded' | 'side'>;
 const slots = defineSlots<{
   profile(props: TileSlotProps): unknown;
   experience(props: TileSlotProps): unknown;
+  projects(props: TileSlotProps): unknown;
   recommendations(props: TileSlotProps): unknown;
   ai(props: TileSlotProps): unknown;
   /** Aperçus limités de la colonne latérale (D76), facultatifs. */
   'profile-preview'?(props: Record<string, never>): unknown;
   'experience-preview'?(props: Record<string, never>): unknown;
+  'projects-preview'?(props: Record<string, never>): unknown;
   'recommendations-preview'?(props: Record<string, never>): unknown;
   'ai-preview'?(props: Record<string, never>): unknown;
 }>();
 
 /** Tuiles dont la hauteur de contenu compte dans la mise en page (XP prend toujours sa place). */
-const MEASURED: readonly TileId[] = ['profile', 'recommendations', 'ai'];
+const MEASURED: readonly TileId[] = ['profile', 'recommendations', 'ai', 'projects'];
 /**
  * Colonnes de la vue d'ensemble, dans l'ordre des sections (`TILE_ORDER`, ordre de tabulation) : Profil
- * à gauche, XP au milieu, IA et Recos à droite.
+ * à gauche, XP et Projets au milieu, IA et Recos à droite.
  */
 const GROUPS: readonly { name: string; tiles: readonly TileId[] }[] = [
   { name: 'left', tiles: ['profile'] },
-  { name: 'middle', tiles: ['experience'] },
+  { name: 'middle', tiles: ['experience', 'projects'] },
   { name: 'right', tiles: ['ai', 'recommendations'] },
 ];
 /** Les cinq tuiles, dans l'ordre des colonnes. */
@@ -120,15 +123,16 @@ const TILE_IDS = GROUPS.flatMap((group) => group.tiles);
 /** Réglages de `<html>` qui changent la composition du texte. */
 const TEXT_ATTRIBUTES = ['data-text-size', 'data-font', 'data-spacing'];
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const root = ref<HTMLElement | null>(null);
 const contents: Partial<Record<TileId, HTMLElement>> = {};
 /**
  * Tuiles dont le contenu change quand elles sont agrandies (slots de `HomePage`) : IA (page à la place
- * de la tuile) et Profil (parcours et stack seulement dans la forme agrandie, D85).
+ * de la tuile), Profil (parcours et stack seulement dans la forme agrandie, D85) et Projets (cartes des
+ * projets en cours dans la tuile, liste complète agrandie, SPEC v8 § V8-3).
  */
-const VARIANT: readonly TileId[] = ['ai', 'profile'];
+const VARIANT: readonly TileId[] = ['ai', 'profile', 'projects'];
 /** Bouton « Explorer » de la tuile IA (classe de AiTile, comme la CSS du pied) et sa hauteur. */
 const AI_BUTTON = '.ai-tile__button';
 let aiButton: Element | null = null;
@@ -384,7 +388,7 @@ onBeforeUnmount(() => {
         }"
         v-bind="placement(id)"
         :data-tile="id"
-        :title="SECTION_FILES[id]"
+        :title="sectionFile(id, locale)"
         :label="t(`shell.headings.${id}`)"
         :expanded="expanded === id"
         :expand-label="t('common.expand', { name: t(`shell.headings.${id}`) })"
@@ -463,10 +467,12 @@ onBeforeUnmount(() => {
   }
 }
 
-/* Profil, XP et Recos (L106-08, carte 144) : même mécanique, tokens `--file-*` de control-tokens.css,
-   violets en thème sombre, barre lilas du handoff en clair. */
+/* Profil, XP, Projets et Recos (L106-08, carte 144 ; Projets, SPEC v8 § V8-3 « barre de titre
+   violette ») : même mécanique, tokens `--file-*` de control-tokens.css, violets en thème sombre,
+   barre lilas du handoff en clair. */
 .tile-grid .tile-grid__tile[data-tile='profile'] :deep(.tile__bar),
 .tile-grid .tile-grid__tile[data-tile='experience'] :deep(.tile__bar),
+.tile-grid .tile-grid__tile[data-tile='projects'] :deep(.tile__bar),
 .tile-grid .tile-grid__tile[data-tile='recommendations'] :deep(.tile__bar) {
   border-bottom-color: var(--file-line);
   background-color: var(--file-bar);
@@ -474,12 +480,14 @@ onBeforeUnmount(() => {
 
 .tile-grid .tile-grid__tile[data-tile='profile'] :deep(.tile__prompt),
 .tile-grid .tile-grid__tile[data-tile='experience'] :deep(.tile__prompt),
+.tile-grid .tile-grid__tile[data-tile='projects'] :deep(.tile__prompt),
 .tile-grid .tile-grid__tile[data-tile='recommendations'] :deep(.tile__prompt) {
   color: var(--file-prompt);
 }
 
 .tile-grid .tile-grid__tile[data-tile='profile'] :deep(.tile__title),
 .tile-grid .tile-grid__tile[data-tile='experience'] :deep(.tile__title),
+.tile-grid .tile-grid__tile[data-tile='projects'] :deep(.tile__title),
 .tile-grid .tile-grid__tile[data-tile='recommendations'] :deep(.tile__title) {
   color: var(--file-title);
 }
@@ -623,14 +631,40 @@ onBeforeUnmount(() => {
   .tile-grid:not(.tile-grid--placed) [data-tile='profile'] :deep(.tile__body) {
     flex: 0 1 auto;
   }
+
+  /* Colonne centrale (XP + Projets, SPEC v8 § V8-3, D74 ; D86 aux deux tailles) : XP en haut sur la
+     place restante, Projets dessous à la hauteur de son contenu plafonnée à 45 % de cette colonne
+     (`PROJECTS_MAX_SHARE`) ; sans mesure, Projets prend son plafond, comme `computeLayout`. */
+  .tile-grid:not(.tile-grid--placed) .tile-grid__group--middle {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .tile-grid:not(.tile-grid--placed) [data-tile='experience'] {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .tile-grid:not(.tile-grid--placed) [data-tile='projects'] {
+    flex: 0 0 auto;
+    min-width: 0;
+    min-height: 0;
+    max-height: calc(100% * 0.45);
+    max-height: round(100% * 0.45, 1px);
+  }
 }
 
-/* 2 colonnes (1024 à 1199 px, SPEC v7 § 3.3) : le Profil dans la colonne de 360 px ; XP en haut sur
-   56 % de la hauteur (gouttière déduite), IA et Recos dessous, à parts égales. */
+/* 2 colonnes (1024 à 1199 px, SPEC v7 § 3.3 ; tuile Projets sous XP, D86 — taille non dessinée par
+   les planches) : le Profil dans la colonne de 360 px ; la rangée IA + Recos prend 44 % de la hauteur
+   utile, la colonne centrale (XP + Projets) les 56 % moins une gouttière. Sans mesure, Projets prend
+   son plafond (45 % de sa colonne), comme `computeLayout`. */
 @media (min-width: 1024px) and (max-width: 1199px) {
   .tile-grid:not(.tile-grid--placed) {
-    grid-template-rows: 56fr 44fr;
-    grid-template-rows: round((100% - 12px) * 0.56, 1px) 1fr;
+    grid-template-rows: 1fr calc(100% * 0.44);
     grid-template-columns: 360px 1fr 1fr;
     grid-template-columns: 360px round((100% - 384px) / 2, 1px) 1fr;
   }
@@ -639,7 +673,7 @@ onBeforeUnmount(() => {
     grid-area: 1 / 1 / 3 / 2;
   }
 
-  .tile-grid:not(.tile-grid--placed) [data-tile='experience'] {
+  .tile-grid:not(.tile-grid--placed) .tile-grid__group--middle {
     grid-area: 1 / 2 / 2 / 4;
   }
 
@@ -669,7 +703,7 @@ onBeforeUnmount(() => {
     grid-area: 1 / 1 / 2 / 2;
   }
 
-  .tile-grid:not(.tile-grid--placed) [data-tile='experience'] {
+  .tile-grid:not(.tile-grid--placed) .tile-grid__group--middle {
     grid-area: 1 / 2 / 2 / 3;
   }
 
@@ -713,7 +747,7 @@ onBeforeUnmount(() => {
   }
 }
 
-/* Avant le montage, sous 1024 px (la coquille n'a pas encore choisi les onglets) : les quatre sections
+/* Avant le montage, sous 1024 px (la coquille n'a pas encore choisi les onglets) : les cinq sections
    l'une sous l'autre (Profil en haut, à la place de l'onglet Profil), sans décor ni défilement propre,
    dans le flux de <main>. */
 @media (max-width: 1023px) {
@@ -732,7 +766,7 @@ onBeforeUnmount(() => {
     box-shadow: none;
   }
 
-  /* Les trois autres sections suivent le Profil dans le flux : sans JavaScript, la navigation du bas
+  /* Les quatre autres sections suivent le Profil dans le flux : sans JavaScript, la navigation du bas
      ne fonctionne pas et tout le contenu doit rester lisible. Le montage les retire. */
   .tile-grid .tile-grid__tile:not([data-tile='profile']) {
     margin-top: var(--tile-padding);
