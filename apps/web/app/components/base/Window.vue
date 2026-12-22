@@ -24,8 +24,11 @@ const props = withDefaults(
     /** Nom de fichier affiché dans la barre de titre, sans le `>_` (ex. `contact.sh`). */
     title: string;
     closeLabel: string;
-    /** Bordure et ombre : accent (formulaire) ou néon (easter egg). */
-    tone?: 'accent' | 'neon';
+    /**
+     * Bordure et ombre : accent (formulaire), néon (easter egg) ou vert (fiche `contact.sh`, D87 :
+     * barre ton sur ton, fenêtre large et centrée sur un fond uni, croix dessinée).
+     */
+    tone?: 'accent' | 'neon' | 'green';
     closeOnScrim?: boolean;
     /** Élément à refocaliser à la fermeture, si ce n'est pas celui qui avait le focus à l'ouverture. */
     returnFocusTo?: HTMLElement | null | undefined;
@@ -156,7 +159,7 @@ onBeforeUnmount(deactivate);
 
 <template>
   <Teleport to="body">
-    <div v-if="open" class="window-layer">
+    <div v-if="open" class="window-layer" :class="{ 'window-layer--green': tone === 'green' }">
       <button
         v-if="closeOnScrim"
         type="button"
@@ -185,7 +188,22 @@ onBeforeUnmount(deactivate);
             :aria-label="closeLabel"
             @click="close"
           >
-            <span aria-hidden="true">×</span>
+            <svg
+              v-if="tone === 'green'"
+              class="window__cross"
+              aria-hidden="true"
+              focusable="false"
+              width="18"
+              height="18"
+              viewBox="0 0 18 18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <path d="M4 4l10 10M14 4L4 14" />
+            </svg>
+            <span v-else aria-hidden="true">×</span>
           </button>
         </div>
         <div ref="body" class="window__body"><slot /></div>
@@ -293,5 +311,59 @@ onBeforeUnmount(deactivate);
 .window__body {
   min-height: 0;
   overflow-y: auto;
+}
+
+/* Fiche `contact.sh` (SPEC v8 § V8-6 et maquettes `design/handoff-v8/contact/`). */
+.window-layer--green {
+  align-items: center;
+  padding: 0.75rem;
+}
+
+.window-layer--green .window-layer__scrim {
+  background-color: var(--bg);
+}
+
+.window--green {
+  width: min(100%, 42.5rem);
+  border-color: var(--line);
+}
+
+.window--green .window__bar {
+  height: 3rem;
+  border-bottom-color: var(--contact-line);
+  background-color: var(--contact-bar);
+  font-size: var(--font-size-meta);
+}
+
+.window--green .window__prompt {
+  color: var(--contact-prompt);
+}
+
+.window--green .window__title {
+  color: var(--contact-title);
+  font-weight: 500;
+}
+
+.window--green .window__close {
+  width: 3rem;
+  height: 3rem;
+  border-inline-start-color: var(--contact-line);
+  color: var(--contact-title);
+}
+
+.window__cross {
+  display: block;
+  margin: auto;
+  transition: transform var(--dur-contact-hover) var(--ease-contact);
+}
+
+.window__close:focus-visible .window__cross {
+  transform: rotate(90deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .window__close:hover .window__cross {
+    transform: rotate(90deg);
+  }
 }
 </style>
