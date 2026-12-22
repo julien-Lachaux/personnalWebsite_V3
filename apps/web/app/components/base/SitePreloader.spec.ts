@@ -376,4 +376,49 @@ describe('SitePreloader : sauts élastiques (carte 184)', () => {
 
     await vi.waitFor(() => expect(playedLength()).toBeGreaterThan(0), { timeout: 5000 });
   });
+
+  it('chaque carré de vol a sa propre animation d’envol (pas seulement le vert)', async () => {
+    document.documentElement.classList.add(PRELOADER_CLASS);
+
+    add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
+    // Deux fenêtres cibles : chacune reçoit son propre carré de vol.
+    add('section', { 'data-tile': 'profile' }, [100, 400, 300, 200]);
+    add('section', { 'data-tile': 'status', id: 'section-status' }, [600, 100, 300, 200]);
+
+    const wrapper = await mountSuspended(SitePreloader);
+    await settle();
+    await flush();
+
+    await vi.waitFor(() => expect(playedLength()).toBeGreaterThan(0), { timeout: 5000 });
+
+    // Le vert et chaque carré de vol ont chacun leurs propres animations.
+    const elementsAnimated = new Set(played.map((a) => a.element));
+    expect(elementsAnimated.size).toBeGreaterThan(1);
+
+    // Le filet SVG est rendu pour chaque décollage.
+    const overlayElement = wrapper.get('.site-preloader').element;
+    expect(overlayElement.querySelectorAll('.site-preloader__dough').length).toBeGreaterThan(0);
+  });
+
+  it('retour immédiat après Échap : pastilles visibles tout de suite', async () => {
+    document.documentElement.classList.add(PRELOADER_CLASS);
+
+    add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
+    add('section', { 'data-tile': 'profile' }, [100, 400, 300, 200]);
+
+    await mountSuspended(SitePreloader);
+    await settle();
+    await flush();
+
+    await vi.waitFor(() => expect(playedLength()).toBeGreaterThan(0), { timeout: 5000 });
+
+    // Avant le délai de néon, les pastilles sont éteintes.
+    expect(document.documentElement.classList).not.toContain(PRELOADER_NEON_AVAILABLE);
+    expect(document.documentElement.classList).not.toContain(PRELOADER_NEON_SENIOR);
+
+    // Échap : les pastilles s'allument immédiatement.
+    document.documentElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(document.documentElement.classList).toContain(PRELOADER_NEON_AVAILABLE);
+    expect(document.documentElement.classList).toContain(PRELOADER_NEON_SENIOR);
+  });
 });

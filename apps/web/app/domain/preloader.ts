@@ -561,6 +561,63 @@ export function arcState(
   return { x: arc, y: 0 };
 }
 
+/** Frames d'envol vers une cible, de la place de départ vers la cible.
+ * `startX`/`startY` : décalage depuis la cible vers la place de départ (l'élément est
+ * positionné par `top`/`left` sur la cible, `translate` le ramène à sa place de départ).
+ * À u = 0 : l'élément est à sa place de départ ; à u = 1 : il est sur sa cible.
+ * Partie basse : chute avec gravité ; partie haute : courbe de Hermite.
+ * Petits arcs perpendiculaires en sinus, amplitude 18 % de la distance (au plus 2,2 S).
+ * t en ms. */
+export function flyToFrames(
+  squareSide: number,
+  startX: number,
+  startY: number,
+  target: Rect | null,
+  duration: number,
+  down: boolean,
+  v0: number,
+  sens: number,
+): Frame[] {
+  if (!target) return [];
+  const fullDistX = -startX;
+  const fullDistY = -startY;
+  const dist = Math.hypot(fullDistX, fullDistY);
+  const amplitude = Math.min(ARC_RATIO * dist, ARC_MAX * squareSide) * sens;
+  const nx = dist ? -(fullDistY / dist) : 0;
+  const ny = dist ? fullDistX / dist : 0;
+  const frames: Frame[] = [];
+  const steps = Math.ceil(duration / 10);
+  for (let k = 0; k <= steps; k++) {
+    const u = k / steps;
+    const sm = u * u * (3 - 2 * u);
+    let baseX: number;
+    let baseY: number;
+    if (down) {
+      const T = duration;
+      baseX = fullDistX * u;
+      baseY = v0 * T * u + (fullDistY - v0 * T) * u * u;
+    } else {
+      baseX = fullDistX * sm;
+      const h = hermiteState(u * duration, duration, 0, fullDistY, v0, 0);
+      baseY = h.y;
+    }
+    const arc = amplitude * Math.sin(Math.PI * u);
+    const translateX = Math.round((startX + baseX + nx * arc) * 10) / 10;
+    const translateY = Math.round((startY + baseY + ny * arc) * 10) / 10;
+    const scaleX = 1 + (target.width / squareSide - 1) * sm;
+    const scaleY = 1 + (target.height / squareSide - 1) * sm;
+    const radius = RADIUS_AIR * squareSide + (target.width / 2 - RADIUS_AIR * squareSide) * sm;
+    frames.push({
+      offset: u,
+      transform: `translate(${translateX}px, ${translateY}px) scale(${scaleX}, ${scaleY})`,
+      borderRadius: `${radius}px`,
+      opacity: 1,
+      easing: 'linear',
+    });
+  }
+  return frames;
+}
+
 /** Filet de pâte étirée au décollage.
  * Entre le sol et le bas de la forme, un filet (fond et bordure, côtés seulement) qui s'affine au centre
  * avec des arcs (tangentes horizontales aux deux bouts, verticales au milieu), jusqu'à 2 px,
@@ -654,11 +711,12 @@ export function neonState(t: number, duration: number): NeonState {
     { f: 0.68, opacity: 0.55, brightness: 0.8 },
     { f: 1.0, opacity: 1, brightness: 1 },
   ];
-  // Interpolation linéaire par morceaux entre les points clés.
+  // Interpolation linéaire par morceaux entre les points clés (0 <= u < 1).
+  // u = 1 exactement échappe à tous les intervalles et est géré après la boucle.
   for (let i = 0; i < keys.length - 1; i++) {
     const a = keys[i]!;
     const b = keys[i + 1]!;
-    if (u >= a.f && u <= b.f) {
+    if (u >= a.f && u < b.f) {
       const local = (u - a.f) / (b.f - a.f);
       return {
         opacity: a.opacity + (b.opacity - a.opacity) * local,
@@ -666,5 +724,7 @@ export function neonState(t: number, duration: number): NeonState {
       };
     }
   }
-  return { opacity: keys[keys.length - 1]!.opacity, brightness: keys[keys.length - 1]!.brightness };
+  // u = 1 : dernier point clé (allumé franc).
+  const last = keys[keys.length - 1]!;
+  return { opacity: last.opacity, brightness: last.brightness };
 }

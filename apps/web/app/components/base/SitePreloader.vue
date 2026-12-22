@@ -3,12 +3,12 @@
 // app.vue sur chaque page, affichée seulement si le script de tête (`domain/preloader-script.ts`)
 // a posé `PRELOADER_CLASS` sur `<html>` avant le premier affichage ; sans JavaScript ou avec moins
 // d'animations, elle reste cachée. Dès le montage, le composant relève dans le DOM la navigation et
-// les fenêtres, calcule le plan (`planPreloader`) et anime les carrés par l'API Web Animations,
+// les fenêtres, calcule le plan (`planPreloader`) et anime chaque carré par l'API Web Animations,
 // `transform` et `opacity` seulement (technique FLIP) : 3 sauts élastiques (appel, vol en parabole
 // avec ressort amorti, atterrissage), le 3e saut se prolonge en envol vers chaque fenêtre sans
 // atterrissage (chute avec gravité vers le bas, courbe de Hermite vers le haut, petits arcs en
-// sinus), puis fondu de la surcouche. Filet de pâte en SVG au décollage, pastilles néon
-// « disponible · immédiatement » et « senior » qui s'allument à partir de 3,85 s.
+// sinus), puis fondu de la surcouche. Filet de pâte en SVG au décollage de chaque forme,
+// pastilles néon « disponible · immédiatement » et « senior » qui s'allument à partir de 3,85 s.
 // Chaque carré autre que le vert part `PRELOADER_STAGGER` ms après le précédent (maquettes).
 // Les jalons sont comptés depuis le départ de l'intro CSS du vert (`originOf`).
 //
@@ -20,15 +20,15 @@ import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 
 import { SITE_HANDLE } from '../../composables/shell/sections.js';
 import {
-  arcState,
   crouchState,
   doughState,
-  fallState,
-  hermiteState,
+  flyToFrames,
   jumpArc,
   JUMP1_HEIGHT,
   JUMP2_HEIGHT_MAX,
+  JUMP3_HEIGHT,
   landState,
+  neonState,
   originOfIntro,
   planPreloader,
   PRELOADER_CLASS,
@@ -54,12 +54,8 @@ const green = ref<HTMLElement | null>(null);
 const caption = ref<HTMLElement | null>(null);
 /** Carrés du rang autres que le vert, dans l'ordre du rang (rendus au montage). */
 const squares = ref<PlannedSquare[]>([]);
-/** Carrés de vol, un par carré qui a une cible, vert compris (rendus au montage). */
-const flights = ref<PlannedSquare[]>([]);
-/** Filet de pâte au décollage (chemin SVG et opacité, animés image par image). */
-const dough = ref<SVGSVGElement | null>(null);
-const doughD = ref('');
-const doughOpacity = ref(0);
+/** Filets de pâte au décollage, un par événement de décollage (vert, rang, envol). */
+const doughs = ref<{ d: string; opacity: number }[]>([]);
 
 const animations: Animation[] = [];
 let observer: MutationObserver | null = null;
@@ -84,7 +80,7 @@ function windowsOf(): PreloaderWindow[] {
   return [];
 }
 
-/** Origine commune de la chorégraphie : le départ réel de l’intro CSS du carré vert. */
+/** Origine commune de la chorégraphie : le départ réel de l'intro CSS du carré vert. */
 let origin = 0;
 
 /** Lance une animation sur l'horloge du document, comptée depuis l'origine de la chorégraphie. */
@@ -114,8 +110,7 @@ function close(): void {
 function stop(): void {
   stopped = true;
   observer?.disconnect();
-  doughD.value = '';
-  doughOpacity.value = 0;
+  doughs.value = [];
   animations.forEach((animation) => animation.cancel());
 }
 
@@ -130,20 +125,22 @@ function watchRoot(): void {
   observer.observe(root, { attributes: true, attributeFilter: ['class'] });
 }
 
-/** Frames d'un saut élastique complet (appel, vol en parabole avec ressort, atterrissage).
- * Retourne une image clé par étape de 10 ms pour que le composant puisse l'interpoler
- * via l'API Web Animations. t en ms, S : côté du carré (px). */
-function jumpFrames(squareSide: number, height: number): Frame[] {
-  const { jump1, jump2, jump3 } = PRELOADER_ELASTIC_TIMELINE;
-  const total =
-    jump1.crouch +
-    jump1.air +
-    jump1.land +
-    jump2.crouch +
-    jump2.air +
-    jump2.land +
-    jump3.crouch +
-    jump3.air;
+/** Rectangle de la place d'un carré dans le rang, à partir du carré central affiché. */
+function rowRect(center: Rect, square: PlannedSquare, scale: number): Rect {
+  const width = center.width * scale;
+  const height = center.height * scale;
+  return {
+    x: center.x + center.width / 2 + square.offset - width / 2,
+    y: center.y + center.height / 2 - height / 2,
+    width,
+    height,
+  };
+}
+
+/** Frames du saut 1 (cercle vert seul) : vol vertical au centre, sans déplacement horizontal. */
+function jump1Frames(squareSide: number, height: number): Frame[] {
+  const { jump1 } = PRELOADER_ELASTIC_TIMELINE;
+  const total = jump1.crouch + jump1.air + jump1.land;
   const frames: Frame[] = [];
   const steps = Math.ceil(total / 10);
   for (let k = 0; k <= steps; k++) {
@@ -151,8 +148,8 @@ function jumpFrames(squareSide: number, height: number): Frame[] {
     let scaleX = 1;
     let scaleY: number;
     let translateY = 0;
-    let radius = squareSide / 2;
     let translateYStr = '0%';
+    let radius = squareSide / 2;
 
     if (t < jump1.crouch) {
       const { scaleY: sy, translateY: ty } = crouchState(t, jump1.crouch);
@@ -167,41 +164,12 @@ function jumpFrames(squareSide: number, height: number): Frame[] {
       scaleY = stretch.scaleY;
       translateY = arc.translateY;
       radius = r;
-    } else if (t < jump1.crouch + jump1.air + jump1.land) {
+    } else {
       const pt = t - jump1.crouch - jump1.air;
       const { scaleX: lx, scaleY: ly, translateY: tly } = landState(pt, jump1.land);
       scaleX = lx;
       scaleY = ly;
       translateYStr = tly;
-    } else if (t < jump1.crouch + jump1.air + jump1.land + jump2.crouch) {
-      const pt = t - jump1.crouch - jump1.air - jump1.land;
-      const { scaleY: sy, translateY: ty } = crouchState(pt, jump2.crouch);
-      scaleY = sy;
-      translateYStr = ty;
-    } else if (t < jump1.crouch + jump1.air + jump1.land + jump2.crouch + jump2.air) {
-      const pt = t - jump1.crouch - jump1.air - jump1.land - jump2.crouch;
-      const arc = jumpArc(pt, jump2.air, height);
-      const stretch = stretchState(pt, jump2.air, height);
-      const r = radiusState(pt, jump2.air, squareSide);
-      scaleX = stretch.scaleX;
-      scaleY = stretch.scaleY;
-      translateY = arc.translateY;
-      radius = r;
-    } else if (t < jump1.crouch + jump1.air + jump1.land + jump2.crouch + jump2.air + jump2.land) {
-      const pt = t - jump1.crouch - jump1.air - jump1.land - jump2.crouch - jump2.air;
-      const { scaleX: lx, scaleY: ly, translateY: tly } = landState(pt, jump2.land);
-      scaleX = lx;
-      scaleY = ly;
-      translateYStr = tly;
-    } else {
-      const pt = t - jump1.crouch - jump1.air - jump1.land - jump2.crouch - jump2.air - jump2.land;
-      const arc = jumpArc(pt, jump3.air, 1.5 * squareSide);
-      const stretch = stretchState(pt, jump3.air, 1.5 * squareSide);
-      const r = radiusState(pt, jump3.air, squareSide);
-      scaleX = stretch.scaleX;
-      scaleY = stretch.scaleY;
-      translateY = arc.translateY;
-      radius = r;
     }
 
     frames.push({
@@ -214,41 +182,116 @@ function jumpFrames(squareSide: number, height: number): Frame[] {
   return frames;
 }
 
-/** Frames d'envol vers une cible (sans atterrissage). */
-function flyToFrames(
-  startX: number,
-  startY: number,
-  target: Rect,
-  duration: number,
-  down: boolean,
-  v0: number,
-  sens: number,
-): Frame[] {
+/** Frames du saut 2 (division) : vol du centre vers la place dans le rang, déplacement horizontal inclus. */
+function jump2Frames(squareSide: number, height: number, offsetX: number): Frame[] {
+  const { jump2 } = PRELOADER_ELASTIC_TIMELINE;
+  const total = jump2.crouch + jump2.air + jump2.land;
   const frames: Frame[] = [];
-  const steps = Math.ceil(duration / 10);
-  const distX = target.x - startX;
-  const distY = target.y - startY;
-  const dist = Math.hypot(distX, distY);
-  const amplitude = Math.min(0.18 * dist, 2.2 * 80) * sens;
+  const steps = Math.ceil(total / 10);
   for (let k = 0; k <= steps; k++) {
-    const u = k / steps;
-    const t = duration * u;
-    const base = down
-      ? fallState(t, duration, v0, distY)
-      : hermiteState(t, duration, 0, distY, v0, 0);
-    const arc = arcState(t, duration, amplitude, sens);
-    const x = base.x + arc.x;
-    const y = base.y + arc.y;
-    const sm = u * u * (3 - 2 * u);
+    const t = (k * total) / steps;
+    let scaleX = 1;
+    let scaleY: number;
+    let translateY = 0;
+    let translateYStr = '0%';
+    let translateX = 0;
+    let radius = squareSide / 2;
+
+    if (t < jump2.crouch) {
+      const { scaleY: sy, translateY: ty } = crouchState(t, jump2.crouch);
+      scaleY = sy;
+      translateYStr = ty;
+    } else if (t < jump2.crouch + jump2.air) {
+      const pt = t - jump2.crouch;
+      const arc = jumpArc(pt, jump2.air, height);
+      const stretch = stretchState(pt, jump2.air, height);
+      const r = radiusState(pt, jump2.air, squareSide);
+      scaleX = stretch.scaleX;
+      scaleY = stretch.scaleY;
+      translateY = arc.translateY;
+      radius = r;
+      // Déplacement horizontal du centre vers la place dans le rang, proportionnel à la progression du vol.
+      const q = Math.min(Math.max(pt / jump2.air, 0), 1);
+      translateX = offsetX * q;
+    } else {
+      const pt = t - jump2.crouch - jump2.air;
+      const { scaleX: lx, scaleY: ly, translateY: tly } = landState(pt, jump2.land);
+      scaleX = lx;
+      scaleY = ly;
+      translateYStr = tly;
+      translateX = offsetX;
+    }
+
     frames.push({
-      offset: u,
-      transform: `translate(${startX + x}px, ${startY + y}px) scale(${1 - sm}, ${1 - sm})`,
-      borderRadius: `${6 * sm}px`,
-      opacity: 1,
+      offset: k / steps,
+      transform: `translate(${translateX}px, ${translateYStr === '0%' ? translateY + 'px' : translateYStr}) scale(${scaleX}, ${scaleY})`,
+      borderRadius: `${radius}px`,
       easing: 'linear',
     });
   }
   return frames;
+}
+
+/** Frames du saut 3 partiel (appel + 30 % du vol aérien) : décollage à la place dans le rang,
+ * sans déplacement horizontal. À 30 %, la forme est devenue carrée. */
+function jump3PartialFrames(squareSide: number): Frame[] {
+  const { jump3 } = PRELOADER_ELASTIC_TIMELINE;
+  const total = jump3.crouch + 0.3 * jump3.air;
+  const frames: Frame[] = [];
+  const steps = Math.ceil(total / 10);
+  for (let k = 0; k <= steps; k++) {
+    const t = (k * total) / steps;
+    let scaleX = 1;
+    let scaleY: number;
+    let translateY = 0;
+    let radius = squareSide / 2;
+
+    if (t < jump3.crouch) {
+      const { scaleY: sy } = crouchState(t, jump3.crouch);
+      scaleY = sy;
+    } else {
+      const pt = t - jump3.crouch;
+      const arc = jumpArc(pt, jump3.air, JUMP3_HEIGHT * squareSide);
+      const stretch = stretchState(pt, jump3.air, JUMP3_HEIGHT * squareSide);
+      const r = radiusState(pt, jump3.air, squareSide);
+      scaleX = stretch.scaleX;
+      scaleY = stretch.scaleY;
+      translateY = arc.translateY;
+      radius = r;
+    }
+
+    frames.push({
+      offset: k / steps,
+      transform: `translate(0px, ${translateY + 'px'}) scale(${scaleX}, ${scaleY})`,
+      borderRadius: `${radius}px`,
+      easing: 'linear',
+    });
+  }
+  return frames;
+}
+
+/** Filet de pâte au décollage : tracé et opacité mis à jour image par image depuis le temps réel.
+ * `index` identifie l'événement de décollage ; l'entrée correspondante du tableau est remplacée
+ * à chaque frame pour rester réactive. */
+function startDough(index: number, square: number, cx: number, cy: number, duration: number): void {
+  let t = 0;
+  function animate(): void {
+    if (stopped) return;
+    const state = doughState(t, duration, square, cx, cy);
+    const next = [...doughs.value];
+    while (next.length <= index) next.push({ d: '', opacity: 0 });
+    next[index] = { d: state.d, opacity: state.opacity };
+    doughs.value = next;
+    if (state.opacity > 0 && state.d !== '') {
+      t += 10;
+      requestAnimationFrame(animate);
+    } else {
+      const final = [...doughs.value];
+      final[index] = { d: '', opacity: 0 };
+      doughs.value = final;
+    }
+  }
+  requestAnimationFrame(animate);
 }
 
 async function start(): Promise<void> {
@@ -270,7 +313,6 @@ async function start(): Promise<void> {
     windows: windowsOf(),
   });
   squares.value = plan.squares.filter((square) => square.tone !== 'nav');
-  flights.value = plan.squares.filter((square) => square.target !== null);
   await nextTick();
   if (stopped) return;
   origin = originOfIntro(
@@ -282,82 +324,178 @@ async function start(): Promise<void> {
   const { rest, jump1, jump2, jump3, flyToWindow, fadeStart, fadeEnd } = PRELOADER_ELASTIC_TIMELINE;
   const jump1Total = jump1.crouch + jump1.air + jump1.land;
   const jump2Total = jump2.crouch + jump2.air + jump2.land;
-  const jump3Total = jump3.crouch + jump3.air;
-  // Filet de pâte au décollage du premier saut (carte 184) : tracé SVG (d) et opacité animés
-  // image par image, entre le sol et le bas du carré, jusqu'à ce qu'il casse à 30 % du vol.
-  const doughDuration = jump1.air;
-  let doughT = 0;
-  function animateDough(): void {
-    const state = doughState(
-      doughT,
-      doughDuration,
-      center.width,
-      center.x + center.width / 2,
-      center.y + center.height,
-    );
-    doughD.value = state.d;
-    doughOpacity.value = state.opacity;
-    if (state.opacity > 0 && state.d !== '' && !stopped) {
-      doughT += 10;
-      requestAnimationFrame(animateDough);
-    }
-  }
-  animateDough();
+  const jump3End = rest + jump1Total + jump2Total + jump3.crouch + jump3.air;
+  // L'envol démarre à 30 % du vol du saut 3 (forme devenue carrée, vitesse conservée).
+  const envolStart = rest + jump1Total + jump2Total + jump3.crouch + 0.3 * jump3.air;
+
+  // Filet de pâte au décollage du premier saut (carré vert).
+  startDough(0, center.width, center.x + center.width / 2, center.y + center.height, jump1.air);
+
+  // Saut 1 : le carré vert seul saute au centre.
+  play(
+    element,
+    jump1Frames(center.width, JUMP1_HEIGHT * center.width),
+    rest,
+    rest + jump1Total,
+    'linear',
+  );
+
   let rank = 0;
+  let doughIndex = 1;
   for (const square of plan.squares) {
     const lag = square.tone === 'nav' ? 0 : ++rank * PRELOADER_STAGGER;
-    // Saut 1
-    play(
-      element,
-      jumpFrames(center.width, JUMP1_HEIGHT * center.width),
-      rest,
-      rest + jump1Total,
-      'linear',
-      lag,
-    );
-    // Saut 2
-    play(
-      element,
-      jumpFrames(center.width, JUMP2_HEIGHT_MAX * center.width),
-      rest + jump1Total,
-      rest + jump1Total + jump2Total,
-      'linear',
-      lag,
-    );
-    // Saut 3 + envol
-    const jump3End = rest + jump1Total + jump2Total + jump3Total;
-    if (square.target !== null) {
+    const place = rowRect(center, square, plan.scale);
+    const rowIndex = square.tone === 'nav' ? -1 : rank - 1;
+    const rowEl =
+      rowIndex >= 0
+        ? document.querySelectorAll<HTMLElement>('.site-preloader__square--row')[rowIndex]
+        : null;
+
+    if (square.tone !== 'nav' && rowEl) {
+      // Saut 2 : chaque carré (sauf le vert) file du centre vers sa place dans le rang.
       play(
-        element,
-        flyToFrames(
-          center.x,
-          center.y,
-          square.target,
-          flyToWindow,
-          square.target.y > center.y,
-          -0.5,
-          rank % 2 === 0 ? 1 : -1,
-        ),
-        jump3End,
-        jump3End + flyToWindow,
+        rowEl,
+        jump2Frames(center.width, JUMP2_HEIGHT_MAX * center.width, square.offset),
+        rest + jump1Total,
+        rest + jump1Total + jump2Total,
         'linear',
         lag,
       );
+      // Filet de pâte au décollage du saut 2.
+      startDough(
+        doughIndex++,
+        center.width,
+        center.x + center.width / 2,
+        center.y + center.height,
+        jump2.air,
+      );
+    }
+
+    if (square.target !== null) {
+      // Saut 3 + envol : chaque carré qui a une cible décolle de sa place et file vers sa fenêtre.
+      const down = square.target.y > place.y;
+      const fromPlace = square.tone === 'nav' ? center : place;
+      const distX = fromPlace.x - square.target.x;
+      const distY = fromPlace.y - square.target.y;
+      const targetEl = square.tone === 'nav' ? element : rowEl!;
+      if (targetEl) {
+        // Positionner l'élément sur sa cible (top/left) avec un translate pour le ramener à sa place de départ.
+        targetEl.style.top = square.target.y + 'px';
+        targetEl.style.left = square.target.x + 'px';
+        targetEl.style.transform = `translate(${distX}px, ${distY}px)`;
+        // Saut 3 partiel : appel + décollage vertical (30 % du vol).
+        play(
+          targetEl,
+          jump3PartialFrames(center.width),
+          rest + jump1Total + jump2Total,
+          envolStart,
+          'linear',
+          lag,
+        );
+        // Envol vers la cible, en gardant la vitesse du saut.
+        play(
+          targetEl,
+          flyToFrames(
+            center.width,
+            distX,
+            distY,
+            square.target,
+            flyToWindow,
+            down,
+            -0.5,
+            rank % 2 === 0 ? 1 : -1,
+          ),
+          envolStart,
+          envolStart + flyToWindow,
+          'linear',
+          lag,
+        );
+      }
+      // Filet de pâte au décollage de l'envol.
+      startDough(
+        doughIndex++,
+        center.width,
+        fromPlace.x + fromPlace.width / 2,
+        fromPlace.y + fromPlace.height,
+        jump3.air,
+      );
+    } else if (plan.layout === 'mobile' && rowEl) {
+      // Mobile : forme sans fenêtre, elle tombe, tourne de 60°, rétrécit et disparaît en 0,55 s.
+      const vanishDuration = PRELOADER_ELASTIC_TIMELINE.vanishMobile;
+      const vanishStart = jump3End;
+      for (let k = 0; k <= Math.ceil(vanishDuration / 10); k++) {
+        const t = (k * vanishDuration) / Math.ceil(vanishDuration / 10);
+        const u = t / vanishDuration;
+        play(
+          rowEl,
+          [
+            {
+              offset: 0,
+              transform: `translate(${square.offset}px, 0px) rotate(0deg) scale(${plan.scale})`,
+            },
+            {
+              offset: 1,
+              transform: `translate(${square.offset}px, 0px) rotate(${60 * u}deg) scale(${(1 - u) * plan.scale})`,
+            },
+          ],
+          vanishStart,
+          vanishStart + vanishDuration,
+          'linear',
+          lag,
+        );
+      }
     }
   }
-  // Pastilles néon de la page (« disponible · immédiatement » et « senior ») : invisibles
-  // jusqu'à 3,85 s, puis elles s'allument en néon (opacité + filter seulement, aucun décalage de
-  // mise en page) par l'ajout d'une classe sur <html>. « senior » 0,28 s après « disponible ».
+
+  // Pastilles néon de la page : invisibles jusqu'à 3,85 s, puis elles s'allument en néon
+  // (opacité + filter seulement, aucun décalage de mise en page) par l'ajout d'une classe sur <html>
+  // et par les valeurs de `neonState` posées en propriétés CSS. « senior » 0,28 s après « disponible ».
   // Rien ne se déclenche si le préloader a été fermé entre-temps.
-  setTimeout(() => {
-    if (!stopped) document.documentElement.classList.add(PRELOADER_NEON_AVAILABLE);
-  }, PRELOADER_ELASTIC_TIMELINE.neonStart);
-  setTimeout(() => {
-    if (!stopped) document.documentElement.classList.add(PRELOADER_NEON_SENIOR);
-  }, PRELOADER_ELASTIC_TIMELINE.neonStart + PRELOADER_ELASTIC_TIMELINE.neonGap);
+  function startNeon(pastille: 'available' | 'senior', startDelay: number): void {
+    setTimeout(() => {
+      if (stopped) return;
+      document.documentElement.classList.add(
+        pastille === 'available' ? PRELOADER_NEON_AVAILABLE : PRELOADER_NEON_SENIOR,
+      );
+      let t = 0;
+      function animate(): void {
+        if (stopped) return;
+        const state = neonState(t, PRELOADER_ELASTIC_TIMELINE.neonDuration);
+        const prefix = `--preloader-neon-${pastille}`;
+        document.documentElement.style.setProperty(`${prefix}-opacity`, String(state.opacity));
+        document.documentElement.style.setProperty(
+          `${prefix}-brightness`,
+          String(state.brightness),
+        );
+        if (t < PRELOADER_ELASTIC_TIMELINE.neonDuration) {
+          t += 10;
+          requestAnimationFrame(animate);
+        }
+      }
+      requestAnimationFrame(animate);
+    }, startDelay);
+  }
+
+  startNeon('available', PRELOADER_ELASTIC_TIMELINE.neonStart);
+  startNeon('senior', PRELOADER_ELASTIC_TIMELINE.neonStart + PRELOADER_ELASTIC_TIMELINE.neonGap);
+
+  // Fermeture par l'utilisateur : pastilles visibles tout de suite.
+  const revealNeon = (): void => {
+    if (!stopped) {
+      document.documentElement.classList.add(PRELOADER_NEON_AVAILABLE);
+      document.documentElement.classList.add(PRELOADER_NEON_SENIOR);
+    }
+  };
+  document.documentElement.addEventListener('keydown', revealNeon, { once: true });
+  document.documentElement.addEventListener('pointerdown', revealNeon, { once: true });
+
   // Fondu de la surcouche, puis fermeture.
   play(overlay.value!, [{ opacity: 1 }, { opacity: 0 }], fadeStart, fadeEnd, 'linear')
-    .finished.then(close)
+    .finished.then(() => {
+      close();
+      document.documentElement.removeEventListener('keydown', revealNeon);
+      document.documentElement.removeEventListener('pointerdown', revealNeon);
+    })
     .catch(() => undefined);
 }
 
@@ -372,23 +510,42 @@ onMounted(() => {
   void start();
 });
 
-onBeforeUnmount(stop);
+onBeforeUnmount(() => {
+  stop();
+});
 </script>
 
 <template>
   <div ref="overlay" class="site-preloader" aria-hidden="true">
     <span
       ref="green"
-      class="site-preloader__square site-preloader__square--nav site-preloader__square--origin"
+      class="site-preloader__square site-preloader__square--nav site-preloader__square--origin site-preloader__square--flying"
     ></span>
     <span
       v-for="(square, index) in squares"
       :key="index"
       class="site-preloader__square site-preloader__square--row"
-      :class="`site-preloader__square--${square.tone}`"
+      :class="[
+        `site-preloader__square--${square.tone}`,
+        square.target !== null ? 'site-preloader__square--flying' : '',
+      ]"
     ></span>
-    <svg ref="dough" class="site-preloader__dough" :style="{ opacity: doughOpacity }">
-      <path :d="doughD" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+    <svg
+      v-for="(dough, index) in doughs"
+      :key="index"
+      class="site-preloader__dough"
+      :style="{ opacity: dough.opacity }"
+    >
+      <path
+        :d="dough.d"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+      />
+    </svg>
+    <svg v-if="doughs.length === 0" class="site-preloader__dough" style="opacity: 0">
+      <path d="" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
     </svg>
     <p ref="caption" class="site-preloader__caption" lang="en">
       <span class="site-preloader__line"

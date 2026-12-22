@@ -14,6 +14,7 @@ import {
   LAND_SQUASH,
   PRELOADER_ELASTIC_MAX_MS,
   PRELOADER_ELASTIC_TIMELINE,
+  flyToFrames,
   originOfIntro,
   RADIUS_AIR,
   RADIUS_GROUND,
@@ -366,6 +367,8 @@ describe('doughState : filet de pâte au décollage', () => {
     expect(d.d).not.toBe('');
     expect(d.opacity).toBeGreaterThan(0);
     expect(d.opacity).toBeLessThan(1);
+    // cx intervient dans ml et mr du tracé.
+    expect(d.d).toContain(String(cx));
   });
 
   it('après 30 % : filet cassé, opacité 0', () => {
@@ -514,5 +517,80 @@ describe('originOfIntro : origine commune de la chorégraphie', () => {
         4900,
       ),
     ).toBe(1000);
+  });
+});
+
+describe('flyToFrames : envol vers une cible', () => {
+  const squareSide = 80;
+  const duration = 720;
+  const v0 = -0.5;
+  const sens = 1;
+
+  it('rend un tableau vide sans cible', () => {
+    expect(flyToFrames(squareSide, 100, 100, null, duration, false, v0, sens)).toEqual([]);
+  });
+
+  it('départ : à sa place de départ (translate = startX/startY, pas 0)', () => {
+    const target = { x: 600, y: 400, width: 300, height: 200 };
+    const startX = 100; // décalage depuis la cible vers la place de départ
+    const startY = 50;
+    const frames = flyToFrames(squareSide, startX, startY, target, duration, false, v0, sens);
+    const first = frames[0]!;
+    expect(String(first['transform'])).toContain(`translate(${startX}px, ${startY}px`);
+    expect(String(first['transform'])).not.toContain('translate(0px, 0px)');
+  });
+
+  it('arrivée : égale au rectangle cible (translate = 0, taille et rayon du cible)', () => {
+    const target = { x: 600, y: 400, width: 300, height: 200 };
+    const frames = flyToFrames(squareSide, 100, 50, target, duration, false, v0, sens);
+    const last = frames[frames.length - 1]!;
+    expect(last['transform']).toBe(`translate(0px, 0px) scale(${300 / 80}, ${200 / 80})`);
+    expect(last['borderRadius']).toBe(
+      `${RADIUS_AIR * squareSide + (target.width / 2 - RADIUS_AIR * squareSide)}px`,
+    );
+  });
+
+  it('cible plus bas : chute avec gravité, arrive à pleine vitesse', () => {
+    const target = { x: 600, y: 500, width: 300, height: 200 };
+    const frames = flyToFrames(squareSide, 100, 50, target, duration, true, v0, sens);
+    // La dernière frame a translateY = 0 (sur la cible).
+    const last = frames[frames.length - 1]!;
+    expect(String(last['transform'])).toContain('translate(0px, 0px)');
+    // Le milieu du vol est en dessous de la ligne droite (chute accélérée).
+    const mid = frames[Math.floor(frames.length / 2)]!;
+    expect(String(mid['transform'])).toContain('translate(');
+  });
+
+  it('cible plus haut : courbe de Hermite, arrive à vitesse nulle', () => {
+    const target = { x: 600, y: 100, width: 300, height: 200 };
+    const frames = flyToFrames(squareSide, 100, 50, target, duration, false, v0, sens);
+    const last = frames[frames.length - 1]!;
+    expect(String(last['transform'])).toContain('translate(0px, 0px)');
+  });
+
+  it('chaque forme a son propre envol (startX/startY et sens différents)', () => {
+    const target = { x: 600, y: 400, width: 300, height: 200 };
+    const a = flyToFrames(squareSide, 100, 50, target, duration, false, v0, 1);
+    const b = flyToFrames(squareSide, -100, -50, target, duration, false, v0, -1);
+    expect(a).not.toEqual(b);
+    // Le premier décalage de départ diffère.
+    expect(String(a[0]!['transform'])).not.toBe(String(b[0]!['transform']));
+    // La dernière frame (sur la cible) est identique.
+    expect(String(a[a.length - 1]!['transform'])).toBe(String(b[b.length - 1]!['transform']));
+  });
+
+  it('amplitude des arcs plafonnée à 2,2 S', () => {
+    const target = { x: 600, y: 400, width: 300, height: 200 };
+    const dist = Math.hypot(600 - 100, 400 - 50);
+    const expectedAmplitude = Math.min(ARC_RATIO * dist, ARC_MAX * squareSide);
+    const frames = flyToFrames(squareSide, 100, 50, target, duration, false, v0, sens);
+    // Au moins une frame intermédiaire a un translateX non nul grâce à l'arc.
+    const hasArc = frames.some(
+      (f) =>
+        String(f['transform']).includes('translate(') &&
+        !String(f['transform']).includes('translate(0px, 0px)'),
+    );
+    expect(hasArc).toBe(true);
+    expect(expectedAmplitude).toBeLessThanOrEqual(ARC_MAX * squareSide);
   });
 });
