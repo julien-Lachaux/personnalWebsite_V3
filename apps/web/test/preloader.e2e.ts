@@ -103,14 +103,17 @@ test.describe('préloader', () => {
   test('variante selon la position de la navigation affichée', async ({ page }) => {
     await page.goto('/');
     await page.waitForFunction(() => document.querySelector('.site-preloader__square--flying'));
-    // Carrés de vol : posés sur leur cible dès la mesure, vert compris (`--nav`).
+    // Éléments de vol, vert compris (`--nav`) : leur arrivée se lit à la fin de leur animation.
     const flight = await page.evaluate(() => {
       const flyers = [...document.querySelectorAll<HTMLElement>('.site-preloader__square--flying')];
       const green = flyers.find((square) =>
         square.classList.contains('site-preloader__square--nav'),
-      );
+      )!;
+      const [animation] = green.getAnimations();
+      animation!.pause();
+      animation!.currentTime = 3900;
       return {
-        greenTop: parseFloat(green!.style.top),
+        greenTop: green.getBoundingClientRect().top,
         flying: flyers.length - 1,
         others: document.querySelectorAll('.site-preloader__square--row').length,
       };
