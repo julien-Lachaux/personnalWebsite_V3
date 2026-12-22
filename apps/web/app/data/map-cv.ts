@@ -8,6 +8,7 @@ import {
   type Cv,
   type Experience,
   type Profile,
+  type Project,
   type Recommendation,
   type SkillGroup,
   type SocialLink,
@@ -17,6 +18,7 @@ import { mainStack, type FilterTech } from '../domain/filter.js';
 import {
   formatExperienceMeta,
   formatPeriod,
+  formatProjectPeriod,
   formatRecommendationDate,
   type Locale,
 } from '../domain/format.js';
@@ -29,6 +31,7 @@ import {
   type LinksView,
   type LinkView,
   type ProfileView,
+  type ProjectView,
   type RecommendationView,
   type StackChipView,
   type StackItemView,
@@ -198,6 +201,32 @@ export function mapRecommendations(
 }
 
 /**
+ * Projets (SPEC v8 § V8-3, D74) : dans l'ordre de l'API ; la période suit la forme courte des planches
+ * (« déc. 2026 – aujourd'hui », « nov. – déc. 2026 », `formatProjectPeriod`, libellé `present`
+ * injecté). La section les regroupe en « en cours » et « terminés » (`domain/projects`).
+ */
+export function mapProjects(
+  projects: readonly Project[],
+  locale: Locale,
+  labels: CvLabels,
+): ProjectView[] {
+  return projects.map((project) => ({
+    slug: project.slug,
+    title: project.title,
+    status: project.status,
+    period: formatProjectPeriod(project.startedOn, project.endedOn, locale, labels.present),
+    aiShare: project.aiShare,
+    description: project.description,
+    short: project.short,
+    how: project.how,
+    note: project.note,
+    points: project.points,
+    stackLabels: project.stackLabels,
+    repoUrl: project.repoUrl,
+  }));
+}
+
+/**
  * Section IA : tuile servie telle quelle, page mappée ; `null` quand l'API ne la sert pas
  * (placeholder D27).
  */
@@ -233,6 +262,7 @@ export function mapCv(cv: Cv, labels: CvLabels): CvView {
     links: mapLinks(cv.socialLinks),
     experiences: mapExperiences(cv.experiences, cv.locale, labels),
     techs: mapTechs(cv.skillGroups),
+    projects: mapProjects(cv.projects, cv.locale, labels),
     recommendations: mapRecommendations(cv.recommendations),
     status: mapStatus(cv.profile),
     stack: mapProfileStack(cv.skillGroups),

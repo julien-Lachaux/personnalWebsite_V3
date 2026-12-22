@@ -13,7 +13,7 @@ import TileGrid from './TileGrid.vue';
 // jamais lui-même de lien ni de bouton. Le DOM de test ne calcule aucune mise en page : défilement et
 // styles simulés.
 
-const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 /** Tuiles qui fournissent un aperçu, sauf dans le test qui en prive une. */
 const PREVIEWED = TILES;
 /** Deux tuiles agrandies à tour de rôle : à elles deux, les quatre aperçus passent en colonne. */
@@ -22,6 +22,7 @@ const EXPANSIONS = ['recommendations', 'profile'] as const;
 const HEADINGS: Record<(typeof PREVIEWED)[number], string> = {
   profile: 'Profil',
   experience: 'Expérience',
+  projects: 'Projets',
   ai: 'IA',
   recommendations: 'Recommandations',
 };
@@ -156,7 +157,7 @@ describe('TileGrid : aperçu qui défile, région atteignable au clavier (P136-1
 
     expect(wrapper.get('[data-tile="ai"]').classes()).toContain('tile-grid__tile--side');
     expect(wrapper.findAll('[data-tile="ai"] [data-preview]')).toHaveLength(0);
-    expect(wrapper.findAll('[role="region"]')).toHaveLength(2);
+    expect(wrapper.findAll('[role="region"]')).toHaveLength(3);
   });
 
   it.each([
@@ -249,7 +250,7 @@ describe('TileGrid : aperçu qui défile, région atteignable au clavier (P136-1
 
   it('au retour en mosaïque, plus d’aperçu donc plus de région', async () => {
     const wrapper = await mountGrid();
-    expect(wrapper.findAll('[role="region"]')).toHaveLength(3);
+    expect(wrapper.findAll('[role="region"]')).toHaveLength(4);
 
     await wrapper.setProps({ expanded: null });
     await nextTick();

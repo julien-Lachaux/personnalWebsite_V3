@@ -14,8 +14,8 @@ import { expectAxeClean, gotoMounted, waitForSettledAnimations } from './support
 // - écran bas sous 1024 px (`max-height: 30rem`) : l'onglet Expérience laisse la page défiler, la liste
 //   prend la hauteur de son contenu.
 
-const TILES: readonly TileId[] = ['profile', 'experience', 'ai', 'recommendations'];
-const CONTENT_SIZED: readonly TileId[] = ['profile', 'ai'];
+const TILES: readonly TileId[] = ['profile', 'experience', 'projects', 'ai', 'recommendations'];
+const CONTENT_SIZED: readonly TileId[] = ['profile', 'ai', 'projects'];
 const LOCALES = { fr: '/', en: '/en' } as const;
 /** Seuil de la mosaïque, milieu de la plage et dernière largeur avant les 3 colonnes. */
 const TWO_COLUMNS = [BREAKPOINTS.portable, 1100, BREAKPOINTS.desktop - 1] as const;
@@ -98,7 +98,7 @@ for (const width of TWO_COLUMNS) {
         await page.locator('[data-tile="experience"] .tile__toggle').click();
         await waitForSettledAnimations(page, page.locator('.tile-grid'));
         // Pas de place pour une colonne latérale (868 + 12 + 340 + 2 × 12 = 1244 px) : XP seule.
-        for (const id of ['profile', 'ai', 'recommendations'] as const) {
+        for (const id of ['profile', 'projects', 'ai', 'recommendations'] as const) {
           const other = page.locator(`[data-tile="${id}"]`);
           await expect(other, id).toBeHidden();
           await expect(other, id).toHaveAttribute('inert', '');
@@ -142,7 +142,13 @@ for (const width of TWO_COLUMNS) {
         const after = await tileRects(page);
         for (const id of TILES) {
           for (const key of ['x', 'y', 'width', 'height'] as const) {
-            const allowed = id === 'profile' && key === 'height' ? CONTENT_ROUNDING : SAME;
+            // Profil, XP et Projets sont à la hauteur de leur contenu (D86 : XP prend le reste de la
+            // colonne centrale sous le plafond de Projets) : l'arrondi de la hauteur mesurée au montage
+            // (et le haut de Projets, qui en découle) vaut CONTENT_ROUNDING ; le reste est exact.
+            const contentSized =
+              (id === 'profile' || id === 'experience' || id === 'projects') &&
+              (key === 'height' || (id === 'projects' && key === 'y'));
+            const allowed = contentSized ? CONTENT_ROUNDING : SAME;
             expect(
               Math.abs(after[id][key] - before[id][key]),
               `${id} : ${key} avant / après le montage`,

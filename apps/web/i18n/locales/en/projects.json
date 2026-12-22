@@ -1,0 +1,22 @@
+{
+  "projects": {
+    "intro": "What I build outside my jobs. The label shows the share of AI agents in each project.",
+    "groupInProgress": "in progress ({count})",
+    "groupDone": "completed ({count})",
+    "statusInProgress": "in progress",
+    "aiShare": {
+      "agents": "AI agents",
+      "hand": "hand-written"
+    },
+    "techs": "Technologies",
+    "repoLink": "Public code on GitHub",
+    "detail": {
+      "show": "Show details of {name}",
+      "hide": "Hide details of {name}"
+    },
+    "tile": {
+      "completed": "And {count} completed project: {names}. | And {count} completed projects: {names}.",
+      "viewAll": "See {count} project | See all {count} projects"
+    }
+  }
+}

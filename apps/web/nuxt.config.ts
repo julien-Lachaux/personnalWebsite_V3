@@ -30,6 +30,7 @@ const messageFiles = [
   'profile',
   'status',
   'experience',
+  'projects',
   'recommendations',
   'ai',
 ];

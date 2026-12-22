@@ -41,6 +41,7 @@ describe('MobileHeader : en-tête sans préfixe visible', () => {
       .filter((span) => span.attributes('aria-hidden') !== 'true')
       .map((span) => span.text())
       .join('');
-    expect(spoken).toBe('julien-lachaux/ia.md');
+    // Le fichier anglais de la section IA (SPEC v8 § V8-2, carte 155).
+    expect(spoken).toBe('julien-lachaux/ai.md');
   });
 });

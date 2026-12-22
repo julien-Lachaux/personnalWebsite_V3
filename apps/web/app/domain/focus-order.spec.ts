@@ -43,42 +43,64 @@ describe('visualTileOrder', () => {
     const layout = synthetic(null, {
       profile: [500, 0],
       experience: [300, 0],
+      projects: [400, 0],
       ai: [200, 0],
       recommendations: [100, 0],
     });
-    expect(visualTileOrder(layout)).toEqual(['profile', 'experience', 'ai', 'recommendations']);
+    expect(visualTileOrder(layout)).toEqual([
+      'profile',
+      'experience',
+      'projects',
+      'ai',
+      'recommendations',
+    ]);
   });
 
   it('rend une liste neuve, que l’appelant peut modifier', () => {
     const order = visualTileOrder(mosaic(1280, null));
     order.pop();
-    expect(visualTileOrder(mosaic(1280, null))).toHaveLength(4);
+    expect(visualTileOrder(mosaic(1280, null))).toHaveLength(5);
   });
 
   it('tuile agrandie : de gauche à droite, puis de haut en bas', () => {
     const layout = synthetic('ai', {
       profile: [100, 30],
       experience: [100, 10],
+      projects: [100, 20],
       ai: [0, 50],
       recommendations: [100, 40],
     });
-    expect(visualTileOrder(layout)).toEqual(['ai', 'experience', 'profile', 'recommendations']);
+    expect(visualTileOrder(layout)).toEqual([
+      'ai',
+      'experience',
+      'projects',
+      'profile',
+      'recommendations',
+    ]);
   });
 
   it('la colonne l’emporte sur la hauteur', () => {
     const layout = synthetic('recommendations', {
       profile: [100, 900],
       experience: [300, 0],
+      projects: [300, 10],
       ai: [100, 5],
       recommendations: [0, 500],
     });
-    expect(visualTileOrder(layout)).toEqual(['recommendations', 'ai', 'profile', 'experience']);
+    expect(visualTileOrder(layout)).toEqual([
+      'recommendations',
+      'ai',
+      'profile',
+      'experience',
+      'projects',
+    ]);
   });
 
   it('écarte les tuiles poussées hors zone', () => {
     const layout = synthetic('profile', {
       profile: [0, 0],
       experience: [-900, 0, false],
+      projects: [-900, 0, false],
       ai: [0, 100],
       recommendations: [900, 300, false],
     });
@@ -90,11 +112,13 @@ describe('visualTileOrder', () => {
       'ai',
       'profile',
       'experience',
+      'projects',
       'recommendations',
     ]);
     expect(visualTileOrder(mosaic(1440, 'experience'))).toEqual([
       'experience',
       'profile',
+      'projects',
       'ai',
       'recommendations',
     ]);
@@ -104,6 +128,7 @@ describe('visualTileOrder', () => {
     expect(visualTileOrder(mosaic(1440, 'profile'))).toEqual([
       'profile',
       'experience',
+      'projects',
       'ai',
       'recommendations',
     ]);

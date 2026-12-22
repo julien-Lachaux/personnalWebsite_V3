@@ -15,8 +15,9 @@ import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.j
 // - la colonne latérale : XP montre d'abord le dernier poste, le schéma IA y est visible (aperçu de la
 //   maquette, D63 et D68) ;
 // - la page IA au clavier : « Explorer » (Entrée) ouvre le bloc et y met le focus, accroche en h2 sans
-//   sommaire, six parties numérotées 01 à 06, Nopillo en dernier, appel final atteint par Tab et aux
-//   couleurs de la section, pas de pastille « à relire » ; titre h2 visible de 30 px de l'onglet IA.
+//   sommaire, six parties numérotées 01 à 06, Nopillo en dernier, « Voir tous les projets » puis appel
+//   final atteints par Tab, ce dernier aux couleurs de la section, pas de pastille « à relire » ; titre
+//   h2 visible de 30 px de l'onglet IA.
 // Le mode se déduit de la largeur du projet : chaque test vérifie le comportement de la sienne.
 
 /** Marge et gouttière de la mosaïque (SPEC v7 § 3.4). */
@@ -33,31 +34,33 @@ const LOCALES = {
     path: '/',
     nav: 'Sections',
     overview: 'Vue d’ensemble',
-    tabs: ['Profil', 'XP', 'IA', 'Recos'],
+    tabs: ['Profil', 'XP', 'Projets', 'IA', 'Recos'],
     expand: (name: string) => `Agrandir ${name}`,
-    tileNames: ['Profil', 'Expérience', 'IA', 'Recommandations'],
+    tileNames: ['Profil', 'Expérience', 'Projets', 'IA', 'Recommandations'],
     explore: /Explorer ma méthode IA/,
     toc: 'Sommaire de la page IA',
     contact: 'Lancer l’entretien',
+    projects: 'Voir tous les projets',
     toReview: /à relire/i,
   },
   en: {
     path: '/en',
     nav: 'Sections',
     overview: 'Overview',
-    tabs: ['Profile', 'XP', 'AI', 'Recs'],
+    tabs: ['Profile', 'XP', 'Projects', 'AI', 'Recs'],
     expand: (name: string) => `Expand ${name}`,
-    tileNames: ['Profile', 'Experience', 'AI', 'Recommendations'],
+    tileNames: ['Profile', 'Experience', 'Projects', 'AI', 'Recommendations'],
     explore: /Explore my AI method/,
     toc: 'Contents of the AI page',
     contact: 'Start the interview',
+    projects: 'See all projects',
     toReview: /to review|à relire/i,
   },
 } as const;
 
 type LocaleCode = keyof typeof LOCALES;
 
-const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 type TileId = (typeof TILES)[number];
 
 interface Box {
@@ -136,7 +139,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       expect(visited).toEqual(names);
 
       if (tabsMode(page)) return;
-      // Mosaïque : les tuiles se lisent au clavier dans l'ordre Profil, XP, IA, Recos.
+      // Mosaïque : les tuiles se lisent au clavier dans l'ordre Profil, XP, Projets, IA, Recos.
       await expect(page.locator('[data-tile]')).toHaveCount(TILES.length);
       const order = await page
         .locator('[data-tile]')
@@ -157,13 +160,16 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       }
     });
 
-    test('hauteur agrandie : toute la zone pour XP et IA', async ({ page }) => {
+    test('hauteur agrandie : toute la zone pour XP, Projets et IA (SPEC v8 § V8-3)', async ({
+      page,
+    }) => {
       if (!(await openMosaic(page, locale.path))) return;
       const grid = await box(page.locator('.tile-grid'));
 
       for (const [id, name] of [
         ['experience', locale.tileNames[1]],
-        ['ai', locale.tileNames[2]],
+        ['projects', locale.tileNames[2]],
+        ['ai', locale.tileNames[3]],
       ] as const) {
         await expand(page, id, locale.expand(name));
         const expanded = await box(tile(page, id));
@@ -187,7 +193,8 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
 
       for (const [id, name] of [
         ['profile', locale.tileNames[0]],
-        ['recommendations', locale.tileNames[3]],
+        ['projects', locale.tileNames[2]],
+        ['recommendations', locale.tileNames[4]],
       ] as const) {
         await expand(page, id, locale.expand(name));
         const xp = tile(page, 'experience');
@@ -234,7 +241,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       if (tabsMode(page)) {
         // Onglet IA : titre h2 visible de 30 px (SPEC v7 § 3.1) ; l'onglet IA est la page.
         const nav = page.getByRole('navigation', { name: locale.nav }).last();
-        for (const [index, id] of [[2, '#section-ai']] as const) {
+        for (const [index, id] of [[3, '#section-ai']] as const) {
           await nav.getByRole('button', { name: locale.tabs[index], exact: true }).click();
           await waitForSettledAnimations(page);
           const heading = page
@@ -269,11 +276,13 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       }
       await expect(parts.last()).toHaveAttribute('id', /product$/);
 
-      // Au clavier, le premier contrôle de la page est l'appel final : les parties n'en ont aucun, et
-      // le bouton Projets n'existe pas tant que la section Projets n'est pas affichée.
+      // Au clavier, le premier contrôle de la page est le bouton vers Projets, sous les exemples
+      // (carte 155), puis l'appel final : les autres parties n'en ont aucun.
       const contact = ai.getByRole('link', { name: locale.contact });
       await expect(contact).toHaveCount(1);
-      await expect(ai.locator('.ai-overview__projects')).toHaveCount(0);
+      const projects = ai.getByRole('button', { name: locale.projects, exact: true });
+      await expect(projects).toHaveCount(1);
+      await expect(ai.locator('.ai-overview__projects')).toHaveCount(1);
       await page.evaluate(() => {
         const start = document.querySelector('#section-ai');
         if (start instanceof HTMLElement) {
@@ -281,6 +290,8 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
           start.focus();
         }
       });
+      await page.keyboard.press('Tab');
+      await expect(projects).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(contact).toBeFocused();
 

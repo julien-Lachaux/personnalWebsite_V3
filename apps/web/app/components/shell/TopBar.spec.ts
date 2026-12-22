@@ -38,17 +38,18 @@ describe('TopBar : structure', () => {
     expect(brand.text()).toBe('>_ julien-lachaux');
   });
 
-  it('contient la navigation « Sections » : vue d’ensemble puis Profil, XP, IA, Recos (D73)', async () => {
+  it('contient la navigation « Sections » : vue d’ensemble puis Profil, XP, Projets, IA, Recos (D73 ; Projets, D74)', async () => {
     const wrapper = await mountBar(null);
 
     const nav = wrapper.get('nav');
     expect(nav.attributes('aria-label')).toBe('Sections');
     const buttons = nav.findAll('button');
-    expect(buttons).toHaveLength(5);
+    expect(buttons).toHaveLength(6);
     expect(buttons[0]!.attributes('aria-label')).toBe('Vue d’ensemble');
     expect(buttons.slice(1).map((button) => button.text())).toEqual([
       'Profil',
       'XP',
+      'Projets',
       'IA',
       'Recos',
     ]);
@@ -63,7 +64,7 @@ describe('TopBar : structure', () => {
         .findAll('nav button')
         .slice(1)
         .map((button) => button.attributes('data-section')),
-    ).toEqual(['profile', 'experience', 'ai', 'recommendations']);
+    ).toEqual(['profile', 'experience', 'projects', 'ai', 'recommendations']);
     expect(wrapper.get('nav button').attributes('data-section')).toBeUndefined();
   });
 
@@ -138,6 +139,7 @@ describe('TopBar : section courante', () => {
   it.each([
     ['profile', 'Profil'],
     ['experience', 'XP'],
+    ['projects', 'Projets'],
     ['ai', 'IA'],
     ['recommendations', 'Recos'],
   ] as const)('marque l’onglet %s et lui seul', async (id, label) => {
@@ -159,6 +161,7 @@ describe('TopBar : événements', () => {
     expect(wrapper.emitted('select')).toEqual([
       ['profile'],
       ['experience'],
+      ['projects'],
       ['ai'],
       ['recommendations'],
     ]);
@@ -186,7 +189,7 @@ describe('TopBar : anglais', () => {
         .findAll('nav button')
         .slice(1)
         .map((button) => button.text()),
-    ).toEqual(['Profile', 'XP', 'AI', 'Recs']);
+    ).toEqual(['Profile', 'XP', 'Projects', 'AI', 'Recs']);
     expect(
       wrapper
         .get('.top-bar__actions')

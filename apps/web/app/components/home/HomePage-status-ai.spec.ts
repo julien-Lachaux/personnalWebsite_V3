@@ -83,7 +83,8 @@ describe('page d’accueil, onglets : IA', () => {
     width(false);
     const wrapper = await mountPage('/');
 
-    await wrapper.findAll('.bottom-nav button')[2]!.trigger('click');
+    // Onglets : Profil, XP, Projets, IA, Recos (D73 ; Projets, carte 155) : l'IA est le quatrième.
+    await wrapper.findAll('.bottom-nav button')[3]!.trigger('click');
     await nextTick();
     const ai = wrapper.get('#section-ai');
     expect(ai.attributes('hidden')).toBeUndefined();

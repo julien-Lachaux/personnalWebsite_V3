@@ -16,7 +16,7 @@ import AppShell from './AppShell.vue';
 // après un changement de langue seulement ; sinon elle part de la vue d'ensemble et de l'onglet Profil.
 
 const PLACEHOLDER = 'contact@example.org';
-const SECTIONS = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const SECTIONS = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 
 let original = '';
 const mounted: VueWrapper[] = [];
@@ -78,12 +78,12 @@ describe('AppShell : vue gardée au changement de langue', () => {
   it('mobile : l’onglet ouvert avant le changement de langue l’est encore sur la nouvelle page', async () => {
     width(false);
     const before = await mountShell();
-    await before.findAll('.bottom-nav button')[2]!.trigger('click');
+    await before.findAll('.bottom-nav button')[3]!.trigger('click');
     useLocaleSwitch().start();
 
     const after = await mountShell();
 
-    expect(after.findAll('.bottom-nav button')[2]!.attributes('aria-current')).toBe('true');
+    expect(after.findAll('.bottom-nav button')[3]!.attributes('aria-current')).toBe('true');
     expect(after.get('#section-ai').classes()).toContain('app-shell__section--current');
   });
 

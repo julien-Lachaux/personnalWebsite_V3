@@ -14,7 +14,7 @@ import AppShell from './AppShell.vue';
 // IA (SPEC v7 § 3.1). Largeur simulée par `matchMedia`.
 
 const PLACEHOLDER = 'contact@example.org';
-const SECTIONS = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const SECTIONS = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 
 let original = '';
 const mounted: VueWrapper[] = [];
@@ -113,13 +113,13 @@ describe('AppShell : slot des sections en onglets', () => {
     expect(wrapper.get('.bottom-nav [aria-current="true"]').text()).toContain('IA');
   });
 
-  it('titre visible pour l’IA seulement (SPEC v7 § 3.1)', async () => {
+  it('titre visible pour l’IA et Projets (SPEC v7 § 3.1, SPEC v8 § V8-3)', async () => {
     width(false);
     const wrapper = await mountShell();
 
     const visible = SECTIONS.filter((id) =>
       wrapper.get(`#titre-${id}`).classes().includes('app-shell__section-heading--visible'),
     );
-    expect(visible).toEqual(['ai']);
+    expect(visible).toEqual(['projects', 'ai']);
   });
 });

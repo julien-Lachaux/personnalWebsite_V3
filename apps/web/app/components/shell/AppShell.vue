@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Coquille de la page (F3-01, F3-03 ; SPEC § 2, § 3 ; notice du lot F3b) : en-têtes, contenu principal et
-// navigation selon le mode, un contenu par section en slot (`profile`, `experience`, `ai`,
-// `recommendations`, SPEC v7 et v8 ; Statut n'est plus une section, D72). Composant partagé, réservé au lead-architecte.
+// navigation selon le mode, un contenu par section en slot (`profile`, `experience`, `projects`, `ai`,
+// `recommendations`, SPEC v7 et v8 ; Statut n'est plus une section, D72 ; Projets, D74 et carte 155).
+// Composant partagé, réservé au lead-architecte.
 //
 // - Mobile et tablette (< 1024 px, mode `tabs`) : `MobileHeader`, `<main>` qui défile (une section à la
 //   fois, glissement de 64 px à chaque changement d'onglet, sens selon l'ordre des onglets), flèche
@@ -26,12 +27,13 @@
 //   lot F5c) : le grand titre visible est celui de la section Profil (`ProfileTitle`, sans balise de
 //   titre), la page n'a qu'un `h1`. La classe `--other-tab` marque l'onglet courant hors Profil (état
 //   seulement, sans style). Un `h2` par section, masqué visuellement sur mobile et tablette
-//   (SPEC § 3.1), sauf celui de l'onglet IA, visible (SPEC v7 § 3.1 ; cette section titre
-//   ses groupes en `h3`). Le lien d'évitement (app.vue) vise `#contenu`.
+//   (SPEC § 3.1), sauf ceux des onglets IA et Projets, visibles (SPEC v7 § 3.1, SPEC v8 § V8-3 ;
+//   ces sections titrent leurs groupes en `h3`). Le lien d'évitement (app.vue) vise `#contenu`.
 // - Slot de chaque section (`SectionSlotProps`) : `expanded` (tuile agrandie, ou onglet : version
 //   complète ; mosaïque et page générée : version courte), `side` (tuile de la colonne latérale),
 //   `premount` (pas encore de mode : la section peut rendre ses deux formes, D49) et `open` (agrandit la tuile et y met le focus comme un onglet de la barre du haut, ou active l'onglet),
-//   que le bouton « Explorer » de la tuile IA appelle (SPEC v7 § 6.1).
+//   que le bouton « Explorer » de la tuile IA appelle (SPEC v7 § 6.1). `openSection` (exposé) ouvre
+//   une autre section : le bouton « Voir tous les projets » de la page IA (SPEC v8 § V8-8).
 // - Aperçus limités (D76, SPEC v8 § V8-5) : le slot facultatif `<section>-preview` (reçoit `open`) est
 //   remis à la mosaïque, qui le montre à la place du corps de la tuile dans la colonne latérale. Une
 //   section sans ce slot garde son aperçu rogné (D68).
@@ -83,8 +85,8 @@ const props = withDefaults(
 /** Onglets qui laissent 28 px au-dessus du contenu (maquette mobile), au lieu de 20. */
 const ROOMY_TABS: readonly SectionId[] = ['recommendations', 'ai'];
 
-/** Onglets dont le `h2` reste visible sur mobile et tablette (SPEC v7 § 3.1, planche IA). */
-const VISIBLE_HEADINGS: readonly SectionId[] = ['ai'];
+/** Onglets dont le `h2` reste visible sur mobile et tablette (SPEC v7 § 3.1 planche IA ; SPEC v8 § V8-3 Projets). */
+const VISIBLE_HEADINGS: readonly SectionId[] = ['ai', 'projects'];
 
 /** Ce que la coquille passe au slot d'aperçu d'une section (D76). */
 type PreviewSlotProps = Pick<SectionSlotProps, 'open'>;
@@ -92,11 +94,13 @@ type PreviewSlotProps = Pick<SectionSlotProps, 'open'>;
 const slots = defineSlots<{
   profile(props: SectionSlotProps): unknown;
   experience(props: SectionSlotProps): unknown;
+  projects(props: SectionSlotProps): unknown;
   recommendations(props: SectionSlotProps): unknown;
   ai(props: SectionSlotProps): unknown;
   /** Aperçus limités de la colonne latérale (D76), facultatifs. */
   'profile-preview'?(props: PreviewSlotProps): unknown;
   'experience-preview'?(props: PreviewSlotProps): unknown;
+  'projects-preview'?(props: PreviewSlotProps): unknown;
   'recommendations-preview'?(props: PreviewSlotProps): unknown;
   'ai-preview'?(props: PreviewSlotProps): unknown;
 }>();
@@ -188,6 +192,18 @@ function selectSection(id: SectionId): void {
 function toggleTile(id: SectionId): void {
   active.value = active.value === id ? null : id;
 }
+
+/**
+ * Ouvre une section depuis l'extérieur de sa tuile : le bouton « Voir tous les projets » de la page IA
+ * (SPEC v8 § V8-8, V8-3) agrandit la tuile Projets au bureau ou active son onglet sur mobile et
+ * tablette. Exposé à la page (`HomePage`), qui tient la référence de la coquille.
+ */
+function openSection(id: SectionId): void {
+  if (mode.value === 'tabs') selectTab(id);
+  else selectSection(id);
+}
+
+defineExpose({ openSection });
 
 function sectionClass(id: SectionId): Record<string, boolean> {
   const current = id === tab.value;

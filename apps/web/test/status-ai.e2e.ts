@@ -12,7 +12,8 @@ import {
 // des maquettes, sur les fixtures ; le Statut n'est plus une section (D72). Le mode se déduit de la
 // largeur du projet : chaque test vérifie le comportement de la sienne.
 // - IA : tuile (accroche, bouton « Explorer »), le bouton ouvre la page complète (tuile agrandie) ;
-//   l'onglet la montre sous un h2 visible ; six parties, Tab mène au contact ;
+//   l'onglet la montre sous un h2 visible ; six parties, Tab mène à « Voir tous les projets » puis au
+//   contact ;
 // - bureau 3 colonnes : le bouton « Explorer » occupe la bande de 72 px du bas de la tuile
 //   (`AI_EXTRA_HEIGHT`), hors du corps mesuré : pas de double comptage (SPEC v7 § 4.3) ;
 // - axe WCAG 2.2 AA sur les vues courtes et complètes, thèmes sombre et clair.
@@ -22,6 +23,7 @@ const FR = {
   explore: /Explorer ma méthode IA/,
   toc: 'Sommaire de la page IA',
   contact: 'Lancer l’entretien',
+  projects: 'Voir tous les projets',
 };
 
 /** Section de la page par son identifiant. */
@@ -37,7 +39,7 @@ async function open(page: Page, name: string): Promise<void> {
 }
 
 test.describe('IA', () => {
-  test('« Explorer » ouvre la page complète : accroche h2, six parties, Tab mène au contact', async ({
+  test('« Explorer » ouvre la page complète : accroche h2, six parties, Tab mène aux projets puis au contact', async ({
     page,
   }) => {
     await gotoMounted(page, '/');
@@ -68,6 +70,10 @@ test.describe('IA', () => {
         start.focus();
       }
     });
+    const projects = ai.getByRole('button', { name: FR.projects, exact: true });
+    await expect(projects).toHaveCount(1);
+    await page.keyboard.press('Tab');
+    await expect(projects).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(ai.getByRole('link', { name: FR.contact })).toBeFocused();
   });

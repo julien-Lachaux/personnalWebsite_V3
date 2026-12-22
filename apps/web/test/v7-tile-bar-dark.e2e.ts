@@ -9,8 +9,8 @@ import { gotoMounted, PALETTES, storePreferences, tabsMode } from './support/e2e
 // dans les quatre palettes. Valeurs attendues relues sur la page (`--violet`, `--text`, `--accent`,
 // `--bar`, `--line` de la palette), pas recopiées.
 
-const FILE_TILES = ['profile', 'experience', 'recommendations'] as const;
-const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const FILE_TILES = ['profile', 'experience', 'projects', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 
 interface Bar {
   background: string;

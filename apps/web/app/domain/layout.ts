@@ -20,10 +20,16 @@ import type {
 } from './layout-types.js';
 
 /**
- * Ordre de lecture des tuiles : Profil, XP, IA, Recos (SPEC v8 § V8-2, D73, sans Projets tant que sa
- * section n'existe pas : provisoire, à revalider par Julien) ; la colonne latérale le suit.
+ * Ordre de lecture des tuiles : Profil, XP, Projets, IA, Recos (SPEC v8 § V8-2, D73 ; Projets, D74 et
+ * carte 155) ; la colonne latérale le suit.
  */
-export const TILE_ORDER: readonly TileId[] = ['profile', 'experience', 'ai', 'recommendations'];
+export const TILE_ORDER: readonly TileId[] = [
+  'profile',
+  'experience',
+  'projects',
+  'ai',
+  'recommendations',
+];
 
 /** Marges de la zone et gouttières entre tuiles (px). */
 export const GAP = 12;
@@ -41,6 +47,11 @@ export const BREAKPOINTS = { tablet: 768, portable: 1024, desktop: 1200 } as con
 export const TILE_CHROME = { width: 3, height: 48 } as const;
 /** Hauteur laissée à Recos sous l'IA, au moins (SPEC v7 § 4.3). */
 export const RECOMMENDATIONS_MIN_HEIGHT = 240;
+/**
+ * Part maximale de la hauteur utile prise par la tuile Projets en mosaïque (SPEC v8 § V8-3, D74 :
+ * « au plus 45 % de la hauteur ») ; XP prend le reste de la colonne centrale.
+ */
+export const PROJECTS_MAX_SHARE = 0.45;
 /** Hauteur du bouton « Explorer » sur une ligne, au pied de la tuile IA (SPEC v7 § 4.3). */
 export const AI_BUTTON_HEIGHT = 46;
 /** Marges du pied de la tuile IA autour du bouton : 10 px au-dessus, 16 px dessous (SPEC v7 § 4.3). */
@@ -55,12 +66,19 @@ export const AI_EXTRA_HEIGHT = AI_BUTTON_HEIGHT + AI_FOOTER_SPACE;
 const PROFILE_WIDTH = { 2: 360, 3: 420 } as const;
 /** Colonne de droite de la mosaïque 3 colonnes : IA puis Recos (SPEC § 3.4). */
 const RIGHT_COLUMN_WIDTH = 380;
-/** Part de la hauteur de XP en mosaïque 2 colonnes ; IA et Recos prennent le reste (SPEC § 3.3). */
+/**
+ * Part de la hauteur de XP en mosaïque 2 colonnes (SPEC § 3.3) : depuis la tuile Projets (D86), XP et
+ * Projets partagent les 56 % moins une gouttière (Projets y est plafonnée à 45 % de cette colonne) ;
+ * la rangée IA + Recos prend les 44 % restants, indépendamment d'elles.
+ */
 const PORTABLE_EXPERIENCE_SHARE = 0.56;
 
-/** Tuiles agrandies sur toute la hauteur, quel que soit leur contenu : XP et IA (SPEC v7 § 4.4). */
+/**
+ * Tuiles agrandies sur toute la hauteur, quel que soit leur contenu : XP, IA (SPEC v7 § 4.4) et
+ * Projets (SPEC v8 § V8-3 : « Agrandie, la tuile prend toute la hauteur, comme XP et IA »).
+ */
 function fullHeight(target: TileId): boolean {
-  return target === 'experience' || target === 'ai';
+  return target === 'experience' || target === 'ai' || target === 'projects';
 }
 
 /** Rang `index` d'une division de `total` en `count` parts égales, arrondies sans trou. */
@@ -73,6 +91,7 @@ function tilesFrom(build: (id: TileId) => TileLayout): Record<TileId, TileLayout
   return {
     profile: build('profile'),
     experience: build('experience'),
+    projects: build('projects'),
     ai: build('ai'),
     recommendations: build('recommendations'),
   };
@@ -94,6 +113,11 @@ interface MosaicHeights {
   profile: number;
   /** Hauteur de l'IA en 3 colonnes. */
   ai: number;
+  /**
+   * Hauteur de la tuile Projets (SPEC v8 § V8-3, D74) : celle de son contenu, plafonnée à
+   * `PROJECTS_MAX_SHARE` de la colonne centrale ; sans mesure, le plafond.
+   */
+  projects: number;
 }
 
 /** Rectangles de la mosaïque (aucune tuile agrandie), dans le repère de la zone. */
@@ -110,9 +134,24 @@ function mosaicRects(columns: 2 | 3, area: Rect, heights: MosaicHeights): Record
     // Colonne droite : l'IA en haut, Recos sur la hauteur restante (SPEC v7 § 4.3).
     const rightX = right - RIGHT_COLUMN_WIDTH;
     const aiHeight = heights.ai;
+    // Colonne centrale : XP en haut, Projets dessous à la hauteur de son contenu plafonnée, XP prend
+    // le reste (SPEC v8 § V8-3, D74 ; planche `S-fullhd-1920-*`).
+    const middleWidth = rightX - GAP - middleX;
+    const projectsHeight = heights.projects;
     return {
       profile,
-      experience: { x: middleX, y: GAP, width: rightX - GAP - middleX, height },
+      experience: {
+        x: middleX,
+        y: GAP,
+        width: middleWidth,
+        height: height - GAP - projectsHeight,
+      },
+      projects: {
+        x: middleX,
+        y: GAP + height - projectsHeight,
+        width: middleWidth,
+        height: projectsHeight,
+      },
       ai: { x: rightX, y: GAP, width: RIGHT_COLUMN_WIDTH, height: aiHeight },
       recommendations: {
         x: rightX,
@@ -123,16 +162,22 @@ function mosaicRects(columns: 2 | 3, area: Rect, heights: MosaicHeights): Record
     };
   }
 
-  // 2 colonnes : XP en haut à droite, IA et Recos dessous, côte à côte (SPEC v7 § 3.3).
-  const experienceHeight = Math.round((height - GAP) * PORTABLE_EXPERIENCE_SHARE);
-  const lowerY = GAP + experienceHeight + GAP;
-  const lowerHeight = height - GAP - experienceHeight;
+  // 2 colonnes (1024 à 1199 px, non dessinées par les planches, D86) : la rangée IA + Recos prend
+  // 44 % de la hauteur utile (part du § 3.3 de la v7, indépendante de Projets) ; la colonne centrale
+  // (XP + Projets, 56 % moins une gouttière) les empile : Projets à la hauteur de son contenu,
+  // plafonnée à 45 % de cette colonne (le plafond est porté par `mosaicLayout`), XP prend le reste.
+  const lowerHeight = height * (1 - PORTABLE_EXPERIENCE_SHARE);
+  const middleHeight = Math.max(0, height - GAP - lowerHeight);
+  const experienceHeight = Math.max(0, middleHeight - GAP - heights.projects);
+  const projectsY = GAP + experienceHeight + GAP;
+  const lowerY = GAP + middleHeight + GAP;
   const lowerWidth = right - middleX - GAP;
   const ai = equalSlice(lowerWidth, 2, 0);
   const recommendations = equalSlice(lowerWidth, 2, 1);
   return {
     profile,
     experience: { x: middleX, y: GAP, width: right - middleX, height: experienceHeight },
+    projects: { x: middleX, y: projectsY, width: right - middleX, height: heights.projects },
     ai: { x: middleX, y: lowerY, width: ai.size, height: lowerHeight },
     recommendations: {
       x: middleX + recommendations.offset + GAP,
@@ -197,7 +242,7 @@ function expandedTiles(context: MosaicContext, target: TileId): Record<TileId, T
 
   const others = TILE_ORDER.filter((id) => id !== target);
   const sideX = left + tileWidth + GAP;
-  // D68 : les trois autres tuiles sont des aperçus de même hauteur dans la colonne latérale, dans
+  // D68 : les quatre autres tuiles sont des aperçus de même hauteur dans la colonne latérale, dans
   // l'ordre des sections, une gouttière entre chacune. Chaque aperçu prend une part égale de la hauteur
   // intérieure augmentée d'une gouttière, gouttière ôtée : bornes arrondies au pixel, la colonne finit
   // sur la marge basse.
@@ -269,7 +314,24 @@ function mosaicLayout(input: LayoutInput): MosaicLayout {
     aiNatural === Infinity
       ? aiCap
       : Math.min(aiCap, Math.ceil(aiNatural + aiButton() + AI_FOOTER_SPACE));
-  const mosaic = mosaicRects(columns, area, { profile: profileHeight, ai: aiHeight });
+  // Projets (SPEC v8 § V8-3, D74) : hauteur de son contenu mesurée à la largeur de la colonne centrale,
+  // plafonnée à 45 % de cette colonne ; sans mesure, le plafond (comme le Profil et l'IA). À 3 colonnes,
+  // la colonne centrale prend toute la hauteur utile ; à 2 colonnes (D86), la rangée IA + Recos en prend
+  // 44 % et la colonne centrale les 56 % moins une gouttière.
+  const right = area.x + area.width - GAP;
+  const middleX = area.x + GAP + PROFILE_WIDTH[columns] + GAP;
+  const middleWidth = columns === 3 ? right - RIGHT_COLUMN_WIDTH - GAP - middleX : right - middleX;
+  const middleHeight =
+    columns === 3
+      ? innerHeight
+      : Math.max(0, innerHeight - GAP - innerHeight * (1 - PORTABLE_EXPERIENCE_SHARE));
+  const projectsCap = Math.max(0, Math.round(middleHeight * PROJECTS_MAX_SHARE));
+  const projectsHeight = Math.min(projectsCap, natural('projects', middleWidth, false));
+  const mosaic = mosaicRects(columns, area, {
+    profile: profileHeight,
+    ai: aiHeight,
+    projects: projectsHeight,
+  });
   const context: MosaicContext = { zone, area, innerWidth, innerHeight, mosaic, natural };
 
   const tiles =

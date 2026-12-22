@@ -4,6 +4,7 @@ import {
   type ExperienceMetaLabels,
   formatExperienceMeta,
   formatPeriod,
+  formatProjectPeriod,
   formatRecommendationDate,
 } from './format.js';
 
@@ -40,6 +41,39 @@ describe('formatPeriod', () => {
   it('ne glisse pas d’un jour ni d’un mois : le 1er et le dernier jour restent dans leur mois', () => {
     expect(formatPeriod('2026-01-01', '2026-01-31', 'fr', 'x')).toBe('janv. 2026 – janv. 2026');
     expect(formatPeriod('2025-12-31', '2026-01-01', 'en', 'x')).toBe('Dec 2025 – Jan 2026');
+  });
+});
+
+// Période d'un projet (SPEC v8 § V8-3, planches `S-*`, D86 point 4) : forme courte, l'année une
+// seule fois dans l'année de début, le mois seul quand début et fin tombent ensemble.
+describe('formatProjectPeriod', () => {
+  it('rend les périodes des planches, en français', () => {
+    expect(formatProjectPeriod('2026-12-01', null, 'fr', 'aujourd’hui')).toBe(
+      'déc. 2026 – aujourd’hui',
+    );
+    expect(formatProjectPeriod('2026-11-01', '2026-12-01', 'fr', 'aujourd’hui')).toBe(
+      'nov. – déc. 2026',
+    );
+    expect(formatProjectPeriod('2017-05-01', '2017-06-01', 'fr', 'aujourd’hui')).toBe(
+      'mai – juin 2017',
+    );
+    expect(formatProjectPeriod('2017-01-01', '2017-01-01', 'fr', 'aujourd’hui')).toBe('janv. 2017');
+  });
+
+  it('rend les périodes des planches, en anglais', () => {
+    expect(formatProjectPeriod('2026-12-01', null, 'en', 'present')).toBe('Dec 2026 – present');
+    expect(formatProjectPeriod('2026-11-01', '2026-12-01', 'en', 'present')).toBe('Nov – Dec 2026');
+    expect(formatProjectPeriod('2017-01-01', '2017-01-01', 'en', 'present')).toBe('Jan 2017');
+  });
+
+  it('met les deux dates quand le projet traverse une année', () => {
+    // « mars » : le mois de mars ne s'abrège pas en français.
+    expect(formatProjectPeriod('2026-11-01', '2027-03-01', 'fr', 'aujourd’hui')).toBe(
+      'nov. 2026 – mars 2027',
+    );
+    expect(formatProjectPeriod('2025-12-31', '2026-01-01', 'en', 'present')).toBe(
+      'Dec 2025 – Jan 2026',
+    );
   });
 });
 

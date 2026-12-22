@@ -30,6 +30,15 @@ describe('SectionIcon', () => {
     expect(wrapper.find('circle').exists()).toBe(false);
   });
 
+  it('dessine les projets : une fenêtre à deux volets', async () => {
+    const wrapper = await mountSuspended(SectionIcon, { props: { id: 'projects' } });
+
+    expect(wrapper.findAll('rect')).toHaveLength(1);
+    expect(wrapper.get('rect').attributes('width')).toBe('18');
+    expect(wrapper.get('path').attributes('d')).toBe('M9 4v16M15 4v10');
+    expect(wrapper.find('circle').exists()).toBe(false);
+  });
+
   it('dessine les recommandations : une bulle', async () => {
     const wrapper = await mountSuspended(SectionIcon, { props: { id: 'recommendations' } });
 
@@ -47,12 +56,12 @@ describe('SectionIcon', () => {
     expect(wrapper.get('path').attributes('d')).toContain('M10 10h4v4h-4z');
   });
 
-  it('dessine quatre icônes différentes', async () => {
+  it('dessine cinq icônes différentes', async () => {
     const markups = new Set<string>();
-    for (const id of ['profile', 'experience', 'recommendations', 'ai'] as const) {
+    for (const id of ['profile', 'experience', 'projects', 'recommendations', 'ai'] as const) {
       markups.add((await mountSuspended(SectionIcon, { props: { id } })).html());
     }
 
-    expect(markups.size).toBe(4);
+    expect(markups.size).toBe(5);
   });
 });
