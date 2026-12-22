@@ -354,6 +354,12 @@ onBeforeUnmount(() => {
   box-shadow: var(--sen-sh);
 }
 
+/* En clair, le vert est l'aplat « senior » (rendu D83) ; `#152C2D` ne vaut qu'en sombre. */
+:root[data-theme='clair'] .site-preloader__square--nav {
+  background-color: var(--sen-bg);
+  background-image: linear-gradient(var(--sen-bg), var(--sen-bg));
+}
+
 .site-preloader__square--origin {
   z-index: 1;
   opacity: 1;
@@ -399,6 +405,10 @@ onBeforeUnmount(() => {
 
 .site-preloader__dough--nav .site-preloader__dough-fill {
   fill: #152c2d;
+}
+
+:root[data-theme='clair'] .site-preloader__dough--nav .site-preloader__dough-fill {
+  fill: var(--sen-bg);
 }
 
 .site-preloader__dough--nav .site-preloader__dough-stroke {

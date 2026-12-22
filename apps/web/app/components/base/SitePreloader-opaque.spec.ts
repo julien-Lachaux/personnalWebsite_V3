@@ -40,6 +40,20 @@ describe('fonds opaques des carrés du préloader (carte 184)', () => {
     expect(rule['background']).toBeUndefined();
   });
 
+  it('vert en thème clair : aplat du jeton `--sen-bg` (`#295B43`, rendu D83), carré et filet', () => {
+    const square = style.get('|:root[data-theme=clair].site-preloader__square--nav')!;
+    expect(square['background-color']).toBe('var(--sen-bg)');
+    expect(square['background-image']).toBe('linear-gradient(var(--sen-bg), var(--sen-bg))');
+    const dough = style.get(
+      '|:root[data-theme=clair].site-preloader__dough--nav.site-preloader__dough-fill',
+    )!;
+    expect(dough['fill']).toBe('var(--sen-bg)');
+    const light = blocks(read('../../assets/css/tokens.css')).get(
+      '|:root:not([data-theme]),:root[data-theme=clair]',
+    )!;
+    expect(light['--sen-bg']).toBe('#295b43');
+  });
+
   it('le fond passe sous la bordure, opaque : aucun `background-clip`', () => {
     for (const [selector, rule] of style) {
       if (selector.includes('square')) expect(rule['background-clip']).toBeUndefined();
