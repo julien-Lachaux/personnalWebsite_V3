@@ -196,6 +196,58 @@ describe('planFold', () => {
     expect(result.cubes[0]!.target).toEqual(rect(0, 1000, 100, 80));
   });
 
+  /** Couple (cible, bloc de départ) de chaque cube, dans l'ordre du rang. */
+  const paired = (blocks: FoldBlock[], targets: FoldTarget[]) =>
+    plan(blocks, targets)!.cubes.map((cube) => [cube.role, cube.tone, cube.source.x]);
+
+  it('donne à chaque cible le bloc de sa couleur, puis range les cubes dans l’ordre de la page', () => {
+    const blocks = [block('ai', 0), block('window', 200), block('nav', 400)];
+    expect(paired(blocks, [TARGETS[0]!, TARGETS[1]!, TARGETS[4]!])).toEqual([
+      ['phone', 'ai', 0],
+      ['bar', 'nav', 400],
+      ['window', 'window', 200],
+    ]);
+  });
+
+  it('réserve le vert à la barre et la mandarine au téléphone, le bloc de trop à la fenêtre', () => {
+    const blocks = [block('window', 0), block('window', 200), block('nav', 400), block('ai', 600)];
+    const result = paired(blocks, [TARGETS[1]!, TARGETS[0]!, TARGETS[4]!]);
+    expect(result).toEqual([
+      ['window', 'window', 0],
+      ['bar', 'nav', 400],
+      ['window', 'window', 200],
+      ['phone', 'ai', 600],
+    ]);
+  });
+
+  it('donne à l’adresse un bloc violet, même s’il n’est pas le premier libre', () => {
+    const blocks = [block('ai', 0), block('window', 200)];
+    expect(paired(blocks, [TARGETS[3]!])).toEqual([
+      ['email', 'ai', 0],
+      ['email', 'window', 200],
+    ]);
+  });
+
+  it('laisse à la fenêtre son bloc violet quand le téléphone n’a pas de mandarine', () => {
+    const blocks = [block('nav', 0), block('window', 200)];
+    expect(paired(blocks, [TARGETS[4]!, TARGETS[1]!])).toEqual([
+      ['phone', 'nav', 0],
+      ['window', 'window', 200],
+    ]);
+  });
+
+  it('fait partir un cube de plus d’un bloc de la même couleur, avant tout autre', () => {
+    const blocks = [block('nav', 0), block('ai', 200), block('window', 400)];
+    const targets = [TARGETS[0]!, TARGETS[1]!, TARGETS[4]!, TARGETS[3]!];
+    const extra = paired(blocks, targets).find(([role]) => role === 'email');
+    expect(extra).toEqual(['email', 'window', 400]);
+  });
+
+  it('sans bloc vert, garde l’ordre de la page', () => {
+    const blocks = [block('window', 0), block('window', 200), block('window', 400)];
+    expect(plan(blocks, [TARGETS[1]!])!.cubes.map((cube) => cube.source.x)).toEqual([0, 200, 400]);
+  });
+
   it('ne planifie rien sans bloc de page ou sans cible visible', () => {
     expect(plan([], TARGETS)).toBeNull();
     expect(plan(PAGE, [])).toBeNull();
@@ -241,6 +293,8 @@ describe('images clés', () => {
     });
     expect(Object.isFrozen(CONTACT_TIMELINE)).toBe(true);
     expect(CONTACT_FADE_MS).toBe(200);
+    // Sans dépassement : les deux points de contrôle restent entre 0 et 1.
+    expect(CONTACT_EASING).toBe('cubic-bezier(0.5, 0, 0.3, 1)');
   });
 
   it('fait apparaître le bloc plein puis le ratatine jusqu’au rang', () => {
