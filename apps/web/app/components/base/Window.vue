@@ -54,12 +54,21 @@ let active = false;
 const FOCUSABLE =
   'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex]:not([tabindex="-1"])';
 
-/** Éléments focalisables de la fenêtre, dans l'ordre du document (hors `inert`, `hidden`, désactivés). */
+/** Faux quand la CSS retire l'élément de l'affichage (lui ou un ancêtre, ex. selon la largeur). */
+function displayed(element: HTMLElement, root: HTMLElement): boolean {
+  for (let node = element; node !== root; node = node.parentElement!) {
+    if (getComputedStyle(node).display === 'none') return false;
+  }
+  return true;
+}
+
+/** Éléments focalisables de la fenêtre, dans l'ordre du document (hors `inert`, `hidden`, masqués, désactivés). */
 function focusables(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
     (element) =>
       !element.matches(':disabled, [tabindex="-1"]') &&
-      element.closest('[inert], [hidden], [aria-hidden="true"]') === null,
+      element.closest('[inert], [hidden], [aria-hidden="true"]') === null &&
+      displayed(element, root),
   );
 }
 
