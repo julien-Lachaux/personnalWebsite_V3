@@ -40,7 +40,9 @@ function keyframeDeclarations(
   return frames.sort((a, b) => a.at - b.at);
 }
 
-const ANIMATED_FRAME_PROPERTIES = new Set(['transform', 'opacity', 'borderRadius']);
+// `borderWidth` : compense l'échelle des éléments de vol, pour une bordure constante à l'écran
+// (brief du lot 149) ; les carrés sont en position absolue, rien d'autre ne bouge.
+const ANIMATED_FRAME_PROPERTIES = new Set(['transform', 'opacity', 'borderRadius', 'borderWidth']);
 const CSS_ANIMATED_PROPERTIES = new Set(['transform', 'opacity', 'border-radius', 'clip-path']);
 
 // ---------------------------------------------------------------------------
@@ -48,6 +50,7 @@ const CSS_ANIMATED_PROPERTIES = new Set(['transform', 'opacity', 'border-radius'
 
 let animatedProperties: string[] = [];
 
+let now = 100;
 let rafId = 0;
 const rafCallbacks = new Map<number, FrameRequestCallback>();
 let timeoutId = 0;
@@ -60,7 +63,9 @@ function runRaf(max = 200): void {
     if (first.done) break;
     const [id, cb] = first.value;
     rafCallbacks.delete(id);
-    cb(0);
+    // Le filet se trace jusqu'au dernier envol : l'horloge du document avance à chaque image.
+    now += 100;
+    cb(now);
     count++;
   }
 }
@@ -78,9 +83,10 @@ beforeEach(() => {
   animatedProperties = [];
   rafCallbacks.clear();
   timeouts.splice(0);
+  now = 100;
   Object.defineProperty(document, 'timeline', {
     configurable: true,
-    get: () => ({ currentTime: 100 }),
+    get: () => ({ currentTime: now }),
   });
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
     x: 400,

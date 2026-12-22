@@ -1,61 +1,66 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 
 import {
+  neonFrames,
   PRELOADER_CLASS,
   PRELOADER_ELASTIC_MAX_MS,
   PRELOADER_ELASTIC_TIMELINE,
-  PRELOADER_NEON_AVAILABLE,
-  PRELOADER_NEON_SENIOR,
 } from '../../domain/preloader.js';
 import SitePreloader from './SitePreloader.vue';
 
+// Préloader « sauts élastiques » (carte 184) : ce que le composant donne à l'API Web Animations,
+// mesuré aux instants clés. Le carré central fait 80 px en (400, 300) ; un élément de vol, posé au
+// même endroit, a la taille de sa fenêtre.
+
+type Frame = Record<string, string | number>;
+
 interface Played {
-  element: Element;
-  frames: Parameters<HTMLElement['animate']>[0];
-  options: Parameters<HTMLElement['animate']>[1];
+  element: HTMLElement;
+  frames: Frame[];
+  options: KeyframeAnimationOptions;
+  startTime: number | null;
   finish: () => void;
   fail: () => void;
-  cancel: () => void;
+  cancel: ReturnType<typeof vi.fn>;
 }
 
 let played: Played[] = [];
+let now = 100;
 let rafId = 0;
 const rafCallbacks = new Map<number, FrameRequestCallback>();
-let timeoutId = 0;
-const timeouts: { id: number; delay: number; callback: () => void }[] = [];
 const fixtures: HTMLElement[] = [];
 
-function settle(): Promise<void> {
-  return nextTick();
+/** Joue une image, `step` ms plus tard. */
+function frame(step = 0): void {
+  const callbacks = [...rafCallbacks.values()];
+  rafCallbacks.clear();
+  now += step;
+  for (const callback of callbacks) callback(now);
 }
 
-function runRaf(max = 200): void {
-  let count = 0;
-  while (rafCallbacks.size > 0 && count < max) {
-    const first = rafCallbacks.entries().next();
-    if (first.done) break;
-    const [id, cb] = first.value;
-    rafCallbacks.delete(id);
-    cb(0);
-    count++;
-  }
+async function settle(): Promise<void> {
+  for (let round = 0; round < 5; round++) await nextTick();
 }
 
-function runTimeout(delay?: number): void {
-  const toRun =
-    delay === undefined
-      ? timeouts.splice(0)
-      : timeouts.filter((t) => t.delay <= (delay ?? Infinity));
-  for (const t of toRun) {
-    timeouts.splice(timeouts.indexOf(t), 1);
-    t.callback();
-  }
+/** Monte le préloader et mène `start()` jusqu'au lancement des animations. */
+async function run() {
+  document.documentElement.classList.add(PRELOADER_CLASS);
+  const wrapper = await mountSuspended(SitePreloader);
+  await nextTick();
+  await nextTick();
+  frame();
+  await settle();
+  return wrapper;
 }
 
 /** Ajoute un élément au DOM dont `getBoundingClientRect` retourne le rectangle donné. */
-function add(tag: string, attributes: Record<string, string>, rect: number[]): HTMLElement {
+function add(tag: string, attributes: Record<string, string>, rect: number[] = []): HTMLElement {
   const element = document.createElement(tag);
   for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
   element.dataset['rect'] = rect.join(',');
@@ -64,39 +69,47 @@ function add(tag: string, attributes: Record<string, string>, rect: number[]): H
   return element;
 }
 
-/** Fait progresser le composant : résout tous les nextTick et requestAnimationFrame en attente,
- * jusqu'à ce qu'aucune animation ne reste en attente ou que le nombre maximal de tours soit atteint. */
-async function flush(): Promise<void> {
-  for (let round = 0; round < 20; round++) {
-    while (rafCallbacks.size > 0) {
-      runRaf(1);
-    }
-    await settle();
-  }
+function desktop(): void {
+  add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
+  add('section', { 'data-tile': 'profile' }, [100, 400, 300, 200]);
+  add('section', { 'data-tile': 'ai', id: 'section-ai' }, [600, 100, 300, 200]);
 }
 
-function playedLength(): number {
-  return played.length;
+const on = (element: Element): Played[] => played.filter((entry) => entry.element === element);
+
+/** Image clé d'un élément à l'instant `t` (ms) ; la dernière en cas de relève. */
+function at(element: Element, t: number): Frame {
+  const [{ frames }] = on(element) as [Played];
+  return frames.findLast(
+    (entry) => (entry['offset'] as number) * PRELOADER_ELASTIC_TIMELINE.fadeEnd <= t + 0.001,
+  )!;
 }
 
-function rootClasses(): string[] {
-  return [...document.documentElement.classList];
+/** Rectangle affiché d'un élément à l'instant `t`, lu dans ses images clés. */
+function shown(element: HTMLElement, t: number) {
+  const [dx, dy, sx, sy] = /translate\((\S+)px, (\S+)px\).*scale\((\S+), (\S+)\)/
+    .exec(String(at(element, t)['transform']))!
+    .slice(1)
+    .map(Number) as [number, number, number, number];
+  const width = element.offsetWidth * sx;
+  const height = element.offsetHeight * sy;
+  const x = element.offsetLeft + element.offsetWidth / 2 + dx;
+  const y = element.offsetTop + element.offsetHeight / 2 + dy;
+  return { x, y, left: x - width / 2, top: y - height / 2, width, height };
 }
 
-function cancelMock(animation: Played): { calls: unknown[] } {
-  return (animation.cancel as unknown as { mock: { calls: unknown[] } }).mock;
-}
+const elements = (wrapper: Awaited<ReturnType<typeof run>>, selector: string): HTMLElement[] =>
+  wrapper.findAll(selector).map((found) => found.element as HTMLElement);
+
+const rootClass = (): boolean => document.documentElement.classList.contains(PRELOADER_CLASS);
 
 beforeEach(() => {
   played = [];
+  now = 100;
   rafCallbacks.clear();
-  timeouts.splice(0);
-  document.documentElement.classList.remove(PRELOADER_CLASS);
-  document.documentElement.classList.remove(PRELOADER_NEON_AVAILABLE);
-  document.documentElement.classList.remove(PRELOADER_NEON_SENIOR);
   Object.defineProperty(document, 'timeline', {
     configurable: true,
-    get: () => ({ currentTime: 100 }),
+    get: () => ({ currentTime: now }),
   });
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const [x = 0, y = 0, width = 0, height = 0] = ((this as HTMLElement).dataset['rect'] ?? '')
@@ -104,24 +117,26 @@ beforeEach(() => {
       .map(Number);
     return { x, y, width, height } as DOMRect;
   });
-  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(80);
-  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(80);
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    return parseFloat(this.style.width || '80');
+  });
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    return parseFloat(this.style.height || '80');
+  });
   vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(400);
   vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(300);
-  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => {
-    const id = ++rafId;
-    rafCallbacks.set(id, cb);
-    return id;
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+    rafCallbacks.set(++rafId, callback);
+    return rafId;
   });
-  vi.spyOn(window, 'setTimeout').mockImplementation((cb: () => void, delay?: number) => {
-    const id = ++timeoutId;
-    timeouts.push({ id, delay: delay ?? 0, callback: cb });
-    return id as unknown as ReturnType<typeof setTimeout>;
-  });
-  vi.spyOn(HTMLElement.prototype, 'animate').mockImplementation(function (
-    this: HTMLElement,
-    frames: Parameters<HTMLElement['animate']>[0],
-    options: Parameters<HTMLElement['animate']>[1],
+  vi.spyOn(Element.prototype, 'animate').mockImplementation(function (
+    this: Element,
+    frames,
+    options,
   ) {
     let finish = (): void => undefined;
     let fail = (): void => undefined;
@@ -129,16 +144,18 @@ beforeEach(() => {
       finish = resolve;
       fail = () => reject(new Error('annulée'));
     });
-    const animation: Played = {
-      element: this,
-      frames,
-      options,
+    const animation = {
+      element: this as HTMLElement,
+      frames: frames as Frame[],
+      options: options as KeyframeAnimationOptions,
+      startTime: null,
+      finished,
       finish,
       fail,
       cancel: vi.fn(),
     };
     played.push(animation);
-    return Object.assign(animation, { finished, cancel: animation.cancel }) as unknown as Animation;
+    return animation as unknown as Animation;
   });
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 });
   Object.defineProperty(window, 'innerHeight', { configurable: true, value: 768 });
@@ -148,277 +165,377 @@ afterEach(() => {
   vi.restoreAllMocks();
   Reflect.deleteProperty(document, 'timeline');
   document.documentElement.classList.remove(PRELOADER_CLASS);
-  document.documentElement.classList.remove(PRELOADER_NEON_AVAILABLE);
-  document.documentElement.classList.remove(PRELOADER_NEON_SENIOR);
   fixtures.splice(0).forEach((element) => element.remove());
 });
 
-describe('SitePreloader : sauts élastiques (carte 184)', () => {
-  it('rend une surcouche cachée aux technologies d’assistance, sans rien de focalisable ni de pastille', async () => {
+describe('SitePreloader : pose et fermeture', () => {
+  it('rend une surcouche cachée aux technologies d’assistance, sans rien de focalisable', async () => {
     const wrapper = await mountSuspended(SitePreloader);
-    await settle();
 
-    const overlay = wrapper.get('.site-preloader');
-    expect(overlay.attributes('aria-hidden')).toBe('true');
+    expect(wrapper.get('.site-preloader').attributes('aria-hidden')).toBe('true');
     expect(wrapper.find('a, button, input, [tabindex]').exists()).toBe(false);
-    expect(wrapper.find('.site-preloader__pill').exists()).toBe(false);
-    expect(wrapper.find('.site-preloader__dough').exists()).toBe(true);
-    expect(playedLength()).toBe(0);
+    const caption = wrapper.get('.site-preloader__caption');
+    expect(caption.attributes('lang')).toBe('en');
+    expect(caption.text()).toBe('$ npm run julien-lachaux --cv');
   });
 
-  it('n’anime rien quand le script de tête n’a pas posé la classe', async () => {
-    add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
-    add('section', { 'data-tile': 'profile' }, [100, 400, 300, 200]);
+  it('n’anime rien quand le script de tête n’a pas posé la classe (sans JS, moins d’animations)', async () => {
+    desktop();
+    add('p', { class: 'status-pill' });
 
-    await mountSuspended(SitePreloader);
+    const wrapper = await mountSuspended(SitePreloader);
     await settle();
-    await flush();
+    frame();
+    await settle();
 
-    expect(playedLength()).toBe(0);
-    expect(document.documentElement.classList.contains(PRELOADER_CLASS)).toBe(false);
+    expect(played).toEqual([]);
+    expect(wrapper.findAll('.site-preloader__square')).toHaveLength(1);
   });
 
   it('ferme sans animer un montage arrivé après le délai de secours', async () => {
-    document.documentElement.classList.add(PRELOADER_CLASS);
-    Object.defineProperty(document, 'timeline', {
-      configurable: true,
-      get: () => ({ currentTime: PRELOADER_ELASTIC_MAX_MS }),
-    });
+    now = PRELOADER_ELASTIC_MAX_MS;
+    add('p', { class: 'status-pill' });
 
-    await mountSuspended(SitePreloader);
-    await settle();
+    await run();
 
-    expect(document.documentElement.classList.contains(PRELOADER_CLASS)).toBe(false);
-    expect(playedLength()).toBe(0);
+    expect(rootClass()).toBe(false);
+    expect(played).toEqual([]);
   });
 
-  it('joue les 3 sauts sur le carré vert, l’envol vers chaque cible, puis le fondu et la fermeture', async () => {
-    document.documentElement.classList.add(PRELOADER_CLASS);
+  it('un montage tardif avance le départ pour finir le fondu avant la fermeture de secours', async () => {
+    now = 2500;
+    await run();
 
-    add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
-    // Cible plus bas que le centre : chute avec gravité.
-    add('section', { 'data-tile': 'profile' }, [100, 400, 300, 200]);
-    // Cible plus haut que le centre : courbe de Hermite.
-    add('section', { 'data-tile': 'ai', id: 'section-ai' }, [600, 100, 300, 200]);
-
-    const wrapper = await mountSuspended(SitePreloader);
-    await settle();
-    await flush();
-
-    // Le composant a lancé le rAF de start() : au moins une animation a été jouée.
-    await vi.waitFor(() => expect(playedLength()).toBeGreaterThan(0), { timeout: 5000 });
-
-    const overlayElement = wrapper.get('.site-preloader').element;
-    const green = wrapper.get('.site-preloader__square--origin').element;
-    const onGreen = played.filter((animation) => animation.element === green);
-    expect(onGreen.length).toBeGreaterThanOrEqual(2);
-
-    // Le filet SVG est rendu et son tracé évolue au décollage.
-    const dough = overlayElement.querySelector('.site-preloader__dough');
-    expect(dough).not.toBeNull();
-    const path = dough!.querySelector('path');
-    expect(path).not.toBeNull();
-
-    // Le fondu de la surcouche est joué sur l'overlay.
-    const onOverlay = played.filter((animation) => animation.element === overlayElement);
-    expect(onOverlay.length).toBe(1);
-    expect(onOverlay[0]!.options).toMatchObject({
-      delay: PRELOADER_ELASTIC_TIMELINE.fadeStart,
-      duration: PRELOADER_ELASTIC_TIMELINE.fadeEnd - PRELOADER_ELASTIC_TIMELINE.fadeStart,
-    });
-
-    // La fermeture de secours intervient avant 5 s.
-    expect(PRELOADER_ELASTIC_MAX_MS).toBeLessThan(5000);
-
-    // Fin du fondu : la classe est retirée.
-    onOverlay[0]!.finish();
-    await settle();
-    expect(document.documentElement.classList.contains(PRELOADER_CLASS)).toBe(false);
+    const max = PRELOADER_ELASTIC_MAX_MS - PRELOADER_ELASTIC_TIMELINE.fadeEnd;
+    expect(played.map((entry) => entry.startTime)).toEqual(played.map(() => max));
   });
 
-  it('allume « disponible » à 3 850 ms puis « senior » 280 ms après sur la racine', async () => {
-    document.documentElement.classList.add(PRELOADER_CLASS);
+  it('ferme la surcouche à la fin du fondu', async () => {
+    const wrapper = await run();
+    const overlay = wrapper.get('.site-preloader').element as HTMLElement;
+    const [fading] = on(overlay);
+    expect(fading!.frames).toEqual([{ opacity: 1 }, { opacity: 0 }]);
+    expect(fading!.options).toEqual({ delay: 3360, duration: 540, fill: 'forwards' });
+    expect(rootClass()).toBe(true);
 
-    add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
-    add('section', { 'data-tile': 'profile' }, [100, 400, 300, 200]);
-
-    await mountSuspended(SitePreloader);
+    fading!.finish();
     await settle();
-    await flush();
 
-    await vi.waitFor(() => expect(playedLength()).toBeGreaterThan(0), { timeout: 5000 });
-
-    expect(rootClasses()).not.toContain(PRELOADER_NEON_AVAILABLE);
-    expect(rootClasses()).not.toContain(PRELOADER_NEON_SENIOR);
-
-    // « disponible » à 3 850 ms.
-    runTimeout(PRELOADER_ELASTIC_TIMELINE.neonStart);
-    await settle();
-    expect(rootClasses()).toContain(PRELOADER_NEON_AVAILABLE);
-    expect(rootClasses()).not.toContain(PRELOADER_NEON_SENIOR);
-
-    // « senior » 280 ms après (délai absolu : 3 850 + 280).
-    runTimeout(PRELOADER_ELASTIC_TIMELINE.neonStart + PRELOADER_ELASTIC_TIMELINE.neonGap);
-    await settle();
-    expect(rootClasses()).toContain(PRELOADER_NEON_SENIOR);
+    expect(rootClass()).toBe(false);
+    for (const entry of played) expect(entry.cancel).toHaveBeenCalledOnce();
+    frame(10);
+    expect(rafCallbacks.size).toBe(0);
   });
 
-  it('arrête ses animations quand le script de tête retire la classe de la racine', async () => {
-    document.documentElement.classList.add(PRELOADER_CLASS);
+  it('garde la classe si le fondu de la surcouche est annulé', async () => {
+    const wrapper = await run();
 
-    add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
-    add('section', { 'data-tile': 'profile' }, [100, 400, 300, 200]);
-
-    await mountSuspended(SitePreloader);
+    on(wrapper.get('.site-preloader').element)[0]!.fail();
     await settle();
-    await flush();
 
-    await vi.waitFor(() => expect(playedLength()).toBeGreaterThan(0), { timeout: 5000 });
-    const avant = played.length;
+    expect(rootClass()).toBe(true);
+  });
 
-    // Le script de tête retire le marqueur (Échap, clic, toucher ou délai de secours).
+  it('arrête ses animations quand le script de tête ferme (touche, appui, délai)', async () => {
+    desktop();
+    add('p', { class: 'status-pill' });
+    const wrapper = await run();
+    frame(1310);
+    await settle();
+    expect(played.length).toBeGreaterThan(0);
+
     document.documentElement.classList.remove(PRELOADER_CLASS);
     await settle();
-    await settle();
 
-    // Le MutationObserver a arrêté le composant : ses animations sont annulées.
-    for (const animation of played.slice(0, avant)) {
-      expect(cancelMock(animation).calls.length).toBeGreaterThan(0);
-    }
+    for (const entry of played) expect(entry.cancel).toHaveBeenCalled();
+    expect(wrapper.findAll('.site-preloader__dough')).toHaveLength(0);
   });
 
   it('ignore une autre modification des classes de la racine', async () => {
-    document.documentElement.classList.add(PRELOADER_CLASS);
-
-    add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
-    add('section', { 'data-tile': 'profile' }, [100, 400, 300, 200]);
-
-    await mountSuspended(SitePreloader);
-    await settle();
-    await flush();
-
-    await vi.waitFor(() => expect(playedLength()).toBeGreaterThan(0), { timeout: 5000 });
-    const annulésAvant = played.filter((a) => cancelMock(a).calls.length > 0).length;
-
-    // Un changement de classe qui ne retire pas PRELOADER_CLASS est ignoré.
-    document.documentElement.classList.add('autre-classe');
-    await settle();
+    await run();
+    document.documentElement.classList.add('autre');
     await settle();
 
-    expect(document.documentElement.classList.contains(PRELOADER_CLASS)).toBe(true);
-    expect(played.filter((a) => cancelMock(a).calls.length > 0).length).toBe(annulésAvant);
+    for (const entry of played) expect(entry.cancel).not.toHaveBeenCalled();
+    document.documentElement.classList.remove('autre');
   });
 
-  it('n’anime rien si la classe est retirée avant la mesure', async () => {
+  it('n’anime rien si la fermeture arrive avant la mesure', async () => {
     document.documentElement.classList.add(PRELOADER_CLASS);
-
     await mountSuspended(SitePreloader);
     document.documentElement.classList.remove(PRELOADER_CLASS);
     await settle();
+    frame();
+    await settle();
 
-    expect(playedLength()).toBe(0);
+    expect(played).toEqual([]);
   });
 
-  it('annule ses animations et son observateur au démontage', async () => {
+  it('n’anime rien si la fermeture arrive pendant le rendu des carrés', async () => {
+    desktop();
     document.documentElement.classList.add(PRELOADER_CLASS);
+    const spy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0);
+      queueMicrotask(() => document.documentElement.classList.remove(PRELOADER_CLASS));
+      return 0;
+    });
 
-    add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
-    add('section', { 'data-tile': 'profile' }, [100, 400, 300, 200]);
-
-    const wrapper = await mountSuspended(SitePreloader);
+    await mountSuspended(SitePreloader);
     await settle();
-    await flush();
 
-    await vi.waitFor(() => expect(playedLength()).toBeGreaterThan(0), { timeout: 5000 });
+    expect(spy).toHaveBeenCalledOnce();
+    expect(played).toEqual([]);
+  });
+
+  it('annule ses animations et le tracé des filets au démontage', async () => {
+    add('p', { class: 'status-pill' });
+    const wrapper = await run();
 
     wrapper.unmount();
-    for (const animation of played) {
-      expect((animation as unknown as { cancel: () => void }).cancel).toBeDefined();
+
+    for (const entry of played) expect(entry.cancel).toHaveBeenCalled();
+    frame(10);
+    expect(rafCallbacks.size).toBe(0);
+  });
+});
+
+describe('SitePreloader : trajectoires (bureau)', () => {
+  it('une animation par élément, sur toute la chorégraphie, sans toucher à sa place', async () => {
+    desktop();
+    const wrapper = await run();
+    const squares = elements(wrapper, '.site-preloader__square');
+
+    expect(squares).toHaveLength(6);
+    for (const square of squares) {
+      expect(on(square)).toHaveLength(1);
+      expect(on(square)[0]!.options).toEqual({ duration: 3900, fill: 'both' });
+      expect(on(square)[0]!.startTime).toBe(100);
+      expect(square.style.left).toBe('');
+      expect(square.style.top).toBe('');
+      expect(square.style.transform).toBe('');
     }
   });
 
-  it('joue les sauts même sans fenêtre de cible', async () => {
-    document.documentElement.classList.add(PRELOADER_CLASS);
-    // Pas d’élément [data-tile], .app-shell__section ou .annex-page__window.
-    add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
+  it('saut 1 : le vert reste au centre ; les formes apparaissent au décollage du saut 2', async () => {
+    desktop();
+    const wrapper = await run();
+    const [green] = elements(wrapper, '.site-preloader__square--origin');
+    const rows = elements(wrapper, '.site-preloader__square--row');
 
-    await mountSuspended(SitePreloader);
-    await settle();
-    await flush();
-
-    expect(playedLength()).toBeGreaterThan(0);
+    for (const t of [0, 320, 600, 1000, 1290]) {
+      expect(shown(green!, t).x).toBe(440);
+      for (const row of rows) expect(at(row, t)['opacity']).toBe(0);
+    }
+    expect(shown(green!, 600).y).toBeLessThan(200);
+    for (const row of rows) expect(at(row, 1300)['opacity']).toBe(1);
+    // Rang de trois, pas de 80 + 30 px, le vert au milieu.
+    expect(shown(rows[0]!, 2000).x).toBeCloseTo(330, 1);
+    expect(shown(rows[1]!, 2000).x).toBeCloseTo(550, 1);
   });
 
-  it('nettoie le filet et arrête les images par frame au démontage pendant le vol', async () => {
-    document.documentElement.classList.add(PRELOADER_CLASS);
-    add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
+  it('envol : chaque fenêtre reçoit un élément à sa taille, qui relaie la forme sans fondu', async () => {
+    desktop();
+    const wrapper = await run();
+    const rows = elements(wrapper, '.site-preloader__square--row');
+    const flyers = elements(wrapper, '.site-preloader__square--flying');
 
-    const wrapper = await mountSuspended(SitePreloader);
-    await settle(); // start() résout son premier await nextTick()
-    await settle(); // start() résout son await rAF et appelle animateDough()
-    runRaf(1); // start() continue jusqu’à animateDough() qui enregistre un prochain rAF
-    await settle(); // laisse start() finir sa boucle de sauts
-    wrapper.unmount(); // stopped = true, stop() nettoie le filet et l’observateur
-    runRaf(1); // le prochain rAF de animateDough voit stopped=true et s’arrête
+    expect(flyers.map((flyer) => [...flyer.classList].at(-1))).toEqual([
+      'site-preloader__square--window',
+      'site-preloader__square--nav',
+      'site-preloader__square--ai',
+    ]);
+    const targets = [
+      { left: 100, top: 400, width: 300, height: 200 },
+      { left: 0, top: 0, width: 1024, height: 50 },
+      { left: 600, top: 100, width: 300, height: 200 },
+    ];
+    for (const [i, flyer] of flyers.entries()) {
+      expect(flyer.style.width).toBe(`${targets[i]!.width}px`);
+      expect(flyer.style.height).toBe(`${targets[i]!.height}px`);
+      expect(at(flyer, 0)['opacity']).toBe(0);
+      const end = shown(flyer, 3900);
+      for (const [key, value] of Object.entries(targets[i]!)) {
+        expect(Math.abs(end[key as keyof typeof end] - value), key).toBeLessThan(1);
+      }
+      expect(at(flyer, 3900)['borderRadius']).toBe('6px / 6px');
+      expect(at(flyer, 3900)['borderWidth']).toBe('1.5px 1.5px');
+      expect(at(flyer, 3900)['opacity']).toBe(1);
+    }
+    expect(at(rows[0]!, 3900)['opacity']).toBe(0);
   });
 
-  it('ne fait pas d’envol pour un carré sans cible (fenêtre masquée, target null)', async () => {
-    document.documentElement.classList.add(PRELOADER_CLASS);
-    add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
-    // Fenêtre masquée (rect nul) : visiblePart rend null, donc target = null.
-    add('section', { 'data-tile': 'profile' }, [0, 0, 0, 0]);
+  it('la commande s’efface d’un coup, sans opacité intermédiaire', async () => {
+    const wrapper = await run();
+    const [hide] = on(wrapper.get('.site-preloader__caption').element);
 
-    await mountSuspended(SitePreloader);
-    await settle();
-    await settle();
-    runRaf(1);
-    await settle();
-
-    await vi.waitFor(() => expect(playedLength()).toBeGreaterThan(0), { timeout: 5000 });
+    expect(hide!.frames).toEqual([{ opacity: 0 }, { opacity: 0 }]);
+    expect(hide!.options).toEqual({ delay: 2500, duration: 1400, fill: 'forwards' });
   });
 
-  it('chaque carré de vol a sa propre animation d’envol (pas seulement le vert)', async () => {
-    document.documentElement.classList.add(PRELOADER_CLASS);
+  it('un filet par forme au plus, de sa couleur, tracé avec le temps réel puis effacé', async () => {
+    desktop();
+    const wrapper = await run();
+    const drawn = () => elements(wrapper, '.site-preloader__dough[opacity="1"]');
 
-    add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
-    // Deux fenêtres cibles : chacune reçoit son propre carré de vol.
-    add('section', { 'data-tile': 'profile' }, [100, 400, 300, 200]);
-    add('section', { 'data-tile': 'status', id: 'section-status' }, [600, 100, 300, 200]);
-
-    const wrapper = await mountSuspended(SitePreloader);
+    frame(320 + 50);
     await settle();
-    await flush();
+    expect(elements(wrapper, '.site-preloader__dough')).toHaveLength(3);
+    expect(drawn().map((dough) => dough.classList[1])).toEqual(['site-preloader__dough--nav']);
+    const path = () => drawn()[0]!.querySelector('.site-preloader__dough-fill')!.getAttribute('d');
+    const early = path();
+    expect(early).toMatch(/^M.*C.*L.*Z$/);
+    frame(30);
+    await settle();
+    expect(path()).not.toBe(early);
 
-    await vi.waitFor(() => expect(playedLength()).toBeGreaterThan(0), { timeout: 5000 });
+    frame(1350 - 400);
+    await settle();
+    expect(drawn().map((dough) => dough.classList[1])).toEqual([
+      'site-preloader__dough--window',
+      'site-preloader__dough--nav',
+      'site-preloader__dough--ai',
+    ]);
 
-    // Le vert et chaque carré de vol ont chacun leurs propres animations.
-    const elementsAnimated = new Set(played.map((a) => a.element));
-    expect(elementsAnimated.size).toBeGreaterThan(1);
+    frame(3000);
+    await settle();
+    expect(drawn()).toEqual([]);
+    expect(rafCallbacks.size).toBe(0);
+  });
+});
 
-    // Le filet SVG est rendu pour chaque décollage.
-    const overlayElement = wrapper.get('.site-preloader').element;
-    expect(overlayElement.querySelectorAll('.site-preloader__dough').length).toBeGreaterThan(0);
+describe('SitePreloader : autres pages et dispositions', () => {
+  it('mobile : rayon nul à l’arrivée ; une forme sans fenêtre tourne et disparaît', async () => {
+    add('nav', { class: 'bottom-nav' }, [0, 700, 1024, 68]);
+    add('section', { class: 'app-shell__section', id: 'section-profile' }, [0, 0, 1024, 600]);
+    add('section', { class: 'app-shell__section', id: 'section-xp' }, [0, 0, 0, 0]);
+    const wrapper = await run();
+    const flyers = elements(wrapper, '.site-preloader__square--flying');
+    const rows = elements(wrapper, '.site-preloader__square--row');
+
+    expect(flyers).toHaveLength(2);
+    expect(at(flyers[0]!, 3900)['borderRadius']).toBe('0px / 0px');
+    const gone = at(rows[0]!, 3900);
+    expect(gone['opacity']).toBe(0);
+    expect(gone['transform']).toContain('rotate(60deg) scale(0, 0)');
   });
 
-  it('retour immédiat après Échap : pastilles visibles tout de suite', async () => {
-    document.documentElement.classList.add(PRELOADER_CLASS);
+  it('prend la fenêtre d’une page annexe et sa barre d’en-tête', async () => {
+    add('header', { class: 'annex-layout__header' }, [0, 0, 1024, 60]);
+    add('div', { class: 'annex-page__window' }, [100, 80, 800, 600]);
+    const wrapper = await run();
+    const flyers = elements(wrapper, '.site-preloader__square--flying');
 
-    add('header', { class: 'top-bar' }, [0, 0, 1024, 50]);
-    add('section', { 'data-tile': 'profile' }, [100, 400, 300, 200]);
+    expect(flyers.map((flyer) => flyer.style.height)).toEqual(['60px', '600px']);
+    expect(flyers[1]!.classList.contains('site-preloader__square--window')).toBe(true);
+  });
 
-    await mountSuspended(SitePreloader);
+  it('reconnaît l’onglet IA des onglets', async () => {
+    add('section', { class: 'app-shell__section', id: 'section-ai' }, [0, 0, 400, 600]);
+    add('section', { class: 'app-shell__section', id: 'section-xp' }, [0, 0, 0, 0]);
+    const wrapper = await run();
+
+    expect(
+      elements(wrapper, '.site-preloader__square--row').map((s) => [...s.classList].at(-1)),
+    ).toEqual(['site-preloader__square--ai', 'site-preloader__square--window']);
+    // Sans navigation, le vert n'a pas de cible : seul l'onglet IA, affiché, a un élément de vol.
+    expect(
+      elements(wrapper, '.site-preloader__square--flying').map((s) => [...s.classList].at(-1)),
+    ).toEqual(['site-preloader__square--ai']);
+  });
+});
+
+describe('SitePreloader : pastilles néon de la page', () => {
+  const pills = () => [add('p', { class: 'status-pill' }), add('span', { class: 'senior-badge' })];
+
+  it('« disponible » s’allume à 3,85 s, « senior » 0,28 s après, sans rien poser sur la racine', async () => {
+    const [available, senior] = pills();
+    const before = document.documentElement.className;
+    await run();
+
+    for (const [pill, delay] of [
+      [available!, 3850],
+      [senior!, 4130],
+    ] as const) {
+      const [lit] = on(pill);
+      expect(lit!.frames).toEqual(neonFrames());
+      expect(lit!.options).toEqual({ delay, duration: 1300, fill: 'backwards' });
+      expect(lit!.startTime).toBe(100);
+    }
+    expect(document.documentElement.className).toBe(`${before} ${PRELOADER_CLASS}`.trim());
+    expect(document.documentElement.getAttribute('style') ?? '').toBe('');
+  });
+
+  it('la fermeture de la surcouche ne les coupe pas', async () => {
+    const [available] = pills();
+    const wrapper = await run();
+
+    on(wrapper.get('.site-preloader').element)[0]!.finish();
     await settle();
-    await flush();
 
-    await vi.waitFor(() => expect(playedLength()).toBeGreaterThan(0), { timeout: 5000 });
+    expect(on(available!)[0]!.cancel).not.toHaveBeenCalled();
+  });
 
-    // Avant le délai de néon, les pastilles sont éteintes.
-    expect(document.documentElement.classList).not.toContain(PRELOADER_NEON_AVAILABLE);
-    expect(document.documentElement.classList).not.toContain(PRELOADER_NEON_SENIOR);
+  it.each(['keydown', 'pointerdown'])(
+    '%s après la fermeture : visibles tout de suite',
+    async (type) => {
+      const [available, senior] = pills();
+      const wrapper = await run();
+      on(wrapper.get('.site-preloader').element)[0]!.finish();
+      await settle();
 
-    // Échap : les pastilles s'allument immédiatement.
-    document.documentElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(document.documentElement.classList).toContain(PRELOADER_NEON_AVAILABLE);
-    expect(document.documentElement.classList).toContain(PRELOADER_NEON_SENIOR);
+      window.dispatchEvent(new Event(type));
+
+      expect(on(available!)[0]!.cancel).toHaveBeenCalledOnce();
+      expect(on(senior!)[0]!.cancel).toHaveBeenCalledOnce();
+    },
+  );
+
+  it.each(['keydown', 'pointerdown'])(
+    'une fois allumées, plus aucun écouteur (%s)',
+    async (type) => {
+      const [available, senior] = pills();
+      await run();
+      on(available!)[0]!.finish();
+      on(senior!)[0]!.finish();
+      await settle();
+
+      window.dispatchEvent(new Event(type));
+
+      expect(on(available!)[0]!.cancel).not.toHaveBeenCalled();
+    },
+  );
+
+  it('une animation annulée par ailleurs ne laisse pas d’erreur non gérée', async () => {
+    const [available] = pills();
+    await run();
+
+    on(available!)[0]!.fail();
+    await settle();
+
+    expect(rootClass()).toBe(true);
+  });
+});
+
+describe('SitePreloader : feuille de style', () => {
+  const component = readFileSync(join(import.meta.dirname, 'SitePreloader.vue'), 'utf8');
+  const rule = (selector: string): string =>
+    new RegExp(`\\n${selector.replaceAll('.', '\\.')} \\{([^}]*)\\}`).exec(component)![1]!;
+
+  it('les carrés sont cachés par défaut, le vert visible et au-dessus d’eux', () => {
+    expect(rule('.site-preloader__square')).toContain('opacity: 0;');
+    expect(rule('.site-preloader__square')).toContain('will-change: transform, opacity');
+    expect(rule('.site-preloader__square--origin')).toContain('opacity: 1;');
+    expect(rule('.site-preloader__square--origin')).toContain('z-index: 1;');
+  });
+
+  it('les carrés du rang précèdent le vert dans le DOM', async () => {
+    desktop();
+    const wrapper = await run();
+
+    expect(
+      elements(wrapper, '.site-preloader__square:not(.site-preloader__square--flying)').map(
+        (square) => square.classList.contains('site-preloader__square--origin'),
+      ),
+    ).toEqual([false, false, true]);
   });
 });

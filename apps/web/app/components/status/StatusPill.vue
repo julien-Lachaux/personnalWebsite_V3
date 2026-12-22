@@ -65,19 +65,6 @@ const { t } = useI18n();
   color: var(--hl-pill-fg);
 }
 
-/* Préloader « sauts élastiques » (carte 184) : la pastille « disponible » de la page est invisible
-   pendant la surcouche (html.preloading), puis s'allume en néon (opacité + filter seulement, aucun
-   décalage de mise en page) quand le préloader pose preloader-neon-available sur <html>. « senior »
-   s'allume 0,28 s après via preloader-neon-senior. Rien sous mouvement réduit (le script de tête ne
-   pose pas preloading). */
-html.preloading .status-pill {
-  opacity: 0;
-}
-html.preloader-neon-available .status-pill {
-  opacity: 1;
-  filter: brightness(1);
-}
-
 /* Lueur tournante (L108-02, docs/05 D64) : celle de « senior » en rose, un tour en 4,6 s décalé de
    −1,5 s. `::before` : arc sur le contour ; `::after` : halo hors de la pastille (jamais sous le
    texte), opacité 0,35 de celle de « senior », débord de 2 px, flou de 5 px. */

@@ -331,6 +331,8 @@ export const PRELOADER_ELASTIC_TIMELINE = Object.freeze({
   jump3: Object.freeze({ crouch: 100, air: 480 }),
   /** Envol vers la fenêtre, en gardant la vitesse du saut. */
   flyToWindow: 720,
+  /** Effacement d'un coup de la commande tapée (début de son fondu dans `gen2.py`). */
+  captionOff: 2500,
   /** Fondu de la surcouche. */
   fadeStart: 3360,
   fadeEnd: 3900,
@@ -345,28 +347,10 @@ export const PRELOADER_ELASTIC_TIMELINE = Object.freeze({
 /** Fermeture de secours : surcouche fermée avant 5 s. */
 export const PRELOADER_ELASTIC_MAX_MS = 4900;
 
-/** Classe posée sur `<html>` quand la pastille « disponible » de la page s'allume (opacité + filter seulement). */
-export const PRELOADER_NEON_AVAILABLE = 'preloader-neon-available';
-/** Classe posée sur `<html>` quand la pastille « senior » de la page s'allume (opacité + filter seulement). */
-export const PRELOADER_NEON_SENIOR = 'preloader-neon-senior';
-
-/** Origine commune de la chorégraphie : le départ réel de l’intro CSS du carré vert.
- * Retourne 0 si aucune animation `site-preloader-intro` n’est trouvée sur l’élément.
- * `now` : valeur de `document.timeline.currentTime` (ms). */
-export function originOfIntro(
-  element: HTMLElement,
-  now: number,
-  timeline: { rest: number; fadeEnd: number },
-  maxMs: number,
-): number {
-  const css = element
-    .getAnimations()
-    .find((animation) =>
-      (animation as CSSAnimation).animationName.startsWith('site-preloader-intro'),
-    );
-  if (css === undefined) return 0;
-  const started = css.startTime === null ? now : Number(css.startTime);
-  return Math.min(Math.max(started, now - timeline.rest), maxMs - timeline.fadeEnd);
+/** Départ de la chorégraphie sur l'horloge du document : le montage, avancé si la fermeture de
+ * secours ne laisse plus le temps de jouer le fondu en entier. */
+export function choreographyOrigin(now: number): number {
+  return Math.min(now, PRELOADER_ELASTIC_MAX_MS - PRELOADER_ELASTIC_TIMELINE.fadeEnd);
 }
 
 /** Hauteur du saut 1, en côtés de carré. */
@@ -407,7 +391,14 @@ export interface FormState {
   readonly opacity: number;
 }
 
-/** Chemin SVG du filet de pâte à un instant t. */
+/** Chemins SVG du filet de pâte à un instant t : fond fermé et côtés. */
+export interface NeckState {
+  readonly fill: string;
+  readonly stroke: string;
+  readonly opacity: number;
+}
+
+/** Chemin SVG de `doughState` (première version du filet). */
 export interface DoughState {
   readonly d: string;
   readonly opacity: number;
@@ -429,7 +420,7 @@ function smoothstep(t: number): number {
 export function crouchState(t: number, duration: number): { scaleY: number; translateY: string } {
   const q = Math.min(Math.max(t / duration, 0), 1);
   // Courbe de montée qui ralentit : plus l'écrasement est profond, plus c'est lent.
-  const eased = q * q * (3 - 2 * q);
+  const eased = Math.sin((q * Math.PI) / 2);
   const scaleY = 1 - CROUCH_SQUASH * eased;
   // Le bas reste au sol : le centre remonte de la moitié de la hauteur perdue.
   const translateY = ((1 - scaleY) * 100) / 2;
@@ -493,10 +484,10 @@ export function landState(
   readonly scaleY: number;
   readonly translateY: string;
 } {
-  const tau = Math.min(Math.max(t / duration, 0), 1) * LAND_DAMP_MS;
-  // Écrasement amorti : fort au contact, décroît à zéro à la fin de la phase.
+  const tau = Math.min(Math.max(t, 0), duration);
+  // Écrasement amorti en temps réel : fort au contact, nul à la fin de la phase.
   const k =
-    tau >= LAND_DAMP_MS
+    tau >= duration
       ? 0
       : LAND_SQUASH *
         Math.exp(-tau / LAND_DAMP_MS) *
@@ -559,6 +550,403 @@ export function arcState(
   // Le sens est contenu dans `arc` ; on ne le réapplique pas.
   const arc = amplitude * Math.sin(Math.PI * u) * sens;
   return { x: arc, y: 0 };
+}
+
+/** Bas et largeur de la forme que le filet relie au sol. */
+export interface DoughHead {
+  readonly x: number;
+  readonly bottom: number;
+  readonly width: number;
+}
+
+/** Point du sol d'où la forme a décollé. */
+export interface DoughFoot {
+  readonly x: number;
+  readonly ground: number;
+}
+
+const tenth = (value: number): number => Math.round(value * 10) / 10;
+
+/** Filet de pâte étirée au décollage (`gen2.py`) : entre le sol et le bas de la forme, il s'affine au
+ * centre (jusqu'à 2 px) pendant 20 % du vol, puis casse et se rétracte au sol en 10 % du vol.
+ * `q` : progression du vol ; `square` : côté S. Le fond est un chemin fermé, le contour n'a que les
+ * côtés. */
+export function neckState(q: number, head: DoughHead, foot: DoughFoot, square: number): NeckState {
+  if (q < 0 || q > 0.3) return { fill: '', stroke: '', opacity: 0 };
+  const yb = foot.ground;
+  let yt: number;
+  let wt: number;
+  let wb: number;
+  let wm: number;
+  let opacity: number;
+  if (q <= 0.2) {
+    const u = q / 0.2;
+    yt = head.bottom;
+    wt = head.width * 0.42 * (1 - 0.3 * u);
+    wb = square * (1.15 - 0.45 * u);
+    wm = square * 0.5 * (1 - u) ** 1.6 + 2;
+    opacity = 1;
+  } else {
+    const u = (q - 0.2) / 0.1;
+    yt = head.bottom + (yb - head.bottom) * u;
+    wt = 3 * (1 - u);
+    wb = square * 0.7 * (1 - u);
+    wm = 2 * (1 - u);
+    opacity = 1 - u;
+  }
+  const xm = (head.x + foot.x) / 2;
+  const ym = (yt + yb) / 2;
+  const hs = yb - yt;
+  const tl = head.x - wt / 2;
+  const tr = head.x + wt / 2;
+  const ml = xm - wm / 2;
+  const mr = xm + wm / 2;
+  const bl = foot.x - wb / 2;
+  const br = foot.x + wb / 2;
+  const point = (x: number, y: number): string => `${tenth(x)} ${tenth(y)}`;
+  // Courbes de Bézier : tangentes horizontales aux bouts, verticales au milieu.
+  const left =
+    `M${point(tl, yt)}` +
+    `C${point(tl * 0.4 + ml * 0.6, yt)} ${point(ml, ym - 0.35 * hs)} ${point(ml, ym)}` +
+    `C${point(ml, ym + 0.35 * hs)} ${point(bl * 0.4 + ml * 0.6, yb)} ${point(bl, yb)}`;
+  const right =
+    `C${point(br * 0.4 + mr * 0.6, yb)} ${point(mr, ym + 0.35 * hs)} ${point(mr, ym)}` +
+    `C${point(mr, ym - 0.35 * hs)} ${point(tr * 0.4 + mr * 0.6, yt)} ${point(tr, yt)}`;
+  return {
+    fill: `${left}L${point(br, yb)}${right}Z`,
+    stroke: `${left}M${point(br, yb)}${right}`,
+    opacity,
+  };
+}
+
+/** Forme du rang : ce qu'il faut pour connaître son état à tout instant. */
+export interface ShapeSpec {
+  /** Place dans le rang, de gauche à droite (décale le 3e saut, alterne le sens des arcs). */
+  readonly index: number;
+  readonly count: number;
+  /** La navigation, seule visible avant la division. */
+  readonly green: boolean;
+  /** Côté S du carré central (px). */
+  readonly square: number;
+  /** Côté dans le rang (px) : S, réduit si le rang ne tient pas dans l'écran. */
+  readonly size: number;
+  /** Abscisse du centre de départ et ordonnée du sol (px). */
+  readonly originX: number;
+  readonly ground: number;
+  /** Abscisse de sa place dans le rang (px). */
+  readonly rowX: number;
+  readonly target: Rect | null;
+  /** Rayon à l'arrivée (px) : 6 au bureau, 0 en mobile. */
+  readonly targetRadius: number;
+}
+
+const { rest, jump1, jump2, jump3, flyToWindow, vanishMobile } = PRELOADER_ELASTIC_TIMELINE;
+const TAKEOFF_1 = rest + jump1.crouch;
+const LAND_1 = TAKEOFF_1 + jump1.air;
+const CROUCH_2 = LAND_1 + jump1.land;
+const TAKEOFF_2 = CROUCH_2 + jump2.crouch;
+const LAND_2 = TAKEOFF_2 + jump2.air;
+const WAVE = LAND_2 + jump2.land;
+/** Part du vol du 3e saut jouée avant l'envol (la forme vient de devenir carrée). */
+const ENVOL_AT = 0.3;
+
+function takeoff3(shape: ShapeSpec): number {
+  return WAVE + PRELOADER_STAGGER * shape.index + jump3.crouch;
+}
+
+/** Instant (ms) où la forme quitte son 3e saut pour sa fenêtre. */
+export function envolStart(shape: ShapeSpec): number {
+  return takeoff3(shape) + ENVOL_AT * jump3.air;
+}
+
+/** Forme posée sur sa base au sol : position du centre depuis le bas et la taille. */
+function grounded(
+  shape: ShapeSpec,
+  x: number,
+  width: number,
+  height: number,
+  radius: number,
+  bottom = shape.ground,
+): FormState {
+  return { x, y: bottom - height / 2, width, height, radius, rotation: 0, opacity: 1 };
+}
+
+function still(shape: ShapeSpec, x: number, side: number): FormState {
+  return grounded(shape, x, side, side, RADIUS_GROUND * side);
+}
+
+/** Appel : écrasement jusqu'à 30 %, élargi d'autant. */
+function crouching(shape: ShapeSpec, t: number, duration: number, x: number, side: number) {
+  const { scaleY } = crouchState(t, duration);
+  return grounded(shape, x, side * (2 - scaleY), side * scaleY, RADIUS_GROUND * side);
+}
+
+/** Vol en parabole d'un point du sol à un autre, la taille passant de `from` à `to`. */
+function flying(
+  shape: ShapeSpec,
+  q: number,
+  x: readonly [number, number],
+  side: readonly [number, number],
+  height: number,
+): FormState {
+  const size = side[0] + (side[1] - side[0]) * q;
+  const { scaleX, scaleY } = stretchState(q, 1, height);
+  return grounded(
+    shape,
+    x[0] + (x[1] - x[0]) * q,
+    size * scaleX,
+    size * scaleY,
+    radiusState(q, 1, size),
+    shape.ground + jumpArc(q, 1, height).translateY,
+  );
+}
+
+/** Atterrissage : écrasement amorti, redevient cercle en 0,12 s. */
+function landing(shape: ShapeSpec, t: number, duration: number, x: number, side: number) {
+  const { scaleX, scaleY } = landState(t, duration);
+  const m = 1 - (1 - Math.min(t / 120, 1)) ** 2;
+  const radius = side * (RADIUS_AIR + (RADIUS_GROUND - RADIUS_AIR) * m);
+  return grounded(shape, x, side * scaleX, side * scaleY, radius);
+}
+
+/** Envol : de l'état en l'air vers la fenêtre en gardant la vitesse du saut ; sans fenêtre, la forme
+ * tombe en tournant et disparaît. */
+function leaving(shape: ShapeSpec, t: number): FormState {
+  const hop = JUMP3_HEIGHT * shape.size;
+  const from = flying(shape, ENVOL_AT, [shape.rowX, shape.rowX], [shape.size, shape.size], hop);
+  const sens = shape.index % 2 === 0 ? 1 : -1;
+  const { target } = shape;
+  const to =
+    target === null
+      ? {
+          x: from.x + sens * 0.8 * shape.square,
+          y: from.y + 4 * shape.square,
+          width: shape.size,
+          height: shape.size,
+          radius: from.radius,
+        }
+      : {
+          x: target.x + target.width / 2,
+          y: target.y + target.height / 2,
+          width: target.width,
+          height: target.height,
+          radius: shape.targetRadius,
+        };
+  const duration = target === null ? vanishMobile : flyToWindow;
+  const elapsed = t - envolStart(shape);
+  const u = Math.min(elapsed / duration, 1);
+  const sm = smoothstep(u);
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const speed = (-4 * hop * (1 - 2 * ENVOL_AT)) / jump3.air;
+  const down = dy > 0;
+  const x = from.x + dx * (down ? u : sm);
+  const y = down
+    ? from.y + fallState(elapsed, duration, speed, dy).y
+    : hermiteState(elapsed, duration, from.y, to.y, speed, 0).y;
+  const distance = Math.hypot(dx, dy);
+  const amplitude = Math.min(ARC_RATIO * distance, ARC_MAX * shape.square);
+  const arc = arcState(elapsed, duration, amplitude, sens).x;
+  const nx = distance === 0 ? 0 : -dy / distance;
+  const ny = distance === 0 ? 0 : dx / distance;
+  const vanish = vanishMobileState(elapsed, duration);
+  const shrink = target === null ? vanish.scale : 1;
+  return {
+    x: x + nx * arc,
+    y: y + ny * arc,
+    width: (from.width + (to.width - from.width) * sm) * shrink,
+    height: (from.height + (to.height - from.height) * sm) * shrink,
+    radius: from.radius + (to.radius - from.radius) * sm,
+    rotation: target === null ? (sens === 1 ? vanish.rotation : -vanish.rotation) : 0,
+    opacity: target === null ? 1 - u * u : 1,
+  };
+}
+
+/** État d'une forme (centre, taille, rayon, rotation, opacité) à l'instant `t` (ms depuis le départ de
+ * la chorégraphie) : la seule source des trajectoires (`gen2.py`, variante b). */
+export function shapeState(t: number, shape: ShapeSpec): FormState {
+  const { originX, rowX, square, size, index, count } = shape;
+  const hidden = !shape.green && t < TAKEOFF_2;
+  let state: FormState;
+  if (t < rest) state = still(shape, originX, square);
+  else if (t < TAKEOFF_1) state = crouching(shape, t - rest, jump1.crouch, originX, square);
+  else if (t < LAND_1) {
+    state = flying(
+      shape,
+      (t - TAKEOFF_1) / jump1.air,
+      [originX, originX],
+      [square, square],
+      JUMP1_HEIGHT * square,
+    );
+  } else if (t < CROUCH_2) state = landing(shape, t - LAND_1, jump1.land, originX, square);
+  else if (t < TAKEOFF_2) state = crouching(shape, t - CROUCH_2, jump2.crouch, originX, square);
+  else if (t < LAND_2) {
+    // Plus haut au centre du rang.
+    const middle = (count - 1) / 2;
+    const near = middle === 0 ? 1 : 1 - Math.abs(index - middle) / middle;
+    const height = square * (JUMP2_HEIGHT_MIN + (JUMP2_HEIGHT_MAX - JUMP2_HEIGHT_MIN) * near);
+    state = flying(shape, (t - TAKEOFF_2) / jump2.air, [originX, rowX], [square, size], height);
+  } else if (t < WAVE) state = landing(shape, t - LAND_2, jump2.land, rowX, size);
+  else if (t < takeoff3(shape) - jump3.crouch) state = still(shape, rowX, size);
+  else if (t < takeoff3(shape)) {
+    state = crouching(shape, t - takeoff3(shape) + jump3.crouch, jump3.crouch, rowX, size);
+  } else if (t < envolStart(shape)) {
+    state = flying(
+      shape,
+      (t - takeoff3(shape)) / jump3.air,
+      [rowX, rowX],
+      [size, size],
+      JUMP3_HEIGHT * size,
+    );
+  } else state = leaving(shape, t);
+  return hidden ? { ...state, opacity: 0 } : state;
+}
+
+/** Filet d'une forme à l'instant `t` : un par forme au plus, à son dernier décollage. */
+export function shapeDough(t: number, shape: ShapeSpec): NeckState {
+  const jumps = [
+    { start: TAKEOFF_1, air: jump1.air, x: shape.originX, shown: shape.green },
+    { start: TAKEOFF_2, air: jump2.air, x: shape.originX, shown: true },
+    { start: takeoff3(shape), air: jump3.air, x: shape.rowX, shown: true },
+  ];
+  const jump = jumps.findLast((entry) => entry.shown && t >= entry.start);
+  if (jump === undefined) return { fill: '', stroke: '', opacity: 0 };
+  const { x, y, width, height } = shapeState(t, shape);
+  return neckState(
+    (t - jump.start) / jump.air,
+    { x, bottom: y + height / 2, width },
+    { x: jump.x, ground: shape.ground },
+    shape.square,
+  );
+}
+
+/** Instant (ms) après lequel plus aucun filet n'est tracé. */
+export function doughEnd(shapes: readonly ShapeSpec[]): number {
+  return Math.max(...shapes.map(envolStart));
+}
+
+/** Élément animé : sa boîte mise en page (centre et taille, px) et son temps d'affichage (ms). */
+export interface ShapeLayer {
+  readonly box: Rect;
+  readonly from: number;
+  readonly to: number;
+  /** Bordure (px) à garder constante malgré l'échelle ; `null` : échelle proche de 1, sans effet. */
+  readonly border: number | null;
+}
+
+/** Pas d'échantillonnage (ms) des images clés. */
+const SAMPLE_MS = 10;
+
+/** Images clés d'un élément qui suit `shapeState` sur toute la chorégraphie (`duration` ms), visible de
+ * `from` à `to`. `transform` seulement pour la position et la taille ; le rayon (et la bordure des
+ * éléments très réduits) est divisé par l'échelle pour rester rond et net à l'écran. */
+export function shapeFrames(shape: ShapeSpec, layer: ShapeLayer, duration: number): Frame[] {
+  const { box, from, to, border } = layer;
+  const times = new Set([from, to, duration]);
+  for (let t = 0; t < duration; t += SAMPLE_MS) times.add(t);
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const frames: Frame[] = [];
+  for (const t of [...times].filter((time) => time <= duration).sort((a, b) => a - b)) {
+    const state = shapeState(t, shape);
+    const sx = state.width / box.width;
+    const sy = state.height / box.height;
+    // Une forme disparue (échelle nulle) n'a ni rayon ni bordure à compenser.
+    const ix = sx === 0 ? 0 : 1 / sx;
+    const iy = sy === 0 ? 0 : 1 / sy;
+    const frame = (visible: boolean): Frame => ({
+      offset: t / duration,
+      transform: `translate(${state.x - cx}px, ${state.y - cy}px) rotate(${state.rotation}deg) scale(${sx}, ${sy})`,
+      borderRadius: `${state.radius * ix}px / ${state.radius * iy}px`,
+      ...(border === null ? {} : { borderWidth: `${border * iy}px ${border * ix}px` }),
+      opacity: visible ? state.opacity : 0,
+    });
+    // Relève d'un élément par un autre : deux images au même instant, sans fondu.
+    if (t === from && t > 0) frames.push(frame(false));
+    frames.push(frame(t >= from && t <= to));
+    if (t === to && t < duration) frames.push(frame(false));
+  }
+  return frames;
+}
+
+/** Disparition des formes sans fenêtre en mobile : rotation 60°, rétrécissement, 0,55 s.
+ * Retourne rotation (degrés) et scale. t en ms. */
+export function vanishMobileState(
+  t: number,
+  duration: number,
+): {
+  readonly rotation: number;
+  readonly scale: number;
+} {
+  const u = Math.min(Math.max(t / duration, 0), 1);
+  return { rotation: 60 * u, scale: 1 - u };
+}
+
+/** Points clés de l'allumage (fraction de la durée, opacité, luminosité). */
+const NEON_KEYS = [
+  { f: 0.0, opacity: 0, brightness: 0.4 },
+  { f: 0.18, opacity: 0.85, brightness: 1.3 },
+  { f: 0.3, opacity: 0.25, brightness: 0.6 },
+  { f: 0.55, opacity: 1, brightness: 1.5 },
+  { f: 0.68, opacity: 0.55, brightness: 0.8 },
+  { f: 1.0, opacity: 1, brightness: 1 },
+] as const;
+
+/** Images clés de l'allumage d'une pastille, courbe de `gen2.py` entre deux points. */
+export function neonFrames(): Frame[] {
+  return NEON_KEYS.map((key) => ({
+    offset: key.f,
+    opacity: key.opacity,
+    filter: `brightness(${key.brightness})`,
+    easing: 'cubic-bezier(0.3, 0.7, 0.4, 1)',
+  }));
+}
+
+/** Animation d'allumage des pastilles néon : opacité et luminosité seulement.
+ * Durée 1,3 s : deux vacillements lents, puis allumage franc.
+ * Valeurs (carte 184) : opacité 0→0,85→0,25→1→0,55→1 ; luminosité 0,4→1,3→0,6→1,5→0,8→1.
+ * t en ms depuis le début de l'allumage. */
+export function neonState(t: number, duration: number): NeonState {
+  const u = Math.min(Math.max(t / duration, 0), 1);
+  const keys = NEON_KEYS;
+  // Interpolation linéaire par morceaux entre les points clés (0 <= u < 1).
+  // u = 1 exactement échappe à tous les intervalles et est géré après la boucle.
+  for (let i = 0; i < keys.length - 1; i++) {
+    const a = keys[i]!;
+    const b = keys[i + 1]!;
+    if (u >= a.f && u < b.f) {
+      const local = (u - a.f) / (b.f - a.f);
+      return {
+        opacity: a.opacity + (b.opacity - a.opacity) * local,
+        brightness: a.brightness + (b.brightness - a.brightness) * local,
+      };
+    }
+  }
+  // u = 1 : dernier point clé (allumé franc).
+  const last = keys[keys.length - 1]!;
+  return { opacity: last.opacity, brightness: last.brightness };
+}
+
+/* Première version de l'origine, de l'envol et du filet : plus aucun appel en production, gardée
+ * tant que `preloader-elastic.spec.ts` la teste (retrait à faire avec ses blocs, lot 149). */
+
+/** Origine commune de la chorégraphie : le départ réel de l’intro CSS du carré vert.
+ * Retourne 0 si aucune animation `site-preloader-intro` n’est trouvée sur l’élément.
+ * `now` : valeur de `document.timeline.currentTime` (ms). */
+export function originOfIntro(
+  element: HTMLElement,
+  now: number,
+  timeline: { rest: number; fadeEnd: number },
+  maxMs: number,
+): number {
+  const css = element
+    .getAnimations()
+    .find((animation) =>
+      (animation as CSSAnimation).animationName.startsWith('site-preloader-intro'),
+    );
+  if (css === undefined) return 0;
+  const started = css.startTime === null ? now : Number(css.startTime);
+  return Math.min(Math.max(started, now - timeline.rest), maxMs - timeline.fadeEnd);
 }
 
 /** Frames d'envol vers une cible, de la place de départ vers la cible.
@@ -681,50 +1069,4 @@ export function doughState(
     `C${g(mr)} ${g(ym - 0.35 * hs)} ${g(tr * 0.4 + mr * 0.6)} ${g(yt)} ${g(tr)} ${g(yt)}Z`;
 
   return { d, opacity };
-}
-
-/** Disparition des formes sans fenêtre en mobile : rotation 60°, rétrécissement, 0,55 s.
- * Retourne rotation (degrés) et scale. t en ms. */
-export function vanishMobileState(
-  t: number,
-  duration: number,
-): {
-  readonly rotation: number;
-  readonly scale: number;
-} {
-  const u = Math.min(Math.max(t / duration, 0), 1);
-  return { rotation: 60 * u, scale: 1 - u };
-}
-
-/** Animation d'allumage des pastilles néon : opacité et luminosité seulement.
- * Durée 1,3 s : deux vacillements lents, puis allumage franc.
- * Valeurs (carte 184) : opacité 0→0,85→0,25→1→0,55→1 ; luminosité 0,4→1,3→0,6→1,5→0,8→1.
- * t en ms depuis le début de l'allumage. */
-export function neonState(t: number, duration: number): NeonState {
-  const u = Math.min(Math.max(t / duration, 0), 1);
-  // Points clés de l'animation (fraction de la durée, opacité, luminosité).
-  const keys = [
-    { f: 0.0, opacity: 0, brightness: 0.4 },
-    { f: 0.18, opacity: 0.85, brightness: 1.3 },
-    { f: 0.3, opacity: 0.25, brightness: 0.6 },
-    { f: 0.55, opacity: 1, brightness: 1.5 },
-    { f: 0.68, opacity: 0.55, brightness: 0.8 },
-    { f: 1.0, opacity: 1, brightness: 1 },
-  ];
-  // Interpolation linéaire par morceaux entre les points clés (0 <= u < 1).
-  // u = 1 exactement échappe à tous les intervalles et est géré après la boucle.
-  for (let i = 0; i < keys.length - 1; i++) {
-    const a = keys[i]!;
-    const b = keys[i + 1]!;
-    if (u >= a.f && u < b.f) {
-      const local = (u - a.f) / (b.f - a.f);
-      return {
-        opacity: a.opacity + (b.opacity - a.opacity) * local,
-        brightness: a.brightness + (b.brightness - a.brightness) * local,
-      };
-    }
-  }
-  // u = 1 : dernier point clé (allumé franc).
-  const last = keys[keys.length - 1]!;
-  return { opacity: last.opacity, brightness: last.brightness };
 }
