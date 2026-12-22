@@ -122,8 +122,14 @@ describe('AiOverviewPage (page IA v8, SPEC V8-8)', () => {
     const examples = wrapper.findAll('section.ai-part')[4]!;
     const button = examples.get('button.ai-overview__projects');
     expect(button.attributes('type')).toBe('button');
-    expect(button.text()).toBe('Voir tous les projets →');
-    expect(button.get('[aria-hidden="true"]').text()).toBe('→');
+    expect(button.text()).toBe('Voir tous les projets');
+    // La flèche est une icône SVG décorative, pas un texte d'un seul caractère : axe classe « → »
+    // comme emoji (`nonBmp`) et ne mesure pas son contraste ; l'icône hérite de la couleur du
+    // bouton (`currentColor`), dont le texte est mesuré.
+    const icon = button.get('.base-button__icon');
+    expect(icon.attributes('aria-hidden')).toBe('true');
+    expect(icon.find('svg').exists()).toBe(true);
+    expect(icon.text()).toBe('');
     expect(button.element.parentElement).toBe(examples.element);
     expect(wrapper.emitted('open-projects')).toBeUndefined();
 
@@ -164,7 +170,7 @@ describe('AiOverviewPage (page IA v8, SPEC V8-8)', () => {
 
     expect(wrapper.get('h2').text()).toBe('AI, in the product and in my daily work');
     expect(wrapper.get('.ai-part__label').text()).toBe('01 · where I stand');
-    expect(wrapper.get('.ai-overview__projects').text()).toBe('See all projects →');
+    expect(wrapper.get('.ai-overview__projects').text()).toBe('See all projects');
     const contact = wrapper.get('.ai-page__closing a');
     expect(contact.text()).toBe('Start the interview');
     expect(contact.attributes('href')).toContain(
