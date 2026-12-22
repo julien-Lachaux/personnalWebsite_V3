@@ -148,6 +148,8 @@ Variables de génération, toutes dans `.env.prod` (modèle `docker/.env.prod.ex
 - `WEB_CONTACT_EMAIL` : adresse du bouton « Lancer l'entretien », figée dans les pages à la génération. Le dépôt
   ne contient que `contact@example.org` ; **la vraie adresse se renseigne sur le serveur**. Vide ou invalide, la
   génération échoue.
+- `WEB_CONTACT_PHONE` (facultatif) : numéro de la fiche de contact (D87), publié dans les pages. Le dépôt ne
+  contient que le placeholder ; la valeur réelle se renseigne sur le serveur. Absent : ni ligne ni boutons.
 - `PUBLIC_SITE_URL` (facultatif) : URL publique absolue (canonical, hreflang) ; `https://<SITE_DOMAIN>` par défaut.
   En local avec un port non standard, elle porte ce port (`docker/.env.local.example`).
 
