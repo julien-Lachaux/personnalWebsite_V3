@@ -6,8 +6,9 @@
 //
 // - Gabarit des pages annexes (en-tête du site : accessibilité, langue, thème), fenêtre `>_ fichier`,
 //   sans lien de retour à l'accueil : pendant les travaux, l'accueil mène ici.
-// - Contact : le bouton « Lancer l'entretien » de l'accueil (`mailto:` vers NUXT_PUBLIC_CONTACT_EMAIL,
-//   adresse jamais affichée) ; absente ou invalide, la page lève une erreur et la génération échoue.
+// - Contact : le bouton « Lancer l'entretien » de l'accueil et sa fiche `contact.sh` (D87 ; sans
+//   JavaScript, lien `mailto:` vers NUXT_PUBLIC_CONTACT_EMAIL) ; adresse absente ou invalide, la page lève
+//   une erreur et la génération échoue.
 // - LinkedIn : l'URL du lien social `linkedin` du CV, lue au build (`useLinkedinUrl`, même source que
 //   l'accueil) ; la charge utile de la page ne contient que cette URL, rien d'autre du CV. Absente des
 //   données, la génération échoue plutôt que d'afficher un bouton mort. Lien externe : nouvel onglet, `noopener noreferrer`, indication
@@ -19,6 +20,7 @@
 import AnnexPage from '../components/annex/AnnexPage.vue';
 import LinkButton from '../components/base/LinkButton.vue';
 import ContactButton from '../components/shell/ContactButton.vue';
+import ContactDialog from '../components/shell/ContactDialog.vue';
 import { usePageSeo, useUnindexedPage } from '../composables/seo/useSeo.js';
 import { useContactLink } from '../composables/shell/useContactLink.js';
 import { useLinkedinUrl } from '../composables/use-cv.js';
@@ -79,6 +81,7 @@ const linkedin = await useLinkedinUrl(locale.value);
         </LinkButton>
       </div>
     </div>
+    <ContactDialog :linkedin="linkedin" />
   </AnnexPage>
 </template>
 

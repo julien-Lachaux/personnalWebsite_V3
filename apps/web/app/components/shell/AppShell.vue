@@ -60,6 +60,7 @@ import { useScrollHint } from '../../composables/shell/useScrollHint.js';
 import { useShellMode } from '../../composables/shell/useShellMode.js';
 import ActionBar from './ActionBar.vue';
 import BottomNav from './BottomNav.vue';
+import ContactDialog from './ContactDialog.vue';
 import MobileHeader from './MobileHeader.vue';
 import ScrollHint from './ScrollHint.vue';
 import TileGrid from './TileGrid.vue';
@@ -78,8 +79,10 @@ const props = withDefaults(
      * `null` tant que la section n'est pas montée).
      */
     scrollers?: Partial<Record<SectionId, HTMLElement | null>>;
+    /** Profil LinkedIn (`social_links` du CV), ligne de la fiche de contact ; absent : pas de ligne. */
+    linkedin?: string | null | undefined;
   }>(),
-  { scrollers: () => ({}) },
+  { scrollers: () => ({}), linkedin: null },
 );
 
 /** Onglets qui laissent 28 px au-dessus du contenu (maquette mobile), au lieu de 20. */
@@ -324,6 +327,8 @@ function sectionClass(id: SectionId): Record<string, boolean> {
       :active="tab"
       @select="selectTab"
     />
+
+    <ContactDialog :linkedin="linkedin" />
   </div>
 </template>
 

@@ -21,6 +21,34 @@
       },
       "subject": "Getting in touch from your website"
     },
+    "contact": {
+      "label": "Contact me",
+      "close": "Close and return to the CV",
+      "intro": "Pick whichever channel suits you, I reply quickly.",
+      "open": "Open",
+      "copy": "Copy",
+      "copiedShort": "Copied",
+      "failed": "Copy failed: select the value below.",
+      "manual": "Value to copy",
+      "linkedin": {
+        "value": "My LinkedIn profile",
+        "name": "My LinkedIn profile (new tab)"
+      },
+      "email": {
+        "label": "email",
+        "name": "Copy the email address {value}",
+        "copied": "✓ Address copied to the clipboard"
+      },
+      "phone": {
+        "label": "phone",
+        "name": "Copy the phone number {value}",
+        "copied": "✓ Number copied to the clipboard",
+        "call": "Call",
+        "callName": "Call {value}",
+        "sms": "Text",
+        "smsName": "Send a text message to {value}"
+      }
+    },
     "theme": {
       "toLight": "Dark theme, switch to light theme",
       "toDark": "Light theme, switch to dark theme"
