@@ -236,11 +236,27 @@ describe('contenu', () => {
     expect(row('linkedin').getAttribute('href')).toBe(LINKEDIN);
     expect(row('linkedin').getAttribute('target')).toBe('_blank');
     expect(row('linkedin').getAttribute('rel')).toBe('noopener noreferrer');
-    expect(row('linkedin').getAttribute('aria-label')).toBe('Mon profil LinkedIn (nouvel onglet)');
+    expect(row('linkedin').getAttribute('aria-label')).toBe(
+      'LinkedIn : Mon profil LinkedIn (nouvel onglet)',
+    );
     expect(row('email').tagName).toBe('BUTTON');
     expect(row('email').getAttribute('aria-label')).toBe(`Copier l’adresse e-mail ${EMAIL}`);
-    expect(row('phone').getAttribute('aria-label')).toBe(`Copier le numéro ${PHONE}`);
+    expect(row('phone').getAttribute('aria-label')).toBe(`Copier le numéro de téléphone ${PHONE}`);
     expect(dialog()!.textContent).not.toContain('CV PDF');
+  });
+
+  it('garde le focus dans la fiche quand Appeler et SMS sont masqués (bureau)', async () => {
+    await mountHost();
+    await open();
+    // La règle « à partir de 768 px » de la feuille de style, que happy-dom n'applique pas.
+    query('.contact__actions')!.style.display = 'none';
+
+    row('phone').focus();
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    document.dispatchEvent(tab);
+
+    expect(tab.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(query('.window__close'));
   });
 
   it('propose Appeler et SMS sous le numéro', async () => {

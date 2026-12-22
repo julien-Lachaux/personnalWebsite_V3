@@ -32,7 +32,7 @@
       "manual": "Valeur à copier",
       "linkedin": {
         "value": "Mon profil LinkedIn",
-        "name": "Mon profil LinkedIn (nouvel onglet)"
+        "name": "LinkedIn : Mon profil LinkedIn (nouvel onglet)"
       },
       "email": {
         "label": "e-mail",
@@ -41,7 +41,7 @@
       },
       "phone": {
         "label": "téléphone",
-        "name": "Copier le numéro {value}",
+        "name": "Copier le numéro de téléphone {value}",
         "copied": "✓ Numéro copié dans le presse-papiers",
         "call": "Appeler",
         "callName": "Appeler le {value}",

@@ -32,16 +32,16 @@
       "manual": "Value to copy",
       "linkedin": {
         "value": "My LinkedIn profile",
-        "name": "My LinkedIn profile (new tab)"
+        "name": "LinkedIn: My LinkedIn profile (new tab)"
       },
       "email": {
         "label": "email",
-        "name": "Copy the email address {value}",
+        "name": "Copy the address, email {value}",
         "copied": "✓ Address copied to the clipboard"
       },
       "phone": {
         "label": "phone",
-        "name": "Copy the phone number {value}",
+        "name": "Copy the number, phone {value}",
         "copied": "✓ Number copied to the clipboard",
         "call": "Call",
         "callName": "Call {value}",

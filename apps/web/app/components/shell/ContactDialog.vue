@@ -183,7 +183,7 @@ onBeforeUnmount(() => {
             <span class="contact__text">
               <span class="contact__label"
                 ><span aria-hidden="true"># </span>{{ LINKEDIN_LABEL }}</span
-              >
+              >{{ ' ' }}
               <span class="contact__value">{{ t('shell.contact.linkedin.value') }}</span>
             </span>
             <span class="contact__hint" aria-hidden="true">
@@ -210,7 +210,7 @@ onBeforeUnmount(() => {
             <span class="contact__text">
               <span class="contact__label"
                 ><span aria-hidden="true"># </span>{{ t('shell.contact.email.label') }}</span
-              >
+              >{{ ' ' }}
               <span class="contact__value">{{ email }}</span>
             </span>
             <span class="contact__hint" aria-hidden="true">
@@ -246,7 +246,7 @@ onBeforeUnmount(() => {
             <span class="contact__text">
               <span class="contact__label"
                 ><span aria-hidden="true"># </span>{{ t('shell.contact.phone.label') }}</span
-              >
+              >{{ ' ' }}
               <span class="contact__value">{{ phone.display }}</span>
             </span>
             <span class="contact__hint" aria-hidden="true">

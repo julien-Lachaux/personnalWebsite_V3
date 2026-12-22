@@ -245,7 +245,7 @@ test.describe('contenu', () => {
       );
     expect(blocks).toEqual(['linkedin', 'email', 'phone']);
     const linkedin = dialog(page).getByRole('link', {
-      name: 'Mon profil LinkedIn (nouvel onglet)',
+      name: 'LinkedIn : Mon profil LinkedIn (nouvel onglet)',
     });
     await expect(linkedin).toHaveAttribute('target', '_blank');
     await expect(linkedin).toHaveAttribute('rel', 'noopener noreferrer');
@@ -271,7 +271,7 @@ test.describe('contenu', () => {
 
   for (const [name, value, message] of [
     [`Copier l’adresse e-mail ${EMAIL}`, EMAIL, '✓ Adresse copiée dans le presse-papiers'],
-    [`Copier le numéro ${PHONE}`, PHONE, '✓ Numéro copié dans le presse-papiers'],
+    [`Copier le numéro de téléphone ${PHONE}`, PHONE, '✓ Numéro copié dans le presse-papiers'],
   ] as const) {
     test(`copie « ${value} », l’annonce et revient à « Copier »`, async ({ page }) => {
       await gotoMounted(page, '/');
