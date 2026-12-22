@@ -5,18 +5,14 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
-  flyFrames,
   planPreloader,
   PRELOADER_CLASS,
-  PRELOADER_EASING,
   PRELOADER_ELASTIC_MAX_MS,
   PRELOADER_ELASTIC_TIMELINE,
   PRELOADER_TIMELINE,
   preloaderLayout,
-  rowRect,
   splitFrames,
   unionRect,
-  vanishFrames,
   visiblePart,
   type PlannedSquare,
   type PreloaderInput,
@@ -161,10 +157,6 @@ describe('planPreloader : bureau (planche full HD)', () => {
 
   it('places du rang : pas de 110 px (carré de 80, écart de 30), centrées', () => {
     expect(plan.squares.map((square) => square.offset)).toEqual([-275, -165, -55, 55, 165, 275]);
-    const center = { x: 920, y: 480, width: 80, height: 80 };
-    expect(plan.squares.map((square) => rowRect(center, square, plan.scale).x)).toEqual([
-      645, 755, 865, 975, 1085, 1195,
-    ]);
   });
 
   it('sauts plus hauts près du milieu du rang (maquette : 90, 70 et 50 px)', () => {
@@ -261,11 +253,10 @@ describe('planPreloader : cas limites', () => {
     expect(plan.squares[5]?.offset).toBeCloseTo(2.5 * 72 * scale, 9);
     expect(plan.squares[2]?.jump).toBeCloseTo(60 * scale * (5 / 3 - 5 / 24), 9);
     expect(plan.squares[0]?.jump).toBeCloseTo(60 * scale * (5 / 3 - 25 / 24), 9);
-    const center = { x: 130, y: 270, width: 60, height: 60 };
-    const first = rowRect(center, plan.squares[0]!, plan.scale);
-    const last = rowRect(center, plan.squares[5]!, plan.scale);
-    expect(first.x).toBeCloseTo(12, 9);
-    expect(last.x + last.width).toBeCloseTo(308, 9);
+    // Depuis le milieu de l'écran (160 px) : le rang s'arrête à 12 px de chaque bord.
+    const half = (60 * plan.scale) / 2;
+    expect(160 + plan.squares[0]!.offset - half).toBeCloseTo(12, 9);
+    expect(160 + plan.squares[5]!.offset + half).toBeCloseTo(308, 9);
   });
 
   it('navigation : seuls ses éléments visibles comptent, rognés', () => {
@@ -350,43 +341,6 @@ describe('images clés', () => {
     const frames = splitFrames({ ...square, tone: 'nav' }, 1);
     expect(frames[3]?.['transform']).toBe('translate(0px, -85%) scale(1, 1)');
   });
-
-  it('vol (FLIP) : de la place dans le rang à la cible, transformation ramenée à l’identité', () => {
-    expect(
-      flyFrames({ x: 865, y: 480, width: 80, height: 80 }, { x: 0, y: 0, width: 1920, height: 57 }),
-    ).toEqual([
-      { transform: `translate(865px, 480px) scale(${80 / 1920}, ${80 / 57})` },
-      { transform: 'translate(0px, 0px) scale(1, 1)' },
-    ]);
-  });
-
-  it('vol vers une cible éloignée de l’origine : le décalage est la différence des coins', () => {
-    expect(
-      flyFrames(
-        { x: 100, y: 400, width: 60, height: 60 },
-        { x: 16, y: 60, width: 358, height: 600 },
-      ),
-    ).toEqual([
-      { transform: `translate(84px, 340px) scale(${60 / 358}, ${60 / 600})` },
-      { transform: 'translate(0px, 0px) scale(1, 1)' },
-    ]);
-  });
-
-  it('disparition : un huitième de tour et réduction à rien, sur place', () => {
-    expect(vanishFrames(square, 0.8)).toEqual([
-      { transform: 'translate(-110px, 0px) rotate(0deg) scale(0.8)' },
-      { transform: 'translate(-110px, 0px) rotate(45deg) scale(0)' },
-    ]);
-  });
-
-  it('rowRect : carré à l’échelle du rang, centré sur sa place', () => {
-    expect(rowRect({ x: 100, y: 200, width: 80, height: 80 }, square, 0.5)).toEqual({
-      x: 100 + 40 - 110 - 20,
-      y: 220,
-      width: 40,
-      height: 40,
-    });
-  });
 });
 
 describe('durées et constantes', () => {
@@ -401,16 +355,6 @@ describe('durées et constantes', () => {
   it('l’introduction CSS dure exactement le premier jalon (`--dur-preloader-intro` de motion.css)', () => {
     const css = readFileSync(join(import.meta.dirname, '../assets/css/motion.css'), 'utf8');
     expect(css).toContain(`--dur-preloader-intro: ${PRELOADER_TIMELINE.intro}ms;`);
-  });
-
-  it('courbe sans dépassement : pas de rebond à l’arrivée', () => {
-    expect(PRELOADER_EASING).toBe('cubic-bezier(0.5, 0, 0.3, 1)');
-    const [, y1, , y2] = /cubic-bezier\(([^)]*)\)/
-      .exec(PRELOADER_EASING)?.[1]
-      ?.split(',')
-      .map(Number) ?? [NaN, NaN, NaN, NaN];
-    expect(y1).toBeGreaterThanOrEqual(0);
-    expect(y2).toBeLessThanOrEqual(1);
   });
 
   it('marqueur de <html>', () => {

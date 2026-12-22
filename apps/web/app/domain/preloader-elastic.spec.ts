@@ -14,19 +14,15 @@ import {
   LAND_SQUASH,
   PRELOADER_ELASTIC_MAX_MS,
   PRELOADER_ELASTIC_TIMELINE,
-  flyToFrames,
-  originOfIntro,
   RADIUS_AIR,
   RADIUS_GROUND,
   STRETCH_APEX,
   arcState,
   crouchState,
-  doughState,
   fallState,
   hermiteState,
   jumpArc,
   landState,
-  neonState,
   radiusState,
   stretchState,
   vanishMobileState,
@@ -339,59 +335,6 @@ describe('arcState : petits arcs en sinus, sens alterné', () => {
   });
 });
 
-describe('doughState : filet de pâte au décollage', () => {
-  const square = 80;
-  const cx = 960;
-  const cy = 560;
-
-  it('début du vol : filet déjà formé, opacité 1, chemin fermé', () => {
-    const d = doughState(0, 560, square, cx, cy);
-    expect(d.d).not.toBe('');
-    expect(d.d).toContain('M');
-    expect(d.d).toContain('C');
-    expect(d.d).toContain('Z');
-    expect(d.opacity).toBe(1);
-  });
-
-  it('dans les 20 premiers % : filet présent, opacité 1', () => {
-    const d = doughState(560 * 0.1, 560, square, cx, cy);
-    expect(d.d).not.toBe('');
-    expect(d.d).toContain('M');
-    expect(d.d).toContain('C');
-    expect(d.d).toContain('Z');
-    expect(d.opacity).toBe(1);
-  });
-
-  it('entre 20 et 30 % : filet qui se rétracte, opacité décroissante', () => {
-    const d = doughState(560 * 0.25, 560, square, cx, cy);
-    expect(d.d).not.toBe('');
-    expect(d.opacity).toBeGreaterThan(0);
-    expect(d.opacity).toBeLessThan(1);
-    // cx intervient dans ml et mr du tracé.
-    expect(d.d).toContain(String(cx));
-  });
-
-  it('après 30 % : filet cassé, opacité 0', () => {
-    const d = doughState(560 * 0.31, 560, square, cx, cy);
-    expect(d.d).toBe('');
-    expect(d.opacity).toBe(0);
-  });
-
-  it('géométrie : le chemin est centré autour de cx', () => {
-    const d = doughState(560 * 0.1, 560, square, cx, cy);
-    // Le chemin part de cx - wt/2 et revient à son point de départ (Z fermé).
-    expect(d.d.startsWith('M')).toBe(true);
-    expect(d.d.endsWith('Z')).toBe(true);
-    // Toutes les coordonnées X sont positives et centrées sur cx (ni à 0 ni au-delà de 2*cx).
-    const xs = d.d.match(/(?:M|L|C)\s+([\d.]+)/g) ?? [];
-    for (const token of xs) {
-      const x = Number(token.replace(/[MLC]\s+/, ''));
-      expect(x).toBeGreaterThan(0);
-      expect(x).toBeLessThan(2 * cx);
-    }
-  });
-});
-
 describe('vanishMobileState : disparition mobile (rotation 60°, rétrécissement)', () => {
   const duration = 550;
 
@@ -417,180 +360,5 @@ describe('vanishMobileState : disparition mobile (rotation 60°, rétrécissemen
     const s = vanishMobileState(duration * 2, duration);
     expect(s.rotation).toBe(60);
     expect(s.scale).toBe(0);
-  });
-});
-
-describe('neonState : allumage des pastilles néon', () => {
-  const duration = 1300;
-
-  it('départ : éteint (opacité 0, luminosité 0,4)', () => {
-    const s = neonState(0, duration);
-    expect(s.opacity).toBe(0);
-    expect(s.brightness).toBeCloseTo(0.4, 12);
-  });
-
-  it('premier vacillement : opacité 0,85, luminosité 1,3', () => {
-    const s = neonState(duration * 0.18, duration);
-    expect(s.opacity).toBeCloseTo(0.85, 12);
-    expect(s.brightness).toBeCloseTo(1.3, 12);
-  });
-
-  it('second creux : opacité 0,25, luminosité 0,6', () => {
-    const s = neonState(duration * 0.3, duration);
-    expect(s.opacity).toBeCloseTo(0.25, 12);
-    expect(s.brightness).toBeCloseTo(0.6, 12);
-  });
-
-  it('allumage franc : opacité 1, luminosité 1,5', () => {
-    const s = neonState(duration * 0.55, duration);
-    expect(s.opacity).toBe(1);
-    expect(s.brightness).toBeCloseTo(1.5, 12);
-  });
-
-  it('milieu de redescente : opacité 0,55, luminosité 0,8', () => {
-    const s = neonState(duration * 0.68, duration);
-    expect(s.opacity).toBeCloseTo(0.55, 12);
-    expect(s.brightness).toBeCloseTo(0.8, 12);
-  });
-
-  it('fin : allumé (opacité 1, luminosité 1)', () => {
-    const s = neonState(duration, duration);
-    expect(s.opacity).toBe(1);
-    expect(s.brightness).toBe(1);
-  });
-
-  it('clamp : au-delà, reste allumé', () => {
-    const s = neonState(duration * 2, duration);
-    expect(s.opacity).toBe(1);
-    expect(s.brightness).toBe(1);
-  });
-});
-
-describe('originOfIntro : origine commune de la chorégraphie', () => {
-  /** Élément factice dont `getAnimations` retourne les animations données. */
-  function elementWith(
-    animations: { animationName: string; startTime: number | null }[],
-  ): HTMLElement {
-    return {
-      getAnimations: () => animations,
-    } as unknown as HTMLElement;
-  }
-
-  it('retourne 0 sans animation `site-preloader-intro`', () => {
-    expect(originOfIntro(elementWith([]), 1000, { rest: 200, fadeEnd: 3900 }, 4900)).toBe(0);
-  });
-
-  it('utilise now quand startTime est null', () => {
-    // now = 1000, rest = 200 → Math.max(1000, 1000 - 200) = 1000
-    // Math.min(1000, 4900 - 3900) = Math.min(1000, 1000) = 1000
-    expect(
-      originOfIntro(
-        elementWith([{ animationName: 'site-preloader-intro-test', startTime: null }]),
-        1000,
-        { rest: 200, fadeEnd: 3900 },
-        4900,
-      ),
-    ).toBe(1000);
-  });
-
-  it('utilise startTime quand il est défini', () => {
-    // started = 300, now = 1000 → Math.max(300, 1000 - 200) = 800
-    // Math.min(800, 4900 - 3900) = Math.min(800, 1000) = 800
-    expect(
-      originOfIntro(
-        elementWith([{ animationName: 'site-preloader-intro-test', startTime: 300 }]),
-        1000,
-        { rest: 200, fadeEnd: 3900 },
-        4900,
-      ),
-    ).toBe(800);
-  });
-
-  it('borne par maxMs - fadeEnd quand le calcul est très grand', () => {
-    // started = 5000, now = 1000 → Math.max(5000, 1000 - 200) = 5000
-    // Math.min(5000, 4900 - 3900) = Math.min(5000, 1000) = 1000
-    expect(
-      originOfIntro(
-        elementWith([{ animationName: 'site-preloader-intro-test', startTime: 5000 }]),
-        1000,
-        { rest: 200, fadeEnd: 3900 },
-        4900,
-      ),
-    ).toBe(1000);
-  });
-});
-
-describe('flyToFrames : envol vers une cible', () => {
-  const squareSide = 80;
-  const duration = 720;
-  const v0 = -0.5;
-  const sens = 1;
-
-  it('rend un tableau vide sans cible', () => {
-    expect(flyToFrames(squareSide, 100, 100, null, duration, false, v0, sens)).toEqual([]);
-  });
-
-  it('départ : à sa place de départ (translate = startX/startY, pas 0)', () => {
-    const target = { x: 600, y: 400, width: 300, height: 200 };
-    const startX = 100; // décalage depuis la cible vers la place de départ
-    const startY = 50;
-    const frames = flyToFrames(squareSide, startX, startY, target, duration, false, v0, sens);
-    const first = frames[0]!;
-    expect(String(first['transform'])).toContain(`translate(${startX}px, ${startY}px`);
-    expect(String(first['transform'])).not.toContain('translate(0px, 0px)');
-  });
-
-  it('arrivée : égale au rectangle cible (translate = 0, taille et rayon du cible)', () => {
-    const target = { x: 600, y: 400, width: 300, height: 200 };
-    const frames = flyToFrames(squareSide, 100, 50, target, duration, false, v0, sens);
-    const last = frames[frames.length - 1]!;
-    expect(last['transform']).toBe(`translate(0px, 0px) scale(${300 / 80}, ${200 / 80})`);
-    expect(last['borderRadius']).toBe(
-      `${RADIUS_AIR * squareSide + (target.width / 2 - RADIUS_AIR * squareSide)}px`,
-    );
-  });
-
-  it('cible plus bas : chute avec gravité, arrive à pleine vitesse', () => {
-    const target = { x: 600, y: 500, width: 300, height: 200 };
-    const frames = flyToFrames(squareSide, 100, 50, target, duration, true, v0, sens);
-    // La dernière frame a translateY = 0 (sur la cible).
-    const last = frames[frames.length - 1]!;
-    expect(String(last['transform'])).toContain('translate(0px, 0px)');
-    // Le milieu du vol est en dessous de la ligne droite (chute accélérée).
-    const mid = frames[Math.floor(frames.length / 2)]!;
-    expect(String(mid['transform'])).toContain('translate(');
-  });
-
-  it('cible plus haut : courbe de Hermite, arrive à vitesse nulle', () => {
-    const target = { x: 600, y: 100, width: 300, height: 200 };
-    const frames = flyToFrames(squareSide, 100, 50, target, duration, false, v0, sens);
-    const last = frames[frames.length - 1]!;
-    expect(String(last['transform'])).toContain('translate(0px, 0px)');
-  });
-
-  it('chaque forme a son propre envol (startX/startY et sens différents)', () => {
-    const target = { x: 600, y: 400, width: 300, height: 200 };
-    const a = flyToFrames(squareSide, 100, 50, target, duration, false, v0, 1);
-    const b = flyToFrames(squareSide, -100, -50, target, duration, false, v0, -1);
-    expect(a).not.toEqual(b);
-    // Le premier décalage de départ diffère.
-    expect(String(a[0]!['transform'])).not.toBe(String(b[0]!['transform']));
-    // La dernière frame (sur la cible) est identique.
-    expect(String(a[a.length - 1]!['transform'])).toBe(String(b[b.length - 1]!['transform']));
-  });
-
-  it('amplitude des arcs plafonnée à 2,2 S', () => {
-    const target = { x: 600, y: 400, width: 300, height: 200 };
-    const dist = Math.hypot(600 - 100, 400 - 50);
-    const expectedAmplitude = Math.min(ARC_RATIO * dist, ARC_MAX * squareSide);
-    const frames = flyToFrames(squareSide, 100, 50, target, duration, false, v0, sens);
-    // Au moins une frame intermédiaire a un translateX non nul grâce à l'arc.
-    const hasArc = frames.some(
-      (f) =>
-        String(f['transform']).includes('translate(') &&
-        !String(f['transform']).includes('translate(0px, 0px)'),
-    );
-    expect(hasArc).toBe(true);
-    expect(expectedAmplitude).toBeLessThanOrEqual(ARC_MAX * squareSide);
   });
 });

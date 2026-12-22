@@ -1,6 +1,6 @@
 /// <reference types="node" />
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -8,13 +8,14 @@ import {
   choreographyOrigin,
   doughEnd,
   envolStart,
-  flyToFrames,
   hermiteState,
+  landState,
   neckState,
   neonFrames,
   shapeDough,
   shapeFrames,
   shapeState,
+  stretchState,
   type Rect,
   type ShapeSpec,
 } from './preloader.js';
@@ -23,7 +24,15 @@ import {
 // images clés. Oracle : les images clés des planches, calculées par `gen2.py` (qui fait foi),
 // variante `b`.
 
-const DESIGN = join(import.meta.dirname, '../../design/handoff-v8/preloader/elastique');
+/** Racine du monorepo : le bac à sable de Stryker, sous elle, ne copie pas `design/`. */
+function workspaceRoot(from: string): string {
+  return existsSync(join(from, 'pnpm-workspace.yaml')) ? from : workspaceRoot(dirname(from));
+}
+
+const DESIGN = join(
+  workspaceRoot(import.meta.dirname),
+  'apps/web/design/handoff-v8/preloader/elastique',
+);
 /** Durée (ms) du cycle des planches. */
 const CYCLE = 6200;
 
@@ -226,6 +235,40 @@ describe('shapeState : ce que la recette mesure', () => {
   });
 });
 
+describe('shapeState : bornes et cas hors planches', () => {
+  const hd = BOARDS[0]!;
+
+  it('à l’instant exact d’un décollage ou d’un atterrissage, la phase qui commence l’emporte', () => {
+    const spec = specOf(hd, 0);
+    // Décollages (320, 1300, 2380 ms) et atterrissages (880, 1920 ms) de la forme de place 2.
+    for (const t of [320, 880, 1300, 1920, 2380]) {
+      expect(shapeState(t, spec).height, `${t} ms`).toBeCloseTo(
+        shapeState(t + 0.000001, spec).height,
+        3,
+      );
+    }
+  });
+
+  it('rang réduit : la taille passe du carré central à celle du rang pendant le saut 2', () => {
+    // À mi-vol, à mi-chemin entre 80 et 40 px.
+    const state = shapeState(1300 + 310, { ...specOf(hd, 1), size: 40 });
+    expect(state.width).toBeCloseTo(60 * stretchState(0.5, 1, 1).scaleX, 9);
+  });
+
+  it('cible à la même hauteur : envol adouci, pas une chute', () => {
+    const spec = specOf(hd, 0);
+    const from = shapeState(envolStart(spec), spec);
+    const target = rect(from.x + 360, from.y - 40, 80, 80);
+    expect(target.y + target.height / 2).toBe(from.y);
+    // Au quart de l'envol : 15,625 % des 400 px (courbe adoucie), et non 25 % (linéaire).
+    expect(shapeState(envolStart(spec) + 180, { ...spec, target }).x).toBeCloseTo(from.x + 62.5, 9);
+  });
+
+  it('au contact, le centre descend de la moitié de la hauteur écrasée (16 %)', () => {
+    expect(Number.parseFloat(landState(0, 300).translateY)).toBeCloseTo(16, 9);
+  });
+});
+
 describe('neckState : filet de pâte', () => {
   const square = 80;
   const head = { x: 1000, bottom: 400, width: 60 };
@@ -356,13 +399,6 @@ describe('cible exactement au point de départ : aucun arc, aucune valeur indéf
 
     expect(state.x).toBeCloseTo(still.x);
     expect(Number.isFinite(state.y)).toBe(true);
-  });
-
-  it('première version de l’envol : des images clés lisibles', () => {
-    const frames = flyToFrames(80, 0, 0, rect(0, 0, 80, 80), 550, false, 0, 1);
-
-    expect(frames.length).toBeGreaterThan(1);
-    expect(JSON.stringify(frames)).not.toContain('NaN');
   });
 });
 
