@@ -3,7 +3,7 @@
 //
 // - Aucun recalcul visible (SPEC § 4.2) : à chaque nouvelle zone ou nouvelle mesure, toutes les hauteurs
 //   dont la mise en page peut avoir besoin sont mesurées d'avance, pour la mosaïque ET pour chacune des
-//   quatre tuiles agrandies (`prefetch`). Un clic sur
+//   cinq tuiles agrandies (`prefetch`). Un clic sur
 //   « agrandir » trouve alors tout en cache : la géométrie finale est connue dès la première image de
 //   l'animation et rien ne bouge après.
 // - Le rendu ne mesure jamais : la mise en page lit le cache (`known`), qui ne change qu'avec `version`.
@@ -76,7 +76,7 @@ export interface UseMosaic {
   sync: () => void;
 }
 
-/** Tuile agrandie de chaque état possible : la mosaïque, puis chacune des quatre. */
+/** Tuile agrandie de chaque état possible : la mosaïque, puis chacune des cinq. */
 const STATES: readonly (TileId | null)[] = [null, ...TILE_ORDER];
 
 export function useMosaic(
@@ -137,7 +137,7 @@ export function useMosaic(
   }
 
   /**
-   * Mesure d'avance tout ce que les cinq états peuvent demander pour la zone courante ; rend une
+   * Mesure d'avance tout ce que les six états peuvent demander pour la zone courante ; rend une
    * signature des valeurs obtenues (hauteurs), pour savoir si une nouvelle mesure change quelque
    * chose.
    */

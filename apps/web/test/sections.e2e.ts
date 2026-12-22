@@ -10,7 +10,8 @@ import {
 } from './support/content.js';
 import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.js';
 
-// Parcours de la page intégrée (lot F5c : les quatre sections dans la coquille), à chaque taille d'écran
+// Parcours de la page intégrée (lot F5c : les sections dans la coquille, Projets depuis la carte 155),
+// à chaque taille d'écran
 // des maquettes, en français et en anglais, sur les fixtures :
 // - un seul `h1` (celui de la coquille, masqué visuellement), le grand titre visible est celui du profil ;
 // - recommandations : citations et légendes dans la langue de la recommandation (`lang="en"` sur `/en`
@@ -55,6 +56,7 @@ function localeData(code: ContentLocale, path: string, other: ContentLocale, oth
     tabs: {
       profile: message(code, 'shell.sections.profile'),
       xp: message(code, 'shell.sections.experience'),
+      projects: message(code, 'shell.sections.projects'),
       recos: message(code, 'shell.sections.recommendations'),
       ai: message(code, 'shell.sections.ai'),
     },

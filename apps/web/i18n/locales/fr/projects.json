@@ -1,0 +1,22 @@
+{
+  "projects": {
+    "intro": "Ce que je construis en dehors de mes missions. L’étiquette indique la part des agents IA dans chaque projet.",
+    "groupInProgress": "en cours ({count})",
+    "groupDone": "terminés ({count})",
+    "statusInProgress": "en cours",
+    "aiShare": {
+      "agents": "agents IA",
+      "hand": "écrit à la main"
+    },
+    "techs": "Technologies",
+    "repoLink": "Code public sur GitHub",
+    "detail": {
+      "show": "Voir le détail de {name}",
+      "hide": "Masquer le détail de {name}"
+    },
+    "tile": {
+      "completed": "Et {count} projet terminé : {names}. | Et {count} projets terminés : {names}.",
+      "viewAll": "Voir le projet | Voir les {count} projets"
+    }
+  }
+}

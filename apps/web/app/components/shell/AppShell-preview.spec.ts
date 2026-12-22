@@ -14,7 +14,7 @@ import AppShell from './AppShell.vue';
 // 1280 × 788 px (le DOM de test ne calcule aucune mise en page).
 
 const PLACEHOLDER = 'contact@example.org';
-const SECTIONS = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const SECTIONS = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 /** Sections qui fournissent un aperçu, sauf dans le test qui en prive une. */
 const PREVIEWED = SECTIONS;
 

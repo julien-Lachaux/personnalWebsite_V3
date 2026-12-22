@@ -89,6 +89,36 @@ export interface TechsView {
   readonly mainStack: readonly FilterTech[];
 }
 
+/**
+ * Projet (SPEC v8 § V8-3, D74) : la section le présente en deux groupes (« en cours », « terminés »),
+ * la tuile de la mosaïque ne montre que les projets en cours. `aiShare` : « agents IA », « écrit à la
+ * main » ou rien (sites V1 et V2, antérieurs à l'usage de l'IA) ; les libellés sont ceux de l'i18n.
+ */
+export interface ProjectView {
+  readonly slug: string;
+  readonly title: string;
+  /** Avancement : groupe « en cours » ou « terminés ». */
+  readonly status: 'in_progress' | 'done';
+  /** « déc. 2026 – aujourd'hui » (période du contrat, mise en forme comme celle des expériences). */
+  readonly period: string;
+  /** Part de l'IA ; `null` : pas d'étiquette (projets antérieurs à l'usage de l'IA). */
+  readonly aiShare: 'agents' | 'hand' | null;
+  /** Présentation (contrat `description`). */
+  readonly description: string;
+  /** Accroche courte de la tuile en mosaïque ; `null` : pas de ligne courte. */
+  readonly short: string | null;
+  /** Phrase « part de l'IA » qui suit l'étiquette ; `null` : ni étiquette ni phrase. */
+  readonly how: string | null;
+  /** Remarque complémentaire (note du contrat) ; `null` : rien. */
+  readonly note: string | null;
+  /** Points de détail à déplier, dans l'ordre ; vide : pas de dépliable. */
+  readonly points: readonly string[];
+  /** Technologies en libellés courts, non traduits, dans leur ordre d'affichage (pas des filtres). */
+  readonly stackLabels: readonly string[];
+  /** Dépôt de code public ; `null` : pas de lien « Code public sur GitHub ». */
+  readonly repoUrl: string | null;
+}
+
 /** Carte de recommandation. */
 export interface RecommendationView {
   readonly slug: string;
@@ -260,6 +290,8 @@ export interface CvView {
   readonly links: LinksView;
   readonly experiences: readonly ExperienceView[];
   readonly techs: TechsView;
+  /** Projets, dans l'ordre de l'API ; la section les regroupe (`domain/projects`). */
+  readonly projects: readonly ProjectView[];
   /** Vide si aucune recommandation n'est publiée (état vide prévu par la section). */
   readonly recommendations: readonly RecommendationView[];
   readonly status: StatusView;

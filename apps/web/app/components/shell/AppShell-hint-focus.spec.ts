@@ -13,7 +13,7 @@ import AppShell from './AppShell.vue';
 // (`<main>` ou la zone propre de l'onglet) et part avec la bande.
 
 const PLACEHOLDER = 'contact@example.org';
-const SECTIONS = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const SECTIONS = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 const ATTRIBUTE = 'data-scroll-hint';
 
 let original = '';

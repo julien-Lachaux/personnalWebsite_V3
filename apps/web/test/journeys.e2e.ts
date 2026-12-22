@@ -16,8 +16,8 @@ const LOCALES = {
   fr: {
     path: '/',
     nav: 'Sections',
-    tabs: ['Profil', 'XP', 'IA', 'Recos'],
-    sections: ['profile', 'experience', 'ai', 'recommendations'],
+    tabs: ['Profil', 'XP', 'Projets', 'IA', 'Recos'],
+    sections: ['profile', 'experience', 'projects', 'ai', 'recommendations'],
     expand: /^Agrandir /,
     collapse: /^Réduire /,
     remove: (name: string) => `Retirer le filtre ${name}`,
@@ -38,8 +38,8 @@ const LOCALES = {
   en: {
     path: '/en',
     nav: 'Sections',
-    tabs: ['Profile', 'XP', 'AI', 'Recs'],
-    sections: ['profile', 'experience', 'ai', 'recommendations'],
+    tabs: ['Profile', 'XP', 'Projects', 'AI', 'Recs'],
+    sections: ['profile', 'experience', 'projects', 'ai', 'recommendations'],
     expand: /^Expand /,
     collapse: /^Collapse /,
     remove: (name: string) => `Remove filter ${name}`,

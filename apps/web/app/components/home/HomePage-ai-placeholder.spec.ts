@@ -112,7 +112,8 @@ describe('page d’accueil : placeholder de la section IA', () => {
     apiWithoutAi();
     const wrapper = await mountPage('/');
 
-    await wrapper.findAll('.bottom-nav button')[2]!.trigger('click');
+    // Onglets : Profil, XP, Projets, IA, Recos (D73 ; Projets, carte 155) : l'IA est le quatrième.
+    await wrapper.findAll('.bottom-nav button')[3]!.trigger('click');
     await nextTick();
 
     const section = wrapper.get('#section-ai');
