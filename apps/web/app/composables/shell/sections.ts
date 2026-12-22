@@ -18,7 +18,7 @@ export const SECTION_FILES: Record<SectionId, Record<Locale, string>> = {
   experience: { fr: 'experience.log', en: 'experience.log' },
   projects: { fr: 'projets.md', en: 'projects.md' },
   ai: { fr: 'ia.md', en: 'ai.md' },
-  recommendations: { fr: 'recommandations.md', en: 'recommandations.md' },
+  recommendations: { fr: 'recommandations.md', en: 'recommendations.md' },
 };
 
 /** Nom du site dans les barres du haut (`>_ julien-lachaux`). */

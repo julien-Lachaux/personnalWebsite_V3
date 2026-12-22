@@ -15,7 +15,7 @@ describe('sections', () => {
       experience: { fr: 'experience.log', en: 'experience.log' },
       projects: { fr: 'projets.md', en: 'projects.md' },
       ai: { fr: 'ia.md', en: 'ai.md' },
-      recommendations: { fr: 'recommandations.md', en: 'recommandations.md' },
+      recommendations: { fr: 'recommandations.md', en: 'recommendations.md' },
     });
     expect(Object.keys(SECTION_FILES)).toEqual([...SECTION_IDS]);
   });
@@ -29,5 +29,8 @@ describe('sections', () => {
     expect(sectionFile('projects', 'en')).toBe('projects.md');
     expect(sectionFile('profile', 'en')).toBe('profile.cv');
     expect(sectionFile('experience', 'fr')).toBe('experience.log');
+    // SPEC v8 § V8-2 : le fichier anglais de Recommandations est `recommendations.md`.
+    expect(sectionFile('recommendations', 'fr')).toBe('recommandations.md');
+    expect(sectionFile('recommendations', 'en')).toBe('recommendations.md');
   });
 });

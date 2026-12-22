@@ -128,8 +128,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function mountGrid(expanded: TileId | null = null): Promise<VueWrapper> {
+async function mountGrid(expanded: TileId | null = null, route = '/'): Promise<VueWrapper> {
   const wrapper = await mountSuspended(TileGrid, {
+    route,
     props: { expanded },
     attachTo: document.body,
     slots: Object.fromEntries(
@@ -184,6 +185,18 @@ describe('TileGrid : tuiles', () => {
       'Agrandir Recommandations',
     ]);
     for (const id of TILES) expect(tile(wrapper, id).text()).toContain(`contenu ${id}`);
+  });
+
+  it('barre de titre dans la langue de la page : les fichiers anglais (SPEC v8 § V8-2)', async () => {
+    const wrapper = await mountGrid(null, '/en');
+
+    expect(wrapper.findAll('.tile__title').map((title) => title.text())).toEqual([
+      'profile.cv',
+      'experience.log',
+      'projects.md',
+      'ai.md',
+      'recommendations.md',
+    ]);
   });
 
   it('le bouton d’une tuile demande son agrandissement', async () => {
