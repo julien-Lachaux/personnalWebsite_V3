@@ -22,9 +22,8 @@ import { computed, useId } from 'vue';
 import { AI_OVERVIEW_PART_KEYS, partNumber } from '../../composables/ai/ai-parts.js';
 import { type AiPageView } from '../../composables/ai/ai-view.js';
 import { sectionFile } from '../../composables/shell/sections.js';
-import { useContactLink } from '../../composables/shell/useContactLink.js';
 import BaseButton from '../base/Button.vue';
-import LinkButton from '../base/LinkButton.vue';
+import ContactButton from '../shell/ContactButton.vue';
 import AiCardList from './AiCardList.vue';
 import AiDiagram from './AiDiagram.vue';
 import AiLevelScale from './AiLevelScale.vue';
@@ -44,9 +43,8 @@ withDefaults(
 
 const emit = defineEmits<{ 'open-projects': [] }>();
 
-const { t, locale } = useI18n();
+const { locale } = useI18n();
 const id = useId();
-const contact = useContactLink();
 const file = computed(() => sectionFile('ai', locale.value));
 </script>
 
@@ -109,9 +107,7 @@ const file = computed(() => sectionFile('ai', locale.value));
 
     <div class="ai-page__closing">
       <p class="ai-page__question">{{ page.closingQuestion }}</p>
-      <LinkButton v-if="contact" class="ai-page__contact" :href="contact" variant="solid" size="md">
-        {{ t('shell.actions.interview') }}
-      </LinkButton>
+      <ContactButton class="ai-page__contact" size="md" />
     </div>
   </div>
 </template>

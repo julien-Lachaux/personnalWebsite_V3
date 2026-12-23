@@ -181,6 +181,7 @@ services:
       NUXT_CV_SOURCE: api
       NUXT_API_BASE_URL: http://api:3000
       NUXT_PUBLIC_CONTACT_EMAIL: ${WEB_CONTACT_EMAIL:-}
+      NUXT_PUBLIC_CONTACT_PHONE: ${WEB_CONTACT_PHONE:-}
       NUXT_PUBLIC_I18N_BASE_URL: ${PUBLIC_SITE_URL:-https://${SITE_DOMAIN:-localhost}}
     depends_on:
       api:

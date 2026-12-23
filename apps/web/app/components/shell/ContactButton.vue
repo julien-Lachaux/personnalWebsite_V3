@@ -5,6 +5,7 @@
 // vide, trompeur. La classe et les attributs reçus vont sur le lien.
 import { useI18n } from '#imports';
 
+import { useContactDialog } from '../../composables/shell/useContactDialog.js';
 import { useContactLink } from '../../composables/shell/useContactLink.js';
 import LinkButton from '../base/LinkButton.vue';
 
@@ -12,10 +13,19 @@ withDefaults(defineProps<{ size?: 'sm' | 'md' | 'lg' }>(), { size: 'sm' });
 
 const { t } = useI18n();
 const href = useContactLink();
+const { open, preload } = useContactDialog();
 </script>
 
 <template>
-  <LinkButton v-if="href" :href="href" variant="solid" :size="size">{{
-    t('shell.actions.interview')
-  }}</LinkButton>
+  <LinkButton
+    v-if="href"
+    :href="href"
+    variant="solid"
+    :size="size"
+    data-contact-trigger
+    @click="open"
+    @pointerenter="preload"
+    @focus="preload"
+    >{{ t('shell.actions.interview') }}</LinkButton
+  >
 </template>

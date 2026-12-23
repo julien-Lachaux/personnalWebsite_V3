@@ -29,6 +29,19 @@
  *   clair, et renforcé          var(--bar)  var(--line)                  var(--accent)  var(--text)
  *   sombre (posé ou système),   #2d2750     rgba(189, 176, 242, 0.45)    var(--violet)  var(--violet)
  *   et renforcé
+ *
+ * Fiche `contact.sh` (D87, SPEC v8 § V8-6) : barre de titre verte ton sur ton (`--contact-bar`,
+ * `--contact-line`, `--contact-prompt`, `--contact-title`), durée et courbe des survols de la fiche
+ * (`--dur-contact-hover`, `--ease-contact`).
+ *
+ * Bordures des lignes et des boutons de la fiche (D12, WCAG 2.2, 1.4.11), sur `--card` : mêmes teintes
+ * que `--file-line` et `--ia-line`, plus denses en sombre, où ceux-ci restent sous 3:1
+ * (contact-control-tokens.spec.ts).
+ *
+ *   palette                     --contact-control            --contact-control-ia
+ *   clair, et renforcé          var(--file-line)             var(--ia-line)
+ *   sombre (posé ou système)    rgba(189, 176, 242, 0.55)    rgba(255, 165, 82, 0.55)
+ *   mesuré : 3,43:1 et 3,38:1 ; en renforcé : 3,61:1 et 3,57:1
  */
 
 :root {
@@ -50,6 +63,16 @@
   --glow-spot-hl: #ffffff;
   --glow-spot-ia: #ffffff;
   --glow-halo: 0.3;
+  --contact-bar: #cfe6dc;
+  --contact-line: var(--line);
+  --contact-prompt: var(--accent);
+  --contact-title: var(--text);
+  --contact-control: var(--file-line);
+  --contact-control-ia: var(--ia-line);
+  --contact-lift-sh: 0 7px 0 #215d4b;
+  --contact-lift-sh-ia: 0 7px 0 #8f4f00;
+  --dur-contact-hover: 0.28s;
+  --ease-contact: cubic-bezier(0.34, 1.56, 0.64, 1);
   /* Préloader (D83) : vert opaque du carré et de son filet, hors thème clair (qui prend `--sen-bg`),
      et halo du filet. */
   --preloader-nav-fill: #152c2d;
@@ -57,6 +80,13 @@
 }
 
 :root[data-theme='sombre'] {
+  --contact-bar: #1a3a33;
+  --contact-line: rgba(77, 255, 180, 0.45);
+  --contact-prompt: var(--neon);
+  --contact-title: var(--neon);
+  --contact-control: rgba(189, 176, 242, 0.55);
+  --contact-control-ia: rgba(255, 165, 82, 0.55);
+  --contact-lift-sh-ia: 0 7px 0 #734b27;
   --line-control: #66798a;
   --file-bar: #2d2750;
   --file-line: rgba(189, 176, 242, 0.45);
@@ -77,6 +107,13 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
+    --contact-bar: #1a3a33;
+    --contact-line: rgba(77, 255, 180, 0.45);
+    --contact-prompt: var(--neon);
+    --contact-title: var(--neon);
+    --contact-control: rgba(189, 176, 242, 0.55);
+    --contact-control-ia: rgba(255, 165, 82, 0.55);
+    --contact-lift-sh-ia: 0 7px 0 #734b27;
     --line-control: #66798a;
     --file-bar: #2d2750;
     --file-line: rgba(189, 176, 242, 0.45);
