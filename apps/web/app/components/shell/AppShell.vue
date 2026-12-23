@@ -53,6 +53,7 @@ import {
   type SectionSlotProps,
 } from '../../composables/shell/sections.js';
 import { useActionBar } from '../../composables/shell/useActionBar.js';
+import { useContactDialog } from '../../composables/shell/useContactDialog.js';
 import { useContactLink } from '../../composables/shell/useContactLink.js';
 import { useLegacyAnchor } from '../../composables/shell/useLegacyAnchor.js';
 import { useLocaleSwitch } from '../../composables/shell/useLocaleSwitch.js';
@@ -60,7 +61,6 @@ import { useScrollHint } from '../../composables/shell/useScrollHint.js';
 import { useShellMode } from '../../composables/shell/useShellMode.js';
 import ActionBar from './ActionBar.vue';
 import BottomNav from './BottomNav.vue';
-import ContactDialogHost from './ContactDialogHost.vue';
 import MobileHeader from './MobileHeader.vue';
 import ScrollHint from './ScrollHint.vue';
 import TileGrid from './TileGrid.vue';
@@ -117,6 +117,8 @@ function previewIds(): SectionId[] {
 }
 
 const { t } = useI18n();
+// Fiche « contact.sh » : rien avant son chargement à la demande (useContactDialog).
+const { dialog } = useContactDialog();
 
 if (useContactLink().value === null) {
   throw new Error(
@@ -328,7 +330,7 @@ function sectionClass(id: SectionId): Record<string, boolean> {
       @select="selectTab"
     />
 
-    <ContactDialogHost :linkedin="linkedin" />
+    <component :is="dialog" v-if="dialog" :linkedin="linkedin" />
   </div>
 </template>
 

@@ -1,12 +1,11 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, nextTick } from 'vue';
+import { defineComponent, h, nextTick, type Component } from 'vue';
 import { clearNuxtState } from '#imports';
 
 import { useContactDialog } from '../../composables/shell/useContactDialog.js';
 import ContactButton from './ContactButton.vue';
-import ContactDialogHost from './ContactDialogHost.vue';
 
 /** Chargement de la fiche retenu jusqu'à `release` : le réseau lent. */
 const chunk = vi.hoisted(() => {
@@ -23,13 +22,17 @@ vi.mock('./ContactDialog.vue', async (importOriginal) => {
 });
 
 const Page = defineComponent({
-  setup: () => () => [h(ContactButton), h(ContactDialogHost)],
+  // La fiche, montée par la page une fois chargée.
+  setup: () => {
+    const { dialog } = useContactDialog();
+    return () => [h(ContactButton), dialog.value ? h(dialog.value as Component) : null];
+  },
 });
 
 const mounted: { unmount(): void }[] = [];
 
 async function mountPage(): Promise<void> {
-  clearNuxtState(['contact-opener', 'contact-dialog', 'contact-dialog-unavailable']);
+  clearNuxtState(['contact-opener', 'contact-dialog']);
   mounted.push(await mountSuspended(Page, { attachTo: document.body }));
 }
 
@@ -114,19 +117,16 @@ describe('fiche chargée à la demande', () => {
     await vi.waitFor(() => expect(dialogs()).toHaveLength(0));
   });
 
-  it.each(['pointerenter', 'pointerdown', 'focus'])(
-    'se précharge sans s’ouvrir (%s)',
-    async (name) => {
-      chunk.release();
-      await mountPage();
-      const { dialog } = useContactDialog();
-      expect(dialog.value).toBeNull();
+  it.each(['pointerenter', 'focus'])('se précharge sans s’ouvrir (%s)', async (name) => {
+    chunk.release();
+    await mountPage();
+    const { dialog } = useContactDialog();
+    expect(dialog.value).toBeNull();
 
-      trigger().dispatchEvent(new Event(name));
-      await vi.waitFor(() => expect(dialog.value).not.toBeNull());
-      await settle();
+    trigger().dispatchEvent(new Event(name));
+    await vi.waitFor(() => expect(dialog.value).not.toBeNull());
+    await settle();
 
-      expect(dialogs()).toHaveLength(0);
-    },
-  );
+    expect(dialogs()).toHaveLength(0);
+  });
 });

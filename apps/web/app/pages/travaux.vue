@@ -20,12 +20,14 @@
 import AnnexPage from '../components/annex/AnnexPage.vue';
 import LinkButton from '../components/base/LinkButton.vue';
 import ContactButton from '../components/shell/ContactButton.vue';
-import ContactDialogHost from '../components/shell/ContactDialogHost.vue';
 import { usePageSeo, useUnindexedPage } from '../composables/seo/useSeo.js';
+import { useContactDialog } from '../composables/shell/useContactDialog.js';
 import { useContactLink } from '../composables/shell/useContactLink.js';
 import { useLinkedinUrl } from '../composables/use-cv.js';
 
 const { t, locale } = useI18n();
+// Fiche « contact.sh » : rien avant son chargement à la demande (useContactDialog).
+const { dialog } = useContactDialog();
 
 if (useContactLink().value === null) {
   throw new Error(
@@ -81,7 +83,7 @@ const linkedin = await useLinkedinUrl(locale.value);
         </LinkButton>
       </div>
     </div>
-    <ContactDialogHost :linkedin="linkedin" />
+    <component :is="dialog" v-if="dialog" :linkedin="linkedin" />
   </AnnexPage>
 </template>
 

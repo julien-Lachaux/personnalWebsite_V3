@@ -25,7 +25,6 @@ const { open, preload } = useContactDialog();
     data-contact-trigger
     @click="open"
     @pointerenter="preload"
-    @pointerdown="preload"
     @focus="preload"
     >{{ t('shell.actions.interview') }}</LinkButton
   >

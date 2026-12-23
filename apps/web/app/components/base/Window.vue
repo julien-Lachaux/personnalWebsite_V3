@@ -197,22 +197,7 @@ onBeforeUnmount(deactivate);
             :aria-label="closeLabel"
             @click="close"
           >
-            <svg
-              v-if="tone === 'green'"
-              class="window__cross"
-              aria-hidden="true"
-              focusable="false"
-              width="18"
-              height="18"
-              viewBox="0 0 18 18"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-            >
-              <path d="M4 4l10 10M14 4L4 14" />
-            </svg>
-            <span v-else aria-hidden="true">×</span>
+            <span class="window__cross" aria-hidden="true">×</span>
           </button>
         </div>
         <div ref="body" class="window__body"><slot /></div>
@@ -360,10 +345,32 @@ onBeforeUnmount(deactivate);
   color: var(--contact-title);
 }
 
-.window__cross {
+/* Fiche verte : croix dessinée à la place du caractère, deux traits de 2 px en diagonale (CSS : hors
+   du budget JavaScript). */
+.window--green .window__cross {
   display: block;
+  position: relative;
+  width: 1.125rem;
+  height: 1.125rem;
   margin: auto;
+  font-size: 0;
   transition: transform var(--dur-contact-hover) var(--ease-contact);
+}
+
+.window--green .window__cross::before,
+.window--green .window__cross::after {
+  position: absolute;
+  top: calc(50% - 1px);
+  left: calc(50% - 0.5rem);
+  width: 1rem;
+  border-top: 2px solid currentColor;
+  border-radius: 1px;
+  content: '';
+  transform: rotate(45deg);
+}
+
+.window--green .window__cross::after {
+  transform: rotate(-45deg);
 }
 
 .window__close:focus-visible .window__cross {
