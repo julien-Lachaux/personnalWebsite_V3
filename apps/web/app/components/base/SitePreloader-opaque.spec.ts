@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
 
-// Carrés opaques (D83, recette de Julien du 17 déc. 2026) : le fond de chaque ton est une couleur pleine
-// dans les quatre palettes ; la teinte du vert, translucide en sombre, est posée par-dessus en image.
+// Carré vert opaque (carte 184, couleurs de D83 révisée) : le fond du carré de navigation est une
+// couleur pleine `#152C2D` (équivalent du néon 8 % sur le fond), bordure et halo néon inchangés.
 
 const baseDir = import.meta.dirname;
 const read = (path: string): string => readFileSync(join(baseDir, path), 'utf8');
@@ -28,59 +28,50 @@ function blocks(css: string): Map<string, Block> {
   return result;
 }
 
-const tokens = [
-  read('../../assets/css/tokens.css'),
-  read('../../assets/css/control-tokens.css'),
-].map(blocks);
 const style = blocks(
   component.slice(component.indexOf('<style scoped>') + 14, component.indexOf('</style>')),
 );
 
-const DARK = ':root[data-theme=sombre]';
-const LIGHT = [':root:not([data-theme]),:root[data-theme=clair]', ':root[data-theme=clair]'];
-const PALETTES: Record<string, string[]> = {
-  sombre: [':root', DARK],
-  clair: [':root', ...LIGHT],
-  'sombre, contraste renforcé': [':root', DARK, ':root[data-theme=sombre][data-contrast=renforce]'],
-  'clair, contraste renforcé': [
-    ':root',
-    ...LIGHT,
-    ':root[data-theme=clair][data-contrast=renforce]',
-  ],
-};
+describe('fonds opaques des carrés du préloader (carte 184)', () => {
+  const controls = blocks(read('../../assets/css/control-tokens.css'));
 
-function paletteOf(selectors: string[]): Block {
-  return Object.assign(
-    {},
-    ...tokens.flatMap((file) => selectors.map((selector) => file.get(`|${selector}`) ?? {})),
-  ) as Block;
-}
-
-function resolve(palette: Block, value: string | undefined): string {
-  if (value === undefined) throw new Error('valeur absente');
-  const reference = /^var\((--[a-z-]+)\)$/.exec(value.trim());
-  return reference?.[1] === undefined ? value.trim() : resolve(palette, palette[reference[1]]);
-}
-
-const TONES = ['nav', 'window', 'ai'];
-
-describe('fonds des carrés du préloader', () => {
-  describe.each(Object.entries(PALETTES))('palette %s', (_name, selectors) => {
-    it.each(TONES)('%s : fond plein', (tone) => {
-      const rule = style.get(`|.site-preloader__square--${tone}`)!;
-      const background = rule['background-color'] ?? rule['background'];
-      expect(resolve(paletteOf(selectors), background)).toMatch(/^#[0-9a-f]{6}$/i);
-    });
-  });
-
-  it('vert : la teinte de la pastille « senior » posée sur le fond de la page', () => {
+  it('vert : fond opaque `#152C2D` (néon 8 % sur le fond), carré et filet, par son jeton', () => {
     const rule = style.get('|.site-preloader__square--nav')!;
-    expect(rule['background-color']).toBe('var(--bg)');
-    expect(rule['background-image']).toBe('linear-gradient(var(--sen-bg), var(--sen-bg))');
+    expect(rule['background-color']).toBe('var(--preloader-nav-fill)');
+    expect(rule['background-image']).toBe(
+      'linear-gradient(var(--preloader-nav-fill), var(--preloader-nav-fill))',
+    );
     expect(rule['background']).toBeUndefined();
+    const dough = style.get('|.site-preloader__dough--nav.site-preloader__dough-fill')!;
+    expect(dough['fill']).toBe('var(--preloader-nav-fill)');
+    // Une seule valeur, déclarée à la racine pour toutes les palettes.
+    const declared = [...controls].filter(([, block]) => '--preloader-nav-fill' in block);
+    expect(declared.map(([key, block]) => [key, block['--preloader-nav-fill']])).toEqual([
+      ['|:root', '#152c2d'],
+    ]);
   });
 
-  it('le fond passe sous la bordure, translucide en sombre : aucun `background-clip`', () => {
+  it('halo du filet vert : jeton `--preloader-nav-glow`, aucune valeur en dur', () => {
+    const dough = style.get('|.site-preloader__dough--nav')!;
+    expect(dough['filter']).toBe('drop-shadow(var(--preloader-nav-glow))');
+    expect(controls.get('|:root')!['--preloader-nav-glow']).toBe('0 0 6px var(--neon-glow)');
+  });
+
+  it('vert en thème clair : aplat du jeton `--sen-bg` (`#295B43`, rendu D83), carré et filet', () => {
+    const square = style.get('|:root[data-theme=clair].site-preloader__square--nav')!;
+    expect(square['background-color']).toBe('var(--sen-bg)');
+    expect(square['background-image']).toBe('linear-gradient(var(--sen-bg), var(--sen-bg))');
+    const dough = style.get(
+      '|:root[data-theme=clair].site-preloader__dough--nav.site-preloader__dough-fill',
+    )!;
+    expect(dough['fill']).toBe('var(--sen-bg)');
+    const light = blocks(read('../../assets/css/tokens.css')).get(
+      '|:root:not([data-theme]),:root[data-theme=clair]',
+    )!;
+    expect(light['--sen-bg']).toBe('#295b43');
+  });
+
+  it('le fond passe sous la bordure, opaque : aucun `background-clip`', () => {
     for (const [selector, rule] of style) {
       if (selector.includes('square')) expect(rule['background-clip']).toBeUndefined();
     }

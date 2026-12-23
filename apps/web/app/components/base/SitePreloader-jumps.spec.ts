@@ -3,14 +3,16 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { mountSuspended } from '@nuxt/test-utils/runtime';
-import postcss, { type AtRule, type Rule } from 'postcss';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import postcss, { type AtRule } from 'postcss';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 
 import { PRELOADER_CLASS } from '../../domain/preloader.js';
 import SitePreloader from './SitePreloader.vue';
 
-// Chorégraphie CSS du préloader, recette de Julien du 17 déc. 2026 (D83) : deux sauts complets du carré
-// vert, carrés du rang cachés puis dessinés sous lui, rien d'animé hors `transform` et `opacity`.
+// Propriétés animées (carte 184) : seules `transform`, `opacity` et `border-radius` animent les
+// carrés de vol (pas de left/top/width/height). La frappe de la commande est la seule exception,
+// découpée par `clip-path`.
 
 const component = readFileSync(join(import.meta.dirname, 'SitePreloader.vue'), 'utf8');
 const style = postcss.parse(
@@ -22,10 +24,12 @@ style.walkAtRules('keyframes', (rule) => {
   keyframes.set(rule.params, rule);
 });
 
-/** Images clés de l'intro, une par pourcentage, dans l'ordre du temps. */
-function introFrames(): { at: number; declarations: Record<string, string> }[] {
+/** Déclarations d'une règle @keyframes, clé = pourcentage. */
+function keyframeDeclarations(
+  name: string,
+): { at: number; declarations: Record<string, string> }[] {
   const frames: { at: number; declarations: Record<string, string> }[] = [];
-  keyframes.get('site-preloader-intro')!.walkRules((rule) => {
+  keyframes.get(name)!.walkRules((rule) => {
     const declarations: Record<string, string> = {};
     rule.walkDecls((declaration) => {
       declarations[declaration.prop] = declaration.value;
@@ -36,116 +40,152 @@ function introFrames(): { at: number; declarations: Record<string, string> }[] {
   return frames.sort((a, b) => a.at - b.at);
 }
 
-function declarationsOf(selector: string): Record<string, string> {
-  const declarations: Record<string, string> = {};
-  style.walkRules((rule: Rule) => {
-    if (rule.selector !== selector) return;
-    rule.walkDecls((declaration) => {
-      declarations[declaration.prop] = declaration.value;
-    });
-  });
-  return declarations;
+// `borderWidth` : compense l'échelle des éléments de vol, pour une bordure constante à l'écran
+// (brief du lot 149) ; les carrés sont en position absolue, rien d'autre ne bouge.
+const ANIMATED_FRAME_PROPERTIES = new Set(['transform', 'opacity', 'borderRadius', 'borderWidth']);
+const CSS_ANIMATED_PROPERTIES = new Set(['transform', 'opacity', 'border-radius', 'clip-path']);
+
+// ---------------------------------------------------------------------------
+// Mock de l'API Web Animations : collecte les propriétés animées par `animate`.
+
+let animatedProperties: string[] = [];
+
+let now = 100;
+let rafId = 0;
+const rafCallbacks = new Map<number, FrameRequestCallback>();
+let timeoutId = 0;
+const timeouts: { id: number; delay: number; callback: () => void }[] = [];
+
+function runRaf(max = 200): void {
+  let count = 0;
+  while (rafCallbacks.size > 0 && count < max) {
+    const first = rafCallbacks.entries().next();
+    if (first.done) break;
+    const [id, cb] = first.value;
+    rafCallbacks.delete(id);
+    // Le filet se trace jusqu'au dernier envol : l'horloge du document avance à chaque image.
+    now += 100;
+    cb(now);
+    count++;
+  }
 }
 
-describe('deux sauts complets du carré vert', () => {
-  const squash = 'translateY(10%) scale(1.2, 0.8)';
-  const jump = [
-    squash,
-    'translateY(-27.5%) scale(0.8375, 1.2)',
-    'translateY(-120%) scale(1, 1)',
-    'translateY(-6%) scale(0.9, 1.12)',
-    squash,
-    'none',
-  ];
-
-  it('attente, puis deux fois : écrasement, étirement, sommet, contact, écrasement, forme rendue', () => {
-    expect(introFrames().map((frame) => frame.declarations['transform'])).toEqual([
-      'none',
-      'none',
-      ...jump,
-      ...jump,
-    ]);
-  });
-
-  it('les deux sauts ont le même rythme', () => {
-    const times = introFrames().map((frame) => frame.at);
-    const first = times.slice(2, 8);
-    const second = times.slice(8);
-    second.forEach((time, index) => expect(time - first[index]!).toBeCloseTo(44.444, 2));
-    expect(times.at(-1)).toBe(100);
-  });
-
-  it('montée qui ralentit vers le sommet, descente qui accélère', () => {
-    const frames = introFrames();
-    for (const start of [3, 9]) {
-      expect(frames[start]!.declarations['animation-timing-function']).toBe(
-        'cubic-bezier(0.333, 0.667, 0.667, 1)',
-      );
-      expect(frames[start + 1]!.declarations['animation-timing-function']).toBe(
-        'cubic-bezier(0.333, 0, 0.667, 0.333)',
-      );
+async function flush(): Promise<void> {
+  for (let round = 0; round < 20; round++) {
+    while (rafCallbacks.size > 0) {
+      runRaf(1);
     }
+    await nextTick();
+  }
+}
+
+beforeEach(() => {
+  animatedProperties = [];
+  rafCallbacks.clear();
+  timeouts.splice(0);
+  now = 100;
+  Object.defineProperty(document, 'timeline', {
+    configurable: true,
+    get: () => ({ currentTime: now }),
   });
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
+    x: 400,
+    y: 300,
+    width: 80,
+    height: 80,
+  } as unknown as DOMRect);
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(80);
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(80);
+  vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(400);
+  vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(300);
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => {
+    const id = ++rafId;
+    rafCallbacks.set(id, cb);
+    return id;
+  });
+  vi.spyOn(window, 'setTimeout').mockImplementation((cb: () => void, delay?: number) => {
+    const id = ++timeoutId;
+    timeouts.push({ id, delay: delay ?? 0, callback: cb });
+    return id as unknown as ReturnType<typeof setTimeout>;
+  });
+  vi.spyOn(HTMLElement.prototype, 'animate').mockImplementation(function (
+    this: HTMLElement,
+    frames: Parameters<HTMLElement['animate']>[0],
+  ) {
+    const frameList = Array.isArray(frames)
+      ? frames
+      : frames === null || frames === undefined
+        ? []
+        : [frames];
+    for (const frame of frameList) {
+      for (const key of Object.keys(frame)) {
+        if (key !== 'offset' && key !== 'easing') animatedProperties.push(key);
+      }
+    }
+    return {
+      cancel: () => undefined,
+      finished: new Promise(() => undefined),
+    } as unknown as Animation;
+  });
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: 768 });
 });
 
-describe('propriétés animées', () => {
-  it.each([...keyframes.keys()].filter((name) => name !== 'site-preloader-type'))(
-    '%s : transform et opacity seulement',
-    (name) => {
-      const properties = new Set<string>();
-      keyframes.get(name)!.walkDecls((declaration) => {
-        if (declaration.prop !== 'animation-timing-function') properties.add(declaration.prop);
-      });
-      expect(properties.size).toBeGreaterThan(0);
-      for (const property of properties) expect(['transform', 'opacity']).toContain(property);
-    },
-  );
-
-  it('seule exception : la frappe de la commande, par découpe', () => {
-    const properties = new Set<string>();
-    keyframes.get('site-preloader-type')!.walkDecls((declaration) => {
-      properties.add(declaration.prop);
-    });
-    expect([...properties]).toEqual(['clip-path']);
-  });
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.documentElement.classList.remove(PRELOADER_CLASS);
 });
 
-describe('naissance sous le vert', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-    document.documentElement.classList.remove(PRELOADER_CLASS);
-    document.querySelectorAll('[data-tile]').forEach((element) => element.remove());
-  });
-
-  it('les carrés sont cachés par défaut, le vert visible et au-dessus d’eux', () => {
-    expect(declarationsOf('.site-preloader__square')['opacity']).toBe('0');
-    const origin = declarationsOf('.site-preloader__square--origin');
-    expect(origin['opacity']).toBe('1');
-    expect(origin['z-index']).toBe('1');
-  });
-
-  it('les carrés du rang précèdent le vert dans le DOM', async () => {
-    for (const name of ['profile', 'ai']) {
-      const tile = document.createElement('section');
-      tile.dataset['tile'] = name;
-      document.body.append(tile);
+describe('propriétés animées du préloader (carte 184)', () => {
+  it('les @keyframes CSS n’animent que transform, opacity, border-radius ou clip-path', () => {
+    const autorises = CSS_ANIMATED_PROPERTIES;
+    let frappeTrouvée = false;
+    for (const name of keyframes.keys()) {
+      if (name === 'site-preloader-type') {
+        frappeTrouvée = true;
+        continue;
+      }
+      for (const frame of keyframeDeclarations(name)) {
+        for (const prop of Object.keys(frame.declarations)) {
+          if (prop === 'animation-timing-function') continue;
+          expect(autorises).toContain(prop);
+        }
+      }
     }
-    const wrapper = await mountSuspended(SitePreloader);
+    expect(frappeTrouvée).toBe(true);
+  });
+
+  it('la frappe de la commande est la seule exception, découpée par clip-path', () => {
+    const frames = keyframeDeclarations('site-preloader-type');
+    expect(frames.length).toBeGreaterThan(0);
+    let clipPath = false;
+    const frameList = Array.isArray(frames)
+      ? frames
+      : frames === null || frames === undefined
+        ? []
+        : [frames];
+    for (const frame of frameList) {
+      for (const prop of Object.keys(frame.declarations)) {
+        if (prop === 'animation-timing-function') continue;
+        if (prop === 'clip-path') clipPath = true;
+        else expect(CSS_ANIMATED_PROPERTIES).toContain(prop);
+      }
+    }
+    expect(clipPath).toBe(true);
+  });
+
+  it('les frames passées à l’API Web Animations n’animent que transform, border-radius, opacity', async () => {
     document.documentElement.classList.add(PRELOADER_CLASS);
-    wrapper.unmount();
-    vi.spyOn(Element.prototype, 'animate').mockImplementation(
-      () =>
-        ({
-          cancel: () => undefined,
-          finished: new Promise(() => undefined),
-        }) as unknown as Animation,
+    await mountSuspended(SitePreloader);
+    await nextTick();
+    await flush();
+
+    await vi.waitFor(
+      () => {
+        const invalides = animatedProperties.filter((prop) => !ANIMATED_FRAME_PROPERTIES.has(prop));
+        expect(invalides).toEqual([]);
+      },
+      { timeout: 5000 },
     );
-    const running = await mountSuspended(SitePreloader);
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    const kinds = running
-      .findAll('.site-preloader__square:not(.site-preloader__square--flying)')
-      .map((square) => square.classes().includes('site-preloader__square--origin'));
-    expect(kinds).toEqual([false, false, true]);
-    running.unmount();
   });
 });
