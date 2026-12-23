@@ -527,8 +527,9 @@ Valeurs publiques figées dans les pages au build, jamais dans le dépôt. Régl
 | -------------------- | ------------------------------------------------------------------------------------------ |
 | `SITE_CONTACT_EMAIL` | adresse du bouton « Lancer l'entretien » (devient `NUXT_PUBLIC_CONTACT_EMAIL`)             |
 | `SITE_BASE_URL`      | origine publique du site, `https://<domaine>`, sans chemin ni barre finale (devient `NUXT_PUBLIC_I18N_BASE_URL` : canonique, hreflang, plan du site) |
+| `SITE_CONTACT_PHONE` | facultative : numéro de la fiche de contact (devient `NUXT_PUBLIC_CONTACT_PHONE`) ; vide, pas de ligne téléphone et la release n'échoue pas |
 
-Absentes ou vides, le job « site » échoue avant toute génération (message `::error::`) ; la release et l'étiquette
+`SITE_CONTACT_EMAIL` ou `SITE_BASE_URL` absente ou vide, le job « site » échoue avant toute génération (message `::error::`) ; la release et l'étiquette
 existent alors sans archive. Poser les variables puis relancer : `gh run rerun <identifiant> --failed` (le
 job ne rejoue que `site`, l'envoi se fait avec `--clobber`). Le job « site » est en lecture seule ; depuis la PR #26,
 parmi les jobs du site (« site » et « publier »), seul « publier » a `contents: write` (envoi à la release ; le job
