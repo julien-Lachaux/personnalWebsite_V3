@@ -378,6 +378,44 @@ test.describe('axe', () => {
   }
 });
 
+test.describe('copie refusée : champ de repli', () => {
+  for (const viewport of [
+    { width: 375, height: 812 },
+    { width: 1440, height: 900 },
+  ]) {
+    test(`${viewport.width} × ${viewport.height} : marge sous le champ, sans débordement`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.addInitScript(() => {
+        navigator.clipboard.writeText = () => Promise.reject(new Error('refusé'));
+      });
+      await storePreferences(page, { theme: 'sombre', highContrast: false, reduceMotion: true });
+      await gotoMounted(page, '/');
+      await open(page);
+
+      await dialog(page).locator('[data-contact-block="phone"]').click();
+
+      const field = dialog(page).getByRole('textbox', { name: 'Valeur à copier' });
+      await expect(field).toHaveValue(PHONE);
+      const measure = await field.evaluate((input) => {
+        const window_ = input.closest('.window')!;
+        const body = input.closest('.window__body')!;
+        return {
+          below: window_.getBoundingClientRect().bottom - input.getBoundingClientRect().bottom,
+          top: window_.getBoundingClientRect().top,
+          bottom: window_.getBoundingClientRect().bottom,
+          overflow: body.scrollHeight - body.clientHeight,
+        };
+      });
+      expect(measure.below).toBeGreaterThanOrEqual(24);
+      expect(measure.top).toBeGreaterThanOrEqual(0);
+      expect(measure.bottom).toBeLessThanOrEqual(viewport.height);
+      expect(measure.overflow).toBeLessThanOrEqual(0);
+    });
+  }
+});
+
 /** Lignes de la fiche, dans l'ordre de tabulation après le titre. */
 const CHANNELS = ['linkedin', 'email', 'phone'] as const;
 

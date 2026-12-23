@@ -365,7 +365,7 @@ onBeforeUnmount(() => {
   gap: 0.875rem;
   padding: 0.5rem 1rem;
   border: var(--border-width) solid var(--file-line);
-  border-radius: 10px;
+  border-radius: var(--radius-button);
   background-color: var(--card);
   color: var(--text);
   box-shadow: var(--shadow);
@@ -397,7 +397,7 @@ onBeforeUnmount(() => {
   height: 2.75rem;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background-color: var(--violet-bg);
   color: var(--violet);
   transition: transform var(--dur-contact-hover) var(--ease-contact);
@@ -497,7 +497,7 @@ onBeforeUnmount(() => {
   .contact__row:focus-visible {
     border-color: var(--violet);
     box-shadow: var(--contact-lift-sh);
-    transform: translateY(-3px);
+    transform: translateY(-0.1875rem);
   }
 
   .contact__row--phone:hover,
@@ -518,7 +518,7 @@ onBeforeUnmount(() => {
   }
 
   .contact__row:active {
-    transform: translateY(2px);
+    transform: translateY(0.125rem);
     box-shadow: none;
   }
 }
@@ -543,7 +543,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   border: var(--border-width) solid var(--ia-line);
-  border-radius: 10px;
+  border-radius: var(--radius-button);
   color: var(--text);
   font-size: 1rem;
   font-weight: 600;
@@ -568,10 +568,11 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
   width: 100%;
   min-height: var(--touch-target);
-  margin-top: 0.5rem;
+  /* Avec la marge basse de la fiche, le champ de repli garde 24 px sous lui. */
+  margin-block: 0.5rem var(--tile-gap);
   padding-inline: 0.75rem;
   border: var(--border-control);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background-color: var(--card);
   color: var(--text);
   font: inherit;
