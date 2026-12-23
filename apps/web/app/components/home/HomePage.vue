@@ -114,6 +114,7 @@ usePageSeo(() => ({
     :cv-path="view.profile.cvPath"
     :declaration-url="localePath('/accessibilite')"
     :scrollers="scrollers"
+    :linkedin="view.links.linkedin?.url"
   >
     <template #profile="{ expanded, premount }">
       <ProfileSection

@@ -165,6 +165,8 @@ export default defineNuxtConfig({
     apiBaseUrl: '',
     public: {
       contactEmail: '',
+      // D87 : numéro de la fiche de contact (NUXT_PUBLIC_CONTACT_PHONE) ; vide, ni ligne ni boutons.
+      contactPhone: '',
       cvFiles,
     },
   },

@@ -53,6 +53,7 @@ import {
   type SectionSlotProps,
 } from '../../composables/shell/sections.js';
 import { useActionBar } from '../../composables/shell/useActionBar.js';
+import { useContactDialog } from '../../composables/shell/useContactDialog.js';
 import { useContactLink } from '../../composables/shell/useContactLink.js';
 import { useLegacyAnchor } from '../../composables/shell/useLegacyAnchor.js';
 import { useLocaleSwitch } from '../../composables/shell/useLocaleSwitch.js';
@@ -78,8 +79,10 @@ const props = withDefaults(
      * `null` tant que la section n'est pas montée).
      */
     scrollers?: Partial<Record<SectionId, HTMLElement | null>>;
+    /** Profil LinkedIn (`social_links` du CV), ligne de la fiche de contact ; absent : pas de ligne. */
+    linkedin?: string | null | undefined;
   }>(),
-  { scrollers: () => ({}) },
+  { scrollers: () => ({}), linkedin: null },
 );
 
 /** Onglets qui laissent 28 px au-dessus du contenu (maquette mobile), au lieu de 20. */
@@ -114,6 +117,8 @@ function previewIds(): SectionId[] {
 }
 
 const { t } = useI18n();
+// Fiche « contact.sh » : rien avant son chargement à la demande (useContactDialog).
+const { dialog } = useContactDialog();
 
 if (useContactLink().value === null) {
   throw new Error(
@@ -324,6 +329,8 @@ function sectionClass(id: SectionId): Record<string, boolean> {
       :active="tab"
       @select="selectTab"
     />
+
+    <component :is="dialog" v-if="dialog" :linkedin="linkedin" />
   </div>
 </template>
 

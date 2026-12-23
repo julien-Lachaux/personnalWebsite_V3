@@ -24,8 +24,11 @@ const props = withDefaults(
     /** Nom de fichier affiché dans la barre de titre, sans le `>_` (ex. `contact.sh`). */
     title: string;
     closeLabel: string;
-    /** Bordure et ombre : accent (formulaire) ou néon (easter egg). */
-    tone?: 'accent' | 'neon';
+    /**
+     * Bordure et ombre : accent (formulaire), néon (easter egg) ou vert (fiche `contact.sh`, D87 :
+     * barre ton sur ton, fenêtre large et centrée sur un fond uni, croix dessinée).
+     */
+    tone?: 'accent' | 'neon' | 'green';
     closeOnScrim?: boolean;
     /** Élément à refocaliser à la fermeture, si ce n'est pas celui qui avait le focus à l'ouverture. */
     returnFocusTo?: HTMLElement | null | undefined;
@@ -51,12 +54,21 @@ let active = false;
 const FOCUSABLE =
   'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex]:not([tabindex="-1"])';
 
-/** Éléments focalisables de la fenêtre, dans l'ordre du document (hors `inert`, `hidden`, désactivés). */
+/** Faux quand la CSS retire l'élément de l'affichage (lui ou un ancêtre, ex. selon la largeur). */
+function displayed(element: HTMLElement, root: HTMLElement): boolean {
+  for (let node = element; node !== root; node = node.parentElement!) {
+    if (getComputedStyle(node).display === 'none') return false;
+  }
+  return true;
+}
+
+/** Éléments focalisables de la fenêtre, dans l'ordre du document (hors `inert`, `hidden`, masqués, désactivés). */
 function focusables(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
     (element) =>
       !element.matches(':disabled, [tabindex="-1"]') &&
-      element.closest('[inert], [hidden], [aria-hidden="true"]') === null,
+      element.closest('[inert], [hidden], [aria-hidden="true"]') === null &&
+      displayed(element, root),
   );
 }
 
@@ -156,7 +168,7 @@ onBeforeUnmount(deactivate);
 
 <template>
   <Teleport to="body">
-    <div v-if="open" class="window-layer">
+    <div v-if="open" class="window-layer" :class="{ 'window-layer--green': tone === 'green' }">
       <button
         v-if="closeOnScrim"
         type="button"
@@ -185,7 +197,7 @@ onBeforeUnmount(deactivate);
             :aria-label="closeLabel"
             @click="close"
           >
-            <span aria-hidden="true">×</span>
+            <span class="window__cross" aria-hidden="true">×</span>
           </button>
         </div>
         <div ref="body" class="window__body"><slot /></div>
@@ -293,5 +305,81 @@ onBeforeUnmount(deactivate);
 .window__body {
   min-height: 0;
   overflow-y: auto;
+}
+
+/* Fiche `contact.sh` (SPEC v8 § V8-6 et maquettes `design/handoff-v8/contact/`). */
+.window-layer--green {
+  align-items: center;
+  padding: 0.75rem;
+}
+
+.window-layer--green .window-layer__scrim {
+  background-color: var(--bg);
+}
+
+.window--green {
+  width: min(100%, 42.5rem);
+  border-color: var(--line);
+}
+
+.window--green .window__bar {
+  height: 3rem;
+  border-bottom-color: var(--contact-line);
+  background-color: var(--contact-bar);
+  font-size: var(--font-size-meta);
+}
+
+.window--green .window__prompt {
+  color: var(--contact-prompt);
+}
+
+.window--green .window__title {
+  color: var(--contact-title);
+  font-weight: 500;
+}
+
+.window--green .window__close {
+  width: 3rem;
+  height: 3rem;
+  border-inline-start-color: var(--contact-line);
+  color: var(--contact-title);
+}
+
+/* Fiche verte : croix dessinée à la place du caractère, deux traits de 2 px en diagonale (CSS : hors
+   du budget JavaScript). */
+.window--green .window__cross {
+  display: block;
+  position: relative;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: auto;
+  font-size: 0;
+  transition: transform var(--dur-contact-hover) var(--ease-contact);
+}
+
+.window--green .window__cross::before,
+.window--green .window__cross::after {
+  position: absolute;
+  top: calc(50% - 1px);
+  left: calc(50% - 0.5rem);
+  width: 1rem;
+  border-top: 2px solid currentColor;
+  border-radius: 1px;
+  content: '';
+  transform: rotate(45deg);
+}
+
+.window--green .window__cross::after {
+  transform: rotate(-45deg);
+}
+
+.window__close:focus-visible .window__cross {
+  transform: rotate(90deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .window__close:hover .window__cross {
+    transform: rotate(90deg);
+  }
 }
 </style>

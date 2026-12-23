@@ -16,6 +16,8 @@ name: Release
 #     dépôt GitHub exigées (Settings > Secrets and variables > Actions > Variables) : SITE_CONTACT_EMAIL (adresse
 #     du bouton de contact) et SITE_BASE_URL (origine https publique du site, sans barre finale) ; absentes, le
 #     job échoue avant toute génération. Il est rejouable (`gh run rerun --failed`) : `--clobber` à l'envoi.
+#     Variable facultative (lot 151, D87) : SITE_CONTACT_PHONE (numéro de la fiche de contact) ; absente ou
+#     vide, la fiche n'a pas de ligne téléphone et la release n'échoue pas.
 #   - lot 76 (décision de Julien du 25 nov. 2026) : après la publication, le job « deploiement » déploie la version
 #     sur le VPS par SSH, sans geste manuel ni approbation (la porte humaine est la fusion de la PR de release).
 #     Environnement GitHub `vps-prod-1`, réservé à `main` (docs/deploiement.md, « Déploiement automatique »).
@@ -150,6 +152,8 @@ jobs:
       VERSION: ${{ needs.etiquette.outputs.version }}
       # Valeurs publiques figées dans les pages au build : variables du dépôt, jamais dans le code.
       NUXT_PUBLIC_CONTACT_EMAIL: ${{ vars.SITE_CONTACT_EMAIL }}
+      # Facultative : vide, la fiche de contact n'a pas de ligne téléphone.
+      NUXT_PUBLIC_CONTACT_PHONE: ${{ vars.SITE_CONTACT_PHONE }}
       NUXT_PUBLIC_I18N_BASE_URL: ${{ vars.SITE_BASE_URL }}
     steps:
       - name: Variables du dépôt présentes
