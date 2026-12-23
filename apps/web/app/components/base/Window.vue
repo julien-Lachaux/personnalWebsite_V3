@@ -319,7 +319,7 @@ onBeforeUnmount(deactivate);
 
 .window--green {
   width: min(100%, 42.5rem);
-  border-color: var(--line);
+  border-color: var(--line-control);
 }
 
 .window--green .window__bar {
