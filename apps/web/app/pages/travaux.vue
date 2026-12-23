@@ -20,7 +20,7 @@
 import AnnexPage from '../components/annex/AnnexPage.vue';
 import LinkButton from '../components/base/LinkButton.vue';
 import ContactButton from '../components/shell/ContactButton.vue';
-import ContactDialog from '../components/shell/ContactDialog.vue';
+import ContactDialogHost from '../components/shell/ContactDialogHost.vue';
 import { usePageSeo, useUnindexedPage } from '../composables/seo/useSeo.js';
 import { useContactLink } from '../composables/shell/useContactLink.js';
 import { useLinkedinUrl } from '../composables/use-cv.js';
@@ -81,7 +81,7 @@ const linkedin = await useLinkedinUrl(locale.value);
         </LinkButton>
       </div>
     </div>
-    <ContactDialog :linkedin="linkedin" />
+    <ContactDialogHost :linkedin="linkedin" />
   </AnnexPage>
 </template>
 

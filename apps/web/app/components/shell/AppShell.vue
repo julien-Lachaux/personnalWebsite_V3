@@ -60,7 +60,7 @@ import { useScrollHint } from '../../composables/shell/useScrollHint.js';
 import { useShellMode } from '../../composables/shell/useShellMode.js';
 import ActionBar from './ActionBar.vue';
 import BottomNav from './BottomNav.vue';
-import ContactDialog from './ContactDialog.vue';
+import ContactDialogHost from './ContactDialogHost.vue';
 import MobileHeader from './MobileHeader.vue';
 import ScrollHint from './ScrollHint.vue';
 import TileGrid from './TileGrid.vue';
@@ -328,7 +328,7 @@ function sectionClass(id: SectionId): Record<string, boolean> {
       @select="selectTab"
     />
 
-    <ContactDialog :linkedin="linkedin" />
+    <ContactDialogHost :linkedin="linkedin" />
   </div>
 </template>
 

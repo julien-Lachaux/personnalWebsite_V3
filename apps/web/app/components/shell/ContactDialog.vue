@@ -4,7 +4,7 @@
 // (useContactDialog), elle naît du repli de la page (ContactFold) et se referme à l'envers ; sous
 // mouvement réduit, fondu simple. Le numéro vient de `NUXT_PUBLIC_CONTACT_PHONE` : absent, sa ligne et ses
 // boutons le sont aussi ; même règle pour le lien LinkedIn des `social_links`.
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n, useRuntimeConfig } from '#imports';
 
 import { useContactDialog } from '../../composables/shell/useContactDialog.js';
@@ -36,6 +36,9 @@ const copied = ref<Channel | null>(null);
 const failed = ref<string | null>(null);
 let timer: ReturnType<typeof setTimeout> | undefined;
 let fade: Animation | null = null;
+/** Délai de secours de la fermeture en fondu : sous charge, `finish` peut ne jamais venir. */
+let closing: ReturnType<typeof setTimeout> | undefined;
+const FADE_GRACE_MS = 300;
 
 const status = computed(() => {
   if (failed.value !== null) return t('shell.contact.failed');
@@ -67,11 +70,14 @@ function fadeLayer(reverse: boolean): Animation | null {
   const animation = card
     .value!.closest('.window-layer')!
     .animate([{ opacity: 0 }, { opacity: 1 }], { duration: CONTACT_FADE_MS, fill: 'backwards' });
-  if (reverse) animation.reverse();
+  if (reverse) {
+    animation.reverse();
+  }
   return animation;
 }
 
 function stopFade(): void {
+  clearTimeout(closing);
   fade?.cancel();
   fade = null;
 }
@@ -117,7 +123,10 @@ function requestClose(): void {
     stopFade();
     fade = fadeLayer(true);
     if (fade === null) finishClose();
-    else fade.onfinish = finishClose;
+    else {
+      fade.onfinish = finishClose;
+      closing = setTimeout(finishClose, CONTACT_FADE_MS + FADE_GRACE_MS);
+    }
   }
 }
 
@@ -146,9 +155,13 @@ async function copy(channel: Channel, value: string): Promise<void> {
   }, COPIED_MS);
 }
 
-watch(opener, (element) => {
-  if (element !== null && phase.value === 'closed') void openCard();
-});
+function openIfRequested(): void {
+  if (opener.value !== null && phase.value === 'closed') void openCard();
+}
+
+watch(opener, openIfRequested);
+// La fiche est chargée à la demande : le clic peut précéder son montage.
+onMounted(openIfRequested);
 
 onBeforeUnmount(() => {
   clearTimeout(timer);

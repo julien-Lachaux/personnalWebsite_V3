@@ -13,7 +13,7 @@ withDefaults(defineProps<{ size?: 'sm' | 'md' | 'lg' }>(), { size: 'sm' });
 
 const { t } = useI18n();
 const href = useContactLink();
-const { open } = useContactDialog();
+const { open, preload } = useContactDialog();
 </script>
 
 <template>
@@ -24,6 +24,9 @@ const { open } = useContactDialog();
     :size="size"
     data-contact-trigger
     @click="open"
+    @pointerenter="preload"
+    @pointerdown="preload"
+    @focus="preload"
     >{{ t('shell.actions.interview') }}</LinkButton
   >
 </template>
