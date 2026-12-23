@@ -228,7 +228,7 @@ onBeforeUnmount(() => {
 }
 
 .contact-fold__block--window {
-  border-color: var(--line);
+  border-color: var(--line-control);
   background-color: var(--card);
   box-shadow: var(--shadow);
 }
