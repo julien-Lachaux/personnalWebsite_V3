@@ -33,11 +33,28 @@ const style = blocks(
 );
 
 describe('fonds opaques des carrés du préloader (carte 184)', () => {
-  it('vert : fond opaque `#152C2D` (néon 8 % sur le fond)', () => {
+  const controls = blocks(read('../../assets/css/control-tokens.css'));
+
+  it('vert : fond opaque `#152C2D` (néon 8 % sur le fond), carré et filet, par son jeton', () => {
     const rule = style.get('|.site-preloader__square--nav')!;
-    expect(rule['background-color']).toBe('#152c2d');
-    expect(rule['background-image']).toBe('linear-gradient(#152c2d, #152c2d)');
+    expect(rule['background-color']).toBe('var(--preloader-nav-fill)');
+    expect(rule['background-image']).toBe(
+      'linear-gradient(var(--preloader-nav-fill), var(--preloader-nav-fill))',
+    );
     expect(rule['background']).toBeUndefined();
+    const dough = style.get('|.site-preloader__dough--nav.site-preloader__dough-fill')!;
+    expect(dough['fill']).toBe('var(--preloader-nav-fill)');
+    // Une seule valeur, déclarée à la racine pour toutes les palettes.
+    const declared = [...controls].filter(([, block]) => '--preloader-nav-fill' in block);
+    expect(declared.map(([key, block]) => [key, block['--preloader-nav-fill']])).toEqual([
+      ['|:root', '#152c2d'],
+    ]);
+  });
+
+  it('halo du filet vert : jeton `--preloader-nav-glow`, aucune valeur en dur', () => {
+    const dough = style.get('|.site-preloader__dough--nav')!;
+    expect(dough['filter']).toBe('drop-shadow(var(--preloader-nav-glow))');
+    expect(controls.get('|:root')!['--preloader-nav-glow']).toBe('0 0 6px var(--neon-glow)');
   });
 
   it('vert en thème clair : aplat du jeton `--sen-bg` (`#295B43`, rendu D83), carré et filet', () => {

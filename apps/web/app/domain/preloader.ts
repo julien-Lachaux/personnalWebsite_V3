@@ -496,9 +496,8 @@ export function arcState(
   sens: number,
 ): { readonly x: number; readonly y: number } {
   const u = Math.min(Math.max(t / duration, 0), 1);
-  // Le sens est contenu dans `arc` ; on ne le réapplique pas.
-  const arc = amplitude * Math.sin(Math.PI * u) * sens;
-  return { x: arc, y: 0 };
+  const arc = amplitude * Math.sin(Math.PI * u);
+  return { x: sens === 1 ? arc : -arc, y: 0 };
 }
 
 /** Bas et largeur de la forme que le filet relie au sol. */
@@ -646,19 +645,30 @@ function flying(
   );
 }
 
-/** Atterrissage : écrasement amorti, redevient cercle en 0,12 s. */
-function landing(shape: ShapeSpec, t: number, duration: number, x: number, side: number) {
-  const { scaleX, scaleY } = landState(t, duration);
-  const m = 1 - (1 - Math.min(t / 120, 1)) ** 2;
+/** Au sol entre deux vols : écrasement amorti depuis le contact (`landed`, redevient cercle en 0,12 s),
+ * puis appel du saut suivant (`push`). L'amortissement est fini quand l'appel commence : chacun des deux
+ * laisse la forme intacte hors de son temps, leurs déformations se multiplient. */
+function onGround(
+  shape: ShapeSpec,
+  landed: { readonly since: number; readonly duration: number },
+  push: { readonly since: number; readonly duration: number },
+  x: number,
+  side: number,
+): FormState {
+  const { scaleX, scaleY } = landState(landed.since, landed.duration);
+  const squash = crouchState(push.since, push.duration).scaleY;
+  const m = 1 - (1 - Math.min(landed.since / 120, 1)) ** 2;
   const radius = side * (RADIUS_AIR + (RADIUS_GROUND - RADIUS_AIR) * m);
-  return grounded(shape, x, side * scaleX, side * scaleY, radius);
+  return grounded(shape, x, side * scaleX * (2 - squash), side * scaleY * squash, radius);
 }
 
-/** Envol : de l'état en l'air vers la fenêtre en gardant la vitesse du saut ; sans fenêtre, la forme
- * tombe en tournant et disparaît. */
+/** 3e saut puis envol : de l'état en l'air vers la fenêtre en gardant la vitesse du saut ; sans fenêtre,
+ * la forme tombe en tournant et disparaît. Avant l'envol, le temps d'envol est nul et la forme suit
+ * son saut. */
 function leaving(shape: ShapeSpec, t: number): FormState {
   const hop = JUMP3_HEIGHT * shape.size;
-  const from = flying(shape, ENVOL_AT, [shape.rowX, shape.rowX], [shape.size, shape.size], hop);
+  const q = Math.min((t - takeoff3(shape)) / jump3.air, ENVOL_AT);
+  const from = flying(shape, q, [shape.rowX, shape.rowX], [shape.size, shape.size], hop);
   const sens = shape.index % 2 === 0 ? 1 : -1;
   const { target } = shape;
   const to =
@@ -678,7 +688,7 @@ function leaving(shape: ShapeSpec, t: number): FormState {
           radius: shape.targetRadius,
         };
   const duration = target === null ? vanishMobile : flyToWindow;
-  const elapsed = t - envolStart(shape);
+  const elapsed = Math.max(t - envolStart(shape), 0);
   const u = Math.min(elapsed / duration, 1);
   const sm = smoothstep(u);
   const dx = to.x - from.x;
@@ -722,24 +732,27 @@ export function shapeState(t: number, shape: ShapeSpec): FormState {
       [square, square],
       JUMP1_HEIGHT * square,
     );
-  } else if (t < CROUCH_2) state = landing(shape, t - LAND_1, jump1.land, originX, square);
-  else if (t < TAKEOFF_2) state = crouching(shape, t - CROUCH_2, jump2.crouch, originX, square);
-  else if (t < LAND_2) {
+  } else if (t < TAKEOFF_2) {
+    state = onGround(
+      shape,
+      { since: t - LAND_1, duration: jump1.land },
+      { since: t - CROUCH_2, duration: jump2.crouch },
+      originX,
+      square,
+    );
+  } else if (t < LAND_2) {
     // Plus haut au centre du rang.
     const middle = (count - 1) / 2;
     const near = middle === 0 ? 1 : 1 - Math.abs(index - middle) / middle;
     const height = square * (JUMP2_HEIGHT_MIN + (JUMP2_HEIGHT_MAX - JUMP2_HEIGHT_MIN) * near);
     state = flying(shape, (t - TAKEOFF_2) / jump2.air, [originX, rowX], [square, size], height);
-  } else if (t < WAVE) state = landing(shape, t - LAND_2, jump2.land, rowX, size);
-  else if (t < takeoff3(shape)) {
-    state = crouching(shape, t - takeoff3(shape) + jump3.crouch, jump3.crouch, rowX, size);
-  } else if (t < envolStart(shape)) {
-    state = flying(
+  } else if (t < takeoff3(shape)) {
+    state = onGround(
       shape,
-      (t - takeoff3(shape)) / jump3.air,
-      [rowX, rowX],
-      [size, size],
-      JUMP3_HEIGHT * size,
+      { since: t - LAND_2, duration: jump2.land },
+      { since: t - takeoff3(shape) + jump3.crouch, duration: jump3.crouch },
+      rowX,
+      size,
     );
   } else state = leaving(shape, t);
   return hidden ? { ...state, opacity: 0 } : state;
@@ -785,12 +798,14 @@ const SAMPLE_MS = 10;
  * éléments très réduits) est divisé par l'échelle pour rester rond et net à l'écran. */
 export function shapeFrames(shape: ShapeSpec, layer: ShapeLayer, duration: number): Frame[] {
   const { box, from, to, border } = layer;
-  const times = new Set([from, to, duration]);
-  for (let t = 0; t < duration; t += SAMPLE_MS) times.add(t);
+  // Un instant tous les `SAMPLE_MS`, les deux relèves et la fin, rien au-delà de la fin.
+  const samples = Array.from({ length: Math.ceil(duration / SAMPLE_MS) }, (_, k) => k * SAMPLE_MS);
+  const handovers = [from, to].map((t) => Math.min(t, duration));
+  const times = new Set([...samples, ...handovers, duration]);
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
   const frames: Frame[] = [];
-  for (const t of [...times].filter((time) => time <= duration).sort((a, b) => a - b)) {
+  for (const t of [...times].sort((a, b) => a - b)) {
     const state = shapeState(t, shape);
     const sx = state.width / box.width;
     const sy = state.height / box.height;
