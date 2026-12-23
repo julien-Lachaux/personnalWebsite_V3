@@ -35,8 +35,8 @@
         "name": "LinkedIn: My LinkedIn profile (new tab)"
       },
       "email": {
-        "label": "email",
-        "name": "Copy the address, email {value}",
+        "label": "e-mail address",
+        "name": "Copy the e-mail address {value}",
         "copied": "✓ Address copied to the clipboard"
       },
       "phone": {
@@ -46,7 +46,7 @@
         "call": "Call",
         "callName": "Call {value}",
         "sms": "Text",
-        "smsName": "Send a text message to {value}"
+        "smsName": "Send a text (SMS) to {value}"
       }
     },
     "theme": {
