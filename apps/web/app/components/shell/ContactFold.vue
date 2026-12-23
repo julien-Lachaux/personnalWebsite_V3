@@ -236,13 +236,13 @@ onBeforeUnmount(() => {
 .contact-fold__block--linkedin,
 .contact-fold__block--email,
 .contact-fold__block--phone {
-  border-color: var(--file-line);
+  border-color: var(--contact-control);
   background-color: var(--card);
   box-shadow: var(--shadow);
 }
 
 .contact-fold__block--phone {
-  border-color: var(--ia-line);
+  border-color: var(--contact-control-ia);
   box-shadow: var(--ia-sh);
 }
 

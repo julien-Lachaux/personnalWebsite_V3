@@ -377,7 +377,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 0.875rem;
   padding: 0.5rem 1rem;
-  border: var(--border-width) solid var(--file-line);
+  border: var(--border-width) solid var(--contact-control);
   border-radius: var(--radius-button);
   background-color: var(--card);
   color: var(--text);
@@ -399,7 +399,7 @@ onBeforeUnmount(() => {
 }
 
 .contact__row--phone {
-  border-color: var(--ia-line);
+  border-color: var(--contact-control-ia);
   box-shadow: var(--ia-sh);
 }
 
@@ -555,7 +555,7 @@ onBeforeUnmount(() => {
   min-height: var(--touch-target);
   align-items: center;
   justify-content: center;
-  border: var(--border-width) solid var(--ia-line);
+  border: var(--border-width) solid var(--contact-control-ia);
   border-radius: var(--radius-button);
   color: var(--text);
   font-size: 1rem;

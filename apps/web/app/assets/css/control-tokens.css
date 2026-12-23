@@ -33,6 +33,15 @@
  * Fiche `contact.sh` (D87, SPEC v8 § V8-6) : barre de titre verte ton sur ton (`--contact-bar`,
  * `--contact-line`, `--contact-prompt`, `--contact-title`), durée et courbe des survols de la fiche
  * (`--dur-contact-hover`, `--ease-contact`).
+ *
+ * Bordures des lignes et des boutons de la fiche (D12, WCAG 2.2, 1.4.11), sur `--card` : mêmes teintes
+ * que `--file-line` et `--ia-line`, plus denses en sombre, où ceux-ci restent sous 3:1
+ * (contact-control-tokens.spec.ts).
+ *
+ *   palette                     --contact-control            --contact-control-ia
+ *   clair, et renforcé          var(--file-line)             var(--ia-line)
+ *   sombre (posé ou système)    rgba(189, 176, 242, 0.55)    rgba(255, 165, 82, 0.55)
+ *   mesuré : 3,43:1 et 3,38:1 ; en renforcé : 3,61:1 et 3,57:1
  */
 
 :root {
@@ -58,6 +67,8 @@
   --contact-line: var(--line);
   --contact-prompt: var(--accent);
   --contact-title: var(--text);
+  --contact-control: var(--file-line);
+  --contact-control-ia: var(--ia-line);
   --contact-lift-sh: 0 7px 0 #215d4b;
   --contact-lift-sh-ia: 0 7px 0 #8f4f00;
   --dur-contact-hover: 0.28s;
@@ -73,6 +84,8 @@
   --contact-line: rgba(77, 255, 180, 0.45);
   --contact-prompt: var(--neon);
   --contact-title: var(--neon);
+  --contact-control: rgba(189, 176, 242, 0.55);
+  --contact-control-ia: rgba(255, 165, 82, 0.55);
   --contact-lift-sh-ia: 0 7px 0 #734b27;
   --line-control: #66798a;
   --file-bar: #2d2750;
@@ -98,6 +111,8 @@
     --contact-line: rgba(77, 255, 180, 0.45);
     --contact-prompt: var(--neon);
     --contact-title: var(--neon);
+    --contact-control: rgba(189, 176, 242, 0.55);
+    --contact-control-ia: rgba(255, 165, 82, 0.55);
     --contact-lift-sh-ia: 0 7px 0 #734b27;
     --line-control: #66798a;
     --file-bar: #2d2750;
