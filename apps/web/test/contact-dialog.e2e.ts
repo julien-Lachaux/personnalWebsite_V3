@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { COPIED_MS } from '../app/domain/contact.js';
 import {
   expectAxeClean,
   gotoMounted,
@@ -245,7 +246,7 @@ test.describe('contenu', () => {
       );
     expect(blocks).toEqual(['linkedin', 'email', 'phone']);
     const linkedin = dialog(page).getByRole('link', {
-      name: 'LinkedIn : Mon profil LinkedIn (nouvel onglet)',
+      name: 'LinkedIn : Mon profil LinkedIn, ouvrir (nouvel onglet)',
     });
     await expect(linkedin).toHaveAttribute('target', '_blank');
     await expect(linkedin).toHaveAttribute('rel', 'noopener noreferrer');
@@ -269,14 +270,25 @@ test.describe('contenu', () => {
     }
   });
 
-  for (const [name, value, message] of [
-    [`Copier l’adresse e-mail ${EMAIL}`, EMAIL, '✓ Adresse copiée dans le presse-papiers'],
-    [`Copier le numéro de téléphone ${PHONE}`, PHONE, '✓ Numéro copié dans le presse-papiers'],
+  for (const [channel, name, value, message] of [
+    [
+      'email',
+      `e-mail ${EMAIL} : Copier l’adresse e-mail`,
+      EMAIL,
+      '✓ Adresse copiée dans le presse-papiers',
+    ],
+    [
+      'phone',
+      `téléphone ${PHONE} : Copier le numéro de téléphone`,
+      PHONE,
+      '✓ Numéro copié dans le presse-papiers',
+    ],
   ] as const) {
     test(`copie « ${value} », l’annonce et revient à « Copier »`, async ({ page }) => {
       await gotoMounted(page, '/');
       await open(page);
-      const line = dialog(page).getByRole('button', { name });
+      const line = dialog(page).locator(`[data-contact-block="${channel}"]`);
+      await expect(line).toHaveAccessibleName(name);
 
       await line.click();
 
@@ -361,6 +373,73 @@ test.describe('axe', () => {
         await open(page, path);
 
         await expectAxeClean(page, `${path} ${palette.name}`);
+      });
+    }
+  }
+});
+
+/** Lignes de la fiche, dans l'ordre de tabulation après le titre. */
+const CHANNELS = ['linkedin', 'email', 'phone'] as const;
+
+test.describe('axe : états des lignes', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+
+  for (const palette of PALETTES.filter((entry) => !entry.highContrast)) {
+    for (const [path, copied] of [
+      ['/', 'Copié'],
+      ['/en', 'Copied'],
+    ] as const) {
+      const row = (page: Page, channel: string) =>
+        dialog(page, path).locator(`[data-contact-block="${channel}"]`);
+
+      /** Ouvre la fiche dans ce thème et cette langue. */
+      const show = async (page: Page): Promise<void> => {
+        await storePreferences(page, {
+          theme: palette.theme,
+          highContrast: false,
+          reduceMotion: true,
+        });
+        await gotoMounted(page, path);
+        await open(page, path);
+      };
+
+      test(`${path}, thème ${palette.name} : ligne survolée`, async ({ page }) => {
+        await show(page);
+        for (const channel of CHANNELS) {
+          await row(page, channel).hover();
+          await expect(row(page, channel).locator('.contact__word')).toHaveCSS('opacity', '1');
+          await expectAxeClean(page, `${path} ${palette.name} survol ${channel}`);
+        }
+      });
+
+      test(`${path}, thème ${palette.name} : ligne au focus clavier`, async ({ page }) => {
+        await show(page);
+        // La souris restée sur le bouton d'ouverture ne doit pas survoler une ligne.
+        await page.mouse.move(0, 0);
+        for (const channel of CHANNELS) {
+          await page.keyboard.press('Tab');
+          await expect(row(page, channel)).toBeFocused();
+          await expect(row(page, channel).locator('.contact__word')).toHaveCSS('opacity', '1');
+          await expectAxeClean(page, `${path} ${palette.name} focus ${channel}`);
+        }
+      });
+
+      test(`${path}, thème ${palette.name} : juste après « ${copied} »`, async ({ page }) => {
+        // « Copié » ne dure que 2 s, moins qu'une analyse axe sur une machine chargée : ce seul délai
+        // est allongé pour analyser l'état. Son retour à « Copier » est vérifié par le test de copie.
+        await page.addInitScript((held) => {
+          const later = window.setTimeout.bind(window);
+          window.setTimeout = ((handler: TimerHandler, delay?: number, ...args: unknown[]) =>
+            later(handler, delay === held ? 60_000 : delay, ...args)) as typeof window.setTimeout;
+        }, COPIED_MS);
+        await show(page);
+        for (const channel of ['email', 'phone'] as const) {
+          await row(page, channel).click();
+          await expect(row(page, channel)).toContainText(copied);
+          await expectAxeClean(page, `${path} ${palette.name} copié ${channel}`);
+          // L'analyse a bien porté sur l'état « copié ».
+          await expect(row(page, channel)).toContainText(copied, { timeout: 1 });
+        }
       });
     }
   }

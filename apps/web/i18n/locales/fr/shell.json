@@ -32,16 +32,18 @@
       "manual": "Valeur à copier",
       "linkedin": {
         "value": "Mon profil LinkedIn",
-        "name": "LinkedIn : Mon profil LinkedIn (nouvel onglet)"
+        "name": "LinkedIn : Mon profil LinkedIn, ouvrir (nouvel onglet)"
       },
       "email": {
         "label": "e-mail",
-        "name": "Copier l’adresse e-mail {value}",
+        "name": "e-mail {value} : Copier l’adresse e-mail",
+        "copiedName": "e-mail {value} : Copié, copier l’adresse e-mail",
         "copied": "✓ Adresse copiée dans le presse-papiers"
       },
       "phone": {
         "label": "téléphone",
-        "name": "Copier le numéro de téléphone {value}",
+        "name": "téléphone {value} : Copier le numéro de téléphone",
+        "copiedName": "téléphone {value} : Copié, copier le numéro de téléphone",
         "copied": "✓ Numéro copié dans le presse-papiers",
         "call": "Appeler",
         "callName": "Appeler le {value}",

@@ -237,11 +237,15 @@ describe('contenu', () => {
     expect(row('linkedin').getAttribute('target')).toBe('_blank');
     expect(row('linkedin').getAttribute('rel')).toBe('noopener noreferrer');
     expect(row('linkedin').getAttribute('aria-label')).toBe(
-      'LinkedIn : Mon profil LinkedIn (nouvel onglet)',
+      'LinkedIn : Mon profil LinkedIn, ouvrir (nouvel onglet)',
     );
     expect(row('email').tagName).toBe('BUTTON');
-    expect(row('email').getAttribute('aria-label')).toBe(`Copier l’adresse e-mail ${EMAIL}`);
-    expect(row('phone').getAttribute('aria-label')).toBe(`Copier le numéro de téléphone ${PHONE}`);
+    expect(row('email').getAttribute('aria-label')).toBe(
+      `e-mail ${EMAIL} : Copier l’adresse e-mail`,
+    );
+    expect(row('phone').getAttribute('aria-label')).toBe(
+      `téléphone ${PHONE} : Copier le numéro de téléphone`,
+    );
     expect(dialog()!.textContent).not.toContain('CV PDF');
   });
 
@@ -314,6 +318,7 @@ describe('copie', () => {
       expect(writeText).toHaveBeenCalledWith(value);
       expect(status()).toBe(text);
       expect(row(channel).textContent).toContain('Copié');
+      expect(row(channel).getAttribute('aria-label')).toContain(`${value} : Copié, copier`);
 
       vi.advanceTimersByTime(1999);
       await settle();

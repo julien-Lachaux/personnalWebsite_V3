@@ -43,6 +43,15 @@ const status = computed(() => {
   return t(`shell.contact.${copied.value}.copied`);
 });
 
+/**
+ * Nom accessible d'une ligne à copier : il reprend le texte affiché, dans l'ordre (WCAG 2.5.3),
+ * « Copié » compris.
+ */
+function rowName(channel: Channel, value: string): string {
+  const key = copied.value === channel ? 'copiedName' : 'name';
+  return t(`shell.contact.${channel}.${key}`, { value });
+}
+
 function resetCopy(): void {
   clearTimeout(timer);
   copied.value = null;
@@ -184,8 +193,8 @@ onBeforeUnmount(() => {
               <span class="contact__label"
                 ><span aria-hidden="true"># </span>{{ LINKEDIN_LABEL }}</span
               >{{ ' ' }}
-              <span class="contact__value">{{ t('shell.contact.linkedin.value') }}</span>
-            </span>
+              <span class="contact__value">{{ t('shell.contact.linkedin.value') }}</span></span
+            >{{ ' ' }}
             <span class="contact__hint" aria-hidden="true">
               <span class="contact__word">{{ t('shell.contact.open') }}</span>
               <svg viewBox="0 0 24 24" focusable="false"><path d="M7 17L17 7M8 7h9v9" /></svg>
@@ -198,7 +207,7 @@ onBeforeUnmount(() => {
             class="contact__row"
             data-contact-block="email"
             :class="{ 'contact__row--copied': copied === 'email' }"
-            :aria-label="t('shell.contact.email.name', { value: email })"
+            :aria-label="rowName('email', email)"
             @click="copy('email', email)"
           >
             <span class="contact__icon" aria-hidden="true">
@@ -210,9 +219,8 @@ onBeforeUnmount(() => {
             <span class="contact__text">
               <span class="contact__label"
                 ><span aria-hidden="true"># </span>{{ t('shell.contact.email.label') }}</span
-              >{{ ' ' }}
-              <span class="contact__value">{{ email }}</span>
-            </span>
+              >{{ ' ' }} <span class="contact__value">{{ email }}</span></span
+            >{{ ' ' }}
             <span class="contact__hint" aria-hidden="true">
               <span class="contact__word">{{
                 copied === 'email' ? t('shell.contact.copiedShort') : t('shell.contact.copy')
@@ -233,7 +241,7 @@ onBeforeUnmount(() => {
             class="contact__row contact__row--phone"
             data-contact-block="phone"
             :class="{ 'contact__row--copied': copied === 'phone' }"
-            :aria-label="t('shell.contact.phone.name', { value: phone.display })"
+            :aria-label="rowName('phone', phone.display)"
             @click="copy('phone', phone.display)"
           >
             <span class="contact__icon" aria-hidden="true">
@@ -246,9 +254,8 @@ onBeforeUnmount(() => {
             <span class="contact__text">
               <span class="contact__label"
                 ><span aria-hidden="true"># </span>{{ t('shell.contact.phone.label') }}</span
-              >{{ ' ' }}
-              <span class="contact__value">{{ phone.display }}</span>
-            </span>
+              >{{ ' ' }} <span class="contact__value">{{ phone.display }}</span></span
+            >{{ ' ' }}
             <span class="contact__hint" aria-hidden="true">
               <span class="contact__word">{{
                 copied === 'phone' ? t('shell.contact.copiedShort') : t('shell.contact.copy')
