@@ -349,12 +349,12 @@ onBeforeUnmount(() => {
 
 .site-preloader__square--nav {
   border-color: var(--neon);
-  background-color: #152c2d;
-  background-image: linear-gradient(#152c2d, #152c2d);
+  background-color: var(--preloader-nav-fill);
+  background-image: linear-gradient(var(--preloader-nav-fill), var(--preloader-nav-fill));
   box-shadow: var(--sen-sh);
 }
 
-/* En clair, le vert est l'aplat « senior » (rendu D83) ; `#152C2D` ne vaut qu'en sombre. */
+/* En clair, le vert est l'aplat « senior » (rendu D83) ; `--preloader-nav-fill` ne vaut qu'en sombre. */
 :root[data-theme='clair'] .site-preloader__square--nav {
   background-color: var(--sen-bg);
   background-image: linear-gradient(var(--sen-bg), var(--sen-bg));
@@ -396,7 +396,7 @@ onBeforeUnmount(() => {
 
 /* Le filet reprend la couleur et l'ombre de sa forme. */
 .site-preloader__dough--nav {
-  filter: drop-shadow(0 0 6px var(--neon-glow));
+  filter: drop-shadow(var(--preloader-nav-glow));
 }
 
 :root[data-theme='clair'] .site-preloader__dough--nav {
@@ -404,7 +404,7 @@ onBeforeUnmount(() => {
 }
 
 .site-preloader__dough--nav .site-preloader__dough-fill {
-  fill: #152c2d;
+  fill: var(--preloader-nav-fill);
 }
 
 :root[data-theme='clair'] .site-preloader__dough--nav .site-preloader__dough-fill {

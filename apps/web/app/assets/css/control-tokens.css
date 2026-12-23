@@ -50,6 +50,10 @@
   --glow-spot-hl: #ffffff;
   --glow-spot-ia: #ffffff;
   --glow-halo: 0.3;
+  /* Préloader (D83) : vert opaque du carré et de son filet, hors thème clair (qui prend `--sen-bg`),
+     et halo du filet. */
+  --preloader-nav-fill: #152c2d;
+  --preloader-nav-glow: 0 0 6px var(--neon-glow);
 }
 
 :root[data-theme='sombre'] {
