@@ -293,10 +293,12 @@ test.describe('contenu', () => {
       await line.click();
 
       await expect(dialog(page).getByRole('status')).toHaveText(message);
-      await expect(line).toContainText('Copié');
+      await expect(line).toHaveClass(/contact__row--copied/, { timeout: 1 });
+      await expect(line).not.toContainText(/Copié|Copier/, { timeout: 1 });
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(value);
       await expect(dialog(page).getByRole('status')).toHaveText('', { timeout: 4000 });
-      await expect(line).not.toContainText('Copié');
+      await expect(line).not.toHaveClass(/contact__row--copied/);
+      await expect(line).toContainText('Copier');
     });
   }
 
@@ -423,10 +425,7 @@ test.describe('axe : états des lignes', () => {
   test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
   for (const palette of PALETTES.filter((entry) => !entry.highContrast)) {
-    for (const [path, copied] of [
-      ['/', 'Copié'],
-      ['/en', 'Copied'],
-    ] as const) {
+    for (const path of ['/', '/en'] as const) {
       const row = (page: Page, channel: string) =>
         dialog(page, path).locator(`[data-contact-block="${channel}"]`);
 
@@ -462,9 +461,9 @@ test.describe('axe : états des lignes', () => {
         }
       });
 
-      test(`${path}, thème ${palette.name} : juste après « ${copied} »`, async ({ page }) => {
-        // « Copié » ne dure que 2 s, moins qu'une analyse axe sur une machine chargée : ce seul délai
-        // est allongé pour analyser l'état. Son retour à « Copier » est vérifié par le test de copie.
+      test(`${path}, thème ${palette.name} : juste après la copie`, async ({ page }) => {
+        // L'état « copié » ne dure que 2 s, moins qu'une analyse axe sur une machine chargée : ce seul
+        // délai est allongé pour analyser l'état. Son retour au repos est vérifié par le test de copie.
         await page.addInitScript((held) => {
           const later = window.setTimeout.bind(window);
           window.setTimeout = ((handler: TimerHandler, delay?: number, ...args: unknown[]) =>
@@ -473,10 +472,15 @@ test.describe('axe : états des lignes', () => {
         await show(page);
         for (const channel of ['email', 'phone'] as const) {
           await row(page, channel).click();
-          await expect(row(page, channel)).toContainText(copied);
+          const check = row(page, channel).locator(
+            '.contact__hint path[d="M5 12.5l4.5 4.5L19 7.5"]',
+          );
+          await expect(check).toBeAttached();
+          await expect(row(page, channel).locator('.contact__word')).toHaveCount(0);
           await expectAxeClean(page, `${path} ${palette.name} copié ${channel}`);
           // L'analyse a bien porté sur l'état « copié ».
-          await expect(row(page, channel)).toContainText(copied, { timeout: 1 });
+          await expect(check).toBeAttached({ timeout: 1 });
+          await expect(row(page, channel)).toHaveClass(/contact__row--copied/, { timeout: 1 });
         }
       });
     }

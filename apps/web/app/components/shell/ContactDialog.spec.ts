@@ -70,6 +70,11 @@ const dialog = (): HTMLElement | null => query('[role="dialog"]');
 const overlay = (): HTMLElement | null => query('.contact-fold');
 const row = (channel: string): HTMLElement => query(`[data-contact-block="${channel}"]`)!;
 const status = (): string => query('[role="status"]')!.textContent.trim();
+/** Coche de la copie. */
+const CHECK = 'M5 12.5l4.5 4.5L19 7.5';
+const word = (channel: string): Element | null => row(channel).querySelector('.contact__word');
+const icons = (channel: string): (string | null)[] =>
+  [...row(channel).querySelectorAll('.contact__hint path')].map((path) => path.getAttribute('d'));
 
 async function settle(): Promise<void> {
   for (let turn = 0; turn < 4; turn += 1) {
@@ -305,27 +310,43 @@ describe('copie', () => {
     ['email', EMAIL, '✓ Adresse copiée dans le presse-papiers'],
     ['phone', PHONE, '✓ Numéro copié dans le presse-papiers'],
   ])(
-    'copie la ligne %s, annonce et affiche « Copié » deux secondes',
+    'copie la ligne %s, annonce et affiche la seule icône cochée deux secondes',
     async (channel, value, text) => {
       await mountHost();
       await open();
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       expect(status()).toBe('');
+      const rest = {
+        text: row(channel).textContent,
+        name: row(channel).getAttribute('aria-label'),
+      };
+      const restIcons = icons(channel);
+      expect(word(channel)!.textContent).toBe('Copier');
+      expect(restIcons).not.toContain(CHECK);
+      expect(rest.name).toContain(value);
 
       row(channel).click();
       await settle();
 
+      const expectCopied = (): void => {
+        expect(row(channel).textContent).not.toMatch(/Copié|Copier/);
+        expect(word(channel)).toBeNull();
+        expect(icons(channel)).toEqual([CHECK]);
+        expect(row(channel).classList).toContain('contact__row--copied');
+        expect(row(channel).getAttribute('aria-label')).toBe(rest.name);
+        expect(status()).toBe(text);
+      };
       expect(writeText).toHaveBeenCalledWith(value);
-      expect(status()).toBe(text);
-      expect(row(channel).textContent).toContain('Copié');
-      expect(row(channel).getAttribute('aria-label')).toContain(`${value} : Copié, copier`);
+      expectCopied();
 
       vi.advanceTimersByTime(1999);
       await settle();
-      expect(row(channel).textContent).toContain('Copié');
+      expectCopied();
       vi.advanceTimersByTime(1);
       await settle();
-      expect(row(channel).textContent).toContain('Copier');
+      expect(row(channel).textContent).toBe(rest.text);
+      expect(icons(channel)).toEqual(restIcons);
+      expect(row(channel).classList).not.toContain('contact__row--copied');
       expect(status()).toBe('');
     },
   );
