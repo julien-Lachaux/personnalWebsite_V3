@@ -57,7 +57,8 @@ export function experiencePreview(
 ): ExperiencePreview {
   const recent = experiences
     .filter((experience) => experience.kind !== 'break')
-    .toSorted((a, b) => b.dateStart.localeCompare(a.dateStart))
+    // `sort` sur le tableau neuf de `filter` : `toSorted` manque à Safari 15 (D91).
+    .sort((a, b) => b.dateStart.localeCompare(a.dateStart))
     .slice(0, limit)
     .map((experience) => ({
       title: experience.jobTitle,

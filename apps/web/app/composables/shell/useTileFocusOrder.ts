@@ -26,13 +26,20 @@ const FOCUSABLE = [
   '[tabindex]',
 ].join(', ');
 
+/** `checkVisibility` ou, avant Safari 17.4 (D91) : une boîte affichée et `visibility` à `visible`. */
+function isShown(element: HTMLElement): boolean {
+  // Lu comme une valeur inconnue sur une autre variable : le type de `element` n'est pas réduit.
+  const optional = element as { checkVisibility?: unknown };
+  if (typeof optional.checkVisibility === 'function') {
+    return element.checkVisibility({ visibilityProperty: true });
+  }
+  return element.getClientRects().length > 0 && getComputedStyle(element).visibility === 'visible';
+}
+
 /** Arrêts de tabulation de `container`, dans l'ordre du document : affichés, hors zone inerte. */
 export function tabStops(container: Element): HTMLElement[] {
   return [...container.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    (element) =>
-      element.tabIndex >= 0 &&
-      element.closest('[inert]') === null &&
-      element.checkVisibility({ visibilityProperty: true }),
+    (element) => element.tabIndex >= 0 && element.closest('[inert]') === null && isShown(element),
   );
 }
 
