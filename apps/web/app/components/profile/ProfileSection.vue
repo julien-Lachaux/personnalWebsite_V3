@@ -18,7 +18,12 @@ import { computed } from 'vue';
 import { useI18n } from '#imports';
 
 import { type LinksView, type ProfileView } from '../../data/cv-view.js';
-import { type TitleAccent, situationFields, visibleTaglines } from '../../domain/profile.js';
+import {
+  type TitleAccent,
+  introParagraphs,
+  situationFields,
+  visibleTaglines,
+} from '../../domain/profile.js';
 import StatusPill from '../status/StatusPill.vue';
 import ProfileSituation from './ProfileSituation.vue';
 import ProfileStack from './ProfileStack.vue';
@@ -60,6 +65,7 @@ const { t } = useI18n();
 // Valeur de `profile.titleAccent`, `first` ou `last` selon la langue.
 const accent = computed(() => t('profile.titleAccent') as TitleAccent);
 const taglines = computed(() => visibleTaglines(props.profile.taglines));
+const paragraphs = computed(() => introParagraphs(props.profile.intro));
 const hasPill = computed(
   () =>
     props.status !== undefined &&
@@ -82,7 +88,11 @@ const hasPill = computed(
       </p>
     </div>
     <p v-if="!status" class="profile__mission">{{ profile.mission }}</p>
-    <p class="profile__intro">{{ profile.intro }}</p>
+    <div v-if="paragraphs.length" class="profile__intro">
+      <p v-for="(paragraph, index) in paragraphs" :key="index">
+        {{ paragraph }}
+      </p>
+    </div>
     <ProfileSituation v-if="status" :status="status" :sentence="profile.mission" />
     <template v-if="expanded || premount">
       <p
@@ -136,7 +146,7 @@ const hasPill = computed(
 
 .profile__tagline,
 .profile__mission,
-.profile__intro,
+.profile__intro > p,
 .profile__background {
   margin: 0;
 }
@@ -150,6 +160,17 @@ const hasPill = computed(
 
 .profile__mission {
   font-weight: var(--font-weight-semibold);
+}
+
+/* Un `<p>` par paragraphe (D88) ; un retour simple reste un retour. */
+.profile__intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--paragraph-gap);
+}
+
+.profile__intro > p {
+  white-space: pre-line;
 }
 
 /* 18 px sous 1024 px, 17 px au-delà, comme la maquette v8 (L143). */

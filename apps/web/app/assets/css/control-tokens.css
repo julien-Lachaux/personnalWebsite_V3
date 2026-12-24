@@ -48,6 +48,8 @@
   --line-control: var(--line);
   --border-control: var(--border-width) solid var(--line-control);
   --target-min: 24px;
+  /* Écart entre deux paragraphes (D88), en plus de l'interligne. */
+  --paragraph-gap: 1em;
   --file-bar: var(--bar);
   --file-line: var(--line);
   --file-prompt: var(--accent);

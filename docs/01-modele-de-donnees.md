@@ -50,7 +50,8 @@ seeking_availability, cv_path (chemin relatif à la racine du site, ex. `/cv/CV-
 headline, bio et availability sont supprimées (migration 0016). seeking_format_short (BF-18, brief back-007,
 `not null`, non vide) : format recherché en version courte, ligne de la tuile Statut (« Temps partiel ou
 freelance court ») ; le lieu de cette ligne est seeking_location, sans colonne propre. intro est du texte
-brut ; ses paragraphes sont séparés par une ligne vide (BF-25).
+brut ; ses paragraphes sont séparés par une ligne vide, et un retour simple est admis dans un paragraphe
+(BF-25, D88).
 
 ### social_links
 id, slug, kind (`github`, `linkedin`, `website`, …), url, sort_order, published.

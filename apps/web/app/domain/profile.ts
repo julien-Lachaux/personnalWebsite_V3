@@ -85,6 +85,20 @@ export function situationFields(situation: SituationInput): SituationFields {
 }
 
 /**
+ * Paragraphes de l'intro (BF-25, D88) : une ou plusieurs lignes vides les séparent, un retour simple reste
+ * dans son paragraphe (affiché par `white-space: pre-line`). Fins de ligne et espaces de bord de ligne
+ * normalisés ; un texte à blanc ne donne aucun paragraphe.
+ */
+export function introParagraphs(intro: string): string[] {
+  const text = intro
+    .split(/\r\n?|\n/)
+    .map((line) => line.trim())
+    .join('\n')
+    .trim();
+  return text ? text.split(/\n{2,}/) : [];
+}
+
+/**
  * Format coupé aux parenthèses : « Temps partiel » puis « (3 jours par semaine) » en retrait, etc. Le
  * `split` à groupe capturant place chaque groupe fermé à un indice impair : c'est lui qui est en retrait.
  */

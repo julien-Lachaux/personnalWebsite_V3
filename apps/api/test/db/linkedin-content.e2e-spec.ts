@@ -63,7 +63,7 @@ describe('contenu aligné sur la planche v8 (BF-25)', () => {
       expect.arrayContaining([expect.stringMatching(/^In 2026 at Nopillo/)]),
       expect.arrayContaining([expect.stringMatching(/^En 2026 chez Nopillo/)]),
     ]);
-    expect(rows.map((row) => row.intro.split('\n\n').length)).toEqual([3, 3]);
+    expect(rows.map((row) => row.intro.split('\n\n').length)).toEqual([4, 4]);
   });
 
   it('seede la rangée de stack du profil, dans l’ordre de la planche', async () => {
