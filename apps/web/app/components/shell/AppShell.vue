@@ -380,8 +380,12 @@ function sectionClass(id: SectionId): Record<string, boolean> {
     display: none;
   }
 
+  /* D89 : repère des éléments en `position: absolute` (textes masqués), qui sinon allongent la page ;
+     au bout d'une section, rien ne passe à la page (ni défilement ni rebond). */
   .app-shell__main {
+    position: relative;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 1.25rem var(--mobile-gutter) 2rem;
   }
 

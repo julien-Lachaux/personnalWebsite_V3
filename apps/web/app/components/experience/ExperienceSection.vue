@@ -111,9 +111,11 @@ defineExpose({ scroller: list });
 }
 
 .experience-section__list {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }
