@@ -40,7 +40,7 @@ Les textes du handoff font foi sur ceux des seeds actuels.
 | bouton LinkedIn | `socialLinks[slug=linkedin]` |
 | « Recommandations publiées sur LinkedIn ↗ », « Voir sur LinkedIn » | `socialLinks[slug=linkedin-recommendations]` (nouveau) |
 | bouton GitHub | `socialLinks[slug=github]` : absent tant que l'URL n'est pas connue (point ouvert P1) ; le bouton est masqué si le lien manque |
-| Lancer l'entretien | `mailto:` construit par le front, adresse en variable de configuration du front (placeholder dans le dépôt) ; pas de formulaire pour l'instant |
+| Me contacter | `mailto:` construit par le front, adresse en variable de configuration du front (placeholder dans le dépôt) ; pas de formulaire pour l'instant |
 
 ## Expériences (BF-2)
 
@@ -153,7 +153,7 @@ level, method, loops, team, examples, product ; pas de sommaire. Toute liste com
 | 04 mon équipe d'agents | `team.diagramLabel` (nom accessible du schéma), `lead`, `coordinator` (`AiEntry`), `agents` (`title`, `text`, `tags[]`), `principles[]` (`title` en gras, `text` éventuellement vide) |
 | 05 exemples | `examples.items[]` (`AiEntry`), `examples.projectsLinkLabel` (lien vers la section projets) |
 | 06 dans le produit | `product.items[]` (`AiEntry`) ; aucun résultat Nopillo chiffré |
-| appel final | `page.closingQuestion` ; bouton « Lancer l'entretien » et `mailto:` : front |
+| appel final | `page.closingQuestion` ; bouton « Me contacter » et `mailto:` : front |
 
 Un `AiEntry` (`title`, `text`) se rend « **titre** texte ». `aiOverview: null` garde l'état prévu par
 le front quand la section est absente (placeholder D27, D28).

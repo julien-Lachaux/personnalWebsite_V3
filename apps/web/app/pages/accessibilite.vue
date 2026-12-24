@@ -9,7 +9,7 @@
 // - Tout le texte vient des libellés (`declaration.*` de common.json), dans les deux langues.
 // - Les contenus non accessibles sont la liste `declaration.issues.items` (D34 : tous les défauts connus
 //   non corrigés ; vide, la page dit qu’aucun défaut n’est recensé).
-// - Le contact est un `mailto:` vers NUXT_PUBLIC_CONTACT_EMAIL, comme « Lancer l'entretien » : l'adresse
+// - Le contact est un `mailto:` vers NUXT_PUBLIC_CONTACT_EMAIL, comme « Me contacter » : l'adresse
 //   n'est jamais affichée ; absente ou invalide, la page lève une erreur et la génération échoue.
 // - L'adresse du site citée est celle des liens canoniques (NUXT_PUBLIC_I18N_BASE_URL).
 // - Chemin anglais (`i18n.pages`) et gabarit `annex` (`routeRules`, `appLayout`) sont posés dans

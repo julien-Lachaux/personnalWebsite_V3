@@ -42,7 +42,7 @@
 //   et perd ses marges (la section gère les siennes), la barre d'actions et la flèche lisent sa zone.
 //   Sur le bureau, elle remplit sa tuile (qui ne défile pas) : la liste défile, le filtre reste fixe.
 // - Onglets IA et Recos : 28 px au-dessus du contenu, 20 px pour le Profil (maquette mobile).
-// - « Lancer l'entretien » est un `mailto:` vers `NUXT_PUBLIC_CONTACT_EMAIL` : sans adresse valide, la
+// - « Me contacter » est un `mailto:` vers `NUXT_PUBLIC_CONTACT_EMAIL` : sans adresse valide, la
 //   coquille lève une erreur, et la génération statique échoue (`nitro.prerender.failOnError`).
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from '#imports';
@@ -123,7 +123,7 @@ const { dialog } = useContactDialog();
 if (useContactLink().value === null) {
   throw new Error(
     'Adresse de contact absente ou invalide : NUXT_PUBLIC_CONTACT_EMAIL doit être une adresse ' +
-      'e-mail (bouton « Lancer l’entretien », lien mailto:).',
+      'e-mail (bouton « Me contacter », lien mailto:).',
   );
 }
 

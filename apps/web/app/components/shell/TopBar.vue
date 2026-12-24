@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Barre du haut du bureau, dès 1024 px (F3-02, SPEC § 3.4 et § 3.5) : nom du site, vue d'ensemble,
-// onglets des sections (Profil · XP · Projets · IA · Recos, SPEC v7 § 3.4, D73 ; Projets, D74), « Lancer
-// l'entretien », CV PDF, accessibilité, langue, thème. Le contenu s'aligne sur la zone de 1440 px (la
+// onglets des sections (Profil · XP · Projets · IA · Recos, SPEC v7 § 3.4, D73 ; Projets, D74), « Me
+// contacter », CV PDF, accessibilité, langue, thème. Le contenu s'aligne sur la zone de 1440 px (la
 // barre elle-même, fond et bordure, couvre toute la largeur).
 // Composant sans état : `active` est la section agrandie (`null` : mosaïque, « vue d'ensemble »), la
 // page écoute `select` et `overview`. Hauteur 56 px (`--desktop-header`, bordure comprise) ; elle ne
@@ -165,8 +165,8 @@ const { t } = useI18n();
   gap: 0.5rem;
 }
 
-/* De 1024 à 1279 px, « Start the interview » dépasse son équivalent français : sans resserrement, la
-   barre risque de passer sur deux lignes en anglais (onglet « AI » replié, F12-BARRE). Intervalles entre
+/* De 1024 à 1279 px, la barre est à l'étroit : sans resserrement, elle risque de passer sur deux lignes
+   (onglet « AI » replié en anglais, F12-BARRE, relevé avec l'ancien libellé du bouton). Intervalles entre
    blocs 8 px, marges internes des onglets 8 px, marge gauche 16 px ; les cibles restent à 40 px de haut
    et au moins 24 px de large (D17). Vérifié par `test/top-bar-height.e2e.ts`. */
 @media (min-width: 1024px) and (max-width: 1279px) {

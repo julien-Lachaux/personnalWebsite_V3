@@ -17,7 +17,7 @@ import {
 
 const EMAIL = 'contact@example.org';
 const PHONE = '+33 6 00 00 00 00';
-const BUTTON = { '/': 'Lancer l’entretien', '/en': 'Start the interview' } as const;
+const BUTTON = { '/': 'Me contacter', '/en': 'Contact me' } as const;
 const NAME = { '/': 'Me contacter', '/en': 'Contact me' } as const;
 /** Jalons de l'animation (ms), `domain/contact-fold.ts`. */
 const AT = { leap: 1850, arrive: 3200 };

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Fenêtre modale (ticket F1-04, SPEC § 8) : barre de titre `>_ fichier` (lilas), bouton ×, corps en
-// slot. Sert « Lancer l'entretien » (`contact.sh`) et l'easter egg (`huile-de-coude.sh`).
+// slot. Sert « Me contacter » (`contact.sh`) et l'easter egg (`huile-de-coude.sh`).
 //
 // Accessibilité : `role="dialog"` + `aria-modal="true"`, nommée par le titre (`aria-labelledby`), ou
 // par `label` quand le nom diffère du titre visible (D18) ;

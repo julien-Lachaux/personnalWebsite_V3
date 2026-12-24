@@ -6,7 +6,7 @@
 //
 // - Gabarit des pages annexes (en-tête du site : accessibilité, langue, thème), fenêtre `>_ fichier`,
 //   sans lien de retour à l'accueil : pendant les travaux, l'accueil mène ici.
-// - Contact : le bouton « Lancer l'entretien » de l'accueil et sa fiche `contact.sh` (D87 ; sans
+// - Contact : le bouton « Me contacter » de l'accueil et sa fiche `contact.sh` (D87 ; sans
 //   JavaScript, lien `mailto:` vers NUXT_PUBLIC_CONTACT_EMAIL) ; adresse absente ou invalide, la page lève
 //   une erreur et la génération échoue.
 // - LinkedIn : l'URL du lien social `linkedin` du CV, lue au build (`useLinkedinUrl`, même source que

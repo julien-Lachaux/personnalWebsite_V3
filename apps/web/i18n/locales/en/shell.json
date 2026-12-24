@@ -12,7 +12,7 @@
       "ai": "AI"
     },
     "actions": {
-      "interview": "Start the interview",
+      "interview": "Contact me",
       "cv": "CV PDF",
       "cvMenu": {
         "fr": "French version",

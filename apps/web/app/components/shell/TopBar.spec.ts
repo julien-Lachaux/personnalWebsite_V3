@@ -76,14 +76,14 @@ describe('TopBar : structure', () => {
     expect(overview.text()).toBe('');
   });
 
-  it('propose les deux actions : Lancer l’entretien (mailto:) et CV PDF', async () => {
+  it('propose les deux actions : Me contacter (mailto:) et CV PDF', async () => {
     const wrapper = await mountBar(null);
 
     const actions = wrapper.get('.top-bar__actions');
     const contact = actions.get('a.base-button');
     const cv = actions.get('button');
     expect(contact.attributes('href')).toBe(MAILTO);
-    expect(contact.text()).toBe('Lancer l’entretien');
+    expect(contact.text()).toBe('Me contacter');
     expect(cv.attributes('aria-expanded')).toBe('false');
     expect(cv.text()).toBe('CV PDF');
   });
@@ -112,7 +112,7 @@ describe('TopBar : structure', () => {
     expect(wrapper.get('a.a11y-panel__link').attributes('href')).toBe('/accessibilite');
   });
 
-  it('n’affiche pas « Lancer l’entretien » tant que l’adresse n’est pas configurée', async () => {
+  it('n’affiche pas « Me contacter » tant que l’adresse n’est pas configurée', async () => {
     useRuntimeConfig().public.contactEmail = '';
 
     const wrapper = await mountBar(null);
@@ -195,6 +195,6 @@ describe('TopBar : anglais', () => {
         .get('.top-bar__actions')
         .findAll('a.base-button, button')
         .map((control) => control.text()),
-    ).toEqual(['Start the interview', 'CV PDF']);
+    ).toEqual(['Contact me', 'CV PDF']);
   });
 });

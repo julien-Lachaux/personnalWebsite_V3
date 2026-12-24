@@ -185,7 +185,7 @@ describe('ouverture', () => {
     expect(click.defaultPrevented).toBe(true);
     expect(dialog()!.getAttribute('aria-label')).toBe('Me contacter');
     expect(document.activeElement).toBe(query('.contact__title'));
-    expect(query('.contact__title')!.textContent.trim()).toBe('Lancer l’entretien');
+    expect(query('.contact__title')!.textContent.trim()).toBe('Me contacter');
   });
 
   it.each([

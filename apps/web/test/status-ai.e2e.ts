@@ -22,7 +22,7 @@ const FR = {
   ai: 'IA',
   explore: /Explorer ma méthode IA/,
   toc: 'Sommaire de la page IA',
-  contact: 'Lancer l’entretien',
+  contact: 'Me contacter',
   projects: 'Voir tous les projets',
 };
 

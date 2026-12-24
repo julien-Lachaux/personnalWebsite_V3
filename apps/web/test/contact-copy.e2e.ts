@@ -7,8 +7,8 @@ import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.j
 // aucun mot, la seule icône cochée en couleur d'accent, sans rien déplacer.
 
 const PAGES = [
-  { path: '/', button: 'Lancer l’entretien', copy: 'Copier', words: /Copié|Copier/ },
-  { path: '/en', button: 'Start the interview', copy: 'Copy', words: /Copied|Copy/ },
+  { path: '/', button: 'Me contacter', copy: 'Copier', words: /Copié|Copier/ },
+  { path: '/en', button: 'Contact me', copy: 'Copy', words: /Copied|Copy/ },
 ] as const;
 /** Coche de la copie. */
 const CHECK = 'M5 12.5l4.5 4.5L19 7.5';

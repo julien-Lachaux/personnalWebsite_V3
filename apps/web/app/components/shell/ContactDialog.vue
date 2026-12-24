@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Fiche `contact.sh` (D87, carte Trello 182) : LinkedIn (nouvel onglet), e-mail et téléphone (copie au
-// clic ; sur mobile, boutons Appeler et SMS). Ouverte par les boutons « Lancer l'entretien »
+// clic ; sur mobile, boutons Appeler et SMS). Ouverte par les boutons « Me contacter »
 // (useContactDialog), elle naît du repli de la page (ContactFold) et se referme à l'envers ; sous
 // mouvement réduit, fondu simple. Le numéro vient de `NUXT_PUBLIC_CONTACT_PHONE` : absent, sa ligne et ses
 // boutons le sont aussi ; même règle pour le lien LinkedIn des `social_links`.

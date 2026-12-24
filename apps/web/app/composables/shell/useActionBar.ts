@@ -6,7 +6,7 @@
 //
 // Clavier (RA-2, WCAG 2.1.1) : la barre masquée est `inert`, donc hors du parcours de Tab. Tant que le
 // focus est dans la zone qui défile et vient du clavier (`:focus-visible`), la barre ne se masque pas, et
-// elle revient quand le focus clavier entre dans la zone : « Lancer l'entretien » et « CV PDF » restent
+// elle revient quand le focus clavier entre dans la zone : « Me contacter » et « CV PDF » restent
 // atteignables depuis le contenu. La souris et le toucher (pas de `:focus-visible`) masquent comme avant.
 // Course (BF-38) : un défilement déclenché par le focus dans le contenu peut être livré quand le focus a
 // déjà gagné la barre (Tab depuis le dernier élément). La barre ne se masque jamais sous le focus : sinon

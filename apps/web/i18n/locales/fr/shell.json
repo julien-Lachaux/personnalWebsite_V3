@@ -12,7 +12,7 @@
       "ai": "IA"
     },
     "actions": {
-      "interview": "Lancer l’entretien",
+      "interview": "Me contacter",
       "cv": "CV PDF",
       "cvMenu": {
         "fr": "Version française",
