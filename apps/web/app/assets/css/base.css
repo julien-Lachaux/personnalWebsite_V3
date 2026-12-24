@@ -24,7 +24,9 @@ html {
 
 body {
   margin: 0;
+  /* D89 : sur téléphone, `100vh` ignore la barre d'adresse et la page défilerait ; repli seulement. */
   min-height: 100vh;
+  min-height: 100dvh;
   font-family: var(--font-sans);
   font-size: 1rem;
   font-weight: var(--font-weight-regular);
