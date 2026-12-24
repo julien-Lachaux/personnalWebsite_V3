@@ -290,7 +290,13 @@ onBeforeUnmount(() => {
           </p>
         </li>
       </ul>
-      <p class="contact__status" role="status">{{ status }}</p>
+      <p
+        class="contact__status"
+        :class="{ 'contact__status--failed': failed !== null }"
+        role="status"
+      >
+        {{ status }}
+      </p>
       <input
         v-if="failed !== null"
         ref="manual"
@@ -559,12 +565,19 @@ onBeforeUnmount(() => {
   color: var(--ia-on);
 }
 
+/* Réussite : annoncée aux lecteurs d'écran, pas affichée (D92) ; l'icône cochée suffit à l'écran. La place
+   est gardée, la fiche ne bouge pas. L'échec, lui, s'affiche. */
 .contact__status {
   min-height: 1.25rem;
   margin: 0.75rem 0 0;
   color: var(--accent);
   font-family: var(--font-mono);
   font-size: var(--font-size-meta);
+  opacity: 0;
+}
+
+.contact__status--failed {
+  opacity: 1;
 }
 
 .contact__manual {
