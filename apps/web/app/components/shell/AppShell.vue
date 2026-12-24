@@ -454,6 +454,24 @@ function sectionClass(id: SectionId): Record<string, boolean> {
   }
 }
 
+/* D89 : sans `dvh` (vieux navigateurs), aucune hauteur ne suit la barre d'adresse : la coquille est fixée
+   aux quatre bords de l'écran, sauf en fenêtre basse, où la page défile. */
+@supports not (height: 100dvh) {
+  @media (max-width: 1023px) {
+    .app-shell {
+      position: fixed;
+      inset: 0;
+      height: auto;
+    }
+  }
+
+  @media (max-width: 1023px) and (max-height: 30rem) {
+    .app-shell {
+      position: static;
+    }
+  }
+}
+
 /* Fenêtre basse (zoom de 400 %, RA-1, WCAG 1.4.10) : sous 30 rem de haut (la hauteur suit la taille de
    texte choisie), en-tête, filtre, barre d'actions et navigation ne laisseraient aucune place à la liste.
    La coquille ne tient plus en `100dvh` : la page défile, l'en-tête, le filtre (voir ExperienceSection) et

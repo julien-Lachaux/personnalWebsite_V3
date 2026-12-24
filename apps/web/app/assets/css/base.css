@@ -33,6 +33,15 @@ body {
   line-height: 1.5;
 }
 
+/* D89 : sans `dvh`, la coquille est fixée à l'écran (AppShell) : le document n'a plus rien à défiler. */
+@supports not (height: 100dvh) {
+  @media (max-width: 1023px) {
+    body {
+      min-height: 0;
+    }
+  }
+}
+
 img,
 picture,
 video,
