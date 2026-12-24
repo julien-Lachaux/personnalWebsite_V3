@@ -91,12 +91,11 @@ export function situationFields(situation: SituationInput): SituationFields {
  */
 export function introParagraphs(intro: string): string[] {
   const text = intro
-    .replace(/\r\n?/g, '\n')
-    .split('\n')
+    .split(/\r\n?|\n/)
     .map((line) => line.trim())
     .join('\n')
     .trim();
-  return text === '' ? [] : text.split(/\n{2,}/);
+  return text ? text.split(/\n{2,}/) : [];
 }
 
 /**

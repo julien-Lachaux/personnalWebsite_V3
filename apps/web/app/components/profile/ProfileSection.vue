@@ -88,8 +88,8 @@ const hasPill = computed(
       </p>
     </div>
     <p v-if="!status" class="profile__mission">{{ profile.mission }}</p>
-    <div v-if="paragraphs.length > 0" class="profile__intro">
-      <p v-for="(paragraph, index) in paragraphs" :key="index" class="profile__paragraph">
+    <div v-if="paragraphs.length" class="profile__intro">
+      <p v-for="(paragraph, index) in paragraphs" :key="index">
         {{ paragraph }}
       </p>
     </div>
@@ -146,7 +146,7 @@ const hasPill = computed(
 
 .profile__tagline,
 .profile__mission,
-.profile__paragraph,
+.profile__intro > p,
 .profile__background {
   margin: 0;
 }
@@ -169,7 +169,7 @@ const hasPill = computed(
   gap: var(--paragraph-gap);
 }
 
-.profile__paragraph {
+.profile__intro > p {
   white-space: pre-line;
 }
 
