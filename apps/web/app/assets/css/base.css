@@ -24,11 +24,22 @@ html {
 
 body {
   margin: 0;
+  /* D89 : sur téléphone, `100vh` ignore la barre d'adresse et la page défilerait ; repli seulement. */
   min-height: 100vh;
+  min-height: 100dvh;
   font-family: var(--font-sans);
   font-size: 1rem;
   font-weight: var(--font-weight-regular);
   line-height: 1.5;
+}
+
+/* D89 : sans `dvh`, la coquille est fixée à l'écran (AppShell) : le document n'a plus rien à défiler. */
+@supports not (height: 100dvh) {
+  @media (max-width: 1023px) {
+    body {
+      min-height: 0;
+    }
+  }
 }
 
 img,

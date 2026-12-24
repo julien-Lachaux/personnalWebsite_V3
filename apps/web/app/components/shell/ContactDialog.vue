@@ -370,6 +370,7 @@ onBeforeUnmount(() => {
 }
 
 .contact__row {
+  position: relative;
   display: flex;
   box-sizing: border-box;
   width: 100%;
@@ -481,9 +482,15 @@ onBeforeUnmount(() => {
   color: var(--accent);
 }
 
-/* « Ouvrir » et « Copier » : sans le mot sur mobile ; « Copié » reste toujours écrit. */
+/* « Ouvrir » et « Copier » : sans le mot sur mobile ; « Copié » reste toujours écrit. Le mot est posé en
+   haut à droite de la ligne, hors du flux (D89) : il ne change ni la valeur ni la hauteur. */
 .contact__word {
+  position: absolute;
+  top: 0.125rem;
+  right: 0.25rem;
   display: none;
+  font-size: var(--font-size-meta);
+  line-height: 1;
 }
 
 .contact__row--copied .contact__word {

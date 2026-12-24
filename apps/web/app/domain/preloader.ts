@@ -7,6 +7,7 @@
 // mobile ; en haut ou absente : bureau).
 // `PRELOADER_TIMELINE`, `splitFrames` et les constantes voisines viennent de la première version : sans
 // appel en production, gardés tant que leurs tests (`preloader-prototype.spec.ts`) les importent.
+// `@__PURE__` : le paquet de l'accueil écarte ainsi les constantes gelées que rien n'y utilise.
 
 /** Rectangle en pixels CSS, relatif à la fenêtre du navigateur (`getBoundingClientRect`). */
 export interface Rect {
@@ -76,7 +77,7 @@ export interface PreloaderPlan {
  * - `arrive` : fin du vol et de l'étirement vers les cibles (le dernier carré finit 30 ms × rang après) ;
  * - `fade` puis `end` : fondu de la surcouche. environ 3,7 s en tout (D83).
  */
-export const PRELOADER_TIMELINE = Object.freeze({
+export const PRELOADER_TIMELINE = /* @__PURE__ */ Object.freeze({
   intro: 1500,
   land: 2500,
   caption: 2625,
@@ -147,20 +148,16 @@ function jumpHeight(square: number, distance: number, layout: PreloaderLayout): 
 }
 
 /**
- * Plan de l'animation : un carré par fenêtre et un pour la navigation, le vert au milieu du rang
- * (à gauche du milieu pour un nombre pair), les fenêtres dans l'ordre du DOM autour de lui. En mobile,
- * comme sur la maquette, le carré de la section affichée se pose juste à droite du vert (il grandit pour
- * l'ouvrir) et les autres gardent l'ordre du DOM. Chaque carré vise la partie visible de sa fenêtre (la
- * navigation : l'ensemble de ses éléments visibles) ; un carré dont la fenêtre n'est pas visible
- * (onglets mobiles masqués) tourne et disparaît.
+ * Plan de l'animation : un carré par fenêtre et un pour la navigation, le vert au milieu du rang (à gauche
+ * du milieu pour un nombre pair), les fenêtres dans l'ordre du DOM autour de lui. En mobile, comme sur la
+ * maquette, le carré de la section affichée se pose juste à droite du vert (il grandit pour l'ouvrir, sur
+ * tout l'écran au-dessus de la navigation, D89) et les autres gardent l'ordre du DOM. Ailleurs, chaque carré
+ * vise la partie visible de sa fenêtre (la navigation : l'ensemble de ses éléments visibles) ; un carré
+ * dont la fenêtre n'est pas visible (onglets mobiles masqués) tourne et disparaît.
  */
 export function planPreloader(input: PreloaderInput): PreloaderPlan {
   const { viewport, square } = input;
-  const nav = unionRect(
-    input.nav
-      .map((rect) => visiblePart(rect, viewport))
-      .filter((rect): rect is Rect => rect !== null),
-  );
+  const nav = unionRect(input.nav.flatMap((rect) => visiblePart(rect, viewport) ?? []));
   const layout = preloaderLayout(nav, viewport);
   const gap = square * GAP_RATIO[layout];
   const count = input.windows.length + 1;
@@ -172,7 +169,11 @@ export function planPreloader(input: PreloaderInput): PreloaderPlan {
     tone: window.ai ? 'ai' : 'window',
     target: visiblePart(window.rect, viewport),
   }));
-  const shown = layout === 'mobile' ? windows.filter((window) => window.target !== null) : [];
+  const shown = layout === 'mobile' ? windows.filter((window) => window.target) : [];
+  // D89 : en mobile, la section ouverte vise tout l'écran au-dessus de la navigation.
+  for (const window of shown) {
+    window.target = { x: 0, y: 0, width: viewport.width, height: nav!.y };
+  }
   const rest = windows.filter((window) => !shown.includes(window));
   const row = [
     ...rest.slice(0, green),
@@ -201,7 +202,7 @@ export type Frame = Readonly<Record<string, string | number>>;
  * leurs places (`spread`), atterrissage, écrasement. Avant `split`, tous ont la même trajectoire.
  */
 const SPLIT_SPAN = PRELOADER_TIMELINE.land - PRELOADER_TIMELINE.intro;
-export const SPLIT_OFFSETS = Object.freeze({
+export const SPLIT_OFFSETS = /* @__PURE__ */ Object.freeze({
   crouch: 150 / SPLIT_SPAN,
   stretch: 242 / SPLIT_SPAN,
   split: 433 / SPLIT_SPAN,
@@ -215,7 +216,7 @@ export const SPLIT_OFFSETS = Object.freeze({
  * rebroussement (fond de l'écrasement d'appel, sommet, forme rendue). Aux autres images clés, la pente de
  * sortie d'un segment est celle d'entrée du suivant. Montée qui ralentit, descente qui accélère.
  */
-const JUMP_EASING = Object.freeze({
+const JUMP_EASING = /* @__PURE__ */ Object.freeze({
   crouch: 'cubic-bezier(0.45, 0, 0.55, 1)',
   push: 'cubic-bezier(0.333, 0, 0.667, 0.687)',
   rise: 'cubic-bezier(0.333, 0.424, 0.667, 0.76)',
@@ -281,7 +282,7 @@ export function splitFrames(square: PlannedSquare, scale: number): Frame[] {
  * ===================================================================== */
 
 /** Jalons du préloader élastique, en ms depuis le début du chargement. */
-export const PRELOADER_ELASTIC_TIMELINE = Object.freeze({
+export const PRELOADER_ELASTIC_TIMELINE = /* @__PURE__ */ Object.freeze({
   /** Repos avant le premier saut. */
   rest: 200,
   /** Saut 1 (cercle vert seul) : appel, vol, atterrissage. */

@@ -68,10 +68,12 @@ test('saut 1 au centre, formes visibles au saut 2, arrivée sur les fenêtres', 
       Math.max(...bars.map((rect) => rect.right)) - left,
       Math.max(...bars.map((rect) => rect.bottom)) - top,
     );
-    const windows = [
-      nav,
-      ...all('[data-tile], .app-shell__section').map((element) => element.getBoundingClientRect()),
-    ].flatMap(({ left, top, right, bottom }) => {
+    // D89 : navigation en bas, la section ouverte arrive sur tout l'écran au-dessus d'elle.
+    const sections =
+      nav.y + nav.height / 2 > innerHeight / 2
+        ? [new DOMRect(0, 0, innerWidth, nav.y)]
+        : all('[data-tile], .app-shell__section').map((element) => element.getBoundingClientRect());
+    const windows = [nav, ...sections].flatMap(({ left, top, right, bottom }) => {
       const clipped = {
         x: Math.max(left, 0),
         y: Math.max(top, 0),

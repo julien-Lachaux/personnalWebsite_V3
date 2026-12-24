@@ -233,7 +233,7 @@ describe('planPreloader : mobile (planche 390)', () => {
       null,
       null,
       { x: 0, y: 713, width: 390, height: 131 },
-      { x: 16, y: 60, width: 358, height: 784 },
+      { x: 0, y: 0, width: 390, height: 713 },
       null,
     ]);
   });

@@ -343,6 +343,7 @@ function sectionClass(id: SectionId): Record<string, boolean> {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .app-shell__body {
@@ -380,8 +381,12 @@ function sectionClass(id: SectionId): Record<string, boolean> {
     display: none;
   }
 
+  /* D89 : repère des éléments en `position: absolute` (textes masqués), qui sinon allongent la page ;
+     au bout d'une section, rien ne passe à la page (ni défilement ni rebond). */
   .app-shell__main {
+    position: relative;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 1.25rem var(--mobile-gutter) 2rem;
   }
 
@@ -446,6 +451,24 @@ function sectionClass(id: SectionId): Record<string, boolean> {
     font-weight: var(--font-weight-bold);
     letter-spacing: -0.02em;
     line-height: 1.1;
+  }
+}
+
+/* D89 : sans `dvh` (vieux navigateurs), aucune hauteur ne suit la barre d'adresse : la coquille est fixée
+   aux quatre bords de l'écran, sauf en fenêtre basse, où la page défile. */
+@supports not (height: 100dvh) {
+  @media (max-width: 1023px) {
+    .app-shell {
+      position: fixed;
+      inset: 0;
+      height: auto;
+    }
+  }
+
+  @media (max-width: 1023px) and (max-height: 30rem) {
+    .app-shell {
+      position: static;
+    }
   }
 }
 
