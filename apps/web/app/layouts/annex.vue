@@ -38,6 +38,7 @@ const localePath = useLocalePath();
 
 <style scoped>
 .annex-layout {
+  min-height: 100vh;
   min-height: 100dvh;
   background-color: var(--bg);
   color: var(--text);
