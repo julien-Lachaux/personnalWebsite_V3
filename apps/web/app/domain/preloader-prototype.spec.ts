@@ -138,7 +138,7 @@ describe('plan calé sur les maquettes', () => {
       ['window', null],
       ['ai', null],
       ['nav', { x: 0, y: 713, width: 390, height: 131 }],
-      ['window', open],
+      ['window', { x: 0, y: 0, width: 390, height: 713 }],
       ['window', null],
     ]);
     const jumps = plan.squares.map((square) => square.jump);
@@ -162,7 +162,7 @@ describe('plan calé sur les maquettes', () => {
       ['window', null],
       ['window', null],
       ['nav', { x: 0, y: 713, width: 390, height: 131 }],
-      ['ai', open],
+      ['ai', { x: 0, y: 0, width: 390, height: 713 }],
       ['window', null],
     ]);
   });

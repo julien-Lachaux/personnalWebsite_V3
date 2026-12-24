@@ -70,10 +70,7 @@ const neon: Animation[] = [];
 let observer: MutationObserver | null = null;
 let stopped = false;
 
-function rectOf(element: Element): Rect {
-  const { x, y, width, height } = element.getBoundingClientRect();
-  return { x, y, width, height };
-}
+const rectOf = (element: Element): Rect => element.getBoundingClientRect();
 
 /** Boîte mise en page d'un élément de la surcouche, indépendante de ses transformations. */
 function boxOf(element: HTMLElement): Rect {
