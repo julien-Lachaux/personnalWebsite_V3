@@ -70,8 +70,9 @@ const dialog = (): HTMLElement | null => query('[role="dialog"]');
 const overlay = (): HTMLElement | null => query('.contact-fold');
 const row = (channel: string): HTMLElement => query(`[data-contact-block="${channel}"]`)!;
 const status = (): string => query('[role="status"]')!.textContent.trim();
-/** Coche de la copie. */
+/** Coche de la copie, et icône de copie au repos. */
 const CHECK = 'M5 12.5l4.5 4.5L19 7.5';
+const COPY = 'M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2';
 const word = (channel: string): Element | null => row(channel).querySelector('.contact__word');
 const icons = (channel: string): (string | null)[] =>
   [...row(channel).querySelectorAll('.contact__hint path')].map((path) => path.getAttribute('d'));
@@ -320,9 +321,13 @@ describe('copie', () => {
         text: row(channel).textContent,
         name: row(channel).getAttribute('aria-label'),
       };
-      const restIcons = icons(channel);
-      expect(word(channel)!.textContent).toBe('Copier');
-      expect(restIcons).not.toContain(CHECK);
+      const expectResting = (): void => {
+        expect(row(channel).textContent).not.toMatch(/Copié|Copier/);
+        expect(word(channel)).toBeNull();
+        expect(icons(channel)).toEqual([COPY]);
+      };
+      expectResting();
+      expect(word('linkedin')!.textContent).toBe('Ouvrir');
       expect(rest.name).toContain(value);
 
       row(channel).click();
@@ -345,7 +350,7 @@ describe('copie', () => {
       vi.advanceTimersByTime(1);
       await settle();
       expect(row(channel).textContent).toBe(rest.text);
-      expect(icons(channel)).toEqual(restIcons);
+      expectResting();
       expect(row(channel).classList).not.toContain('contact__row--copied');
       expect(status()).toBe('');
     },

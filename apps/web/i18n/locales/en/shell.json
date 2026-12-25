@@ -26,7 +26,6 @@
       "close": "Close and return to the CV",
       "intro": "Pick whichever channel suits you, I reply quickly.",
       "open": "Open",
-      "copy": "Copy",
       "failed": "Copy failed: select the value below.",
       "manual": "Value to copy",
       "linkedin": {

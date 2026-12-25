@@ -17,6 +17,8 @@ import {
 
 const EMAIL = 'contact@example.org';
 const PHONE = '+33 6 00 00 00 00';
+/** Icône de copie, au repos. */
+const COPY_ICON = 'M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2';
 const BUTTON = { '/': 'Me contacter', '/en': 'Contact me' } as const;
 const NAME = { '/': 'Me contacter', '/en': 'Contact me' } as const;
 /** Jalons de l'animation (ms), `domain/contact-fold.ts`. */
@@ -284,7 +286,7 @@ test.describe('contenu', () => {
       '✓ Numéro copié dans le presse-papiers',
     ],
   ] as const) {
-    test(`copie « ${value} », l’annonce et revient à « Copier »`, async ({ page }) => {
+    test(`copie « ${value} », l’annonce et revient à l’icône de copie`, async ({ page }) => {
       await gotoMounted(page, '/');
       await open(page);
       const line = dialog(page).locator(`[data-contact-block="${channel}"]`);
@@ -298,7 +300,8 @@ test.describe('contenu', () => {
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(value);
       await expect(dialog(page).getByRole('status')).toHaveText('', { timeout: 4000 });
       await expect(line).not.toHaveClass(/contact__row--copied/);
-      await expect(line).toContainText('Copier');
+      await expect(line.locator('.contact__hint path')).toHaveAttribute('d', COPY_ICON);
+      await expect(line).not.toContainText(/Copié|Copier/, { timeout: 1 });
     });
   }
 
@@ -440,11 +443,18 @@ test.describe('axe : états des lignes', () => {
         await open(page, path);
       };
 
+      /** Le mot, visible sur LinkedIn ; aucun sur les lignes à copier (D92). */
+      const expectWord = async (page: Page, channel: string): Promise<void> => {
+        const word = row(page, channel).locator('.contact__word');
+        if (channel === 'linkedin') await expect(word).toHaveCSS('opacity', '1');
+        else await expect(word).toHaveCount(0);
+      };
+
       test(`${path}, thème ${palette.name} : ligne survolée`, async ({ page }) => {
         await show(page);
         for (const channel of CHANNELS) {
           await row(page, channel).hover();
-          await expect(row(page, channel).locator('.contact__word')).toHaveCSS('opacity', '1');
+          await expectWord(page, channel);
           await expectAxeClean(page, `${path} ${palette.name} survol ${channel}`);
         }
       });
@@ -456,7 +466,7 @@ test.describe('axe : états des lignes', () => {
         for (const channel of CHANNELS) {
           await page.keyboard.press('Tab');
           await expect(row(page, channel)).toBeFocused();
-          await expect(row(page, channel).locator('.contact__word')).toHaveCSS('opacity', '1');
+          await expectWord(page, channel);
           await expectAxeClean(page, `${path} ${palette.name} focus ${channel}`);
         }
       });

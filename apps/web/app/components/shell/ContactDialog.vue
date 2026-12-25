@@ -226,17 +226,14 @@ onBeforeUnmount(() => {
               >{{ ' ' }} <span class="contact__value">{{ email }}</span></span
             >{{ ' ' }}
             <span class="contact__hint" aria-hidden="true">
-              <!-- Après une copie, l'icône cochée seule, sans mot (D92). -->
+              <!-- L'icône seule, sans mot, au repos comme après une copie (D92). -->
               <svg v-if="copied === 'email'" viewBox="0 0 24 24" focusable="false">
                 <path d="M5 12.5l4.5 4.5L19 7.5" />
               </svg>
-              <template v-else>
-                <span class="contact__word">{{ t('shell.contact.copy') }}</span>
-                <svg viewBox="0 0 24 24" focusable="false">
-                  <rect x="8" y="8" width="12" height="12" rx="2" />
-                  <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
-                </svg>
-              </template>
+              <svg v-else viewBox="0 0 24 24" focusable="false">
+                <rect x="8" y="8" width="12" height="12" rx="2" />
+                <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+              </svg>
             </span>
           </button>
         </li>
@@ -265,13 +262,10 @@ onBeforeUnmount(() => {
               <svg v-if="copied === 'phone'" viewBox="0 0 24 24" focusable="false">
                 <path d="M5 12.5l4.5 4.5L19 7.5" />
               </svg>
-              <template v-else>
-                <span class="contact__word">{{ t('shell.contact.copy') }}</span>
-                <svg viewBox="0 0 24 24" focusable="false">
-                  <rect x="8" y="8" width="12" height="12" rx="2" />
-                  <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
-                </svg>
-              </template>
+              <svg v-else viewBox="0 0 24 24" focusable="false">
+                <rect x="8" y="8" width="12" height="12" rx="2" />
+                <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+              </svg>
             </span>
           </button>
           <p class="contact__actions">
@@ -480,7 +474,7 @@ onBeforeUnmount(() => {
   color: var(--accent);
 }
 
-/* « Ouvrir » et « Copier » : sans le mot sur mobile. Le mot est posé en haut à droite de la ligne, hors du
+/* « Ouvrir » (LinkedIn) : sans le mot sur mobile. Le mot est posé en haut à droite de la ligne, hors du
    flux (D89) : il ne change ni la valeur ni la hauteur. */
 .contact__word {
   position: absolute;
