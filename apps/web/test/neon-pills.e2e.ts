@@ -9,15 +9,18 @@ import {
 } from './support/e2e.js';
 
 // Pastilles néon (lot 108, décision de Julien du 11 déc. 2026, docs/05 D64) : « senior », « disponible »
-// et le bouton « Explorer ma méthode IA » (mosaïque du bureau seulement : sous 1024 px, l'onglet IA
-// montre la page) portent le néon de « senior » dans leur couleur et une lueur tournante (arc
-// `::before`, halo `::after`), arrêtée sous « réduire les animations » et `prefers-reduced-motion`.
+// et le bouton « Explorer ma méthode IA » de l'aperçu IA (colonne latérale du bureau seulement : sous
+// 1024 px, l'onglet IA montre la page ; sans colonne latérale, l'aperçu est poussé hors zone) portent le
+// néon de « senior » dans leur couleur et une lueur tournante (arc `::before`, halo `::after`), arrêtée
+// sous « réduire les animations » et `prefers-reduced-motion`.
 
 const SELECTORS = {
   senior: '.senior-badge',
   // V8-1, D72 : la pastille de disponibilité est en tête du Profil, plus dans une section Statut.
   status: '#section-profile .status-pill',
-  ai: '#section-ai .ai-tile__button',
+  // D93 : plus de tuile IA (`AiTile`) ; le bouton « Explorer » est celui de l'aperçu IA (D76),
+  // frère du contenu de la tuile : sous `[data-tile="ai"]`, pas sous `#section-ai`.
+  ai: '[data-tile="ai"] [data-preview] .ai-preview__button',
 } as const;
 
 type Pill = keyof typeof SELECTORS;
@@ -38,8 +41,10 @@ async function eachVisiblePill(
   };
   await visit('senior', page.locator(SELECTORS.senior).first());
   await visit('status', page.locator(SELECTORS.status).first());
-  if (!tabsMode(page)) await visit('ai', page.locator(SELECTORS.ai));
-  expect(checked).toEqual(tabsMode(page) ? ['senior', 'status'] : ['senior', 'status', 'ai']);
+  // D93 : l'aperçu IA (et son bouton) n'est visible qu'avec une colonne latérale (fenêtre ≥ 1244 px).
+  const side = !tabsMode(page) && (page.viewportSize()?.width ?? 0) >= 1244;
+  if (side) await visit('ai', page.locator(SELECTORS.ai));
+  expect(checked).toEqual(side ? ['senior', 'status', 'ai'] : ['senior', 'status']);
   return checked;
 }
 

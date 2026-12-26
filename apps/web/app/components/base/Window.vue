@@ -200,7 +200,7 @@ onBeforeUnmount(deactivate);
             <span class="window__cross" aria-hidden="true">×</span>
           </button>
         </div>
-        <div ref="body" class="window__body"><slot /></div>
+        <div ref="body" class="window__body scrollbar"><slot /></div>
       </div>
     </div>
   </Teleport>

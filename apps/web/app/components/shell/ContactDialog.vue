@@ -200,7 +200,6 @@ onBeforeUnmount(() => {
               <span class="contact__value">{{ t('shell.contact.linkedin.value') }}</span></span
             >{{ ' ' }}
             <span class="contact__hint" aria-hidden="true">
-              <span class="contact__word">{{ t('shell.contact.open') }}</span>
               <svg viewBox="0 0 24 24" focusable="false"><path d="M7 17L17 7M8 7h9v9" /></svg>
             </span>
           </a>
@@ -459,10 +458,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 0.375rem;
   color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 600;
 }
 
 .contact__hint svg {
@@ -474,28 +470,8 @@ onBeforeUnmount(() => {
   color: var(--accent);
 }
 
-/* « Ouvrir » (LinkedIn) : sans le mot sur mobile. Le mot est posé en haut à droite de la ligne, hors du
-   flux (D89) : il ne change ni la valeur ni la hauteur. */
-.contact__word {
-  position: absolute;
-  top: 0.125rem;
-  right: 0.25rem;
-  display: none;
-  font-size: var(--font-size-meta);
-  line-height: 1;
-}
-
-/* Bureau : la ligne se soulève, l'icône pivote et le mot arrive de la droite, au survol et au clavier. */
+/* Bureau : la ligne se soulève et l'icône pivote, au survol et au clavier. */
 @media (hover: hover) and (pointer: fine) {
-  .contact__word {
-    display: inline;
-    opacity: 0;
-    transform: translateX(0.5rem);
-    transition:
-      opacity var(--dur-contact-hover) ease,
-      transform var(--dur-contact-hover) var(--ease-contact);
-  }
-
   .contact__row:hover,
   .contact__row:focus-visible {
     border-color: var(--violet);
@@ -512,12 +488,6 @@ onBeforeUnmount(() => {
   .contact__row:hover .contact__icon,
   .contact__row:focus-visible .contact__icon {
     transform: rotate(-8deg) scale(1.1);
-  }
-
-  .contact__row:hover .contact__word,
-  .contact__row:focus-visible .contact__word {
-    opacity: 1;
-    transform: none;
   }
 
   .contact__row:active {

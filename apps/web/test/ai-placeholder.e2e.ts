@@ -91,7 +91,6 @@ const LOCALES = {
     nav: 'Sections',
     aiTab: 'IA',
     expand: /^Agrandir /,
-    collapse: /^Réduire /,
     options: 'Options d’accessibilité',
   },
   en: {
@@ -99,7 +98,6 @@ const LOCALES = {
     nav: 'Sections',
     aiTab: 'AI',
     expand: /^Expand /,
-    collapse: /^Collapse /,
     options: 'Accessibility options',
   },
 } as const;
@@ -169,7 +167,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       ).toBeNull();
     });
 
-    test('tuile : le placeholder tient réduit puis agrandi (bureau), onglet IA (mobile)', async ({
+    test('tuile : le placeholder tient en aperçu puis ouvert (bureau, D93), onglet IA (mobile)', async ({
       page,
     }) => {
       const section = await openAi(page, siteWithoutAi, code);
@@ -183,8 +181,14 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       await expect(tile).toHaveClass(/tile-grid__tile--expanded/);
       await waitForSettledAnimations(page);
       await expect(section.getByText('placeholder', { exact: true })).toBeInViewport({ ratio: 1 });
-      await tile.getByRole('button', { name: locale.collapse }).click();
-      await expect(page.locator('.tile-grid__tile--expanded')).toHaveCount(0);
+      // D93 : la tuile ouverte n'a plus de bouton « Réduire » ; on rouvre le Profil par son onglet.
+      await expect(tile.locator('.tile__toggle')).toHaveCount(0);
+      await page
+        .locator('.top-bar__nav')
+        .getByRole('button', { name: code === 'fr' ? 'Profil' : 'Profile', exact: true })
+        .click();
+      await expect(page.locator('[data-tile="profile"]')).toHaveClass(/tile-grid__tile--expanded/);
+      await expect(page.locator('.tile-grid__tile--expanded')).toHaveCount(1);
     });
 
     for (const palette of PALETTES) {

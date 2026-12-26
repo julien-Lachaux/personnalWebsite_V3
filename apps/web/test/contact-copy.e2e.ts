@@ -2,10 +2,10 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.js';
 
-// D89 : dans la fiche contact.sh, « Ouvrir » (LinkedIn) ne prend aucune place : la valeur garde sa
-// largeur et ses lignes, la ligne sa hauteur, et le mot ne recouvre rien. D92 : les lignes e-mail et
-// téléphone n'ont de mot dans aucun état ; après une copie, l'icône cochée en couleur d'accent, sans
-// rien déplacer.
+// D93 : dans la fiche contact.sh, plus aucun mot « Ouvrir » (même sur LinkedIn) : l'icône seule sur les
+// trois lignes, au repos, au survol et au focus. D92 : après une copie sur e-mail et téléphone, l'icône
+// cochée en couleur d'accent, sans rien déplacer. D89 : rien ne bouge dans aucun état : la valeur garde
+// sa largeur et ses lignes, la ligne sa hauteur.
 
 const PAGES = [
   { path: '/', button: 'Me contacter', words: /Copié|Copier/ },
@@ -46,7 +46,7 @@ async function measure(row: Locator) {
       return [...range.getClientRects()];
     };
     const value = part('.contact__value');
-    // Absent des lignes e-mail et téléphone (D92).
+    // D93 : absent des trois lignes, dans tous les états.
     const word = element.querySelector<HTMLElement>('.contact__word');
     const shown =
       word !== null &&
@@ -129,9 +129,9 @@ for (const [width, height] of SIZES) {
               states.push(back);
             }
             for (const state of states) {
-              // Le mot : toujours sur LinkedIn, jamais sur les lignes à copier.
-              expect(state.word, channel).toBe(channel === 'linkedin');
-              if (channel !== 'linkedin') expect(state.text, channel).not.toMatch(words);
+              // D93 : aucun mot « Ouvrir » nulle part, l'icône seule.
+              expect(state.word, channel).toBe(false);
+              expect(state.text, channel).not.toMatch(words);
               expect(state.sizes, channel).toEqual(rest.sizes);
               expect(state.covered, channel).toEqual([]);
               expect(state.inside, channel).toBe(true);

@@ -77,15 +77,15 @@ async function changeTab(page: Page): Promise<void> {
   await expect(tab).toHaveAttribute('aria-current', 'true');
 }
 
-/** Mosaïque : une tuile agrandie (seul cas où la tabulation est pilotée), Tab jusqu'à la suivante. */
+/** Mosaïque : une section ouverte (D93 : toujours une, le Profil au chargement), Tab jusqu'à la suivante. */
 async function tabThroughMosaic(page: Page): Promise<void> {
+  // D93 : au chargement le Profil est déjà ouvert (sans bouton « Réduire ») ; on ouvre XP.
+  await expect(page.locator('[data-tile="profile"]')).toHaveClass(/tile-grid__tile--expanded/);
   await page
-    .locator('[data-tile="profile"]')
+    .locator('[data-tile="experience"]')
     .getByRole('button', { name: /^(Agrandir|Expand) / })
     .click();
-  await expect(
-    page.locator('[data-tile="profile"]').getByRole('button', { name: /^(Réduire|Collapse) / }),
-  ).toBeFocused();
+  await expect(page.locator('[data-tile="experience"]')).toHaveClass(/tile-grid__tile--expanded/);
   const reached = new Set<string | null>();
   for (let step = 0; step < 60 && reached.size < 2; step += 1) {
     await page.keyboard.press('Tab');

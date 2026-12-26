@@ -1,8 +1,7 @@
 {
   "shell": {
     "nav": {
-      "label": "Sections",
-      "overview": "Overview"
+      "label": "Sections"
     },
     "sections": {
       "profile": "Profile",
@@ -25,7 +24,6 @@
       "label": "Contact me",
       "close": "Close and return to the CV",
       "intro": "Pick whichever channel suits you, I reply quickly.",
-      "open": "Open",
       "failed": "Copy failed: select the value below.",
       "manual": "Value to copy",
       "linkedin": {

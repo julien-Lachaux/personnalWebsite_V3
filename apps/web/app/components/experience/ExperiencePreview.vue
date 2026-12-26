@@ -3,7 +3,7 @@
 // `--violet`, intitulé en gras, employeur en `--accent`), puis « N expériences depuis AAAA » en `--muted`.
 // Tout vient des données (`experiencePreview` de `domain/previews.ts`, appelé par la page d'accueil) :
 // aucun nombre écrit ici. Aucune interaction : ni filtre, ni lien, ni bouton, rien de focalisable ; la
-// tuile s'agrandit par le bouton de sa barre de titre.
+// section s'ouvre par le bouton de sa barre de titre (D93).
 import { useI18n } from '#imports';
 
 import { positionYears, type ExperiencePreview } from '../../domain/previews.js';

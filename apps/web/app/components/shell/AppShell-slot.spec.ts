@@ -8,10 +8,10 @@ import { type SectionSlotProps } from '../../composables/shell/sections.js';
 import { MOSAIC_QUERY } from '../../composables/shell/useShellMode.js';
 import AppShell from './AppShell.vue';
 
-// Slot de chaque section (L105-01) : la coquille dit à la section si elle est agrandie (tuile agrandie
-// ou onglet : version complète) ou dans la colonne latérale, et lui donne `open`, qui agrandit sa tuile
-// (bureau, focus sur son contenu) ou active son onglet (mobile, tablette). Titre visible de l'onglet
-// IA (SPEC v7 § 3.1). Largeur simulée par `matchMedia`.
+// Slot de chaque section (D93) : toujours le contenu complet, sans `expanded`, `side` ni `premount` ; la
+// coquille donne seulement `open`, qui ouvre la section (bureau : section ouverte et focus sur son
+// contenu ; mobile, tablette : onglet activé). Titre visible de l'onglet IA (SPEC v7 § 3.1). Largeur
+// simulée par `matchMedia`.
 
 const PLACEHOLDER = 'contact@example.org';
 const SECTIONS = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
@@ -42,21 +42,13 @@ async function mountShell(): Promise<VueWrapper> {
       SECTIONS.map((id) => [
         id,
         (props: SectionSlotProps) =>
-          h(
-            'button',
-            { type: 'button', class: `ouvrir-${id}`, onClick: props.open },
-            `${String(props.expanded)}|${String(props.side)}`,
-          ),
+          h('button', { type: 'button', class: `ouvrir-${id}`, onClick: props.open }, id),
       ]),
     ),
   });
   mounted.push(wrapper);
   await nextTick();
   return wrapper;
-}
-
-function state(wrapper: VueWrapper, id: string): string {
-  return wrapper.get(`.ouvrir-${id}`).text();
 }
 
 beforeEach(() => {
@@ -75,16 +67,15 @@ afterEach(() => {
 });
 
 describe('AppShell : slot des sections au bureau', () => {
-  it('mosaïque : versions courtes ; `open` agrandit la tuile et met le focus sur son contenu', async () => {
+  it('D93 : au chargement le Profil est la section ouverte ; `open` ouvre une section et met le focus sur son contenu', async () => {
     width(true);
     const wrapper = await mountShell();
-    for (const id of SECTIONS) expect(state(wrapper, id)).toBe('false|false');
+    expect(wrapper.get('[data-tile="profile"]').classes()).toContain('tile-grid__tile--expanded');
 
     await wrapper.get('.ouvrir-ai').trigger('click');
     await nextTick();
     await nextTick();
 
-    expect(state(wrapper, 'ai')).toBe('true|false');
     expect(wrapper.get('[data-tile="ai"]').classes()).toContain('tile-grid__tile--expanded');
     expect(wrapper.get('.top-bar__nav [aria-current="true"]').text()).toBe('IA');
     expect(document.activeElement).toBe(wrapper.get('#section-ai').element);
@@ -101,10 +92,9 @@ describe('AppShell : slot des sections au bureau', () => {
 });
 
 describe('AppShell : slot des sections en onglets', () => {
-  it('onglet : version complète ; `open` active l’onglet de la section', async () => {
+  it('`open` active l’onglet de la section', async () => {
     width(false);
     const wrapper = await mountShell();
-    for (const id of SECTIONS) expect(state(wrapper, id)).toBe('true|false');
 
     await wrapper.get('.ouvrir-ai').trigger('click');
 

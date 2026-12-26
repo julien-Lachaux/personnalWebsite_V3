@@ -7,8 +7,9 @@ import { useRuntimeConfig } from '#imports';
 import { MOSAIC_QUERY } from '../../composables/shell/useShellMode.js';
 import AppShell from './AppShell.vue';
 
-// Coquille au bureau (lot F6) : les sections dans les tuiles de la mosaïque, agrandir et réduire par le
-// bouton d'une tuile ou par la barre du haut, focus. La largeur est simulée par `matchMedia`.
+// Coquille au bureau (lot F6, D93) : les sections dans les tuiles de la mosaïque, toujours une section
+// ouverte (le Profil au chargement), ouverte par le bouton d'une tuile latérale, un onglet de la barre du
+// haut ou `openSection`, avec le focus sur son contenu. La largeur est simulée par `matchMedia`.
 
 const PLACEHOLDER = 'contact@example.org';
 const SECTIONS = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
@@ -79,40 +80,58 @@ describe('AppShell : mosaïque', () => {
     }
   });
 
-  it('le bouton d’une tuile l’agrandit (onglet courant de la barre du haut) puis la réduit ; le focus reste sur le bouton', async () => {
+  it('au chargement, le Profil est la section ouverte (D93) : onglet courant et tuile ouverte', async () => {
     const wrapper = await mountShell();
-    const button = wrapper.get('[data-tile="ai"] .tile__toggle');
-    (button.element as HTMLElement).focus();
 
-    await button.trigger('click');
-    expect(topTabs(wrapper)[4]!.attributes('aria-current')).toBe('true');
-    expect(topTabs(wrapper)[0]!.attributes('aria-current')).toBeUndefined();
-    expect(wrapper.get('[data-tile="ai"]').classes()).toContain('tile-grid__tile--expanded');
-    expect(button.attributes('aria-label')).toBe('Réduire IA');
-    expect(document.activeElement).toBe(button.element);
-
-    await button.trigger('click');
     expect(topTabs(wrapper)[0]!.attributes('aria-current')).toBe('true');
-    expect(wrapper.find('.tile-grid__tile--expanded').exists()).toBe(false);
-    expect(document.activeElement).toBe(button.element);
+    expect(
+      topTabs(wrapper)
+        .slice(1)
+        .every((tab) => tab.attributes('aria-current') === undefined),
+    ).toBe(true);
+    expect(wrapper.get('[data-tile="profile"]').classes()).toContain('tile-grid__tile--expanded');
+    // La tuile ouverte n'a plus de bouton (rien à réduire) ; les quatre autres en ont un.
+    expect(wrapper.find('[data-tile="profile"] .tile__toggle').exists()).toBe(false);
+    for (const id of SECTIONS.slice(1)) {
+      expect(wrapper.find(`[data-tile="${id}"] .tile__toggle`).exists()).toBe(true);
+    }
   });
 
-  it('agrandir une autre tuile remplace la tuile agrandie', async () => {
+  it('le bouton d’une tuile latérale l’ouvre (onglet courant de la barre du haut), focus sur son contenu', async () => {
+    const wrapper = await mountShell();
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    const button = wrapper.get('[data-tile="ai"] .tile__toggle');
+
+    await button.trigger('click');
+    await nextTick();
+
+    // L'IA est l'onglet d'indice 3 (Profil, XP, Projets, IA, Recos).
+    expect(topTabs(wrapper)[3]!.attributes('aria-current')).toBe('true');
+    expect(topTabs(wrapper)[0]!.attributes('aria-current')).toBeUndefined();
+    expect(wrapper.get('[data-tile="ai"]').classes()).toContain('tile-grid__tile--expanded');
+    // Le bouton activé a disparu : la tuile ouverte n'en a plus (D93).
+    expect(wrapper.find('[data-tile="ai"] .tile__toggle').exists()).toBe(false);
+    // Le focus va sur le contenu de la section ouverte, sans défilement.
+    expect(document.activeElement).toBe(wrapper.get('#section-ai').element);
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
+  it('ouvrir une autre section remplace la section ouverte', async () => {
     const wrapper = await mountShell();
 
     await wrapper.get('[data-tile="ai"] .tile__toggle').trigger('click');
-    await wrapper.get('[data-tile="profile"] .tile__toggle').trigger('click');
+    await wrapper.get('[data-tile="projects"] .tile__toggle').trigger('click');
 
     expect(
       wrapper.findAll('.tile-grid__tile--expanded').map((tile) => tile.attributes('data-tile')),
-    ).toEqual(['profile']);
+    ).toEqual(['projects']);
   });
 
-  it('onglet de la barre du haut : agrandit la tuile, focus sur son contenu sans défilement', async () => {
+  it('onglet de la barre du haut : ouvre la section, focus sur son contenu sans défilement', async () => {
     const wrapper = await mountShell();
     const focus = vi.spyOn(HTMLElement.prototype, 'focus');
 
-    await topTabs(wrapper)[5]!.trigger('click');
+    await topTabs(wrapper)[4]!.trigger('click');
     await nextTick();
 
     const content = wrapper.get('#section-recommendations');
@@ -122,8 +141,11 @@ describe('AppShell : mosaïque', () => {
       'tile-grid__tile--expanded',
     );
 
+    // Onglet Profil : la section ouverte redevient le Profil (jamais de vue d'ensemble, D93).
     await topTabs(wrapper)[0]!.trigger('click');
-    expect(wrapper.find('.tile-grid__tile--expanded').exists()).toBe(false);
+    await nextTick();
+    expect(wrapper.get('[data-tile="profile"]').classes()).toContain('tile-grid__tile--expanded');
+    expect(wrapper.findAll('.tile-grid__tile--expanded')).toHaveLength(1);
   });
 
   it('retour sous 1024 px : les sections reprennent leur place d’onglet', async () => {

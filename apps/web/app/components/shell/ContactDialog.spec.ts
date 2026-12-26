@@ -304,6 +304,20 @@ describe('contenu', () => {
     expect(query('[data-contact-block="linkedin"]')).toBeNull();
     expect(row('email')).not.toBeNull();
   });
+
+  it('D93 : aucun `.contact__word` dans la fiche, l’icône seule sur les trois lignes (nom accessible inchangé)', async () => {
+    await mountHost();
+    await open();
+
+    expect(query('.contact__word')).toBeNull();
+    for (const channel of ['linkedin', 'email', 'phone']) {
+      expect(word(channel)).toBeNull();
+      expect(row(channel).textContent).not.toMatch(/Ouvrir|Open/);
+    }
+    expect(row('linkedin').getAttribute('aria-label')).toBe(
+      'LinkedIn : Mon profil LinkedIn, ouvrir (nouvel onglet)',
+    );
+  });
 });
 
 describe('copie', () => {
@@ -327,7 +341,9 @@ describe('copie', () => {
         expect(icons(channel)).toEqual([COPY]);
       };
       expectResting();
-      expect(word('linkedin')!.textContent).toBe('Ouvrir');
+      // D93 : plus aucun `.contact__word`, même sur LinkedIn ; l'icône seule.
+      expect(word('linkedin')).toBeNull();
+      expect(icons('linkedin')).toEqual(['M7 17L17 7M8 7h9v9']);
       expect(rest.name).toContain(value);
 
       row(channel).click();

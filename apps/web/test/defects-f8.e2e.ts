@@ -54,6 +54,12 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
           .getByRole('navigation', { name: locale.nav })
           .getByRole('button', { name: locale.recos, exact: true })
           .click();
+      } else {
+        // D93 : au bureau, Recos s'ouvre par son onglet de la barre du haut (Profil ouvert à l'arrivée).
+        await page
+          .locator('.top-bar__nav')
+          .getByRole('button', { name: locale.recos, exact: true })
+          .click();
       }
       const link = page
         .locator('#section-recommendations')

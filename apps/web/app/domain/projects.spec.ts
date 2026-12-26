@@ -1,25 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { groupProjects, joinNames } from './projects.js';
+import { groupProjects } from './projects.js';
 
-describe('joinNames', () => {
-  it('énumère les noms en français (« A, B et C »)', () => {
-    expect(joinNames(['A', 'B', 'C'], 'fr')).toBe('A, B et C');
-    expect(joinNames(['A', 'B'], 'fr')).toBe('A et B');
-  });
-
-  it('énumère les noms en anglais (« A, B and C »)', () => {
-    expect(joinNames(['A', 'B', 'C'], 'en')).toBe('A, B and C');
-    expect(joinNames(['A', 'B'], 'en')).toBe('A and B');
-  });
-
-  it('rend le nom seul, ou la chaîne vide', () => {
-    expect(joinNames(['A'], 'fr')).toBe('A');
-    expect(joinNames(['A'], 'en')).toBe('A');
-    expect(joinNames([], 'fr')).toBe('');
-    expect(joinNames([], 'en')).toBe('');
-  });
-});
+// D93 : `joinNames` n'existe plus (servait la ligne « Et N projets terminés » de `ProjectsTile`).
 
 describe('groupProjects', () => {
   const projects = [

@@ -3,7 +3,7 @@
 // sa légende (auteur en gras, fonction), puis « N recommandations publiées sur LinkedIn » en `--violet`.
 // La citation est choisie par une donnée (`previewQuote` de `domain/previews.ts`, appelé par la page
 // d'accueil) ; elle garde sa langue d'origine (`lang` de la recommandation, `fr` même sur la page `en`).
-// Le nombre est celui des recommandations publiées. Aucun lien : la tuile s'agrandit par le bouton de
+// Le nombre est celui des recommandations publiées. Aucun lien : la section s'ouvre par le bouton de
 // sa barre de titre, et le lien LinkedIn est dans la section.
 import { useI18n } from '#imports';
 

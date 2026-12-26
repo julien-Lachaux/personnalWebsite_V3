@@ -3,7 +3,7 @@
 // pastille « senior » sur une ligne centrée (36 px), puis les accroches en `--violet` sur une ligne. Tout
 // vient de la vue (`ProfileView`, `StatusView.availability`) : le titre « Ingénieur en IA » et le
 // sous-titre des planches v8 viendront des données (D75), rien n'est écrit ici. Aucun lien : la tuile
-// s'agrandit par le bouton de sa barre de titre.
+// s'ouvre par le bouton de sa barre de titre (D93).
 import { computed } from 'vue';
 
 import { type ProfileView } from '../../data/cv-view.js';

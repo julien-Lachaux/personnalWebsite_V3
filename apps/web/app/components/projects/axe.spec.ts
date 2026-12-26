@@ -10,7 +10,6 @@ import { cvFr } from '../../data/fixtures/cv.fr.js';
 import { mapCv } from '../../data/map-cv.js';
 import ProjectCard from './ProjectCard.vue';
 import ProjectsSection from './ProjectsSection.vue';
-import ProjectsTile from './ProjectsTile.vue';
 
 // Contrôle axe (WCAG 2.2 AA) de la section Projets montée seule, dans le DOM de test, même méthode
 // que `components/experience/axe.spec.ts` : axe-core vient de `@axe-core/playwright`. Le DOM de test
@@ -84,12 +83,7 @@ describe('axe sur la section Projets', () => {
 
   for (const route of ['/', '/en'] as const) {
     describe(`langue ${route}`, () => {
-      it('tuile en mosaïque : cartes, ligne des terminés, bouton', async () => {
-        const host = await mountWithProjects(ProjectsTile, route);
-
-        expect(await violationsIn(host)).toEqual([]);
-      });
-
+      // D93 : plus de `ProjectsTile` (tuile en mosaïque supprimée), la section montre la liste complète.
       it('liste complète : deux groupes, dépliants repliés', async () => {
         const host = await mountWithProjects(ProjectsSection, route);
 

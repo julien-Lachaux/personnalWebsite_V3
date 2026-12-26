@@ -1,16 +1,15 @@
 <script setup lang="ts">
-// Tuile (ticket F1-05, SPEC § 4) : fenêtre de la mosaïque, barre de titre lilas `>_ fichier`, bouton
-// agrandir / réduire, corps. Le placement (position, taille, ordre d'empilement, animation 550 ms) est
-// celui de `TileGrid` (F6) : il se pose sur la tuile par `style` / `class` (attributs transmis à la
-// racine) avec `--dur-tile` et `--ease-tile`.
+// Tuile (ticket F1-05, SPEC § 4, D93) : fenêtre du bureau, barre de titre lilas `>_ fichier`, bouton
+// « Agrandir » sur les tuiles fermées et corps. La section ouverte n'a plus de bouton : il n'y a plus
+// rien à réduire. Le placement (position, taille, ordre d'empilement, animation 550 ms) est celui de
+// `TileGrid` : il se pose sur la tuile par `style` / `class` (attributs transmis à la racine).
 //
 // - Racine `<section>` nommée par `label` (« Profil », « Expérience »…). Le corps est un groupe nommé
 //   par le titre ; quand il peut défiler (`scrollable`, défaut) il est atteignable au clavier
-//   (`tabindex="0"`). `scrollable: false` (XP, dont la liste défile seule) rogne sans
-//   défilement ni arrêt de tabulation.
-// - Bouton agrandir / réduire : `expandLabel` / `collapseLabel` (noms accessibles, déjà traduits,
-//   ex. « Agrandir Profil » / « Réduire Profil ») selon `expanded` ; l'événement `toggle` demande le
-//   changement d'état, la tuile n'en garde aucun.
+//   (`tabindex="0"`) et porte la barre de défilement globale. `scrollable: false` (XP, aperçus rognés)
+//   rogne sans défilement ni arrêt de tabulation.
+// - Bouton d'ouverture : `expandLabel` (nom accessible déjà traduit, ex. « Agrandir Profil ») et
+//   événement `expand` ; la tuile n'en garde aucun état.
 // - `pushedOut` (tuile sortie de la zone) : `inert` + `aria-hidden="true"` ; le masquage visuel
 //   (`visibility: hidden` différé de 550 ms) est posé par TileGrid.
 //
@@ -31,14 +30,13 @@ withDefaults(
     label: string;
     expanded?: boolean;
     expandLabel: string;
-    collapseLabel: string;
     pushedOut?: boolean;
     scrollable?: boolean;
   }>(),
   { expanded: false, pushedOut: false, scrollable: true },
 );
 
-const emit = defineEmits<{ toggle: [] }>();
+const emit = defineEmits<{ expand: [] }>();
 
 const titleId = useId();
 </script>
@@ -54,27 +52,13 @@ const titleId = useId();
       <span class="tile__prompt" aria-hidden="true">&gt;_</span>
       <span :id="titleId" class="tile__title">{{ title }}</span>
       <button
+        v-if="!expanded"
         type="button"
         class="tile__toggle"
-        :aria-label="expanded ? collapseLabel : expandLabel"
-        @click="emit('toggle')"
+        :aria-label="expandLabel"
+        @click="emit('expand')"
       >
         <svg
-          v-if="expanded"
-          aria-hidden="true"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M20 10h-6V4M4 14h6v6M14 10l6-6M10 14l-6 6" />
-        </svg>
-        <svg
-          v-else
           aria-hidden="true"
           width="16"
           height="16"
@@ -91,7 +75,7 @@ const titleId = useId();
     </div>
     <div
       class="tile__body"
-      :class="{ 'tile__body--scroll': scrollable }"
+      :class="{ 'tile__body--scroll': scrollable, scrollbar: scrollable }"
       role="group"
       :aria-labelledby="titleId"
       :tabindex="scrollable ? 0 : undefined"
@@ -161,8 +145,6 @@ const titleId = useId();
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  scrollbar-color: var(--line) transparent;
-  scrollbar-width: thin;
 }
 
 .tile__body--scroll {

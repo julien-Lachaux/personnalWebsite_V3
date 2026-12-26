@@ -77,9 +77,10 @@ describe('durées des animations du Statut et de l’IA', () => {
 
   it('les composants les utilisent, sans durée écrite en dur dans leurs animations', () => {
     const diagram = declarations(style('components/ai/AiDiagram.vue'));
-    const tile = declarations(style('components/ai/AiTile.vue'));
+    // D93 : AiTile supprimé, le bouton « Explorer » et sa flèche sont ceux de l'aperçu IA.
+    const preview = declarations(style('components/ai/AiPreview.vue'));
     const pill = declarations(style('components/status/StatusPill.vue'));
-    const animations = [diagram, tile, pill].flatMap((blocks) =>
+    const animations = [diagram, preview, pill].flatMap((blocks) =>
       Object.values(blocks).flatMap((block) =>
         ['animation', 'animation-duration', 'animation-delay']
           .map((prop) => block[prop])

@@ -12,8 +12,9 @@ import { MOSAIC_QUERY } from '../../composables/shell/useShellMode.js';
 import AppShell from './AppShell.vue';
 
 // Changement de langue (WCAG 3.2.2) : la page de l'autre langue est une autre route, montée à neuf. La
-// coquille garde sa vue (tuile agrandie au bureau, onglet sous 1024 px) et la nouvelle coquille la reprend
-// après un changement de langue seulement ; sinon elle part de la vue d'ensemble et de l'onglet Profil.
+// coquille garde sa vue (section ouverte au bureau, onglet sous 1024 px) et la nouvelle coquille la reprend
+// après un changement de langue seulement ; sinon elle part du Profil ouvert (D93 : toujours une section
+// ouverte) et de l'onglet Profil.
 
 const PLACEHOLDER = 'contact@example.org';
 const SECTIONS = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
@@ -87,25 +88,24 @@ describe('AppShell : vue gardée au changement de langue', () => {
     expect(after.get('#section-ai').classes()).toContain('app-shell__section--current');
   });
 
-  it('sans changement de langue, une nouvelle coquille part de la vue d’ensemble et du Profil', async () => {
+  it('sans changement de langue, une nouvelle coquille part du Profil ouvert (D93)', async () => {
     width(true);
     const before = await mountShell();
     await before.get('[data-tile="ai"] .tile__toggle').trigger('click');
 
     const after = await mountShell();
 
-    expect(after.find('.tile-grid__tile--expanded').exists()).toBe(false);
-    expect(after.find('.tile-grid--overview').exists()).toBe(true);
+    expect(after.get('[data-tile="profile"]').classes()).toContain('tile-grid__tile--expanded');
+    expect(after.find('.tile-grid--overview').exists()).toBe(false);
   });
 
-  it('la vue reprise est la dernière : réduire la tuile avant de changer de langue rend la vue d’ensemble', async () => {
+  it('la vue reprise est la dernière section ouverte (D93 : plus de retour à la vue d’ensemble)', async () => {
     width(true);
     const before = await mountShell();
-    const toggle = before.get('[data-tile="ai"] .tile__toggle');
-    await toggle.trigger('click');
-    await toggle.trigger('click');
+    await before.get('[data-tile="ai"] .tile__toggle').trigger('click');
+    await before.get('[data-tile="projects"] .tile__toggle').trigger('click');
     useLocaleSwitch().start();
 
-    expect(useLocaleSwitch().takeView()).toEqual({ active: null, tab: 'profile' });
+    expect(useLocaleSwitch().takeView()).toEqual({ active: 'projects', tab: 'profile' });
   });
 });

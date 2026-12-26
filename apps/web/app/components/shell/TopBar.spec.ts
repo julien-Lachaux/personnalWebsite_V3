@@ -6,13 +6,16 @@ import { useRuntimeConfig } from '#imports';
 import type { SectionId } from '../../composables/shell/sections.js';
 import TopBar from './TopBar.vue';
 
+// D93 : plus de bouton « Vue d'ensemble » — il y a toujours une section ouverte (`active` n'est
+// jamais nul), et l'onglet de la section ouverte porte `aria-current="true"`.
+
 // Adresse de test : un placeholder, jamais une vraie adresse (SPEC § 11).
 const PLACEHOLDER = 'contact@example.org';
 const MAILTO = `mailto:${PLACEHOLDER}?subject=${encodeURIComponent('Prise de contact depuis votre site')}`;
 
 let original = '';
 
-async function mountBar(active: SectionId | null, route = '/'): Promise<VueWrapper> {
+async function mountBar(active: SectionId, route = '/'): Promise<VueWrapper> {
   return mountSuspended(TopBar, {
     route,
     props: { active, cvPath: '/cv/exemple.pdf', declarationUrl: '/accessibilite' },
@@ -30,7 +33,7 @@ afterEach(() => {
 
 describe('TopBar : structure', () => {
   it('est l’en-tête de la page, avec le nom du site (l’invite >_ est décorative)', async () => {
-    const wrapper = await mountBar(null);
+    const wrapper = await mountBar('profile');
 
     expect(wrapper.get('header').element.tagName).toBe('HEADER');
     const brand = wrapper.get('.top-bar__brand');
@@ -38,15 +41,14 @@ describe('TopBar : structure', () => {
     expect(brand.text()).toBe('>_ julien-lachaux');
   });
 
-  it('contient la navigation « Sections » : vue d’ensemble puis Profil, XP, Projets, IA, Recos (D73 ; Projets, D74)', async () => {
-    const wrapper = await mountBar(null);
+  it('contient la navigation « Sections » : Profil, XP, Projets, IA, Recos (D73, D74 ; D93 : plus de « Vue d’ensemble »)', async () => {
+    const wrapper = await mountBar('profile');
 
     const nav = wrapper.get('nav');
     expect(nav.attributes('aria-label')).toBe('Sections');
     const buttons = nav.findAll('button');
-    expect(buttons).toHaveLength(6);
-    expect(buttons[0]!.attributes('aria-label')).toBe('Vue d’ensemble');
-    expect(buttons.slice(1).map((button) => button.text())).toEqual([
+    expect(buttons).toHaveLength(5);
+    expect(buttons.map((button) => button.text())).toEqual([
       'Profil',
       'XP',
       'Projets',
@@ -54,30 +56,20 @@ describe('TopBar : structure', () => {
       'Recos',
     ]);
     expect(buttons.every((button) => button.attributes('type') === 'button')).toBe(true);
+    // Aucun bouton nommé « Vue d'ensemble » (D93).
+    expect(buttons.every((button) => button.attributes('aria-label') === undefined)).toBe(true);
   });
 
   it('nomme la section de chaque onglet (couleur de section de l’onglet actif)', async () => {
     const wrapper = await mountBar('ai');
 
     expect(
-      wrapper
-        .findAll('nav button')
-        .slice(1)
-        .map((button) => button.attributes('data-section')),
+      wrapper.findAll('nav button').map((button) => button.attributes('data-section')),
     ).toEqual(['profile', 'experience', 'projects', 'ai', 'recommendations']);
-    expect(wrapper.get('nav button').attributes('data-section')).toBeUndefined();
-  });
-
-  it('a une icône décorative pour la vue d’ensemble, nommée par le bouton', async () => {
-    const wrapper = await mountBar(null);
-
-    const overview = wrapper.get('nav button');
-    expect(overview.get('svg').attributes('aria-hidden')).toBe('true');
-    expect(overview.text()).toBe('');
   });
 
   it('propose les deux actions : Me contacter (mailto:) et CV PDF', async () => {
-    const wrapper = await mountBar(null);
+    const wrapper = await mountBar('profile');
 
     const actions = wrapper.get('.top-bar__actions');
     const contact = actions.get('a.base-button');
@@ -89,7 +81,7 @@ describe('TopBar : structure', () => {
   });
 
   it('range nom, navigation, actions puis langue, accessibilité et thème (D43)', async () => {
-    const wrapper = await mountBar(null);
+    const wrapper = await mountBar('profile');
 
     const order = [
       wrapper.get('.top-bar__brand').element,
@@ -107,7 +99,7 @@ describe('TopBar : structure', () => {
   });
 
   it('transmet l’adresse de la déclaration au panneau d’accessibilité', async () => {
-    const wrapper = await mountBar(null);
+    const wrapper = await mountBar('profile');
 
     expect(wrapper.get('a.a11y-panel__link').attributes('href')).toBe('/accessibilite');
   });
@@ -115,7 +107,7 @@ describe('TopBar : structure', () => {
   it('n’affiche pas « Me contacter » tant que l’adresse n’est pas configurée', async () => {
     useRuntimeConfig().public.contactEmail = '';
 
-    const wrapper = await mountBar(null);
+    const wrapper = await mountBar('profile');
 
     expect(
       wrapper
@@ -127,35 +119,29 @@ describe('TopBar : structure', () => {
 });
 
 describe('TopBar : section courante', () => {
-  it('marque la vue d’ensemble quand aucune section n’est agrandie, et elle seule', async () => {
-    const wrapper = await mountBar(null);
-
-    const current = wrapper.findAll('nav [aria-current]');
-    expect(current).toHaveLength(1);
-    expect(current[0]!.attributes('aria-current')).toBe('true');
-    expect(current[0]!.attributes('aria-label')).toBe('Vue d’ensemble');
-  });
-
   it.each([
     ['profile', 'Profil'],
     ['experience', 'XP'],
     ['projects', 'Projets'],
     ['ai', 'IA'],
     ['recommendations', 'Recos'],
-  ] as const)('marque l’onglet %s et lui seul', async (id, label) => {
-    const wrapper = await mountBar(id);
+  ] as const)(
+    'marque l’onglet %s et lui seul (D93 : toujours une section ouverte)',
+    async (id, label) => {
+      const wrapper = await mountBar(id);
 
-    const current = wrapper.findAll('nav [aria-current]');
-    expect(current.map((button) => button.text())).toEqual([label]);
-    expect(current[0]!.attributes('aria-current')).toBe('true');
-  });
+      const current = wrapper.findAll('nav [aria-current]');
+      expect(current.map((button) => button.text())).toEqual([label]);
+      expect(current[0]!.attributes('aria-current')).toBe('true');
+    },
+  );
 });
 
 describe('TopBar : événements', () => {
   it('émet select avec l’identifiant de la section cliquée', async () => {
-    const wrapper = await mountBar(null);
+    const wrapper = await mountBar('profile');
 
-    const tabs = wrapper.findAll('nav button').slice(1);
+    const tabs = wrapper.findAll('nav button');
     for (const tab of tabs) await tab.trigger('click');
 
     expect(wrapper.emitted('select')).toEqual([
@@ -165,16 +151,8 @@ describe('TopBar : événements', () => {
       ['ai'],
       ['recommendations'],
     ]);
+    // Plus d'événement « overview » (D93).
     expect(wrapper.emitted('overview')).toBeUndefined();
-  });
-
-  it('émet overview au clic sur la vue d’ensemble', async () => {
-    const wrapper = await mountBar('ai');
-
-    await wrapper.get('nav button').trigger('click');
-
-    expect(wrapper.emitted('overview')).toEqual([[]]);
-    expect(wrapper.emitted('select')).toBeUndefined();
   });
 });
 
@@ -183,13 +161,13 @@ describe('TopBar : anglais', () => {
     const wrapper = await mountBar('experience', '/en');
 
     expect(wrapper.get('nav').attributes('aria-label')).toBe('Sections');
-    expect(wrapper.get('nav button').attributes('aria-label')).toBe('Overview');
-    expect(
-      wrapper
-        .findAll('nav button')
-        .slice(1)
-        .map((button) => button.text()),
-    ).toEqual(['Profile', 'XP', 'Projects', 'AI', 'Recs']);
+    expect(wrapper.findAll('nav button').map((button) => button.text())).toEqual([
+      'Profile',
+      'XP',
+      'Projects',
+      'AI',
+      'Recs',
+    ]);
     expect(
       wrapper
         .get('.top-bar__actions')

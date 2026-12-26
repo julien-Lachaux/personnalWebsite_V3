@@ -86,8 +86,8 @@ describe('axe sur les composants de la coquille', () => {
 
   for (const route of ['/', '/en']) {
     describe(`langue ${route}`, () => {
-      it('TopBar : vue d’ensemble et section courante', async () => {
-        for (const active of [null, 'experience'] as const) {
+      it('TopBar : Profil au chargement (D93) et autre section courante', async () => {
+        for (const active of ['profile', 'experience'] as const) {
           const { host, wrapper } = await mountInPage(
             () => h(TopBar, { active, ...COMMON }),
             route,

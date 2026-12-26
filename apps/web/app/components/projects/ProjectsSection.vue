@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Section Projets complète (tuile agrandie au bureau, onglet mobile et tablette ; SPEC v8 § V8-3,
+// Section Projets complète (contenu unique au bureau et dans les onglets, D93 ; SPEC v8 § V8-3,
 // carte 155) : chapeau, puis deux groupes « en cours (N) » et « terminés (N) » titrés en `h3`
 // (JetBrains Mono 14 px violet) avec leur effectif, chaque projet en carte (`ProjectCard`). Le titre
 // `h2` de la section vient de la coquille (`AppShell`, visible sur mobile comme celui de l'onglet IA).

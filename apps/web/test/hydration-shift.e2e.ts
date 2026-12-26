@@ -4,57 +4,44 @@ import { computeLayout } from '../app/domain/layout.js';
 import type { Rect, TileId } from '../app/domain/layout-types.js';
 import { expectAxeClean, gotoMounted, waitForSettledAnimations } from './support/e2e.js';
 
-// Saut à l'hydratation (D49, ticket F11-02) : la page générée dessine déjà la mosaïque de la vue
-// d'ensemble, le montage ne fait que poser les positions calculées. À chaque taille d'écran des
-// maquettes, en français et en anglais :
+// Saut à l'hydratation (D49, ticket F11-02, D93) : la page générée dessine déjà la même disposition que
+// montée — toujours une section ouverte, le Profil au chargement — le montage ne fait que poser les
+// positions calculées. À chaque taille d'écran des maquettes, en français et en anglais, dont les seuils
+// 1243 / 1244 px de la colonne latérale :
 // - bureau (≥ 1024 px) : rectangles des tuiles et de leur contenu avant le montage (application
 //   bloquée : seul le script de thème s'exécute) égaux à ceux d'après le montage, et à ceux de
-//   `computeLayout` (la CSS et la mise en page restent d'accord) ; seul écart admis, celui des tuiles à
-//   hauteur de contenu (SPEC v7 § 4.3, v8 § V8-3 et § V8-4 : Profil, IA en 3 colonnes, Projets dans la
-//   colonne centrale ; hauteur du contenu dans la CSS, arrondie au pixel supérieur par la mise en page :
-//   moins de 3 px), de ce qui les suit dans leur colonne (Recos sous l'IA en 3 colonnes ; XP au-dessus
-//   du plafond de Projets dans la colonne centrale, aux deux tailles) ;
-// - sans JavaScript (D49) : la page ne défile pas, chaque tuile défile seule, le bouton « agrandir »
-//   reste sans effet ; barres de titre affichées ; axe WCAG 2.2 AA ;
+//   `computeLayout` avec `expanded: 'profile'` (la CSS et la mise en page restent d'accord) ; seul écart
+//   admis, celui du bas du Profil à la hauteur de son contenu (hauteur du contenu dans la CSS, arrondie
+//   au pixel supérieur par la mise en page : moins de 3 px) ;
+// - sans JavaScript (D49, D93) : la page ne défile pas, les cinq sections restent lisibles (aucune tuile
+//   invisible, chaque tuile montre son contenu complet et défile seule à la place de l'aperçu), le
+//   bouton « agrandir » reste sans effet ; barres de titre affichées ; axe WCAG 2.2 AA ;
 // - mobile et tablette : le Profil avant le montage à la place exacte de l'onglet Profil monté, sans
 //   décor de tuile ni autre section.
 
 const TILES: readonly TileId[] = ['profile', 'experience', 'projects', 'ai', 'recommendations'];
-/** Tuiles à hauteur de contenu dans la vue d'ensemble, mesurées par la mosaïque. */
-const CONTENT_SIZED: readonly TileId[] = ['profile', 'ai', 'projects'];
+/** Tuiles à hauteur de contenu quand elles sont ouvertes, mesurées par la mosaïque. */
+const CONTENT_SIZED: readonly TileId[] = ['profile', 'recommendations'];
 const PATHS = ['/', '/en'] as const;
 /** Écart admis (px) entre deux rectangles qui doivent être égaux (arrondis du moteur). */
 const SAME = 0.02;
-/** Écart admis (px) dû à l'arrondi d'une hauteur de contenu (voir l'en-tête). */
+/** Écart admis (px) dû à l'arrondi de la hauteur de contenu du Profil (voir l'en-tête). */
 const PROFILE_HEIGHT = 3;
+/** Écart admis (px) pour y et hauteur d'un aperçu : strictement inférieur à 1 (arrondi admis, D93). */
+const PREVIEW_ROUNDING = 1;
 
 /**
- * Écart admis sur `key` de la tuile `id` (ou de son contenu) : arrondi d'une hauteur de contenu pour la
- * tuile qui la porte et pour celle qui la suit dans sa colonne (voir l'en-tête), égalité sinon.
+ * Écart admis sur `key` de la tuile `id` (ou de son contenu) : arrondi de la hauteur de contenu du
+ * Profil (section ouverte avant le montage) ; 1 px d'arrondi pour y et hauteur d'un aperçu (colonne
+ * latérale) ; égalité sinon.
  */
-function tolerance(page: Page, id: TileId, key: 'x' | 'y' | 'width' | 'height'): number {
-  const rounded: Partial<Record<TileId, readonly string[]>> = threeColumns(page)
-    ? {
-        profile: ['height'],
-        experience: ['height'],
-        projects: ['y', 'height'],
-        ai: ['height'],
-        recommendations: ['y', 'height'],
-      }
-    : {
-        profile: ['height'],
-        experience: ['height'],
-        projects: ['y', 'height'],
-      };
-  return rounded[id]?.includes(key) === true ? PROFILE_HEIGHT : SAME;
+function tolerance(id: TileId, key: 'x' | 'y' | 'width' | 'height', side = false): number {
+  if (side && (key === 'y' || key === 'height')) return PREVIEW_ROUNDING;
+  return id === 'profile' && key === 'height' ? PROFILE_HEIGHT : SAME;
 }
 
 function desktop(page: Page): boolean {
   return (page.viewportSize()?.width ?? 0) >= 1024;
-}
-
-function threeColumns(page: Page): boolean {
-  return (page.viewportSize()?.width ?? 0) >= 1200;
 }
 
 /**
@@ -118,23 +105,6 @@ async function snapshot(page: Page): Promise<Snapshot> {
     for (const id of measured) {
       const content = grid.querySelector<HTMLElement>(`.tile-grid__content--${id}`)!;
       natural[id] = content.getBoundingClientRect().height;
-      // Bouton « Explorer » de la tuile IA dans le flux (avant le placement, L113-R1) : l'application
-      // l'exclut de la hauteur de contenu et `computeLayout` ajoute sa bande ; on retire son emprise,
-      // écart de la pile flex qui le précède compris (s'il n'est pas le premier enfant).
-      const button = content.querySelector<HTMLElement>('.ai-tile__button');
-      if (button !== null && getComputedStyle(button).position !== 'absolute') {
-        const style = getComputedStyle(button);
-        const parent = button.parentElement!;
-        const gap =
-          parent.firstElementChild === button
-            ? 0
-            : Number.parseFloat(getComputedStyle(parent).rowGap) || 0;
-        natural[id] -=
-          gap +
-          button.getBoundingClientRect().height +
-          Number.parseFloat(style.marginTop) +
-          Number.parseFloat(style.marginBottom);
-      }
     }
     return {
       zone: { width: grid.clientWidth, height: grid.clientHeight },
@@ -145,19 +115,27 @@ async function snapshot(page: Page): Promise<Snapshot> {
   }, CONTENT_SIZED);
 }
 
-function expectSameRect(page: Page, actual: Rect, expected: Rect, id: TileId, label: string): void {
+function expectSameRect(
+  actual: Rect,
+  expected: Rect,
+  id: TileId,
+  label: string,
+  side = false,
+): void {
   for (const key of ['x', 'y', 'width', 'height'] as const) {
     expect(Math.abs(actual[key] - expected[key]), `${label}, ${id} : ${key}`).toBeLessThan(
-      tolerance(page, id, key),
+      tolerance(id, key, side),
     );
   }
 }
 
-// Lot 148 (PW-2) : les projets de 1024, 1280, 1440 et 3440 px sont retirés. Chaque test pose lui-même
-// sa fenêtre, au bureau (2 colonnes à 1024, 3 colonnes dès 1200) comme en mobile et en tablette, au
+// Lot 148 (PW-2) : les anciens projets de taille sont retirés. Chaque test pose lui-même sa fenêtre, au
+// bureau (avec et sans colonne latérale, dont le seuil 1243 / 1244) comme en mobile et en tablette, au
 // lieu de se taire hors de sa plage de tailles.
 const DESKTOP_SIZES = [
   { width: 1024, height: 768 },
+  { width: 1243, height: 768 },
+  { width: 1244, height: 768 },
   { width: 1280, height: 844 },
   { width: 1920, height: 1080 },
 ] as const;
@@ -171,14 +149,14 @@ for (const path of PATHS) {
     test.describe(`${path}, ${size.width} × ${size.height}`, () => {
       test.use({ viewport: size });
 
-      test('bureau : tuiles avant le montage à leur place montée, celle de computeLayout', async ({
+      test('bureau : tuiles avant le montage à leur place montée, celle de computeLayout (Profil ouvert, D93)', async ({
         page,
       }) => {
         await openStatic(page, path);
         const before = await snapshot(page);
         const layout = computeLayout({
           zone: before.zone,
-          expanded: null,
+          expanded: 'profile',
           contentHeight: (id) => {
             const natural = before.natural[id];
             return natural === undefined ? undefined : Math.ceil(natural + 0.5);
@@ -186,12 +164,18 @@ for (const path of PATHS) {
         });
         if (layout.mode !== 'mosaic') throw new Error('mosaïque attendue');
         for (const id of TILES) {
+          if (!layout.tiles[id].visible) {
+            // Poussée hors zone (pas de colonne latérale) : `display: none` avant le montage.
+            expect(before.tiles[id].width, `${id} invisible avant le montage`).toBe(0);
+            continue;
+          }
+          const side = layout.tiles[id].placement === 'side';
           expectSameRect(
-            page,
             before.tiles[id],
             layout.tiles[id].rect,
             id,
             'avant / computeLayout',
+            side,
           );
         }
 
@@ -199,25 +183,97 @@ for (const path of PATHS) {
         const after = await snapshot(page);
         expect(after.zone).toEqual(before.zone);
         for (const id of TILES) {
-          expectSameRect(page, after.tiles[id], before.tiles[id], id, 'après / avant');
+          if (!layout.tiles[id].visible) {
+            // Toujours hors zone après le montage, à la place que computeLayout lui donne.
+            expectSameRect(
+              after.tiles[id],
+              layout.tiles[id].rect,
+              id,
+              'après / computeLayout (poussée)',
+            );
+            continue;
+          }
+          const side = layout.tiles[id].placement === 'side';
+          expectSameRect(after.tiles[id], before.tiles[id], id, 'après / avant', side);
           for (const key of ['x', 'y'] as const) {
             expect(
               Math.abs(after.contents[id][key] - before.contents[id][key]),
               `contenu de ${id} : ${key}`,
-            ).toBeLessThan(tolerance(page, id, key));
+            ).toBeLessThan(tolerance(id, key, side));
           }
         }
       });
 
-      test('bureau sans JavaScript : la page ne défile pas, chaque tuile défile seule, « agrandir » sans effet, axe', async ({
+      test('bureau, page générée (scripts de l’application bloqués) : repli sans data-theme ni data-js, cinq tuiles visibles, axe WCAG 2.2 AA, système clair et sombre', async ({
         page,
       }) => {
         await openStatic(page, path);
+        // Le script de tête a posé data-theme et data-js : on les retire pour tester les replis
+        // `:root:not([data-theme])` (thème du système) et `:root:not([data-js])` (repli sans-JavaScript
+        // de TileGrid, Safari < 17.4 ne connaît pas `scripting: none`).
+        await page.evaluate(() => {
+          document.documentElement.removeAttribute('data-theme');
+          document.documentElement.removeAttribute('data-js');
+        });
+        expect(await page.locator('html').getAttribute('data-theme')).toBeNull();
+        expect(await page.locator('html').getAttribute('data-js')).toBeNull();
+        // Repli :root:not([data-js]) : les cinq tuiles restent visibles, contenus complets affichés.
+        for (const id of TILES) {
+          await expect(page.locator(`[data-tile="${id}"]`), `${id} visible`).toBeVisible();
+        }
+        for (const scheme of ['light', 'dark'] as const) {
+          await page.emulateMedia({ colorScheme: scheme });
+          await expectAxeClean(
+            page,
+            `${path}, page générée sans data-theme/data-js, système ${scheme}`,
+          );
+        }
+      });
+    });
+  }
+
+  // Sans JavaScript : `javaScriptEnabled: false` désactive les scripts de la page, donc
+  // `@media (scripting: none)` s'applique (bloquer les requêtes ne suffit pas : le moteur
+  // exécuterait encore les scripts). `page.evaluate` reste possible ; axe non (il a besoin de
+  // JavaScript) : la même disposition est analysée par le test « page générée » ci-dessus.
+  for (const size of DESKTOP_SIZES) {
+    test.describe(`${path}, ${size.width} × ${size.height}, sans JavaScript`, () => {
+      test.use({ viewport: size, javaScriptEnabled: false });
+
+      test('bureau sans JavaScript (scripting: none) : cinq sections lisibles, tuiles qui défilent seules, clic sans effet, Profil ouvert (D49, D93)', async ({
+        page,
+      }) => {
+        await page.goto(path);
+        await expect(page.locator('.app-shell')).toHaveCount(1);
+        // Aucun script exécuté : la coquille n'a pas de mode, et le script de tête n'a rien posé.
+        await expect(page.locator('.app-shell[data-mode]')).toHaveCount(0);
+        expect(await page.locator('html').getAttribute('data-theme')).toBeNull();
+        expect(await page.locator('html').getAttribute('data-js')).toBeNull();
+
         await expect(page.locator('.top-bar')).toBeVisible();
         await expect(page.locator('.tile__bar:visible')).toHaveCount(TILES.length);
+        // La page générée porte déjà le Profil ouvert (D93) : un seul élément ouvert, le Profil.
+        await expect(page.locator('.tile-grid__tile--expanded')).toHaveCount(1);
+        await expect(page.locator('[data-tile="profile"]')).toHaveClass(
+          /tile-grid__tile--expanded/,
+        );
         expect(
           await page.evaluate(() => document.scrollingElement!.scrollHeight <= window.innerHeight),
         ).toBe(true);
+
+        // scripting: none : aucune tuile invisible, chaque tuile montre son contenu complet (texte
+        // lisible, l'aperçu masqué) et défile seule.
+        await expect(page.locator('h1')).toHaveCount(1);
+        for (const id of TILES) {
+          const section = page.locator(`[data-tile="${id}"] #section-${id}`);
+          await expect(page.locator(`[data-tile="${id}"]`), `${id} visible`).toBeVisible();
+          const box = await section.boundingBox();
+          expect(box?.height ?? 0, `${id} : section rendue`).toBeGreaterThan(40);
+          expect(
+            (await section.innerText()).trim().length,
+            `${id} : texte lisible`,
+          ).toBeGreaterThan(20);
+        }
 
         const before = await snapshot(page);
         for (const id of TILES) {
@@ -236,12 +292,18 @@ for (const path of PATHS) {
           expect(await page.evaluate(() => window.scrollY)).toBe(0);
         }
 
-        await page.locator('[data-tile="profile"] .tile__toggle').click();
+        // Le bouton d'une tuile non ouverte et visible reste sans effet sans JavaScript ; le
+        // Profil reste la seule tuile ouverte.
+        await page.locator('[data-tile="experience"] .tile__toggle').click();
         const after = await snapshot(page);
-        for (const id of TILES) expectSameRect(page, after.tiles[id], before.tiles[id], id, 'clic');
-        await expect(page.locator('.tile-grid__tile--expanded')).toHaveCount(0);
+        for (const id of TILES) expectSameRect(after.tiles[id], before.tiles[id], id, 'clic');
+        await expect(page.locator('.tile-grid__tile--expanded')).toHaveCount(1);
+        await expect(page.locator('[data-tile="profile"]')).toHaveClass(
+          /tile-grid__tile--expanded/,
+        );
 
-        await expectAxeClean(page, `${path} avant le montage`);
+        // Pas d'analyse axe ici : axe a besoin de JavaScript. La même disposition est analysée
+        // avec JavaScript actif (scripts de l'application bloqués) dans le test « page générée ».
       });
     });
   }
@@ -287,11 +349,19 @@ for (const path of PATHS) {
         await openStatic(page, path);
         await expect(page.locator('h1')).toHaveCount(1);
         for (const id of TILES) {
+          // D93 : la page IA complète a son propre h2 (`.ai-page__title`, décision du 15 déc. 2026),
+          // en plus du h2 de la coquille `#titre-<id>` ; on ne compte que celui de la coquille.
           const heading = page.locator(
-            `[data-tile="${id}"] h2:not(:is(.situation, .profile-stack) > h2)`,
+            `[data-tile="${id}"] h2:not(:is(.situation, .profile-stack) > h2):not(.ai-page h2)`,
           );
           await expect(heading, `${id} : un seul h2`).toHaveCount(1);
           await expect(heading, `${id} : titre visible`).toBeVisible();
+          if (id === 'ai') {
+            // Le titre de la page IA est visible une fois dans la tuile IA.
+            const pageTitle = page.locator('[data-tile="ai"] .ai-page__title');
+            await expect(pageTitle).toHaveCount(1);
+            await expect(pageTitle).toBeVisible();
+          }
           const section = page.locator(`[data-tile="${id}"] #section-${id}`);
           const box = await section.boundingBox();
           expect(box?.height ?? 0, `${id} : section rendue`).toBeGreaterThan(40);

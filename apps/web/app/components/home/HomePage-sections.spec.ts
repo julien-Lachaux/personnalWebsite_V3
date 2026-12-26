@@ -88,8 +88,11 @@ describe('page d’accueil : sections branchées (bureau)', () => {
     expect(wrapper.get('#section-recommendations').findAll('figure')).toHaveLength(
       cvFr.recommendations.length,
     );
-    const hook = cvFr.aiOverview!.tile.hook;
-    expect(wrapper.get('#section-ai h3').text()).toBe(`${hook.lead}${hook.emphasis}`);
+    // D93 : la section IA montre la page complète (titre h2 et contenu), pas l'accroche de tuile.
+    const page = cvFr.aiOverview!.page;
+    expect(wrapper.find('#section-ai .ai-page').exists()).toBe(true);
+    expect(wrapper.get('#section-ai .ai-page__title').text()).toContain(page.title.lead);
+    expect(wrapper.get('#section-ai').text()).toContain(page.intro);
   });
 
   it('en anglais : contenu de la fixture anglaise et libellés anglais', async () => {
@@ -101,8 +104,9 @@ describe('page d’accueil : sections branchées (bureau)', () => {
     const experience = wrapper.get('#section-experience');
     expect(experience.findAll('article')).toHaveLength(cvEn.experiences.length);
     expect(experience.get('.experience-section__filter').text()).toContain('filter by tech');
-    const hook = cvEn.aiOverview!.tile.hook;
-    expect(wrapper.get('#section-ai h3').text()).toBe(`${hook.lead}${hook.emphasis}`);
+    const page = cvEn.aiOverview!.page;
+    expect(wrapper.get('#section-ai .ai-page__title').text()).toContain(page.title.lead);
+    expect(wrapper.get('#section-ai').text()).toContain(page.intro);
   });
 
   it('un seul h1 : celui de la coquille, masqué visuellement ; aucun contenu provisoire', async () => {
@@ -113,15 +117,22 @@ describe('page d’accueil : sections branchées (bureau)', () => {
     expect(headings).toHaveLength(1);
     expect(headings[0]!.text()).toBe('Développeur full-stack');
     expect(headings[0]!.classes()).toContain('visually-hidden');
-    // Plus de paragraphe provisoire « 8 expériences », « 3 recommandations » ni titre IA en `p`.
+    // Plus de paragraphe provisoire « 8 expériences », « 3 recommandations ».
     const paragraphs = wrapper.findAll('main p').map((paragraph) => paragraph.text());
     expect(paragraphs).not.toContain('8 expériences');
     expect(paragraphs).not.toContain('3 recommandations');
+    // Ni l'accroche de la tuile IA hors de l'aperçu (D93 : l'aperçu IA, toujours monté, la porte en `p`).
     const hook = cvFr.aiOverview!.tile.hook;
-    expect(paragraphs).not.toContain(`${hook.lead}${hook.emphasis}`);
+    const outsidePreview = wrapper
+      .findAll('main p')
+      .filter((paragraph) => paragraph.element.closest('[data-preview]') === null)
+      .map((paragraph) => paragraph.text());
+    expect(outsidePreview).not.toContain(`${hook.lead}${hook.emphasis}`);
     // Ni le contenu provisoire du Statut (lot 100), remplacé par la section réelle (L105-01).
     expect(wrapper.find('.status-placeholder').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('contenu à venir');
+    // D93 : la section IA n'a plus de version courte (h3 d'accroche de tuile).
+    expect(wrapper.find('#section-ai h3.ai-tile__hook').exists()).toBe(false);
   });
 });
 

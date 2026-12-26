@@ -1,11 +1,11 @@
-// Changement de langue sans perte de contexte (WCAG 3.2.2, 2.4.3) : le lien du sélecteur de langue mène à
-// la même page dans l'autre langue, que Nuxt monte à neuf (autre route). Sans relais, la coquille
-// repartirait de la vue d'ensemble et de l'onglet Profil, et le focus clavier retomberait sur `<body>`.
+// Changement de langue sans perte de contexte (WCAG 3.2.2, 2.4.3, D93) : le lien du sélecteur de langue
+// mène à la même page dans l'autre langue, que Nuxt monte à neuf (autre route). Sans relais, la coquille
+// repartirait de l'onglet Profil et le focus clavier retomberait sur `<body>`.
 //
-// - La coquille recopie sa vue (tuile agrandie, onglet) dans un état de Nuxt (`useState`, partagé entre
+// - La coquille recopie sa vue (section ouverte, onglet) dans un état de Nuxt (`useState`, partagé entre
 //   les deux pages) à chaque changement ; le lien de langue marque le changement (`start`).
 // - La nouvelle coquille reprend cette vue seulement après un changement de langue (`takeView`) : un
-//   chargement ou une autre navigation repart de la vue d'ensemble.
+//   chargement ou une autre navigation repart du Profil.
 // - Le nouveau sélecteur de langue reprend le focus (`takeFocus`), là où il était avant le changement.
 import { useState } from '#imports';
 
@@ -13,8 +13,8 @@ import { type SectionId } from './sections.js';
 
 /** Vue de la coquille gardée d'une langue à l'autre. */
 export interface ShellView {
-  /** Tuile agrandie (bureau) ; `null` : vue d'ensemble. */
-  active: SectionId | null;
+  /** Section ouverte (bureau), le Profil au chargement (D93). */
+  active: SectionId;
   /** Onglet affiché (mobile et tablette). */
   tab: SectionId;
 }

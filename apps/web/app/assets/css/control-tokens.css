@@ -42,12 +42,21 @@
  *   clair, et renforcé          var(--file-line)             var(--ia-line)
  *   sombre (posé ou système)    rgba(189, 176, 242, 0.55)    rgba(255, 165, 82, 0.55)
  *   mesuré : 3,43:1 et 3,38:1 ; en renforcé : 3,61:1 et 3,57:1
+ *
+ * Barres de défilement (D93, 26 déc. 2026) : poignée `--muted`, `--text` au survol, rail discret
+ * `--hair`, 12 px. Les références suivent les quatre palettes ; seul le rail du clair renforcé est
+ * éclairci pour garder un contraste de 3:1 avec la poignée.
  */
 
 :root {
   --line-control: var(--line);
   --border-control: var(--border-width) solid var(--line-control);
   --target-min: 24px;
+  /* Barres de défilement (D93) ; les couleurs suivent le thème et le contraste de la racine. */
+  --scrollbar-size: 12px;
+  --scrollbar-thumb: var(--muted);
+  --scrollbar-thumb-hover: var(--text);
+  --scrollbar-track: var(--hair);
   /* Écart entre deux paragraphes (D88), en plus de l'interligne. */
   --paragraph-gap: 1em;
   --file-bar: var(--bar);
@@ -137,4 +146,8 @@
 
 :root[data-theme='sombre'][data-contrast='renforce'] {
   --line-control: var(--line);
+}
+
+:root[data-theme='clair'][data-contrast='renforce'] {
+  --scrollbar-track: #dde3da;
 }

@@ -443,18 +443,18 @@ test.describe('axe : états des lignes', () => {
         await open(page, path);
       };
 
-      /** Le mot, visible sur LinkedIn ; aucun sur les lignes à copier (D92). */
-      const expectWord = async (page: Page, channel: string): Promise<void> => {
-        const word = row(page, channel).locator('.contact__word');
-        if (channel === 'linkedin') await expect(word).toHaveCSS('opacity', '1');
-        else await expect(word).toHaveCount(0);
+      /** D93 : aucun `.contact__word` sur les trois lignes, au repos, au survol et au focus. */
+      const expectNoWord = async (page: Page, channel: string): Promise<void> => {
+        await expect(row(page, channel).locator('.contact__word')).toHaveCount(0);
+        // L'icône seule reste affichée.
+        await expect(row(page, channel).locator('.contact__hint svg')).toHaveCount(1);
       };
 
       test(`${path}, thème ${palette.name} : ligne survolée`, async ({ page }) => {
         await show(page);
         for (const channel of CHANNELS) {
           await row(page, channel).hover();
-          await expectWord(page, channel);
+          await expectNoWord(page, channel);
           await expectAxeClean(page, `${path} ${palette.name} survol ${channel}`);
         }
       });
@@ -466,7 +466,7 @@ test.describe('axe : états des lignes', () => {
         for (const channel of CHANNELS) {
           await page.keyboard.press('Tab');
           await expect(row(page, channel)).toBeFocused();
-          await expectWord(page, channel);
+          await expectNoWord(page, channel);
           await expectAxeClean(page, `${path} ${palette.name} focus ${channel}`);
         }
       });
@@ -487,6 +487,8 @@ test.describe('axe : états des lignes', () => {
           );
           await expect(check).toBeAttached();
           await expect(row(page, channel).locator('.contact__word')).toHaveCount(0);
+          // D93 : idem sur LinkedIn, même au survol et au focus.
+          await expectNoWord(page, 'linkedin');
           await expectAxeClean(page, `${path} ${palette.name} copié ${channel}`);
           // L'analyse a bien porté sur l'état « copié ».
           await expect(check).toBeAttached({ timeout: 1 });

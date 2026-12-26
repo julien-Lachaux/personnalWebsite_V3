@@ -34,10 +34,12 @@ const SETTINGS = [
 // pose lui-même 1280 × 844, taille de l'ancien projet desktop-1280 qui le portait avant.
 test.use({ viewport: { width: 1280, height: 844 } });
 
-/** Agrandit `target` par son bouton et attend la fin de l'animation. */
+/** Ouvre `target` (bouton de sa tuile latérale, ou onglet de la barre du haut si elle est déjà ouverte, D93) et attend la fin de l'animation. */
 async function expand(page: Page, target: Tile): Promise<void> {
   const tile = page.locator(`[data-tile="${target}"]`);
-  await tile.locator('.tile__toggle').click();
+  const toggle = tile.locator('.tile__toggle');
+  if ((await toggle.count()) > 0) await toggle.click();
+  else await page.locator('.top-bar__nav button').nth(TILES.indexOf(target)).click();
   await expect(tile).toHaveClass(/tile-grid__tile--expanded/);
   await waitForSettledAnimations(page);
 }
@@ -107,11 +109,13 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         const open = page.locator('.tile-grid__tile--side');
         await expect(open).toHaveCount(4);
 
-        // D76 : au texte agrandi (130 %), l'aperçu limité s'aligne en haut et défile ; il est le seul
-        // élément qui défile dans sa tuile.
-        const allowed = (): string[] => (textSize === 130 ? ['div.tile-grid__preview'] : []);
+        // D76 + D93 : au texte agrandi (130 %), exactement UN élément défile par aperçu : le bloc
+        // `div.tile-grid__preview`, qui porte alors la classe `scrollbar` (son contenu déborde) ;
+        // à 100 %, exactement aucun. Égalité stricte.
+        const expectedScrollers = (): string[] =>
+          textSize === 130 ? ['div.tile-grid__preview scrollbar'] : [];
         for (const id of column) {
-          expect(await scrollers(page, id), id).toEqual(allowed());
+          expect(await scrollers(page, id), id).toEqual(expectedScrollers());
           await page.locator(`[data-tile="${id}"]`).hover();
           await page.mouse.wheel(0, 600);
         }
@@ -123,7 +127,9 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         }
         for (const id of column) {
           // Seul l'aperçu autorisé à défiler a pu bouger sous la molette.
-          const moved = (await scrolled(page, id)).filter((name) => !allowed().includes(name));
+          const moved = (await scrolled(page, id)).filter(
+            (name) => !expectedScrollers().includes(name),
+          );
           expect(moved, `${id} défilée`).toEqual([]);
         }
 
@@ -186,14 +192,15 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         ).toBeHidden();
       }
       if (column.includes('ai')) {
-        // IA (D76) : aperçu limité avec le schéma, l'accroche et le bouton, sans étiquette.
+        // IA (D76, D93) : aperçu limité avec le schéma, l'accroche et le bouton « Explorer » ; le
+        // contenu complet de la tuile (page IA) reste monté, masqué en CSS.
         const ai = page.locator('[data-tile="ai"]');
         await expect(ai.locator('[data-preview] .ai-diagram')).toBeVisible();
         await expect(ai.locator('[data-preview] .ai-preview__hook')).toBeVisible();
         await expect(ai.locator('[data-preview] .ai-preview__button')).toBeInViewport({
           ratio: 1,
         });
-        await expect(ai.locator('.ai-tile__tags')).toBeHidden();
+        await expect(ai.locator('.tile-grid__content')).toBeHidden();
       }
     });
 

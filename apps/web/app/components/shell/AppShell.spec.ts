@@ -222,20 +222,25 @@ describe('AppShell : bureau (mosaïque)', () => {
     expect(wrapper.get('.app-shell').attributes('data-mode')).toBe('mosaic');
   });
 
-  it('la barre du haut met le focus sur la section choisie, puis revient à la vue d’ensemble', async () => {
+  it('la barre du haut ouvre la section choisie (focus sur son contenu) ; D93 : le Profil au départ, jamais de vue d’ensemble', async () => {
     width(true);
     const wrapper = await mountShell();
     const tabs = wrapper.findAll('.top-bar__nav button');
+    // D93 : cinq onglets, pas de « Vue d'ensemble » ; le Profil est la section ouverte au chargement.
+    expect(tabs).toHaveLength(5);
     expect(tabs[0]!.attributes('aria-current')).toBe('true');
+    expect(wrapper.get('[data-tile="profile"]').classes()).toContain('tile-grid__tile--expanded');
 
     await tabs[2]!.trigger('click');
     await nextTick();
-    expect(document.activeElement).toBe(section(wrapper, 'experience').element);
+    expect(document.activeElement).toBe(section(wrapper, 'projects').element);
     expect(tabs[2]!.attributes('aria-current')).toBe('true');
     expect(tabs[0]!.attributes('aria-current')).toBeUndefined();
 
     await tabs[0]!.trigger('click');
+    await nextTick();
     expect(tabs[0]!.attributes('aria-current')).toBe('true');
     expect(tabs[2]!.attributes('aria-current')).toBeUndefined();
+    expect(wrapper.get('[data-tile="profile"]').classes()).toContain('tile-grid__tile--expanded');
   });
 });
