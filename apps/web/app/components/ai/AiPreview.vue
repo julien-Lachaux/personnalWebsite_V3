@@ -46,6 +46,14 @@ const emit = defineEmits<{ explore: [] }>();
   max-width: 100%;
 }
 
+/* D76, D93 : sur les écrans peu hauts, l'espacement est réduit sans masquer le contenu. */
+@media (max-height: 850px) {
+  :root:not([data-text-size='115']):not([data-text-size='130']):not([data-spacing='augmente'])
+    .ai-preview {
+    gap: 0.5rem;
+  }
+}
+
 .ai-preview__top {
   display: flex;
   align-items: center;

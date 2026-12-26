@@ -71,4 +71,12 @@ const inProgress = computed(() => groupProjects(props.projects).inProgress);
   font-size: var(--font-size-meta);
   line-height: 1.35;
 }
+
+/* D76, D93 : sur les petits portables, la ligne courte est coupée ; le nom et l'étiquette restent. */
+@media (max-height: 860px), (max-width: 1439px) {
+  :root:not([data-text-size='115']):not([data-text-size='130']):not([data-spacing='augmente'])
+    .projects-preview__short {
+    display: none;
+  }
+}
 </style>

@@ -107,4 +107,12 @@ const { t } = useI18n();
   color: var(--muted);
   font-size: var(--font-size-small);
 }
+
+/* D76, D93 : sur les écrans peu hauts, le compte est coupé ; la citation et l'auteur restent. */
+@media (max-height: 850px) {
+  :root:not([data-text-size='115']):not([data-text-size='130']):not([data-spacing='augmente'])
+    .recos-preview__count {
+    display: none;
+  }
+}
 </style>

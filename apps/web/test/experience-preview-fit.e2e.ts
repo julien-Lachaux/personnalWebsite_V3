@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { gotoMounted, storePreferences, waitForSettledAnimations } from './support/e2e.js';
+import { fitsIn, sidePreview, storePreferences } from './support/e2e.js';
 
 // Aperçu XP de la colonne latérale (D76) : le contenu tient dans la boîte `[data-preview]`. Comportement
 // (Chromium, texte à 100 %, fr et en ; le CSS est dans ExperiencePreview.vue, D93) :
@@ -21,37 +21,9 @@ const LOW_HEIGHTS = [
   { width: 1440, height: 780 },
 ] as const;
 
-/** Aperçu XP de la colonne latérale, Profil ouvert au chargement (D93). */
-async function xpPreview(page: Page, path: string): Promise<Locator> {
-  await gotoMounted(page, path);
-  const tile = page.locator('[data-tile="experience"]');
-  await expect(tile).toHaveClass(/tile-grid__tile--side/);
-  const preview = tile.locator('[data-preview]');
-  await expect(preview).toBeVisible();
-  await waitForSettledAnimations(page);
-  return preview;
-}
-
-/** Vrai si `element` et tout son contenu tiennent entièrement dans la boîte `box` (0,5 px de tolérance). */
-async function fitsIn(box: Locator, element: Locator): Promise<boolean> {
-  const frame = await box.elementHandle();
-  try {
-    return await element.evaluate((el, boxElement) => {
-      const boxRect = boxElement.getBoundingClientRect();
-      return [el, ...el.querySelectorAll('*')].every((node) => {
-        const rect = node.getBoundingClientRect();
-        if (rect.width === 0 && rect.height === 0) return true;
-        return (
-          rect.top >= boxRect.top - 0.5 &&
-          rect.bottom <= boxRect.bottom + 0.5 &&
-          rect.left >= boxRect.left - 0.5 &&
-          rect.right <= boxRect.right + 0.5
-        );
-      });
-    }, frame);
-  } finally {
-    await frame.dispose();
-  }
+/** Aperçu XP de la colonne latérale (aide commune `sidePreview`). */
+function xpPreview(page: Page, path: string): Promise<Locator> {
+  return sidePreview(page, path, 'experience');
 }
 
 /** Les trois cartes de l'aperçu tiennent entièrement dans la boîte. */

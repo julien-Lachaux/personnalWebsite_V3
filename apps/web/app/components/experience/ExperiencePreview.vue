@@ -99,7 +99,7 @@ const { t } = useI18n();
 
 /* D76, D93 : sur les écrans peu hauts, le résumé est coupé ; on le retire et on resserre les cartes.
    Texte agrandi ou espacé : l'aperçu défile, on garde tout le contenu. */
-@media (max-height: 950px) {
+@media (max-height: 950px), (max-width: 1439px) {
   :root:not([data-text-size='115']):not([data-text-size='130']):not([data-spacing='augmente'])
     .experience-preview__summary {
     display: none;
@@ -111,6 +111,27 @@ const { t } = useI18n();
     .experience-preview__card {
     gap: 0.125rem;
     padding-block: 6px;
+  }
+}
+
+/* Petits portables (D76, D93) : ces règles plus proches priment sur celle des 850 px. */
+@media (max-width: 1439px) and (max-height: 950px) {
+  :root:not([data-text-size='115']):not([data-text-size='130']):not([data-spacing='augmente'])
+    .experience-preview__list {
+    gap: 0.375rem;
+  }
+
+  :root:not([data-text-size='115']):not([data-text-size='130']):not([data-spacing='augmente'])
+    .experience-preview__card {
+    gap: 0.125rem;
+    padding: 4px 6px;
+  }
+}
+
+@media (max-width: 1439px) and (max-height: 850px) {
+  :root:not([data-text-size='115']):not([data-text-size='130']):not([data-spacing='augmente'])
+    .experience-preview__organisation {
+    display: none;
   }
 }
 </style>
