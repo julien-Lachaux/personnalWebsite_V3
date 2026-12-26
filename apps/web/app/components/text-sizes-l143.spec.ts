@@ -178,36 +178,7 @@ const EXPECTED: readonly (readonly [string, string, string, string])[] = [
     '--font-size-body',
   ],
   ['./projects/ProjectCard.vue', '.project-card__note', '--font-size-small', '--font-size-small'],
-  [
-    './projects/ProjectsTile.vue',
-    '.projects-tile__status',
-    '--font-size-project-label',
-    '--font-size-project-label',
-  ],
-  [
-    './projects/ProjectsTile.vue',
-    '.projects-tile__name',
-    '--font-size-lead-mobile',
-    '--font-size-lead-mobile',
-  ],
-  [
-    './projects/ProjectsTile.vue',
-    '.projects-tile__short',
-    '--font-size-small',
-    '--font-size-small',
-  ],
-  [
-    './projects/ProjectsTile.vue',
-    '.projects-tile__completed',
-    '--font-size-small',
-    '--font-size-small',
-  ],
-  [
-    './projects/ProjectsTile.vue',
-    '.projects-tile__button',
-    '--font-size-small',
-    '--font-size-small',
-  ],
+  // D93 : `ProjectsTile.vue` n'existe plus (plus de tuile Projets), ses tailles ne sont plus à vérifier.
   [
     './projects/ProjectsPreview.vue',
     '.projects-preview__status',

@@ -2,9 +2,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.js';
 
-// Schéma IA toujours visible (L109-01, décision de Julien du 11 déc. 2026, docs/05 D63) : sur la tuile
-// de la mosaïque (104 × 56 px, à droite de l'étiquette, entier dans le corps de la tuile, sans
-// défilement), et dans le bloc IA agrandi ; sous 1024 px, sur la page de l'onglet IA.
+// Schéma IA toujours visible (L109-01, décision de Julien du 11 déc. 2026, docs/05 D63) : dans
+// l'aperçu IA de la colonne latérale (104 × 56 px, entier dans la tuile, D93 : au chargement le Profil
+// est ouvert), et dans la section IA ouverte ; sous 1024 px, sur la page de l'onglet IA.
 
 const section = (page: Page): Locator => page.locator('#section-ai');
 
@@ -22,7 +22,7 @@ async function box(
   };
 }
 
-test('schéma de la tuile IA en mosaïque : 104 × 56 px, à droite de l’étiquette, entier', async ({
+test('schéma de l’aperçu IA en colonne latérale : 104 × 56 px, entier dans la tuile (D63, D93)', async ({
   page,
 }) => {
   await gotoMounted(page, '/');
@@ -36,33 +36,28 @@ test('schéma de la tuile IA en mosaïque : 104 × 56 px, à droite de l’étiq
     await expect(section(page).locator('svg.ai-page__diagram')).toBeVisible();
     return;
   }
-  const ai = section(page);
-  const diagram = ai.locator('svg.ai-tile__diagram');
+  // Sans colonne latérale (< 1244 px), l'aperçu IA est poussé hors zone.
+  if ((page.viewportSize()?.width ?? 0) < 1244) return;
+  // D93 : au chargement le Profil est ouvert, la tuile IA est un aperçu (D76) avec le schéma (D63) ;
+  // l'aperçu est un frère du contenu de la tuile : sous `[data-tile="ai"]`, pas sous `#section-ai`.
+  const diagram = page.locator('[data-tile="ai"] [data-preview] svg.ai-preview__diagram');
   await expect(diagram).toBeVisible();
 
   const svg = await box(diagram);
   expect({ width: svg.width, height: svg.height }).toEqual({ width: 104, height: 56 });
-  const tags = await box(ai.locator('.ai-tile__tags'));
-  expect(svg.x).toBeGreaterThanOrEqual(tags.x + tags.width);
 
-  // Entier dans le corps de la tuile, qui ne défile pas pour autant.
-  const body = page.locator('[data-tile="ai"] .tile__body');
-  const inner = await box(body);
-  expect(svg.x + svg.width).toBeLessThanOrEqual(inner.x + inner.width);
-  expect(svg.y).toBeGreaterThanOrEqual(inner.y);
-  expect(svg.y + svg.height).toBeLessThanOrEqual(inner.y + inner.height);
-  const overflow = await body.evaluate((element) => ({
-    x: element.scrollWidth - element.clientWidth,
-  }));
-  expect(overflow.x).toBe(0);
+  // Entier dans la tuile.
+  const tileBox = await box(page.locator('[data-tile="ai"]'));
+  expect(svg.x).toBeGreaterThanOrEqual(tileBox.x);
+  expect(svg.y).toBeGreaterThanOrEqual(tileBox.y);
+  expect(svg.x + svg.width).toBeLessThanOrEqual(tileBox.x + tileBox.width);
+  expect(svg.y + svg.height).toBeLessThanOrEqual(tileBox.y + tileBox.height);
 });
 
-test('schéma du bloc IA agrandi, à côté du titre', async ({ page }) => {
+test('schéma de la section IA ouverte, à côté du titre', async ({ page }) => {
   await gotoMounted(page, '/');
   if (tabsMode(page)) return;
-  await section(page)
-    .getByRole('button', { name: /Explorer ma méthode IA/ })
-    .click();
+  await page.locator('.top-bar__nav').getByRole('button', { name: 'IA', exact: true }).click();
   await waitForSettledAnimations(page);
 
   await expect(section(page).locator('svg.ai-page__diagram')).toBeVisible();

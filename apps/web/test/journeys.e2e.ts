@@ -7,7 +7,8 @@ import { expectShellMounted, gotoMounted, STORAGE_KEY, tabsMode } from './suppor
 // dans experience, shell, cv et pages) :
 // - filtre : une URL `?tech=` à plusieurs technos, bâtie par des clics, s'ouvre telle quelle chez
 //   quelqu'un d'autre (stockage vide) et survit au changement de langue ;
-// - agrandir puis réduire une tuile à la souris (mosaïque), l'URL et le filtre restant intacts ;
+// - ouvrir chaque section à la souris (mosaïque, D93 : toujours une section ouverte, plus de
+//   « Réduire »), l'URL et le filtre restant intacts ;
 // - onglets du bas à la souris (sous 1024 px) : un seul onglet courant, une seule section visible ;
 // - réglages d'accessibilité posés à la souris, enregistrés, appliqués après rechargement, puis remis à zéro.
 // Le mode se déduit de la largeur du projet : chaque test vérifie le comportement de la sienne.
@@ -61,13 +62,18 @@ const LOCALES = {
 
 type LocaleCode = keyof typeof LOCALES;
 
-/** Section Expérience visible (onglet XP choisi sous 1024 px). */
+/** Section Expérience visible (onglet XP choisi, sous 1024 px comme au bureau où le Profil est ouvert au chargement, D93). */
 async function openExperience(page: Page, code: LocaleCode, path: string) {
   const locale = LOCALES[code];
   await gotoMounted(page, path);
   if (tabsMode(page)) {
     await page
       .getByRole('navigation', { name: locale.nav })
+      .getByRole('button', { name: locale.tabs[1], exact: true })
+      .click();
+  } else {
+    await page
+      .locator('.top-bar__nav')
       .getByRole('button', { name: locale.tabs[1], exact: true })
       .click();
   }
@@ -122,25 +128,29 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       await expect(translated.getByRole('article')).toHaveCount(results);
     });
 
-    test('tuiles : agrandir puis réduire à la souris, URL et filtre intacts', async ({ page }) => {
+    test('tuiles : ouvrir chaque section à la souris (D93), URL et filtre intacts', async ({
+      page,
+    }) => {
       await gotoMounted(page, `${locale.path}?tech=kafka`);
       if (tabsMode(page)) {
         await expect(page.locator('.tile-grid')).toHaveCount(0);
         return;
       }
       await expect(page.locator('.tile-grid:not(.tile-grid--instant)')).toHaveCount(1);
+      // Au chargement, le Profil est la section ouverte (D93).
+      await expect(page.locator('[data-tile="profile"]')).toHaveClass(/tile-grid__tile--expanded/);
 
-      for (const id of locale.sections) {
-        const tile = page.locator(`[data-tile="${id}"]`);
-        await tile.getByRole('button', { name: locale.expand }).click();
-        await expect(tile).toHaveClass(/tile-grid__tile--expanded/);
-        await expect(tile.getByRole('button', { name: locale.collapse })).toBeVisible();
+      // Chaque section s'ouvre par son onglet de la barre du haut ; jamais de bouton « Réduire ».
+      const nav = page.locator('.top-bar__nav');
+      for (const [index, id] of locale.sections.entries()) {
+        await nav.getByRole('button', { name: locale.tabs[index]!, exact: true }).click();
+        await expect(page.locator(`[data-tile="${id}"]`)).toHaveClass(/tile-grid__tile--expanded/);
         await expect(page.locator('.tile-grid__tile--expanded')).toHaveCount(1);
-
-        await tile.getByRole('button', { name: locale.collapse }).click();
-        await expect(page.locator('.tile-grid__tile--expanded')).toHaveCount(0);
-        await expect(tile.getByRole('button', { name: locale.expand })).toBeVisible();
+        await expect(page.locator(`[data-tile="${id}"] .tile__toggle`)).toHaveCount(0);
+        await expect(page.getByRole('button', { name: locale.collapse })).toHaveCount(0);
       }
+      // On finit sur XP avant de vérifier le filtre.
+      await nav.getByRole('button', { name: locale.tabs[1], exact: true }).click();
       await expect(page).toHaveURL(/\?tech=kafka$/);
       await expect(
         page

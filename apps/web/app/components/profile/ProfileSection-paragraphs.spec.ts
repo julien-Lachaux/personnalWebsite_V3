@@ -16,12 +16,9 @@ const profile: ProfileView = {
 const links: LinksView = { linkedin: null, github: null, linkedinRecommendations: null };
 
 describe('ProfileSection, paragraphes de l’intro (D88)', () => {
-  it.each([
-    ['tuile', { expanded: false }],
-    ['agrandi et onglet', { expanded: true }],
-    ['avant montage', { expanded: false, premount: true }],
-  ])('%s : un <p> par paragraphe, retour simple gardé, texte non interprété', async (_, props) => {
-    const wrapper = await mountSuspended(ProfileSection, { props: { profile, links, ...props } });
+  // D93 : plus de `expanded` ni de `premount` sur la section, le contenu est toujours complet.
+  it('un <p> par paragraphe, retour simple gardé, texte non interprété', async () => {
+    const wrapper = await mountSuspended(ProfileSection, { props: { profile, links } });
 
     const paragraphs = wrapper.findAll('.profile__intro > p');
     expect(paragraphs.map((p) => p.element.textContent?.trim())).toEqual([

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// « Lancer l'entretien » (F3-05) : lien `mailto:` vers l'adresse de la configuration publique
+// « Me contacter » (F3-05) : lien `mailto:` vers l'adresse de la configuration publique
 // (`NUXT_PUBLIC_CONTACT_EMAIL`), sujet prérempli. Une adresse absente ou de forme non admise fait échouer
 // la génération avant (`AppShell` lève) ; monté seul, le composant ne rend alors rien plutôt qu'un lien
 // vide, trompeur. La classe et les attributs reçus vont sur le lien.

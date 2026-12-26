@@ -136,6 +136,13 @@ async function openExperience(page: Page, code: LocaleCode, query = ''): Promise
       .getByRole('navigation', { name: locale.tabs })
       .getByRole('button', { name: locale.xpTab, exact: true })
       .click();
+  } else {
+    // D93 : au bureau, XP s'ouvre par son onglet de la barre du haut (Profil ouvert à l'arrivée).
+    await page
+      .locator('.top-bar__nav')
+      .getByRole('button', { name: locale.xpTab, exact: true })
+      .click();
+    await waitForSettledAnimations(page);
   }
   const section = page.locator('#section-experience');
   await expect(section.getByText(locale.label, { exact: true })).toBeVisible();
@@ -472,14 +479,28 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         await nav.getByRole('button', { name: locale.xpTab, exact: true }).click();
         await expect(section).toBeVisible();
         await expect(section.getByRole('article')).toHaveCount(locale.count.kafka);
+      } else {
+        // D93 : au bureau, on change de section par la barre du haut (Profil ouvert à l'arrivée).
+        const nav = page.locator('.top-bar__nav');
+        await nav.getByRole('button', { name: locale.profileTab, exact: true }).click();
+        await expect(section).toBeHidden();
+        await nav.getByRole('button', { name: locale.xpTab, exact: true }).click();
+        await expect(section).toBeVisible();
+        await expect(section.getByRole('article')).toHaveCount(locale.count.kafka);
       }
       await expect(page).toHaveURL(/\?tech=kafka$/);
 
       await page.reload();
       await expectShellMounted(page);
+      // Après rechargement, rouvre XP (au bureau : onglet de la barre du haut, Profil ouvert au chargement).
       if (tabsMode(page)) {
         await page
           .getByRole('navigation', { name: locale.tabs })
+          .getByRole('button', { name: locale.xpTab, exact: true })
+          .click();
+      } else {
+        await page
+          .locator('.top-bar__nav')
           .getByRole('button', { name: locale.xpTab, exact: true })
           .click();
       }

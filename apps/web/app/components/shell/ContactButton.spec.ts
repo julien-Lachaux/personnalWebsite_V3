@@ -30,14 +30,14 @@ describe('ContactButton', () => {
     expect(link.attributes('href')).toBe(
       `mailto:${PLACEHOLDER}?subject=${encodeURIComponent('Prise de contact depuis votre site')}`,
     );
-    expect(link.text()).toBe('Lancer l’entretien');
+    expect(link.text()).toBe('Me contacter');
   });
 
   it('parle anglais sur la page anglaise', async () => {
     const wrapper = await mountSuspended(ContactButton, { route: '/en' });
 
     const link = wrapper.get('a');
-    expect(link.text()).toBe('Start the interview');
+    expect(link.text()).toBe('Contact me');
     expect(link.attributes('href')).toContain(
       `subject=${encodeURIComponent('Getting in touch from your website')}`,
     );

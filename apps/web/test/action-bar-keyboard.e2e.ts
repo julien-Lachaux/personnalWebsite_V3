@@ -2,13 +2,23 @@ import { expect, test } from '@playwright/test';
 
 // Barre d'actions au clavier (constat RA-2, WCAG 2.1.1) : le défilement vers le bas masque la barre
 // (SPEC § 3.1) et la rend `inert` ; un utilisateur du clavier qui descend la page avec Tab ne doit pas
-// la perdre. « Lancer l'entretien » puis « CV PDF » doivent recevoir le focus depuis le haut de la page,
+// la perdre. « Me contacter » puis « CV PDF » doivent recevoir le focus depuis le haut de la page,
 // sur le Profil comme sur l'XP, à 390 px (mobile) et 834 px (tablette). La taille de fenêtre est posée
 // par chaque groupe : le parcours ne dépend pas du projet Playwright choisi.
 
 const LOCALES = {
-  fr: { path: '/', nav: 'Sections', tabs: { profile: 'Profil', xp: 'XP' }, contact: 'Lancer' },
-  en: { path: '/en', nav: 'Sections', tabs: { profile: 'Profile', xp: 'XP' }, contact: 'Start' },
+  fr: {
+    path: '/',
+    nav: 'Sections',
+    tabs: { profile: 'Profil', xp: 'XP' },
+    contact: 'Me contacter',
+  },
+  en: {
+    path: '/en',
+    nav: 'Sections',
+    tabs: { profile: 'Profile', xp: 'XP' },
+    contact: 'Contact me',
+  },
 } as const;
 
 const SIZES = [
@@ -26,7 +36,7 @@ for (const size of SIZES) {
     for (const code of Object.keys(LOCALES) as (keyof typeof LOCALES)[]) {
       const locale = LOCALES[code];
       for (const tab of ['profile', 'xp'] as const) {
-        test(`${code} : Tab atteint « Lancer l’entretien » puis « CV PDF » sur l’onglet ${tab}`, async ({
+        test(`${code} : Tab atteint « Me contacter » puis « CV PDF » sur l’onglet ${tab}`, async ({
           page,
         }) => {
           await page.goto(locale.path);
@@ -57,7 +67,7 @@ for (const size of SIZES) {
               cv = true;
             }
           }
-          expect(contact, '« Lancer l’entretien » a reçu le focus').toBe(true);
+          expect(contact, '« Me contacter » a reçu le focus').toBe(true);
           expect(cv, '« CV PDF » a reçu le focus après lui').toBe(true);
         });
       }

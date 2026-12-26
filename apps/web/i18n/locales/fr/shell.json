@@ -1,8 +1,7 @@
 {
   "shell": {
     "nav": {
-      "label": "Sections",
-      "overview": "Vue d’ensemble"
+      "label": "Sections"
     },
     "sections": {
       "profile": "Profil",
@@ -12,7 +11,7 @@
       "ai": "IA"
     },
     "actions": {
-      "interview": "Lancer l’entretien",
+      "interview": "Me contacter",
       "cv": "CV PDF",
       "cvMenu": {
         "fr": "Version française",
@@ -25,9 +24,6 @@
       "label": "Me contacter",
       "close": "Fermer et revenir au CV",
       "intro": "Choisissez le canal qui vous arrange, je réponds vite.",
-      "open": "Ouvrir",
-      "copy": "Copier",
-      "copiedShort": "Copié",
       "failed": "Copie impossible : sélectionnez la valeur ci-dessous.",
       "manual": "Valeur à copier",
       "linkedin": {
@@ -37,13 +33,11 @@
       "email": {
         "label": "e-mail",
         "name": "e-mail {value} : Copier l’adresse e-mail",
-        "copiedName": "e-mail {value} : Copié, copier l’adresse e-mail",
         "copied": "✓ Adresse copiée dans le presse-papiers"
       },
       "phone": {
         "label": "téléphone",
         "name": "téléphone {value} : Copier le numéro de téléphone",
-        "copiedName": "téléphone {value} : Copié, copier le numéro de téléphone",
         "copied": "✓ Numéro copié dans le presse-papiers",
         "call": "Appeler",
         "callName": "Appeler le {value}",

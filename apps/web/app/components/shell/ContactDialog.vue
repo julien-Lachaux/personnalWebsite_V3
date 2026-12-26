@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Fiche `contact.sh` (D87, carte Trello 182) : LinkedIn (nouvel onglet), e-mail et téléphone (copie au
-// clic ; sur mobile, boutons Appeler et SMS). Ouverte par les boutons « Lancer l'entretien »
+// clic ; sur mobile, boutons Appeler et SMS). Ouverte par les boutons « Me contacter »
 // (useContactDialog), elle naît du repli de la page (ContactFold) et se referme à l'envers ; sous
 // mouvement réduit, fondu simple. Le numéro vient de `NUXT_PUBLIC_CONTACT_PHONE` : absent, sa ligne et ses
 // boutons le sont aussi ; même règle pour le lien LinkedIn des `social_links`.
@@ -45,15 +45,6 @@ const status = computed(() => {
   if (copied.value === null) return '';
   return t(`shell.contact.${copied.value}.copied`);
 });
-
-/**
- * Nom accessible d'une ligne à copier : il reprend le texte affiché, dans l'ordre (WCAG 2.5.3),
- * « Copié » compris.
- */
-function rowName(channel: Channel, value: string): string {
-  const key = copied.value === channel ? 'copiedName' : 'name';
-  return t(`shell.contact.${channel}.${key}`, { value });
-}
 
 function resetCopy(): void {
   clearTimeout(timer);
@@ -209,7 +200,6 @@ onBeforeUnmount(() => {
               <span class="contact__value">{{ t('shell.contact.linkedin.value') }}</span></span
             >{{ ' ' }}
             <span class="contact__hint" aria-hidden="true">
-              <span class="contact__word">{{ t('shell.contact.open') }}</span>
               <svg viewBox="0 0 24 24" focusable="false"><path d="M7 17L17 7M8 7h9v9" /></svg>
             </span>
           </a>
@@ -220,7 +210,7 @@ onBeforeUnmount(() => {
             class="contact__row"
             data-contact-block="email"
             :class="{ 'contact__row--copied': copied === 'email' }"
-            :aria-label="rowName('email', email)"
+            :aria-label="t('shell.contact.email.name', { value: email })"
             @click="copy('email', email)"
           >
             <span class="contact__icon" aria-hidden="true">
@@ -235,9 +225,7 @@ onBeforeUnmount(() => {
               >{{ ' ' }} <span class="contact__value">{{ email }}</span></span
             >{{ ' ' }}
             <span class="contact__hint" aria-hidden="true">
-              <span class="contact__word">{{
-                copied === 'email' ? t('shell.contact.copiedShort') : t('shell.contact.copy')
-              }}</span>
+              <!-- L'icône seule, sans mot, au repos comme après une copie (D92). -->
               <svg v-if="copied === 'email'" viewBox="0 0 24 24" focusable="false">
                 <path d="M5 12.5l4.5 4.5L19 7.5" />
               </svg>
@@ -254,7 +242,7 @@ onBeforeUnmount(() => {
             class="contact__row contact__row--phone"
             data-contact-block="phone"
             :class="{ 'contact__row--copied': copied === 'phone' }"
-            :aria-label="rowName('phone', phone.display)"
+            :aria-label="t('shell.contact.phone.name', { value: phone.display })"
             @click="copy('phone', phone.display)"
           >
             <span class="contact__icon" aria-hidden="true">
@@ -270,9 +258,6 @@ onBeforeUnmount(() => {
               >{{ ' ' }} <span class="contact__value">{{ phone.display }}</span></span
             >{{ ' ' }}
             <span class="contact__hint" aria-hidden="true">
-              <span class="contact__word">{{
-                copied === 'phone' ? t('shell.contact.copiedShort') : t('shell.contact.copy')
-              }}</span>
               <svg v-if="copied === 'phone'" viewBox="0 0 24 24" focusable="false">
                 <path d="M5 12.5l4.5 4.5L19 7.5" />
               </svg>
@@ -298,7 +283,13 @@ onBeforeUnmount(() => {
           </p>
         </li>
       </ul>
-      <p class="contact__status" role="status">{{ status }}</p>
+      <p
+        class="contact__status"
+        :class="{ 'contact__status--failed': failed !== null }"
+        role="status"
+      >
+        {{ status }}
+      </p>
       <input
         v-if="failed !== null"
         ref="manual"
@@ -467,10 +458,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 0.375rem;
   color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 600;
 }
 
 .contact__hint svg {
@@ -482,37 +470,8 @@ onBeforeUnmount(() => {
   color: var(--accent);
 }
 
-/* « Ouvrir » et « Copier » : sans le mot sur mobile ; « Copié » reste toujours écrit. Le mot est posé en
-   haut à droite de la ligne, hors du flux (D89) : il ne change ni la valeur ni la hauteur. */
-.contact__word {
-  position: absolute;
-  top: 0.125rem;
-  right: 0.25rem;
-  display: none;
-  font-size: var(--font-size-meta);
-  line-height: 1;
-}
-
-.contact__row--copied .contact__word {
-  display: inline;
-}
-
-/* Bureau : la ligne se soulève, l'icône pivote et le mot arrive de la droite, au survol et au clavier. */
+/* Bureau : la ligne se soulève et l'icône pivote, au survol et au clavier. */
 @media (hover: hover) and (pointer: fine) {
-  .contact__word {
-    display: inline;
-    opacity: 0;
-    transform: translateX(0.5rem);
-    transition:
-      opacity var(--dur-contact-hover) ease,
-      transform var(--dur-contact-hover) var(--ease-contact);
-  }
-
-  .contact__row--copied .contact__word {
-    opacity: 1;
-    transform: none;
-  }
-
   .contact__row:hover,
   .contact__row:focus-visible {
     border-color: var(--violet);
@@ -529,12 +488,6 @@ onBeforeUnmount(() => {
   .contact__row:hover .contact__icon,
   .contact__row:focus-visible .contact__icon {
     transform: rotate(-8deg) scale(1.1);
-  }
-
-  .contact__row:hover .contact__word,
-  .contact__row:focus-visible .contact__word {
-    opacity: 1;
-    transform: none;
   }
 
   .contact__row:active {
@@ -576,12 +529,19 @@ onBeforeUnmount(() => {
   color: var(--ia-on);
 }
 
+/* Réussite : annoncée aux lecteurs d'écran, pas affichée (D92) ; l'icône cochée suffit à l'écran. La place
+   est gardée, la fiche ne bouge pas. L'échec, lui, s'affiche. */
 .contact__status {
   min-height: 1.25rem;
   margin: 0.75rem 0 0;
   color: var(--accent);
   font-family: var(--font-mono);
   font-size: var(--font-size-meta);
+  opacity: 0;
+}
+
+.contact__status--failed {
+  opacity: 1;
 }
 
 .contact__manual {

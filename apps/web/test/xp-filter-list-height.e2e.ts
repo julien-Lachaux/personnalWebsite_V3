@@ -4,10 +4,11 @@ import { expectAxeClean, gotoMounted, waitForSettledAnimations } from './support
 
 // L112-01 (décision de Julien du 11 déc. 2026) : le panneau du filtre XP prend toute la hauteur libre de
 // la tuile sous le champ, au lieu de s'arrêter à `min(22.5rem, 50vh)` ; il ne défile que si son contenu
-// dépasse. À 1280 × 844, en mosaïque et XP agrandie, en français et en anglais : « Toutes les technos »
-// déplié, le bas de la liste est à moins de 24 px du bas du corps de la tuile et la liste défile ; la
-// seule stack principale, plus courte, ne défile pas. À 390 px (onglet XP) : liste visible, dans l'écran,
-// sans débordement horizontal.
+// dépasse. À 1280 × 844 (fenêtre posée par le test), XP ouverte, en français et en anglais :
+// « Toutes les technos » déplié, le bas de la liste est à moins de 24 px du bas du corps de la tuile et
+// la liste défile ; la seule stack principale, plus courte, ne défile pas. À l'arrivée (Profil ouvert,
+// D93), XP est un aperçu de la colonne latérale : son filtre y est masqué (SPEC v7 § 13.6). À 390 px
+// (onglet XP, fenêtre posée) : liste visible, dans l'écran, sans débordement horizontal.
 
 /** Écart maximal entre le bas de la liste et le bas du corps de la tuile (critère de la carte). */
 const BOTTOM_GAP = 24;
@@ -98,72 +99,79 @@ test.beforeEach(async ({ page }) => {
 for (const code of Object.keys(LOCALES) as LocaleCode[]) {
   const locale = LOCALES[code];
 
-  for (const expanded of [false, true] as const) {
-    const mode = expanded ? 'XP agrandie' : 'mosaïque';
-    test(`L112-01 (${code}, ${mode}) : à 1280 × 844, la liste des technos prend toute la hauteur libre de la tuile XP`, async ({
+  test.describe(`${code}, bureau 1280 × 844 (fenêtre posée)`, () => {
+    test.use({ viewport: { width: 1280, height: 844 } });
+
+    test(`L112-01 (${code}, XP ouverte) : la liste des technos prend toute la hauteur libre de la tuile XP`, async ({
       page,
     }) => {
-      const viewport = page.viewportSize()!;
-      if (viewport.width !== 1280 || viewport.height !== 844) {
-        // Autres projets : la taille demandée par la carte est celle du portable 1280.
-        await gotoMounted(page, locale.path);
-        await expect(page.locator('#section-experience')).toHaveCount(1);
-        return;
-      }
       await gotoMounted(page, locale.path);
       const tile = page.locator('[data-tile="experience"]');
       const body = tile.locator('.tile__body');
       const section = page.locator('#section-experience');
-      if (expanded) {
-        await tile.locator('.tile__toggle').click();
-        await expect(tile).toHaveClass(/tile-grid__tile--expanded/);
-        await waitForSettledAnimations(page);
-      }
+      // XP s'ouvre par son onglet de la barre du haut (D93).
+      await page
+        .locator('.top-bar__nav')
+        .getByRole('button', { name: locale.xpTab, exact: true })
+        .click();
+      await expect(tile).toHaveClass(/tile-grid__tile--expanded/);
+      await waitForSettledAnimations(page);
 
       await openDrawer(page, section);
-      await expectNoScroll(section, `${mode}, stack principale`);
+      await expectNoScroll(section, 'XP ouverte, stack principale');
       await showAllTechs(page, section, code);
-      await expectFillsTile(section, body, `${mode}, toutes les technos`);
-      await expectAxeClean(page, `${code}, ${mode}, panneau ouvert`);
+      await expectFillsTile(section, body, 'XP ouverte, toutes les technos');
+      await expectAxeClean(page, `${code}, XP ouverte, panneau ouvert`);
     });
-  }
 
-  test(`L112-01 (${code}) : à 390 px, la liste des technos reste visible, dans l'écran et sans débordement horizontal`, async ({
-    page,
-  }) => {
-    if (page.viewportSize()!.width !== 390) {
+    test(`L112-01 (${code}, arrivée : Profil ouvert, XP en aperçu) : le filtre d'XP est masqué (SPEC v7 § 13.6)`, async ({
+      page,
+    }) => {
       await gotoMounted(page, locale.path);
-      await expect(page.locator('#section-experience')).toHaveCount(1);
-      return;
-    }
-    await gotoMounted(page, locale.path);
-    await page
-      .getByRole('navigation', { name: locale.tabs })
-      .getByRole('button', { name: locale.xpTab, exact: true })
-      .click();
-    const section = page.locator('#section-experience');
-    await waitForSettledAnimations(page);
+      // D93 : à l'arrivée le Profil est la section ouverte, XP est un aperçu de la colonne latérale.
+      await expect(page.locator('[data-tile="experience"]')).toHaveClass(/tile-grid__tile--side/);
+      await expect(
+        page.locator('[data-tile="experience"] .experience-section__filter'),
+      ).toBeHidden();
+      await expectAxeClean(page, `${code}, arrivée (Profil ouvert)`);
+    });
+  });
 
-    await openDrawer(page, section);
-    await expectNoScroll(section, 'mobile, stack principale');
-    await showAllTechs(page, section, code);
+  test.describe(`${code}, mobile 390 × 844 (fenêtre posée)`, () => {
+    test.use({ viewport: { width: 390, height: 844 } });
 
-    const scroll = section.locator('.filter-drawer__scroll');
-    await expect(scroll).toBeVisible();
-    const list = await measureList(section);
-    const viewport = page.viewportSize()!;
-    expect(list.bottom, 'mobile : liste dans l’écran').toBeLessThanOrEqual(viewport.height);
-    expect(list.clientHeight, 'mobile : liste lisible').toBeGreaterThan(viewport.height / 2);
-    expect(list.scrollWidth, 'mobile : liste sans débordement horizontal').toBeLessThanOrEqual(
-      list.width,
-    );
-    const doc = await page.evaluate(() => ({
-      scrollWidth: document.documentElement.scrollWidth,
-      clientWidth: document.documentElement.clientWidth,
-    }));
-    expect(doc.scrollWidth, 'mobile : page sans débordement horizontal').toBeLessThanOrEqual(
-      doc.clientWidth,
-    );
-    await expectAxeClean(page, `${code}, mobile, panneau ouvert`);
+    test(`L112-01 (${code}) : à 390 px, la liste des technos reste visible, dans l'écran et sans débordement horizontal`, async ({
+      page,
+    }) => {
+      await gotoMounted(page, locale.path);
+      await page
+        .getByRole('navigation', { name: locale.tabs })
+        .getByRole('button', { name: locale.xpTab, exact: true })
+        .click();
+      const section = page.locator('#section-experience');
+      await waitForSettledAnimations(page);
+
+      await openDrawer(page, section);
+      await expectNoScroll(section, 'mobile, stack principale');
+      await showAllTechs(page, section, code);
+
+      const scroll = section.locator('.filter-drawer__scroll');
+      await expect(scroll).toBeVisible();
+      const list = await measureList(section);
+      const viewport = page.viewportSize()!;
+      expect(list.bottom, 'mobile : liste dans l’écran').toBeLessThanOrEqual(viewport.height);
+      expect(list.clientHeight, 'mobile : liste lisible').toBeGreaterThan(viewport.height / 2);
+      expect(list.scrollWidth, 'mobile : liste sans débordement horizontal').toBeLessThanOrEqual(
+        list.width,
+      );
+      const doc = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      expect(doc.scrollWidth, 'mobile : page sans débordement horizontal').toBeLessThanOrEqual(
+        doc.clientWidth,
+      );
+      await expectAxeClean(page, `${code}, mobile, panneau ouvert`);
+    });
   });
 }

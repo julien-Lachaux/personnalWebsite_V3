@@ -1,18 +1,16 @@
-// Ordre du focus des tuiles de la mosaïque (RA-2, WCAG 2.4.3, décision de Julien du 11 déc. 2026) :
-// fonctions pures, sans DOM. L'ordre du document reste l'ordre de lecture des sections (`TILE_ORDER`,
-// D53) ; une tuile agrandie déplace les autres (colonne latérale d’aperçus, D68), et Tab suit alors l'ordre visuel :
-// colonne par colonne de gauche à droite, de haut en bas dans chaque colonne (la tuile agrandie, puis la
-// colonne latérale de haut en bas). Les tuiles poussées hors zone (invisibles, inertes) n'en font pas
-// partie.
+// Ordre du focus des tuiles du bureau (RA-2, WCAG 2.4.3, D68, D93) : fonctions pures, sans DOM.
+// L'ordre du document reste l'ordre de lecture des sections (`TILE_ORDER`, D73) ; la section ouverte
+// déplace les autres (colonne latérale d’aperçus), et Tab suit l'ordre visuel : colonne par colonne de
+// gauche à droite, de haut en bas dans chaque colonne. Les tuiles poussées hors zone (invisibles,
+// inertes) n'en font pas partie.
 import type { MosaicLayout, TileId } from './layout-types.js';
 import { TILE_ORDER } from './layout.js';
 
 /** Sens de la tabulation : Tab (`1`) ou Maj+Tab (`-1`). */
 export type TabDirection = 1 | -1;
 
-/** Tuiles atteignables au clavier, dans l'ordre visuel ; vue d'ensemble : ordre des sections. */
+/** Tuiles atteignables au clavier, dans l'ordre visuel de la section ouverte (D93). */
 export function visualTileOrder(layout: MosaicLayout): TileId[] {
-  if (layout.expanded === null) return [...TILE_ORDER];
   return TILE_ORDER.filter((id) => layout.tiles[id].visible).sort((a, b) => {
     const first = layout.tiles[a].rect;
     const second = layout.tiles[b].rect;

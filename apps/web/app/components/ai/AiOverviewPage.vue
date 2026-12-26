@@ -12,7 +12,7 @@
 //   comme les autres du site : axe ne mesure pas un texte d'un seul caractère (« → » classé emoji,
 //   `nonBmp`, le contraste du nœud reste « non mesuré ») ; l'icône hérite de la couleur du bouton
 //   (`currentColor`, contraste du texte mesuré par axe) ;
-// - appel final et « Lancer l'entretien » aux couleurs de la section (`mailto:` de
+// - appel final et « Me contacter » aux couleurs de la section (`mailto:` de
 //   `NUXT_PUBLIC_CONTACT_EMAIL` ; sans adresse valide, pas de lien, comme `ContactButton`).
 // Mise en page selon la largeur de la page (requête de conteneur `ai-page`, seuil 42 rem), tailles de
 // texte et de cible selon l'écran (1024 px), comme la page v7.
@@ -236,7 +236,7 @@ const file = computed(() => sectionFile('ai', locale.value));
     height: 5.25rem;
   }
 
-  /* Planche 1920 de la maquette v8 (L143) : accroche à 17 px, bouton « Lancer l'entretien » à 15 px. */
+  /* Planche 1920 de la maquette v8 (L143) : accroche à 17 px, bouton « Me contacter » à 15 px. */
   .ai-page__intro {
     font-size: var(--font-size-lead);
     line-height: 1.55;

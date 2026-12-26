@@ -5,9 +5,9 @@ import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.j
 // Recette des maquettes V7 (lot 106, L106-01 ; SPEC v7 § 2.1, § 4.2 à § 4.4, § 5.1, § 6, § 12, § 13.6), à
 // chaque taille d'écran des maquettes, en français et en anglais, sur les fixtures. Ce fichier complète
 // les parcours existants sans les répéter : onglet actif coloré (shell), en-tête mobile (mobile-header),
-// bande de défilement (scroll-hint-band, scroll-hint-focus), pied de la tuile IA (ai-tile-footer*),
-// ouverture de la page IA à la souris et dernier lien du sommaire (status-ai), géométrie de la vue
-// d'ensemble et d'XP agrandie (mosaic). Il vérifie :
+// bande de défilement (scroll-hint-band, scroll-hint-focus), ouverture de la page IA à la souris et
+// dernier lien du sommaire (status-ai), géométrie à l'arrivée (Profil ouvert, D93) et d'XP ouverte
+// (mosaic). Il vérifie :
 // - l'ordre des sections (D73 : Profil, XP, IA, Recos ; le Statut n'est plus une section, D72), nom
 //   accessible compris, dans le menu du haut ou les onglets du bas, et le même ordre de lecture au
 //   clavier (Tab) ; dans la mosaïque, l'ordre des tuiles au clavier ;
@@ -33,26 +33,24 @@ const LOCALES = {
   fr: {
     path: '/',
     nav: 'Sections',
-    overview: 'Vue d’ensemble',
     tabs: ['Profil', 'XP', 'Projets', 'IA', 'Recos'],
     expand: (name: string) => `Agrandir ${name}`,
     tileNames: ['Profil', 'Expérience', 'Projets', 'IA', 'Recommandations'],
     explore: /Explorer ma méthode IA/,
     toc: 'Sommaire de la page IA',
-    contact: 'Lancer l’entretien',
+    contact: 'Me contacter',
     projects: 'Voir tous les projets',
     toReview: /à relire/i,
   },
   en: {
     path: '/en',
     nav: 'Sections',
-    overview: 'Overview',
     tabs: ['Profile', 'XP', 'Projects', 'AI', 'Recs'],
     expand: (name: string) => `Expand ${name}`,
     tileNames: ['Profile', 'Experience', 'Projects', 'AI', 'Recommendations'],
     explore: /Explore my AI method/,
     toc: 'Contents of the AI page',
-    contact: 'Start the interview',
+    contact: 'Contact me',
     projects: 'See all projects',
     toReview: /to review|à relire/i,
   },
@@ -117,9 +115,10 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
   const locale = LOCALES[code];
 
   test.describe(`recette V7, ${code} (${locale.path})`, () => {
-    test('ordre des sections (D73) : navigation et lecture au clavier', async ({ page }) => {
+    test('ordre des sections (D73, D93) : navigation et lecture au clavier', async ({ page }) => {
       await gotoMounted(page, locale.path);
-      const names = tabsMode(page) ? [...locale.tabs] : [locale.overview, ...locale.tabs];
+      // D93 : cinq onglets partout, plus de « Vue d'ensemble » au bureau.
+      const names = [...locale.tabs];
       const nav = tabsMode(page)
         ? page.getByRole('navigation', { name: locale.nav }).last()
         : page.getByRole('banner').getByRole('navigation', { name: locale.nav });
@@ -145,9 +144,13 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         .locator('[data-tile]')
         .evaluateAll((elements) => elements.map((element) => element.getAttribute('data-tile')));
       expect(order).toEqual([...TILES]);
-      const toggles = locale.tileNames.map((name) =>
-        page.getByRole('button', { name: locale.expand(name), exact: true }),
-      );
+      // Sans colonne latérale, les tuiles latérales sont poussées (inertes) : pas de bouton.
+      if (!(await hasSideColumn(page))) return;
+      // D93 : au chargement le Profil est ouvert (sans bouton « Agrandir ») ; les quatre autres
+      // tuiles latérales l'ont, et il est atteignable au clavier.
+      const toggles = locale.tileNames
+        .slice(1)
+        .map((name) => page.getByRole('button', { name: locale.expand(name), exact: true }));
       await toggles[0]!.focus();
       for (const toggle of toggles.slice(1)) {
         // Le contenu d'une tuile peut avoir ses propres arrêts : on avance jusqu'au bouton suivant.
@@ -175,9 +178,13 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         const expanded = await box(tile(page, id));
         expect(Math.abs(expanded.top - grid.top - GAP), `${id} : haut`).toBeLessThanOrEqual(1);
         expect(Math.abs(grid.bottom - GAP - expanded.bottom), `${id} : bas`).toBeLessThanOrEqual(1);
-        // Retour à la vue d'ensemble : au petit portable, les autres tuiles sont poussées et inertes.
-        await page.getByRole('button', { name: locale.overview, exact: true }).click();
-        await expect(page.locator('.tile-grid__tile--expanded')).toHaveCount(0);
+        // Retour au Profil (D93 : toujours une section ouverte) : au petit portable, les autres tuiles
+        // sont poussées et inertes.
+        await page.getByRole('button', { name: locale.tabs[0], exact: true }).click();
+        await expect(page.locator('[data-tile="profile"]')).toHaveClass(
+          /tile-grid__tile--expanded/,
+        );
+        await expect(page.locator('.tile-grid__tile--expanded')).toHaveCount(1);
         await waitForSettledAnimations(page);
       }
     });
@@ -187,13 +194,17 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
     }) => {
       if (!(await openMosaic(page, locale.path))) return;
       if (!(await hasSideColumn(page))) return;
-      const cards = tile(page, 'experience').getByRole('article');
-      const latest = (await cards.first().getByRole('heading', { level: 3 }).textContent()) ?? '';
+      // D93 : au chargement, XP est un aperçu de la colonne latérale (son contenu complet est monté
+      // mais masqué) ; le dernier poste se lit dans la liste de la section.
+      const latest =
+        (await page.locator('#section-experience article h3').first().textContent()) ?? '';
       expect(latest.trim()).not.toBe('');
 
+      // D93 : au chargement le Profil est déjà ouvert et XP est latérale ; on ouvre Projets, IA et
+      // Recos par leur bouton de tuile latérale, XP reste un aperçu de la colonne.
       for (const [id, name] of [
-        ['profile', locale.tileNames[0]],
         ['projects', locale.tileNames[2]],
+        ['ai', locale.tileNames[3]],
         ['recommendations', locale.tileNames[4]],
       ] as const) {
         await expand(page, id, locale.expand(name));
@@ -212,22 +223,31 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         );
         expect(title.bottom).toBeLessThanOrEqual(frame.bottom + 0.5);
 
-        // IA : le schéma est dans la tuile telle qu'elle est affichée (aperçu limité, D63 et D76).
-        const visibleDiagram = await tile(page, 'ai').evaluate((element) => {
-          const diagram = element.querySelector('[data-preview] .ai-diagram');
-          if (diagram === null) return 0;
-          const frameBox = element.getBoundingClientRect();
-          const boxes = diagram.getBoundingClientRect();
-          if (getComputedStyle(diagram).visibility === 'hidden') return 0;
-          const width = Math.min(frameBox.right, boxes.right) - Math.max(frameBox.left, boxes.left);
-          const height =
-            Math.min(frameBox.bottom, boxes.bottom) - Math.max(frameBox.top, boxes.top);
-          return Math.max(0, width) * Math.max(0, height);
-        });
-        expect(visibleDiagram, `${id} agrandi : schéma IA visible`).toBeGreaterThan(0);
+        // IA latérale (id ≠ ai) : le schéma est dans l'aperçu limité (D63 et D76) ; IA ouverte, il
+        // est dans la page IA (couvert par ai-diagram-visible.e2e.ts).
+        if (id !== 'ai') {
+          const visibleDiagram = await tile(page, 'ai').evaluate((element) => {
+            const diagram = element.querySelector('[data-preview] .ai-diagram');
+            if (diagram === null) return 0;
+            const frameBox = element.getBoundingClientRect();
+            const boxes = diagram.getBoundingClientRect();
+            if (getComputedStyle(diagram).visibility === 'hidden') return 0;
+            const width =
+              Math.min(frameBox.right, boxes.right) - Math.max(frameBox.left, boxes.left);
+            const height =
+              Math.min(frameBox.bottom, boxes.bottom) - Math.max(frameBox.top, boxes.top);
+            return Math.max(0, width) * Math.max(0, height);
+          });
+          expect(visibleDiagram, `${id} ouverte : schéma IA visible dans l’aperçu`).toBeGreaterThan(
+            0,
+          );
+        }
 
-        await page.getByRole('button', { name: locale.overview, exact: true }).click();
-        await expect(page.locator('.tile-grid__tile--expanded')).toHaveCount(0);
+        // D93 : retour au Profil, toujours une section ouverte.
+        await page.getByRole('button', { name: locale.tabs[0], exact: true }).click();
+        await expect(page.locator('[data-tile="profile"]')).toHaveClass(
+          /tile-grid__tile--expanded/,
+        );
         await waitForSettledAnimations(page);
       }
     });
@@ -250,9 +270,22 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
           await expect(heading).toBeVisible();
           await expect(heading).toHaveCSS('font-size', '30px');
         }
-      } else {
-        const explore = tile(page, 'ai').getByRole('button', { name: locale.explore });
+      } else if (await hasSideColumn(page)) {
+        // Colonne latérale : l'aperçu IA garde le bouton « Explorer » (D93).
+        const explore = tile(page, 'ai')
+          .locator('[data-preview]')
+          .getByRole('button', { name: locale.explore });
         await explore.focus();
+        await page.keyboard.press('Enter');
+        await expect(tile(page, 'ai')).toHaveClass(/tile-grid__tile--expanded/);
+        await waitForSettledAnimations(page);
+        await expect(ai).toBeFocused();
+      } else {
+        // Pas de colonne latérale : l'aperçu IA est poussé hors zone, on passe par l'onglet IA.
+        const tab = page
+          .locator('.top-bar__nav')
+          .getByRole('button', { name: locale.tabs[3], exact: true });
+        await tab.focus();
         await page.keyboard.press('Enter');
         await expect(tile(page, 'ai')).toHaveClass(/tile-grid__tile--expanded/);
         await waitForSettledAnimations(page);

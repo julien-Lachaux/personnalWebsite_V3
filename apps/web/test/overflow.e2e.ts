@@ -65,14 +65,18 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
     }
 
     await expect(page.locator('.tile-grid:not(.tile-grid--instant)')).toHaveCount(1);
-    await expectNoPageOverflow(page, 'mosaïque');
+    // D93 : au chargement le Profil est la section ouverte.
+    await expect(page.locator('[data-tile="profile"]')).toHaveClass(/tile-grid__tile--expanded/);
+    await expectNoPageOverflow(page, 'Profil ouvert au chargement');
     for (const id of SECTIONS) {
       const tile = page.locator(`[data-tile="${id}"]`);
-      await tile.getByRole('button', { name: locale.expand }).click();
+      // La section ouverte n'a plus de bouton « Réduire » ; on ouvre les autres par leur bouton.
+      await expect(page.getByRole('button', { name: locale.collapse })).toHaveCount(0);
+      if (id !== 'profile') {
+        await tile.getByRole('button', { name: locale.expand }).click();
+      }
       await expect(tile).toHaveClass(/tile-grid__tile--expanded/);
-      await expectNoPageOverflow(page, `tuile ${id} agrandie`);
-      await tile.getByRole('button', { name: locale.collapse }).click();
-      await expect(page.locator('.tile-grid__tile--expanded')).toHaveCount(0);
+      await expectNoPageOverflow(page, `section ${id} ouverte`);
     }
   });
 }

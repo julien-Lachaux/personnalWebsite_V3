@@ -3,7 +3,7 @@
 // `--violet`, intitulé en gras, employeur en `--accent`), puis « N expériences depuis AAAA » en `--muted`.
 // Tout vient des données (`experiencePreview` de `domain/previews.ts`, appelé par la page d'accueil) :
 // aucun nombre écrit ici. Aucune interaction : ni filtre, ni lien, ni bouton, rien de focalisable ; la
-// tuile s'agrandit par le bouton de sa barre de titre.
+// section s'ouvre par le bouton de sa barre de titre (D93).
 import { useI18n } from '#imports';
 
 import { positionYears, type ExperiencePreview } from '../../domain/previews.js';
@@ -95,5 +95,22 @@ const { t } = useI18n();
   margin: 0;
   color: var(--muted);
   font-size: var(--font-size-small);
+}
+
+/* D76, D93 : sur les écrans peu hauts, le résumé est coupé ; on le retire et on resserre les cartes.
+   Texte agrandi ou espacé : l'aperçu défile, on garde tout le contenu. */
+@media (max-height: 950px) {
+  :root:not([data-text-size='115']):not([data-text-size='130']):not([data-spacing='augmente'])
+    .experience-preview__summary {
+    display: none;
+  }
+}
+
+@media (max-height: 850px) {
+  :root:not([data-text-size='115']):not([data-text-size='130']):not([data-spacing='augmente'])
+    .experience-preview__card {
+    gap: 0.125rem;
+    padding-block: 6px;
+  }
 }
 </style>

@@ -11,7 +11,9 @@
 // système. Son code ne fait que lire et appliquer ; `theme-script.spec.ts` l'exécute et vérifie qu'il
 // rend, pour chaque stockage et chaque système, les attributs de `rootAttributes(loadPreferences(…))`.
 // Tolérant : sans stockage, avec un document illisible ou une erreur quelconque, il garde les valeurs
-// par défaut du système ou ne fait rien ; il ne lève jamais.
+// par défaut du système ou ne fait rien ; il ne lève jamais. Il pose `data-js` avant matchMedia et
+// localStorage : le repli CSS sans-JavaScript de Safari ne peut donc pas s'activer pendant son exécution,
+// même si l'une de ces lectures lève ensuite.
 //
 // CSP : le script est autorisé par son empreinte, `THEME_SCRIPT_SHA256` ; toute modification du texte
 // change l'empreinte (le test le rappelle), que `scripts/deploy/csp-hashes.mjs` relève sur les pages
@@ -23,7 +25,12 @@ import {
   TEXT_SIZES,
   THEMES,
 } from './preferences.js';
-import { DARK_QUERY, REDUCED_MOTION_QUERY, ROOT_ATTRIBUTE_TABLE } from './root-attributes.js';
+import {
+  DARK_QUERY,
+  JS_ROOT_ATTRIBUTE,
+  REDUCED_MOTION_QUERY,
+  ROOT_ATTRIBUTE_TABLE,
+} from './root-attributes.js';
 
 /** Configuration embarquée (JSON) : tout ce que le script sait vient d'ici. */
 export function themeScriptConfig(): Record<string, unknown> {
@@ -49,8 +56,11 @@ export function themeScriptConfig(): Record<string, unknown> {
 // comme `parsePreferences` : une altération partielle garde les autres réglages.
 const RUNTIME =
   '(function(c){try{' +
-  'var r=document.documentElement,' +
-  'd=c.defaults[(matchMedia(c.dark).matches?1:0)+(matchMedia(c.reduce).matches?2:0)],' +
+  'var r=document.documentElement;' +
+  'r.setAttribute("' +
+  JS_ROOT_ATTRIBUTE +
+  '","");' +
+  'var d=c.defaults[(matchMedia(c.dark).matches?1:0)+(matchMedia(c.reduce).matches?2:0)],' +
   'p={},k,i,s,v,t;' +
   'for(k in d)p[k]=d[k];' +
   'try{s=JSON.parse(localStorage.getItem(c.key));' +
@@ -70,4 +80,4 @@ export function themeScript(): string {
  * Empreinte du script pour la CSP (`script-src 'sha256-…'`, F9) : SHA-256 du texte exact, en base64.
  * Recalculée et comparée par `theme-script.spec.ts`.
  */
-export const THEME_SCRIPT_SHA256 = 'sha256-nzuLVqI8ekzAXFcdRbwjQkxQig8MPDlNQ5+0PkfBJwY=';
+export const THEME_SCRIPT_SHA256 = 'sha256-gjGR0dgefyHRrJrX4dwMuusssGksNymTBmxj/rs/zqo=';

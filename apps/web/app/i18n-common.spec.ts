@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { defineComponent, h } from 'vue';
 
 // Libellés génériques de l'espace `common` (common.json, lot F1 bis), passés en props aux éléments de
-// base par leurs consommateurs : traduits dans les deux langues, `{name}` remplacé.
+// base par leurs consommateurs : traduits dans les deux langues, `{name}` remplacé. `common.collapse`
+// n'existe plus (D93 : plus de bouton « Réduire »).
 
 const Labels = defineComponent({
   setup() {
@@ -15,7 +16,6 @@ const Labels = defineComponent({
           t('common.close'),
           t('common.opensInNewTab'),
           t('common.expand', { name: 'XP' }),
-          t('common.collapse', { name: 'XP' }),
           t('common.showDetails', { name: 'Orange' }),
         ].map((label) => h('li', label)),
       );
@@ -33,7 +33,6 @@ describe('libellés communs', () => {
       'Fermer',
       "s'ouvre dans un nouvel onglet",
       'Agrandir XP',
-      'Réduire XP',
       'Voir le détail : Orange',
     ]);
   });
@@ -43,7 +42,6 @@ describe('libellés communs', () => {
       'Close',
       'opens in a new tab',
       'Expand XP',
-      'Collapse XP',
       'Show details: Orange',
     ]);
   });

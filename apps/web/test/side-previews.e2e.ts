@@ -40,7 +40,10 @@ const FOCUSABLE =
 
 async function expand(page: Page, target: Tile): Promise<void> {
   const tile = page.locator(`[data-tile="${target}"]`);
-  await tile.locator('.tile__toggle').click();
+  // D93 : au chargement le Profil est déjà ouvert (sans bouton) ; on passe alors par son onglet.
+  const toggle = tile.locator('.tile__toggle');
+  if ((await toggle.count()) > 0) await toggle.click();
+  else await page.locator('.top-bar__nav button').nth(TILES.indexOf(target)).click();
   await expect(tile).toHaveClass(/tile-grid__tile--expanded/);
   await waitForSettledAnimations(page);
 }
@@ -100,8 +103,13 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         }) => {
           await gotoMounted(page, LOCALES[code]);
 
-          // Mosaïque : aucun aperçu, les corps sont ceux de la v7.
-          await expect(page.locator('[data-preview]')).toHaveCount(0);
+          // D93 : à l'arrivée le Profil est la section ouverte, les quatre autres sont déjà des
+          // aperçus (colonne latérale à 1280 et 1920 px).
+          await expect(page.locator('[data-preview]')).toHaveCount(4);
+          await expect(
+            page.locator('[data-tile="profile"] [data-preview]'),
+            'le Profil ouvert n’a pas d’aperçu',
+          ).toHaveCount(0);
 
           await expand(page, target);
           const side = PREVIEWED.filter((id) => id !== target);

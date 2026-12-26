@@ -2,8 +2,9 @@ import { type Locator, expect, test } from '@playwright/test';
 
 import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.js';
 
-// Paragraphes de l'intro du Profil (D88). Les fixtures n'ont qu'un paragraphe : le parcours double le
-// `<p>` affiché (le découpage est prouvé par les tests de composant) et mesure la mise en page réelle.
+// Paragraphes de l'intro du Profil (D88, D93 : le contenu est toujours complet, le Profil ouvert au
+// chargement au bureau). Les fixtures n'ont qu'un paragraphe : le parcours double le `<p>` affiché (le
+// découpage est prouvé par les tests de composant) et mesure la mise en page réelle.
 
 interface Measure {
   readonly gap: number;
@@ -46,13 +47,17 @@ function expectReadable(measured: Measure): void {
 
 for (const path of ['/', '/en']) {
   test.describe(path, () => {
-    test('tuile ou onglet, puis agrandi au bureau : écart et retour simple', async ({ page }) => {
+    test('onglet ou Profil ouvert au bureau (D93) : écart et retour simple', async ({ page }) => {
       await gotoMounted(page, path);
       const intro = page.locator('#contenu .profile__intro');
       expectReadable(await measure(intro));
 
       if (!tabsMode(page)) {
-        await page.locator('[data-tile="profile"] .tile__toggle').click();
+        // D93 : au chargement le Profil est déjà la section ouverte ; on ouvre une autre section puis
+        // on revient, l'intro ne change pas de forme.
+        await page.locator('.top-bar__nav button').nth(1).click();
+        await waitForSettledAnimations(page, page.locator('.tile-grid'));
+        await page.locator('.top-bar__nav button').nth(0).click();
         await waitForSettledAnimations(page, page.locator('.tile-grid'));
         expectReadable(await measure(intro));
       }

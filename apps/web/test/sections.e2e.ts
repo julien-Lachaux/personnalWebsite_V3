@@ -77,11 +77,12 @@ function socialLinkCount(code: ContentLocale, slugs: readonly string[]): number 
 
 /** Choisit un onglet du bas (sous 1024 px) ; sans effet au-delà, où toutes les sections sont là. */
 async function tab(page: Page, code: LocaleCode, name: string): Promise<void> {
-  if (!tabsMode(page)) return;
-  await page
-    .getByRole('navigation', { name: LOCALES[code].nav })
-    .getByRole('button', { name, exact: true })
-    .click();
+  // D93 : au bureau, la section s'ouvre par l'onglet de la barre du haut (le Profil est ouvert à
+  // l'arrivée) ; sous 1024 px, par l'onglet du bas.
+  const nav = tabsMode(page)
+    ? page.getByRole('navigation', { name: LOCALES[code].nav })
+    : page.locator('.top-bar__nav');
+  await nav.getByRole('button', { name, exact: true }).click();
 }
 
 for (const code of Object.keys(LOCALES) as LocaleCode[]) {

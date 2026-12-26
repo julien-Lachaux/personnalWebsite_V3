@@ -1,71 +1,31 @@
 <script setup lang="ts">
-// Mosaïque des tuiles du bureau (lot F6, COMPOSANTS « TileGrid », SPEC v7 § 3.3 à § 4.4, SPEC v8
-// § V8-1, § V8-2 et § V8-3) : les sections dans des `BaseTile` (`profil.cv`, `experience.log`,
-// `projets.md`, `ia.md`, `recommandations.md` ; Statut n'est plus une tuile, D72 ; Projets, D74 et
-// carte 155), placées en absolu dans la zone sous la barre du haut selon `computeLayout`
-// (`useMosaic`). Composant partagé de la coquille, réservé au lead-architecte ; `AppShell` le rend à partir de 1024 px.
+// Mosaïque du bureau (D93) : une section toujours ouverte, le Profil au chargement. Les cinq sections
+// sont des `BaseTile` dans l'ordre `TILE_ORDER`, placées en absolu selon `computeLayout` (`useMosaic`).
+// Composant partagé de la coquille, réservé au lead-architecte ; `AppShell` le rend dès 1024 px.
 //
-// - Zone : la taille de la racine, posée sur tout son parent positionné (le `<main>` de la coquille :
-//   toute la largeur, la hauteur restante sous la barre du haut quelle que soit la hauteur réelle de
-//   celle-ci), suivie par `ResizeObserver`. Les tuiles poussées sortent de la zone entière (rognée par
-//   `overflow: hidden`).
-// - Hauteurs naturelles : mesurées sur un clone hors écran du contenu de la tuile (identifiants retirés),
-//   posé dans la racine pour hériter des mêmes styles. Nouvelle mesure quand un contenu change de hauteur
-//   à largeur égale (`ResizeObserver` ; un changement de largeur vient de la mise en page elle-même et
-//   s'anime, il ne relance rien), quand un réglage d'affichage change sur `<html>` (taille du texte,
-//   police, espacement) et une fois les polices chargées (`document.fonts.ready`).
-// - Profil (D41, V8-4) : seul dans la colonne gauche, à la hauteur de son contenu plafonnée à la hauteur
-//   utile ; taille de texte normale, jamais réduit ; il défile comme IA et Recos quand son contenu
-//   dépasse la tuile.
-// - XP : la tuile ne défile pas, la liste de la section défile seule (hauteur définie par la tuile).
-// - Tuile agrandie (D68, décision de Julien du 14 déc. 2026) : les quatre autres tuiles sont des
-//   aperçus de même hauteur dans la colonne latérale, dans l'ordre des sections. Chaque aperçu est rogné, sans
-//   défilement ni barre ni arrêt de tabulation sur le corps ; son contenu reste lu et atteignable, son
-//   bouton l'agrandit. XP y masque sa zone de filtre (SPEC v7 § 13.6) ; l'IA y garde étiquette, schéma
-//   (D63) et bouton, sans accroche ni phrase.
-// - Aperçus limités (D76, SPEC v8 § V8-5) : une tuile de la colonne latérale dont la coquille fournit le
-//   slot `<tuile>-preview` y montre ce bloc (`data-preview`, centré, marges de 12 × 20 px, sans
-//   défilement) à la place de son corps rogné. Le contenu de la tuile reste monté, masqué en CSS : son
-//   état est gardé et le clone mesuré (posé dans la racine, hors de la tuile) garde la forme de la
-//   mosaïque. Texte agrandi ou espacé (WCAG 1.4.4, 1.4.10, 1.4.12) : l'aperçu s'aligne en haut et
-//   défile au lieu d'être coupé ; un aperçu qui défile est alors une région atteignable au clavier
-//   (`tabindex`, `role="region"`, nom de la tuile : P136-1, WCAG 2.1.1), mesurée par `updateScrolling`.
-//   Sans ce slot, la tuile reste un aperçu rogné (D68).
-// - IA : barre de titre et ombre dans la couleur de sa section (SPEC v7 § 4.3).
+// - Zone : taille de la racine suivie par `ResizeObserver`. Les tuiles poussées sortent de la zone,
+//   rognée par `overflow: hidden`. Seuls les contenus du Profil et de Recos sont mesurés sur un clone
+//   hors écran sans identifiants ; XP, Projets et IA ouverts prennent toute la hauteur.
+// - Mesures d'avance : les cinq états sont connus avant une ouverture, qui ne remesure donc rien et
+//   s'anime. Nouvelle mesure quand un contenu change de hauteur à largeur égale, quand un réglage
+//   d'affichage change sur `<html>` et une fois les polices chargées.
+// - Colonne latérale (D68, D76) : les quatre autres tuiles sont des aperçus de même hauteur. Leur corps
+//   est rogné sans barre ; le slot `<tuile>-preview`, lorsqu'il existe, remplace visuellement ce corps
+//   par un aperçu limité, sans démonter le contenu complet. Texte agrandi ou espacé : l'aperçu qui
+//   défile porte `scrollbar` et devient une région nommée atteignable au clavier (P136-1).
 // - Animation : position et taille ensemble (`--dur-tile`, `--ease-tile`) ; une tuile sortie devient
-//   `visibility: hidden` après `--dur-tile`, `inert` et `aria-hidden` tout de suite (`pushedOut`). Pas de
-//   transition au premier placement ni quand la zone ou les mesures changent (`instant`).
-// - Contenus qui changent avec l'agrandissement (`HomePage` : page IA à la place de la tuile IA, L107-01) :
-//   ce changement n'est pas une nouvelle mesure. À chaque
-//   changement de tuile agrandie, les hauteurs observées des contenus repartent de zéro (le
-//   `ResizeObserver` suivant ne compare rien) et ce qui manque est mesuré dans la même image (`sync`),
-//   sans couper l'animation. Une de ces tuiles n'est mesurée que dans la forme rendue : sa hauteur
-//   agrandie quand elle est agrandie, sa hauteur courte sinon.
-// - Bouton de chaque tuile : demande `toggle` ; la tuile agrandie est celle de la coquille (`expanded`).
-// - Slot de chaque tuile : reçoit `expanded` (tuile agrandie) et `side` (colonne latérale) ; le clone
-//   mesuré reprend le contenu rendu dans cet état.
-// - Avant le premier placement (page générée, D49) : la coquille rend déjà la mosaïque ; sa CSS (grille
-//   des groupes de colonnes, piles flexibles dans les groupes, requêtes média) pose les tuiles aux places
-//   de la vue d'ensemble que `computeLayout` leur donnera (mêmes constantes en px : `GAP`,
-//   `PAGE_MAX_WIDTH`, `PROFILE_WIDTH`, `RIGHT_COLUMN_WIDTH`, `PORTABLE_EXPERIENCE_SHARE`,
-//   `RECOMMENDATIONS_MIN_HEIGHT`, `AI_EXTRA_HEIGHT`, seuils ; accord vérifié par
-//   `TileGrid-premount.spec.ts`, qui évalue ces règles et les compare à `computeLayout`, et dans le
-//   navigateur par `test/hydration-shift.e2e.ts`). Les groupes (`tile-grid__group`) n'ont de boîte
-//   qu'avant le placement ; ensuite (`display: contents`), les tuiles se placent dans la racine.
-//   Le montage passe aux positions absolues calculées (`--placed`) sans déplacer de tuile. Sans
-//   JavaScript, chaque tuile défile seule. Sous 1024 px (avant que la coquille ne choisisse les onglets),
-//   seul le contenu du Profil est montré, sans décor de tuile, comme l'onglet Profil.
-// - Pied de la tuile IA (L105-05, WCAG 1.4.4) : la bande réservée sous le corps suit la hauteur réelle du
-//   bouton « Explorer » (deux lignes aux grandes tailles de texte), observée par le même `ResizeObserver`
-//   (boîte de bordure, sans les transformations du survol) et passée à la CSS par `--ai-footer` sur la
-//   racine, après le montage seulement (page générée sans `style`, 46 px par défaut). Positionné sur la
-//   tuile, le bouton ne peut pas dimensionner le corps qui défile en CSS seule. Le bouton est cherché de
-//   nouveau quand la tuile agrandie change (AiTile remplacé par la page IA, puis remonté). À 3 colonnes,
-//   la hauteur de la tuile compte la même bande (L113-01) : le bouton est mesuré sur le clone hors écran
-//   du contenu (`measureAiButton`), comme les hauteurs de contenu, donc connu dès le premier placement.
-// - Ordre du focus, une tuile agrandie (RA-2, WCAG 2.4.3) : Tab et Maj+Tab suivent l'ordre visuel des
-//   tuiles (tuile agrandie, puis colonne latérale de haut en bas) aux frontières de tuile
-//   (`useTileFocusOrder`) ; l'ordre du document, donc des groupes et de la lecture (D53), ne change pas.
+//   invisible après l'animation, inerte et `aria-hidden` tout de suite. Pas de transition au premier
+//   placement ni quand la zone ou les mesures changent (`instant`).
+// - Avant le placement (page générée, D49, D93) : la CSS dessine le Profil ouvert et, dès 1244 px, les
+//   quatre aperçus à droite, sans `style` en ligne. De 1024 à 1243 px, le Profil est seul centré et les
+//   autres sont invisibles. Le montage pose les positions calculées sans déplacement. Sous 1024 px,
+//   les cinq contenus complets restent dans le flux, sans décor de tuile et avec les aperçus masqués,
+//   avant que la coquille ne choisisse les onglets.
+// - Sans JavaScript au bureau (`scripting: none`, avec repli sans `data-js` pour Safari avant 17,
+//   D91) : les cinq tuiles sont visibles côte à côte, leur contenu complet défile dans chacune et les
+//   aperçus limités sont masqués.
+// - Ordre du focus : Tab et Maj+Tab suivent l'ordre visuel aux frontières de tuile
+//   (`useTileFocusOrder`) ; l'ordre du DOM et de lecture reste `TILE_ORDER`.
 import {
   computed,
   onBeforeUnmount,
@@ -77,28 +37,26 @@ import {
 } from 'vue';
 import { useI18n } from '#imports';
 
-import { sectionFile, type SectionSlotProps } from '../../composables/shell/sections.js';
+import { sectionFile } from '../../composables/shell/sections.js';
 import { useMosaic } from '../../composables/shell/useMosaic.js';
 import { useTileFocusOrder } from '../../composables/shell/useTileFocusOrder.js';
+import { TILE_ORDER } from '../../domain/layout.js';
 import type { TileId } from '../../domain/layout-types.js';
 import BaseTile from '../base/Tile.vue';
 
 const props = defineProps<{
-  /** Tuile agrandie ; `null` : mosaïque. */
-  expanded: TileId | null;
+  /** Section ouverte (D93). */
+  expanded: TileId;
 }>();
 
-const emit = defineEmits<{ toggle: [id: TileId] }>();
-
-/** État de la tuile passé à son contenu : agrandie, ou dans la colonne latérale. */
-type TileSlotProps = Pick<SectionSlotProps, 'expanded' | 'side'>;
+const emit = defineEmits<{ select: [id: TileId] }>();
 
 const slots = defineSlots<{
-  profile(props: TileSlotProps): unknown;
-  experience(props: TileSlotProps): unknown;
-  projects(props: TileSlotProps): unknown;
-  recommendations(props: TileSlotProps): unknown;
-  ai(props: TileSlotProps): unknown;
+  profile(props: Record<string, never>): unknown;
+  experience(props: Record<string, never>): unknown;
+  projects(props: Record<string, never>): unknown;
+  recommendations(props: Record<string, never>): unknown;
+  ai(props: Record<string, never>): unknown;
   /** Aperçus limités de la colonne latérale (D76), facultatifs. */
   'profile-preview'?(props: Record<string, never>): unknown;
   'experience-preview'?(props: Record<string, never>): unknown;
@@ -107,19 +65,8 @@ const slots = defineSlots<{
   'ai-preview'?(props: Record<string, never>): unknown;
 }>();
 
-/** Tuiles dont la hauteur de contenu compte dans la mise en page (XP prend toujours sa place). */
-const MEASURED: readonly TileId[] = ['profile', 'recommendations', 'ai', 'projects'];
-/**
- * Colonnes de la vue d'ensemble, dans l'ordre des sections (`TILE_ORDER`, ordre de tabulation) : Profil
- * à gauche, XP et Projets au milieu, IA et Recos à droite.
- */
-const GROUPS: readonly { name: string; tiles: readonly TileId[] }[] = [
-  { name: 'left', tiles: ['profile'] },
-  { name: 'middle', tiles: ['experience', 'projects'] },
-  { name: 'right', tiles: ['ai', 'recommendations'] },
-];
-/** Les cinq tuiles, dans l'ordre des colonnes. */
-const TILE_IDS = GROUPS.flatMap((group) => group.tiles);
+/** Contenus dont la hauteur naturelle compte dans la mise en page (D93). */
+const MEASURED: readonly TileId[] = ['profile', 'recommendations'];
 /** Réglages de `<html>` qui changent la composition du texte. */
 const TEXT_ATTRIBUTES = ['data-text-size', 'data-font', 'data-spacing'];
 
@@ -127,47 +74,10 @@ const { t, locale } = useI18n();
 
 const root = ref<HTMLElement | null>(null);
 const contents: Partial<Record<TileId, HTMLElement>> = {};
-/**
- * Tuiles dont le contenu change quand elles sont agrandies (slots de `HomePage`) : IA (page à la place
- * de la tuile), Profil (parcours et stack seulement dans la forme agrandie, D85) et Projets (cartes des
- * projets en cours dans la tuile, liste complète agrandie, SPEC v8 § V8-3).
- */
-const VARIANT: readonly TileId[] = ['ai', 'profile', 'projects'];
-/** Bouton « Explorer » de la tuile IA (classe de AiTile, comme la CSS du pied) et sa hauteur. */
-const AI_BUTTON = '.ai-tile__button';
-let aiButton: Element | null = null;
-const aiFooter = ref<number | null>(null);
-/**
- * Hauteur du bouton du pied pour la CSS, liée par `v-bind` comme `placement()` : sans clé `style` avant la
- * première mesure. Un `:style` explicite, même `undefined`, est rendu `style=""` par le SSR de Vue, que la
- * CSP stricte refuse comme style en ligne (L105-06).
- */
-const rootStyle = computed<{ style?: CSSProperties }>(() =>
-  aiFooter.value === null ? {} : { style: { '--ai-footer': `${aiFooter.value}px` } },
-);
 
-/**
- * Hauteur du contenu de `tile` composé à `width` px, mesurée sur un clone hors écran ; rien quand le
- * contenu rendu n'est pas dans la forme demandée (`expanded` : celle de la tuile agrandie).
- */
-function measure(tile: TileId, width: number, expanded: boolean): number | undefined {
-  if (VARIANT.includes(tile) && expanded !== (props.expanded === tile)) return undefined;
+/** Hauteur du contenu de `tile` composé à `width` px, mesurée sur un clone hors écran. */
+function measure(tile: TileId, width: number): number {
   return offscreen(tile, width, (clone) => clone.getBoundingClientRect().height);
-}
-
-/**
- * Hauteur (boîte de bordure) du bouton « Explorer » de la tuile IA, contenu composé à `width` px, sur le
- * même clone hors écran (L113-01) : la mise en page la connaît avant le premier placement et pour toute
- * la colonne de droite, sans suivre le bouton rendu (qui change de largeur pendant l'animation). Rien
- * quand la tuile IA ne rend pas de bouton (page IA, contenu de repli).
- */
-function measureAiButton(width: number): number | undefined {
-  if (contents.ai!.querySelector(AI_BUTTON) === null) return undefined;
-  return offscreen(
-    'ai',
-    width,
-    (clone) => clone.querySelector(AI_BUTTON)!.getBoundingClientRect().height,
-  );
 }
 
 /** Lit `read` sur un clone du contenu de `tile` composé à `width` px, hors écran et sans identifiant. */
@@ -193,11 +103,9 @@ function offscreen(tile: TileId, width: number, read: (clone: HTMLElement) => nu
   return height;
 }
 
-const { layout, instant, setZone, remeasure, sync } = useMosaic(
+const { layout, instant, setZone, remeasure } = useMosaic(
   computed(() => props.expanded),
   measure,
-  VARIANT,
-  measureAiButton,
 );
 useTileFocusOrder(root, layout);
 
@@ -216,10 +124,7 @@ function placement(id: TileId): { style?: CSSProperties } {
   return { style: { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` } };
 }
 
-/**
- * XP ne défile jamais (sa liste défile seule) ; Profil, IA et Recos défilent, sauf en aperçu
- * dans la colonne latérale (D68) : corps rogné, ni défilement ni arrêt de tabulation.
- */
+/** XP ne défile pas (sa liste défile seule) ; les aperçus latéraux sont rognés. */
 function scrollable(id: TileId): boolean {
   return id !== 'experience' && !isSide(id);
 }
@@ -228,38 +133,35 @@ function isSide(id: TileId): boolean {
   return layout.value?.tiles[id].placement === 'side';
 }
 
-/** Tuile de la colonne latérale qui montre son aperçu limité (D76) : slot `<tuile>-preview` fourni. */
+/**
+ * Tuile qui montre son aperçu limité. Avant le premier placement, la CSS choisit cette forme dès
+ * 1244 px ; après, seule la colonne latérale calculée par `computeLayout` la garde.
+ */
 function hasPreview(id: TileId): boolean {
-  return isSide(id) && slots[`${id}-preview`] !== undefined;
+  if (slots[`${id}-preview`] === undefined) return false;
+  return layout.value === null ? id !== props.expanded : isSide(id);
 }
 
-/** Tuiles dont l'aperçu défile (P136-1) : mesuré sur l'aperçu rendu, à chaque changement qui peut le toucher. */
+/** Tuiles dont l'aperçu défile (P136-1), mesuré sur l'aperçu rendu. */
 const scrolling = reactive<Partial<Record<TileId, boolean>>>({});
 /** Aperçus déjà suivis par l'observateur de tailles. */
 const watched = new WeakSet<Element>();
 
-/**
- * Attributs d'accessibilité de l'aperçu de `id` (P136-1, WCAG 2.1.1) : un aperçu qui défile est une région
- * atteignable au clavier, nommée d'après le titre de la tuile ; sinon (rogné sans barre, ou qui tient dans
- * la tuile), ni arrêt de tabulation, ni rôle, ni nom. Il ne contient jamais de contrôle : la région est son
- * seul arrêt.
- */
+/** Attributs d'accessibilité et barre d'un aperçu qui défile réellement (P136-1, D93). */
 function previewAccess(id: TileId): Record<string, string | number> {
   return scrolling[id] === true
     ? { tabindex: 0, role: 'region', 'aria-label': t(`shell.headings.${id}`) }
     : {};
 }
 
-/**
- * Relève quels aperçus défilent : réglage de défilement posé par la CSS (texte agrandi ou espacé) et
- * contenu plus haut que la boîte. Un aperçu nouvellement rendu est suivi par l'observateur de tailles.
- */
+/** Relève quels aperçus défilent et suit les nouveaux par l'observateur de tailles. */
 function updateScrolling(): void {
-  for (const id of TILE_IDS) {
-    const preview = root.value!.querySelector<HTMLElement>(`[data-tile="${id}"] [data-preview]`);
+  if (root.value === null || observer === null) return;
+  for (const id of TILE_ORDER) {
+    const preview = root.value.querySelector<HTMLElement>(`[data-tile="${id}"] [data-preview]`);
     if (preview !== null && !watched.has(preview)) {
       watched.add(preview);
-      observer!.observe(preview);
+      observer.observe(preview);
     }
     scrolling[id] =
       preview !== null &&
@@ -278,29 +180,8 @@ let alive = true;
 /** Dernière taille observée de chaque contenu, pour ne remesurer qu'un changement de hauteur. */
 let seen = new WeakMap<Element, { width: number; height: number }>();
 
-/** Observe le bouton du pied actuellement rendu dans la tuile IA (aucun : page IA, contenu de repli). */
-function followAiButton(): void {
-  const button = contents.ai!.querySelector(AI_BUTTON);
-  if (button === aiButton) return;
-  if (aiButton !== null) observer!.unobserve(aiButton);
-  aiButton = button;
-  if (button === null) aiFooter.value = null;
-  else observer!.observe(button, { box: 'border-box' });
-}
-
-// Après le rendu, avant l'image suivante : la tuile agrandie change le contenu de la tuile IA (montée,
-// l'observateur existe). Nouveau contenu, nouvelles tailles de référence ; mesures manquantes sans couper
-// l'animation.
-watch(
-  () => props.expanded,
-  () => {
-    seen = new WeakMap();
-    followAiButton();
-    updateScrolling();
-    sync();
-  },
-  { flush: 'post' },
-);
+// Nouvelle section ouverte ou nouvelle zone : les aperçus changent après le rendu, sans nouvelle mesure.
+watch(layout, () => updateScrolling(), { flush: 'post' });
 
 onMounted(() => {
   const element = root.value!;
@@ -314,29 +195,20 @@ onMounted(() => {
         zone();
         continue;
       }
-      if (entry.target === aiButton) {
-        // Hauteur nulle : bouton masqué avec le contenu de la tuile IA en aperçu limité (D76) ; la
-        // dernière hauteur reste, celle que le bouton retrouve au retour en mosaïque.
-        const footer = entry.borderBoxSize[0]!.blockSize;
-        if (footer > 0) aiFooter.value = footer;
-        continue;
-      }
-      // Aperçu de la colonne latérale (D76) : sa hauteur suit celle de la tuile animée, à largeur égale
-      // (colonne latérale) ; ce n'est pas un contenu mesuré, il ne relance aucune mesure (une nouvelle
-      // mesure couperait l'animation en cours, `instant`). Seul `updateScrolling` le concerne.
+      // Un aperçu n'est pas un contenu mesuré : sa hauteur animée ne relance aucune mesure.
       if (!MEASURED.some((id) => contents[id] === entry.target)) continue;
       const { width, height } = entry.contentRect;
+      // Contenu masqué par un aperçu limité : aucune forme nouvelle à mesurer.
+      if (width === 0 && height === 0) continue;
       const last = seen.get(entry.target);
       seen.set(entry.target, { width, height });
       if (last?.width === width && last.height !== height) changed = true;
     }
     if (changed) remeasure();
-    // Un aperçu qui change de taille (tuile animée, fenêtre) défile ou cesse de défiler.
     updateScrolling();
   });
   observer.observe(element);
   for (const id of MEASURED) observer.observe(contents[id]!);
-  followAiButton();
   attributes = new MutationObserver(() => {
     remeasure();
     updateScrolling();
@@ -345,6 +217,7 @@ onMounted(() => {
     attributes: true,
     attributeFilter: TEXT_ATTRIBUTES,
   });
+  updateScrolling();
   void document.fonts.ready.then(() => {
     if (!alive) return;
     remeasure();
@@ -363,58 +236,49 @@ onBeforeUnmount(() => {
   <div
     ref="root"
     class="tile-grid"
-    v-bind="rootStyle"
     :class="{
       'tile-grid--instant': instant,
       'tile-grid--placed': layout !== null,
-      'tile-grid--overview': expanded === null,
     }"
   >
-    <div
-      v-for="group in GROUPS"
-      :key="group.name"
-      class="tile-grid__group"
-      :class="`tile-grid__group--${group.name}`"
+    <BaseTile
+      v-for="id in TILE_ORDER"
+      :key="id"
+      class="tile-grid__tile"
+      :class="{
+        'tile-grid__tile--expanded': expanded === id,
+        'tile-grid__tile--out': isOut(id),
+        'tile-grid__tile--side': isSide(id),
+        'tile-grid__tile--preview': hasPreview(id),
+      }"
+      v-bind="placement(id)"
+      :data-tile="id"
+      :title="sectionFile(id, locale)"
+      :label="t(`shell.headings.${id}`)"
+      :expanded="expanded === id"
+      :expand-label="t('common.expand', { name: t(`shell.headings.${id}`) })"
+      :pushed-out="isOut(id)"
+      :scrollable="scrollable(id)"
+      @expand="emit('select', id)"
     >
-      <BaseTile
-        v-for="id in group.tiles"
-        :key="id"
-        class="tile-grid__tile"
-        :class="{
-          'tile-grid__tile--expanded': expanded === id,
-          'tile-grid__tile--out': isOut(id),
-          'tile-grid__tile--side': isSide(id),
-          'tile-grid__tile--preview': hasPreview(id),
-        }"
-        v-bind="placement(id)"
-        :data-tile="id"
-        :title="sectionFile(id, locale)"
-        :label="t(`shell.headings.${id}`)"
-        :expanded="expanded === id"
-        :expand-label="t('common.expand', { name: t(`shell.headings.${id}`) })"
-        :collapse-label="t('common.collapse', { name: t(`shell.headings.${id}`) })"
-        :pushed-out="isOut(id)"
-        :scrollable="scrollable(id)"
-        @toggle="emit('toggle', id)"
+      <div
+        :ref="(element) => setContent(id, element)"
+        class="tile-grid__content"
+        :class="`tile-grid__content--${id}`"
       >
-        <div
-          :ref="(element) => setContent(id, element)"
-          class="tile-grid__content"
-          :class="`tile-grid__content--${id}`"
-        >
-          <slot :name="id" :expanded="expanded === id" :side="isSide(id)" />
-          <div v-if="id !== 'experience'" class="tile-grid__fade" aria-hidden="true"></div>
-        </div>
-        <div
-          v-if="hasPreview(id)"
-          class="tile-grid__preview"
-          data-preview
-          v-bind="previewAccess(id)"
-        >
-          <slot :name="`${id}-preview`" />
-        </div>
-      </BaseTile>
-    </div>
+        <slot :name="id" />
+        <div v-if="id !== 'experience'" class="tile-grid__fade" aria-hidden="true"></div>
+      </div>
+      <div
+        v-if="hasPreview(id)"
+        class="tile-grid__preview"
+        :class="{ scrollbar: scrolling[id] === true }"
+        data-preview
+        v-bind="previewAccess(id)"
+      >
+        <slot :name="`${id}-preview`" />
+      </div>
+    </BaseTile>
   </div>
 </template>
 
@@ -439,37 +303,25 @@ onBeforeUnmount(() => {
     visibility 0s linear 0s;
 }
 
-/* Tuile agrandie : au-dessus des autres, avec la bordure `--line` et l'ombre de toutes les tuiles, sans
-   liseré d'accent (L106-07, carte 145, décision de Julien du 11 déc. 2026) ; le focus clavier reste
-   visible par les contours `:focus-visible` du bouton et du corps (WCAG 2.4.7). */
+/* Section ouverte : au-dessus des autres, bordure et ombre normales (L106-07). */
 .tile-grid .tile-grid__tile--expanded {
   z-index: 2;
 }
 
-/* Sortie de la zone : invisible une fois l'animation finie (SPEC § 4.2). */
+/* Sortie de la zone : invisible une fois l'animation finie (D93). */
 .tile-grid .tile-grid__tile--out {
   visibility: hidden;
   transition-delay: 0s, 0s, 0s, 0s, var(--dur-tile);
 }
 
-/* Groupes de colonnes : aucune boîte une fois les tuiles placées, ni sous 1024 px (les tuiles se placent
-   dans la racine ou suivent le flux). */
-.tile-grid__group {
-  display: contents;
-}
-
-/* IA : barre de titre et ombre dans la couleur de sa section (SPEC v7 § 4.3) ; le texte de la barre est
-   dans la couleur de la section sur le fond de barre de la section, jamais sur `--bar`. L'ombre ne vaut
-   qu'au bureau : sous 1024 px, la page générée montre les sections sans décor de tuile. */
+/* IA : barre de titre et ombre dans la couleur de sa section. */
 @media (min-width: 1024px) {
   .tile-grid .tile-grid__tile[data-tile='ai'] {
     box-shadow: var(--ia-sh);
   }
 }
 
-/* Profil, XP, Projets et Recos (L106-08, carte 144 ; Projets, SPEC v8 § V8-3 « barre de titre
-   violette ») : même mécanique, tokens `--file-*` de control-tokens.css, violets en thème sombre,
-   barre lilas du handoff en clair. */
+/* Profil, XP, Projets et Recos : tokens `--file-*` de control-tokens.css. */
 .tile-grid .tile-grid__tile[data-tile='profile'] :deep(.tile__bar),
 .tile-grid .tile-grid__tile[data-tile='experience'] :deep(.tile__bar),
 .tile-grid .tile-grid__tile[data-tile='projects'] :deep(.tile__bar),
@@ -502,73 +354,19 @@ onBeforeUnmount(() => {
   color: var(--ia);
 }
 
-/* Mosaïque, 2 et 3 colonnes (SPEC v7 § 4.3 et § 6.1, planches `C-portable-mosaique` et
-   `C-desktop-mosaique`, L105-03) : le bouton « Explorer » de AiTile occupe le pied de la tuile IA, bande
-   de 72 px réservée en marge basse, hors du corps qui défile : 10 px au-dessus, 46 px de bouton, 16 px
-   dessous, sur toute la largeur de la tuile (20 px de marge). La bande suit la hauteur réelle du bouton
-   (`--ai-footer`, L105-05) : sur deux lignes aux grandes tailles de texte, elle grandit d'autant et le
-   bouton ne recouvre jamais le corps. À 3 colonnes, la même bande (bouton mesuré sur le clone et 26 px,
-   72 px sur une ligne : `AI_EXTRA_HEIGHT`, L113-01) s'ajoute à la hauteur mesurée ; à 2 colonnes, la hauteur de la tuile est fixée
-   (§ 3.3) et le corps défile au-dessus du pied. Positionné sur la tuile, le bouton ne compte pas dans la
-   hauteur du contenu : la règle vaut aussi pour le clone mesuré (même classe de contenu, dans la grille,
-   positionné), sinon la bande s'ajouterait à sa propre hauteur. Elle ne dépend d'aucun état : agrandir
-   une autre tuile ne change pas la taille du contenu (pas de nouvelle mesure, l'animation reste). Bande
-   réservée en vue d'ensemble (aucune tuile agrandie ; avant le montage aussi) et dans la colonne
-   latérale (aperçu, D68). */
-@media (min-width: 1024px) {
-  .tile-grid .tile-grid__content--ai :deep(.ai-tile__button) {
-    position: absolute;
-    right: 20px;
-    bottom: 16px;
-    left: 20px;
-    width: auto;
-    margin-top: 0;
-  }
-
-  .tile-grid--overview .tile-grid__tile[data-tile='ai'],
-  .tile-grid .tile-grid__tile--side[data-tile='ai']:not(.tile-grid__tile--preview) {
-    padding-bottom: calc(var(--ai-footer, 46px) + 26px);
-  }
-
-  /* Aperçu de la colonne latérale (D68, maquette : pied hors du corps, rogné par le bas de la tuile) :
-     le bouton reste 16 px au-dessus du bas de la tuile, mais jamais à moins de 10 px sous la barre de
-     titre (44 px et son trait de 1,5 px). Sur un aperçu trop bas (1280 × 500 : environ 94 px de tuile),
-     il sort par le bas de la tuile, qui le rogne, au lieu de passer sur la barre de titre. */
-  .tile-grid .tile-grid__tile--side .tile-grid__content--ai :deep(.ai-tile__button) {
-    top: max(calc(var(--tile-title-bar) + 11.5px), calc(100% - 16px - var(--ai-footer, 46px)));
-    bottom: auto;
-  }
-
-  .tile-grid:not(.tile-grid--overview)
-    .tile-grid__tile[data-tile='ai']:not(.tile-grid__tile--side)
-    :deep(.ai-tile__button) {
-    visibility: hidden;
-  }
-}
-
-/* XP dans la colonne latérale (SPEC v7 § 13.6) : sans sa zone de filtre, qui y serait coupée ; la liste
-   commence par le dernier poste. */
+/* XP dans la colonne latérale : sans sa zone de filtre (SPEC v7 § 13.6). */
 .tile-grid .tile-grid__tile--side :deep(.experience-section__filter) {
   display: none;
 }
 
-/* Colonne latérale (L111-01, D68, décisions de Julien du 11 et du 14 déc. 2026) : chaque tuile est un
-   aperçu, rogné sans défilement ni barre (corps de la tuile, liste d'XP) ; son bouton l'agrandit comme
-   ailleurs. Le fondu du bas marque la coupe. Rien ne change en mosaïque ni pour la tuile agrandie. */
+/* Aperçus rognés (D68) : ni défilement ni barre ; le fondu du bas marque la coupe. */
 .tile-grid .tile-grid__tile--side :deep(.tile__body),
 .tile-grid .tile-grid__tile--side :deep(.experience-section__list) {
   overflow: hidden;
   scrollbar-width: none;
 }
 
-/* Aperçu limité (D76, SPEC v8 § V8-5, planches v8) : le contenu de la tuile, masqué, cède la place au
-   bloc `data-preview`, centré verticalement et horizontalement, marges de 12 × 20 px, sans défilement ;
-   ses composants posent leur contenu. Texte agrandi (115 et 130 %) ou espacé (WCAG 1.4.4, 1.4.10,
-   1.4.12, comme les planches) : aligné en haut, il défile au lieu d'être coupé. */
-.tile-grid .tile-grid__tile--preview .tile-grid__content {
-  display: none;
-}
-
+/* Aperçu limité (D76) : centré, marges de 12 × 20 px, rogné par défaut. */
 .tile-grid__preview {
   display: flex;
   flex-direction: column;
@@ -581,27 +379,45 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
+.tile-grid__preview:not(.scrollbar) {
+  scrollbar-width: none;
+}
+
 :root[data-text-size='115'] .tile-grid__preview,
 :root[data-text-size='130'] .tile-grid__preview,
 :root[data-spacing='augmente'] .tile-grid__preview {
   justify-content: flex-start;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 
-/* Avant le premier placement (D49), bureau : la vue d'ensemble de `computeLayout` sans mesure. Zone de
-   1440 px au plus, centrée (décalage arrondi au pixel), marges et gouttières de 12 px (`GAP`) ; en px et
-   non en rem : la mise en page calcule en px, quelle que soit la taille du texte. `round()` reproduit
-   les arrondis de `computeLayout` ; la grille sans `round()` qui la précède est le repli d'un
-   navigateur qui ne le connaît pas (écart d'un demi-pixel au plus). Les groupes de colonnes empilent
-   leurs tuiles (gouttière de 12 px) : une tuile à hauteur de contenu (`flex: 0 0 auto`) est plafonnée
-   par `max-height`, la tuile flexible prend la place restante. */
+/* Le contenu complet cède la place à l'aperçu seulement quand la colonne latérale tient. */
+@media (min-width: 1244px) {
+  .tile-grid .tile-grid__tile--preview .tile-grid__content {
+    display: none;
+  }
+}
+
+@media (max-width: 1243px) {
+  .tile-grid__preview {
+    display: none;
+  }
+}
+
+/* Avant le premier placement (D49, D93), bureau : Profil ouvert, seule ou avec quatre aperçus.
+   Zone de 1440 px au plus, centrée, marges et gouttières de 12 px. Les px reproduisent `computeLayout`,
+   quelle que soit la taille du texte ; `round()` est précédé du repli pour les navigateurs qui l'ignorent. */
 @media (min-width: 1024px) {
   .tile-grid:not(.tile-grid--placed) {
     display: grid;
     box-sizing: border-box;
     gap: 12px;
     padding: 12px;
+    grid-template-columns: min(868px, 100%);
+    grid-template-rows: 1fr;
+    justify-content: center;
+    padding-inline: max(12px, (100% - 1440px) / 2 + 12px);
+    padding-inline: calc(max(0px, round((100% - 1440px) / 2, 1px)) + 12px)
+      calc(max(0px, 100% - 1440px - round((100% - 1440px) / 2, 1px)) + 12px);
   }
 
   .tile-grid:not(.tile-grid--placed) .tile-grid__tile {
@@ -610,146 +426,140 @@ onBeforeUnmount(() => {
     min-height: 0;
   }
 
-  /* Colonne gauche (SPEC v8 § V8-4) : le Profil seul, à la hauteur de son contenu, plafonnée à la
-     hauteur de la colonne (il rétrécit, `flex: 0 1 auto`). */
-  .tile-grid:not(.tile-grid--placed) .tile-grid__group--left {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    min-width: 0;
-    min-height: 0;
-  }
-
   .tile-grid:not(.tile-grid--placed) [data-tile='profile'] {
-    flex: 0 1 auto;
+    grid-area: 1 / 1 / 2 / 2;
+    align-self: start;
+    max-height: 100%;
   }
 
-  /* Hauteur du contenu (le corps d'une tuile prend sinon la place restante, `flex: 1`) ; il rétrécit et
-     défile quand la tuile atteint son plafond. Seul écart avec le placement monté : `computeLayout`
-     arrondit la hauteur mesurée au pixel supérieur et compte 48 px de décor ; le bas d'une tuile à
-     hauteur de contenu bouge donc de moins de 3 px au montage (rien ne bouge dedans). */
   .tile-grid:not(.tile-grid--placed) [data-tile='profile'] :deep(.tile__body) {
     flex: 0 1 auto;
   }
+}
 
-  /* Colonne centrale (XP + Projets, SPEC v8 § V8-3, D74 ; D86 aux deux tailles) : XP en haut sur la
-     place restante, Projets dessous à la hauteur de son contenu plafonnée à 45 % de cette colonne
-     (`PROJECTS_MAX_SHARE`) ; sans mesure, Projets prend son plafond, comme `computeLayout`. */
-  .tile-grid:not(.tile-grid--placed) .tile-grid__group--middle {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    min-width: 0;
-    min-height: 0;
+@media (min-width: 1024px) and (max-width: 1243px) {
+  /* Marges complémentaires arrondies : le centre CSS ne doit pas introduire un demi-pixel au montage. */
+  .tile-grid:not(.tile-grid--placed) {
+    padding-inline: calc(12px + (100% - 892px) / 2) calc(100% - 880px - (100% - 892px) / 2);
+    padding-inline: calc(12px + round((100% - 892px) / 2, 1px))
+      calc(100% - 880px - round((100% - 892px) / 2, 1px));
+  }
+
+  .tile-grid:not(.tile-grid--placed) [data-tile='experience'],
+  .tile-grid:not(.tile-grid--placed) [data-tile='projects'],
+  .tile-grid:not(.tile-grid--placed) [data-tile='ai'],
+  .tile-grid:not(.tile-grid--placed) [data-tile='recommendations'] {
+    display: none;
+  }
+}
+
+/* Dès 1244 px : Profil à gauche sur les quatre rangées, quatre aperçus égaux à droite (D68, D93). */
+@media (min-width: 1244px) {
+  .tile-grid:not(.tile-grid--placed) {
+    grid-template-columns: 868px 1fr;
+    grid-template-rows: 1fr 1fr 1fr 1fr;
+    justify-content: start;
+  }
+
+  .tile-grid:not(.tile-grid--placed) [data-tile='profile'] {
+    grid-area: 1 / 1 / 5 / 2;
   }
 
   .tile-grid:not(.tile-grid--placed) [data-tile='experience'] {
-    flex: 1 1 0;
-    min-width: 0;
-    min-height: 0;
-  }
-
-  .tile-grid:not(.tile-grid--placed) [data-tile='projects'] {
-    flex: 0 0 auto;
-    min-width: 0;
-    min-height: 0;
-    max-height: calc(100% * 0.45);
-    max-height: round(100% * 0.45, 1px);
-  }
-}
-
-/* 2 colonnes (1024 à 1199 px, SPEC v7 § 3.3 ; tuile Projets sous XP, D86 — taille non dessinée par
-   les planches) : le Profil dans la colonne de 360 px ; la rangée IA + Recos prend 44 % de la hauteur
-   utile, la colonne centrale (XP + Projets) les 56 % moins une gouttière. Sans mesure, Projets prend
-   son plafond (45 % de sa colonne), comme `computeLayout`. */
-@media (min-width: 1024px) and (max-width: 1199px) {
-  .tile-grid:not(.tile-grid--placed) {
-    grid-template-rows: 1fr calc(100% * 0.44);
-    grid-template-columns: 360px 1fr 1fr;
-    grid-template-columns: 360px round((100% - 384px) / 2, 1px) 1fr;
-  }
-
-  .tile-grid:not(.tile-grid--placed) .tile-grid__group--left {
-    grid-area: 1 / 1 / 3 / 2;
-  }
-
-  .tile-grid:not(.tile-grid--placed) .tile-grid__group--middle {
-    grid-area: 1 / 2 / 2 / 4;
-  }
-
-  .tile-grid:not(.tile-grid--placed) [data-tile='ai'] {
-    grid-area: 2 / 2 / 3 / 3;
-  }
-
-  .tile-grid:not(.tile-grid--placed) [data-tile='recommendations'] {
-    grid-area: 2 / 3 / 3 / 4;
-  }
-}
-
-/* 3 colonnes (≥ 1200 px, SPEC v7 § 4) : le Profil dans la colonne de 420 px, XP au milieu,
-   colonne de droite de 380 px : l'IA à la hauteur de son contenu plus 72 px (`AI_EXTRA_HEIGHT`, en marge
-   basse), plafonnée pour laisser 240 px à Recos (`RECOMMENDATIONS_MIN_HEIGHT` et une gouttière), Recos
-   dessous sur la place restante. */
-@media (min-width: 1200px) {
-  .tile-grid:not(.tile-grid--placed) {
-    grid-template-rows: 1fr;
-    grid-template-columns: 420px 1fr 380px;
-    padding-inline: max(12px, (100% - 1440px) / 2 + 12px);
-    padding-inline: calc(max(0px, round((100% - 1440px) / 2, 1px)) + 12px)
-      calc(max(0px, 100% - 1440px - round((100% - 1440px) / 2, 1px)) + 12px);
-  }
-
-  .tile-grid:not(.tile-grid--placed) .tile-grid__group--left {
-    grid-area: 1 / 1 / 2 / 2;
-  }
-
-  .tile-grid:not(.tile-grid--placed) .tile-grid__group--middle {
     grid-area: 1 / 2 / 2 / 3;
   }
 
-  .tile-grid:not(.tile-grid--placed) .tile-grid__group--right {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    min-width: 0;
-    min-height: 0;
-    grid-area: 1 / 3 / 2 / 4;
+  .tile-grid:not(.tile-grid--placed) [data-tile='projects'] {
+    grid-area: 2 / 2 / 3 / 3;
   }
 
   .tile-grid:not(.tile-grid--placed) [data-tile='ai'] {
-    flex: 0 0 auto;
-    max-height: calc(100% - 252px);
-    padding-bottom: 72px;
-  }
-
-  .tile-grid:not(.tile-grid--placed) [data-tile='ai'] :deep(.tile__body) {
-    flex: 0 1 auto;
-    margin-bottom: -72px;
-  }
-
-  /* Bande du pied à la hauteur réelle du bouton (L113-R1) : avant le placement, le bouton est dans le flux
-     au bas du corps, qui descend dans les 72 px de marge basse ; la tuile mesure donc contenu, bouton et
-     26 px, comme au montage (bouton sur deux lignes compris), sans style en ligne. Marges : 10 px au-dessus
-     du bouton (écart de la pile, `0.625rem`, déduit) ; dessous, 16 px jusqu'au bas de la tuile moins le
-     bas de AiTile (`1rem`) et le fondu (`0.375rem` et `1.5rem`) qui le suivent ; à 20 px des bords de la
-     tuile, comme positionné. Collé au bas du corps (`sticky`) quand la tuile est plafonnée, au-dessus du
-     fondu. */
-  .tile-grid:not(.tile-grid--placed) [data-tile='ai'] :deep(.ai-tile__button) {
-    position: sticky;
-    z-index: 1;
-    bottom: 16px;
-    width: auto;
-    margin: calc(10px + 2.25rem) calc(20px - var(--tile-padding) - 1.25rem) calc(16px - 2.875rem);
+    grid-area: 3 / 2 / 4 / 3;
   }
 
   .tile-grid:not(.tile-grid--placed) [data-tile='recommendations'] {
-    flex: 1 1 0;
+    grid-area: 4 / 2 / 5 / 3;
   }
 }
 
-/* Avant le montage, sous 1024 px (la coquille n'a pas encore choisi les onglets) : les cinq sections
-   l'une sous l'autre (Profil en haut, à la place de l'onglet Profil), sans décor ni défilement propre,
-   dans le flux de <main>. */
+/* Sans JavaScript au bureau : cinq contenus complets visibles, chacun dans sa tuile qui défile. */
+@media (min-width: 1024px) and (scripting: none) {
+  .tile-grid:not(.tile-grid--placed) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    justify-content: stretch;
+  }
+
+  .tile-grid:not(.tile-grid--placed) [data-tile='profile'],
+  .tile-grid:not(.tile-grid--placed) [data-tile='experience'],
+  .tile-grid:not(.tile-grid--placed) [data-tile='projects'],
+  .tile-grid:not(.tile-grid--placed) [data-tile='ai'],
+  .tile-grid:not(.tile-grid--placed) [data-tile='recommendations'] {
+    display: flex;
+    grid-area: auto;
+    max-height: none;
+  }
+
+  .tile-grid:not(.tile-grid--placed) .tile-grid__preview {
+    display: none;
+  }
+
+  .tile-grid:not(.tile-grid--placed) .tile-grid__content {
+    display: block;
+  }
+
+  .tile-grid:not(.tile-grid--placed) .tile-grid__content--experience {
+    display: flex;
+    height: 100%;
+  }
+
+  .tile-grid:not(.tile-grid--placed) .tile-grid__tile :deep(.tile__body) {
+    flex: 1;
+    overflow-y: auto;
+  }
+}
+
+/* Repli de `scripting: none` pour Safari avant 17 (cible iOS 15, D91) : le script de thème D5 pose
+   `data-js` avant toute lecture du système ou du stockage ; son absence identifie le sans-JavaScript,
+   y compris si matchMedia ou localStorage lève ensuite. */
+@media (min-width: 1024px) {
+  :root:not([data-js]) .tile-grid:not(.tile-grid--placed) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    justify-content: stretch;
+  }
+
+  :root:not([data-js]) .tile-grid:not(.tile-grid--placed) [data-tile='profile'],
+  :root:not([data-js]) .tile-grid:not(.tile-grid--placed) [data-tile='experience'],
+  :root:not([data-js]) .tile-grid:not(.tile-grid--placed) [data-tile='projects'],
+  :root:not([data-js]) .tile-grid:not(.tile-grid--placed) [data-tile='ai'],
+  :root:not([data-js]) .tile-grid:not(.tile-grid--placed) [data-tile='recommendations'] {
+    display: flex;
+    grid-area: auto;
+    max-height: none;
+  }
+
+  :root:not([data-js]) .tile-grid:not(.tile-grid--placed) .tile-grid__preview {
+    display: none;
+  }
+
+  :root:not([data-js]) .tile-grid:not(.tile-grid--placed) .tile-grid__content {
+    display: block;
+  }
+
+  :root:not([data-js]) .tile-grid:not(.tile-grid--placed) .tile-grid__content--experience {
+    display: flex;
+    height: 100%;
+  }
+
+  :root:not([data-js]) .tile-grid:not(.tile-grid--placed) .tile-grid__tile :deep(.tile__body) {
+    flex: 1;
+    overflow-y: auto;
+  }
+}
+
+/* Avant le montage, sous 1024 px (D49) : les cinq sections dans le flux, sans décor de tuile.
+   Sans JavaScript, la navigation du bas ne fonctionne pas et tout le contenu doit rester lisible. */
 @media (max-width: 1023px) {
   .tile-grid {
     position: static;
@@ -766,8 +576,6 @@ onBeforeUnmount(() => {
     box-shadow: none;
   }
 
-  /* Les quatre autres sections suivent le Profil dans le flux : sans JavaScript, la navigation du bas
-     ne fonctionne pas et tout le contenu doit rester lisible. Le montage les retire. */
   .tile-grid .tile-grid__tile:not([data-tile='profile']) {
     margin-top: var(--tile-padding);
   }
@@ -812,8 +620,7 @@ onBeforeUnmount(() => {
   padding: 0;
 }
 
-/* Fondu du bas des tuiles qui défilent : le texte ne se coupe pas net sur le bord ; en fin de défilement,
-   il est sous le contenu et ne recouvre rien. */
+/* Fondu du bas des tuiles qui défilent. */
 .tile-grid__fade {
   position: sticky;
   bottom: 0;

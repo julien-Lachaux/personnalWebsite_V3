@@ -1,5 +1,5 @@
-// Tabulation dans la mosaïque quand une tuile est agrandie (RA-2, WCAG 2.4.3, décision de Julien du
-// 11 déc. 2026). L'ordre du document reste celui des sections (D53) : déplacer les tuiles dans le DOM
+// Tabulation dans la mosaïque quand une section est ouverte (RA-2, WCAG 2.4.3, D93). L'ordre du
+// document reste celui des sections (D73) : déplacer les tuiles dans le DOM
 // les démonterait ou couperait leur animation. Tab et Maj+Tab suivent donc l'ordre visuel des tuiles
 // (`visualTileOrder`) aux seules frontières de tuile ; à l'intérieur d'une tuile, le navigateur garde la
 // main.
@@ -11,7 +11,6 @@
 // - En entrant dans la mosaïque par Tab (Maj+Tab) depuis l'extérieur : le focus va au premier (dernier)
 //   arrêt dans l'ordre visuel. Une entrée par un autre moyen (clic, onglet de la barre du haut) ne change
 //   pas.
-// - Vue d'ensemble (aucune tuile agrandie) : ordre du document, rien n'est intercepté.
 import { onBeforeUnmount, onMounted, type Ref } from 'vue';
 
 import { nextTile, visualTileOrder, type TabDirection } from '../../domain/focus-order.js';
@@ -26,13 +25,20 @@ const FOCUSABLE = [
   '[tabindex]',
 ].join(', ');
 
+/** `checkVisibility` ou, avant Safari 17.4 (D91) : une boîte affichée et `visibility` à `visible`. */
+function isShown(element: HTMLElement): boolean {
+  // Lu comme une valeur inconnue sur une autre variable : le type de `element` n'est pas réduit.
+  const optional = element as { checkVisibility?: unknown };
+  if (typeof optional.checkVisibility === 'function') {
+    return element.checkVisibility({ visibilityProperty: true });
+  }
+  return element.getClientRects().length > 0 && getComputedStyle(element).visibility === 'visible';
+}
+
 /** Arrêts de tabulation de `container`, dans l'ordre du document : affichés, hors zone inerte. */
 export function tabStops(container: Element): HTMLElement[] {
   return [...container.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    (element) =>
-      element.tabIndex >= 0 &&
-      element.closest('[inert]') === null &&
-      element.checkVisibility({ visibilityProperty: true }),
+    (element) => element.tabIndex >= 0 && element.closest('[inert]') === null && isShown(element),
   );
 }
 
@@ -52,7 +58,7 @@ export function useTileFocusOrder(
   function onKeydown(event: KeyboardEvent): void {
     if (event.key !== 'Tab') return;
     const current = layout.value;
-    if (current?.expanded == null) return;
+    if (current === null) return;
     const direction: TabDirection = event.shiftKey ? -1 : 1;
     const grid = root.value!;
     const active = document.activeElement!;

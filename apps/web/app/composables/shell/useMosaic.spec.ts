@@ -3,20 +3,29 @@ import { ref } from 'vue';
 
 import { computeLayout } from '../../domain/layout.js';
 import type { MosaicLayout, TileId, Zone } from '../../domain/layout-types.js';
-import { CHROME_EXTRA, CONTENT_MAX_WIDTH, useMosaic, type MeasureContent } from './useMosaic.js';
+import { useMosaic } from './useMosaic.js';
 
-// État de la mosaïque (lot F6) : mesures faites d'avance pour les six états (vue d'ensemble et cinq tuiles agrandies), rendu sans mesure,
-// Profil sans réduction (D41), transitions coupées hors agrandissement. La mesure du DOM est remplacée par une fonction.
+// État de la mosaïque (lot F6, D93) : toujours une section ouverte (`expanded` n'est jamais nul, le
+// Profil au départ) ; les hauteurs des cinq états sont mesurées d'avance, ouvrir une section ne
+// remesure rien et s'anime ; le rendu ne mesure jamais. La mesure du DOM est remplacée par une
+// fonction. D93 : plus de `variants`, de `sync` ni de mesure du bouton de l'IA.
 
 const DESKTOP: Zone = { width: 1280, height: 788 };
 
+/** Écart entre le décor réel d'une tuile et `TILE_CHROME.height` (voir `useMosaic`). */
+const CHROME_EXTRA = 0.5;
+/** Largeur maximale de mesure d'un contenu (`--content-max`). */
+const CONTENT_MAX_WIDTH = 820;
+
+type Measure = (tile: TileId, width: number) => number;
+
 /** Profil dont le texte se recompose (surface constante), autres contenus de hauteur fixe. */
-function content(profileArea: number, others = 300): MeasureContent {
+function content(profileArea: number, others = 300): Measure {
   return (tile, width) => (tile === 'profile' ? profileArea / width : others);
 }
 
 /** La mise en page attendue, calculée par le domaine avec les mêmes mesures arrondies. */
-function expected(zone: Zone, expanded: TileId | null, measure: MeasureContent): MosaicLayout {
+function expected(zone: Zone, expanded: TileId, measure: Measure): MosaicLayout {
   const layout = computeLayout({
     zone,
     expanded,
@@ -51,8 +60,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function setup(measure: MeasureContent) {
-  const expanded = ref<TileId | null>(null);
+function setup(measure: Measure, initial: TileId = 'profile') {
+  const expanded = ref<TileId>(initial);
   const spy = vi.fn(measure);
   return { expanded, spy, mosaic: useMosaic(expanded, spy) };
 }
@@ -67,15 +76,16 @@ describe('useMosaic : zone', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it('pose la mosaïque de computeLayout avec les hauteurs mesurées (arrondies, + 0,5 px de décor)', () => {
+  it('pose la mise en page de computeLayout avec les hauteurs mesurées (arrondies, + 0,5 px de décor)', () => {
     const measure = content(200_000);
     const { mosaic } = setup(measure);
 
     mosaic.setZone(DESKTOP);
 
-    expect(mosaic.layout.value).toEqual(expected(DESKTOP, null, measure));
-    // Profil à la hauteur de son contenu (3 colonnes) : 200000 / 417 = 479,6 → 481 + 48.
-    expect(mosaic.layout.value?.tiles.profile.rect.height).toBe(529);
+    // D93 : au départ, le Profil est la section ouverte.
+    expect(mosaic.layout.value).toEqual(expected(DESKTOP, 'profile', measure));
+    // Profil ouvert, mesuré à 865 px de contenu plafonné à 820 : 200000 / 820 = 243,9 → 245 + 48.
+    expect(mosaic.layout.value?.tiles.profile.rect.height).toBe(293);
   });
 
   it('sous 1024 px : aucune mosaïque', () => {
@@ -105,7 +115,7 @@ describe('useMosaic : zone', () => {
 
 describe('useMosaic : aucun recalcul visible', () => {
   for (const tile of ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const) {
-    it(`agrandir ${tile} : tout est déjà mesuré, la géométrie finale est celle du domaine`, () => {
+    it(`ouvrir ${tile} : tout est déjà mesuré, la géométrie finale est celle du domaine`, () => {
       const measure = content(200_000);
       const { mosaic, spy, expanded } = setup(measure);
       mosaic.setZone(DESKTOP);
@@ -118,19 +128,16 @@ describe('useMosaic : aucun recalcul visible', () => {
     });
   }
 
-  it('mesure chaque contenu une fois par largeur, à la largeur intérieure plafonnée à 820 px', () => {
+  it('mesure chaque contenu une fois par largeur, à la largeur plafonnée à 820 px', () => {
     const { mosaic, spy } = setup(content(200_000));
 
     mosaic.setZone({ width: 1920, height: 1000 });
 
-    const widths = spy.mock.calls
-      .filter(([tile]) => tile !== 'profile')
-      .map(([tile, width]) => `${tile}@${width}`);
-    // Hors Profil : en mosaïque, l'IA dans sa colonne de 380 px (377 de contenu) et Projets dans la
-    // colonne centrale de 592 px (589 de contenu) ; tuile agrandie de 868 px (865 de contenu, plafonné
-    // à 820) : Recos ; XP, IA et Projets agrandies prennent toute la hauteur, sans mesure (SPEC v7
-    // § 4.4, SPEC v8 § V8-3) ; XP n'est jamais mesurée.
-    expect(widths.toSorted()).toEqual(['ai@377', 'projects@589', 'recommendations@820']);
+    // Seules les sections ouvertes sont mesurées : Profil et Recos à la largeur de la tuile ouverte
+    // (868 px, 865 de contenu, plafonnée à 820) ; XP, IA et Projets ouvertes prennent toute la
+    // hauteur, sans mesure (SPEC v7 § 4.4, SPEC v8 § V8-3).
+    const widths = spy.mock.calls.map(([tile, width]) => `${tile}@${width}`);
+    expect(widths.toSorted()).toEqual(['profile@820', 'recommendations@820']);
   });
 });
 
@@ -140,11 +147,11 @@ describe('useMosaic : Profil sans réduction (D41)', () => {
 
     mosaic.setZone(DESKTOP);
 
-    // SPEC v8 § V8-4 : hauteur utile, 788 − 2 × 12.
+    // Hauteur utile, 788 − 2 × 12.
     expect(mosaic.layout.value?.tiles.profile.rect.height).toBe(764);
   });
 
-  it('XP agrandie : Profil, Projets, IA et Recos en aperçus dans la colonne latérale (D68)', () => {
+  it('XP ouverte : Profil, Projets, IA et Recos en aperçus dans la colonne latérale (D68)', () => {
     const { mosaic, expanded } = setup(content(600_000));
     mosaic.setZone(DESKTOP);
 
@@ -182,7 +189,7 @@ describe('useMosaic : transitions', () => {
     expect(mosaic.instant.value).toBe(false);
   });
 
-  it('agrandir ne les coupe pas', () => {
+  it('ouvrir une section ne coupe pas les transitions', () => {
     const { mosaic, expanded } = setup(content(200_000));
     mosaic.setZone(DESKTOP);
     nextFrame();
@@ -221,7 +228,7 @@ describe('useMosaic : nouvelles mesures', () => {
     area = 220_000;
     mosaic.remeasure();
 
-    expect(mosaic.layout.value).toEqual(expected(DESKTOP, null, content(220_000)));
+    expect(mosaic.layout.value).toEqual(expected(DESKTOP, 'profile', content(220_000)));
     expect(mosaic.instant.value).toBe(true);
   });
 });

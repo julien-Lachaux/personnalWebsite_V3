@@ -4,11 +4,11 @@ import { h } from 'vue';
 
 import Tile from './Tile.vue';
 
+// D93 : plus de `collapseLabel` — la tuile ouverte n'a plus de bouton (il n'y a plus rien à réduire).
 const baseProps = {
   title: 'profil.cv',
   label: 'Profil',
   expandLabel: 'Agrandir Profil',
-  collapseLabel: 'Réduire Profil',
 };
 
 describe('Tile', () => {
@@ -62,50 +62,32 @@ describe('Tile', () => {
     expect(toggle.findAll('svg')).toHaveLength(1);
   });
 
-  it('agrandie : le bouton prend le nom « Réduire … » et l’icône de réduction', async () => {
-    const collapsed = await mountSuspended(Tile, { props: baseProps });
+  it('agrandie : plus de bouton (D93 : il n’y a plus rien à réduire)', async () => {
     const expanded = await mountSuspended(Tile, { props: { ...baseProps, expanded: true } });
 
-    expect(expanded.get('button').attributes('aria-label')).toBe('Réduire Profil');
-    expect(expanded.findAll('svg')).toHaveLength(1);
-    expect(expanded.get('svg path').attributes('d')).not.toBe(
-      collapsed.get('svg path').attributes('d'),
-    );
+    expect(expanded.find('button').exists()).toBe(false);
+    expect(expanded.findAll('svg')).toHaveLength(0);
   });
 
   it.each([
-    [
-      'fr',
-      { expandLabel: 'Agrandir Expérience', collapseLabel: 'Réduire Expérience' },
-      'Agrandir Expérience',
-      'Réduire Expérience',
-    ],
-    [
-      'en',
-      { expandLabel: 'Expand Experience', collapseLabel: 'Collapse Experience' },
-      'Expand Experience',
-      'Collapse Experience',
-    ],
-  ])(
-    'noms du bouton en %s : ceux qui sont fournis',
-    async (_language, labels, expand, collapse) => {
-      const closed = await mountSuspended(Tile, { props: { ...baseProps, ...labels } });
-      const open = await mountSuspended(Tile, {
-        props: { ...baseProps, ...labels, expanded: true },
-      });
+    ['fr', 'Agrandir Expérience'],
+    ['en', 'Expand Experience'],
+  ])('nom du bouton en %s : celui qui est fourni', async (_language, expand) => {
+    const closed = await mountSuspended(Tile, {
+      props: { ...baseProps, expandLabel: expand },
+    });
 
-      expect(closed.get('button').attributes('aria-label')).toBe(expand);
-      expect(open.get('button').attributes('aria-label')).toBe(collapse);
-    },
-  );
+    expect(closed.get('button').attributes('aria-label')).toBe(expand);
+  });
 
-  it('le clic sur le bouton émet toggle (la tuile ne garde aucun état)', async () => {
+  it('le clic sur le bouton émet expand (la tuile ne garde aucun état)', async () => {
     const wrapper = await mountSuspended(Tile, { props: baseProps });
 
     await wrapper.get('button').trigger('click');
     await wrapper.get('button').trigger('click');
 
-    expect(wrapper.emitted('toggle')).toHaveLength(2);
+    expect(wrapper.emitted('expand')).toHaveLength(2);
+    expect(wrapper.emitted('toggle')).toBeUndefined();
     expect(wrapper.get('button').attributes('aria-label')).toBe('Agrandir Profil');
   });
 

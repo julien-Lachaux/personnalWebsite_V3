@@ -25,7 +25,7 @@ function dialogScript(): string {
 
 function contactButton(page: Page) {
   const bar = tabsMode(page) ? '.action-bar' : '.top-bar';
-  return page.locator(bar).getByRole('link', { name: 'Lancer l’entretien' });
+  return page.locator(bar).getByRole('link', { name: 'Me contacter' });
 }
 
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Me contacter' });
@@ -66,7 +66,7 @@ test('clics pendant un chargement lent : une seule fiche, ouverte dès son arriv
   release();
 
   await expect(dialog(page)).toHaveCount(1);
-  await expect(dialog(page).getByRole('heading', { name: 'Lancer l’entretien' })).toBeFocused();
+  await expect(dialog(page).getByRole('heading', { name: 'Me contacter' })).toBeFocused();
   // Pendant le repli, Échap passe l’animation sans fermer.
   await expect(page.locator('.contact-fold')).toHaveCount(0);
   await page.keyboard.press('Escape');

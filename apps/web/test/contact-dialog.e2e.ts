@@ -17,7 +17,9 @@ import {
 
 const EMAIL = 'contact@example.org';
 const PHONE = '+33 6 00 00 00 00';
-const BUTTON = { '/': 'Lancer l’entretien', '/en': 'Start the interview' } as const;
+/** Icône de copie, au repos. */
+const COPY_ICON = 'M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2';
+const BUTTON = { '/': 'Me contacter', '/en': 'Contact me' } as const;
 const NAME = { '/': 'Me contacter', '/en': 'Contact me' } as const;
 /** Jalons de l'animation (ms), `domain/contact-fold.ts`. */
 const AT = { leap: 1850, arrive: 3200 };
@@ -284,7 +286,7 @@ test.describe('contenu', () => {
       '✓ Numéro copié dans le presse-papiers',
     ],
   ] as const) {
-    test(`copie « ${value} », l’annonce et revient à « Copier »`, async ({ page }) => {
+    test(`copie « ${value} », l’annonce et revient à l’icône de copie`, async ({ page }) => {
       await gotoMounted(page, '/');
       await open(page);
       const line = dialog(page).locator(`[data-contact-block="${channel}"]`);
@@ -293,10 +295,13 @@ test.describe('contenu', () => {
       await line.click();
 
       await expect(dialog(page).getByRole('status')).toHaveText(message);
-      await expect(line).toContainText('Copié');
+      await expect(line).toHaveClass(/contact__row--copied/, { timeout: 1 });
+      await expect(line).not.toContainText(/Copié|Copier/, { timeout: 1 });
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(value);
       await expect(dialog(page).getByRole('status')).toHaveText('', { timeout: 4000 });
-      await expect(line).not.toContainText('Copié');
+      await expect(line).not.toHaveClass(/contact__row--copied/);
+      await expect(line.locator('.contact__hint path')).toHaveAttribute('d', COPY_ICON);
+      await expect(line).not.toContainText(/Copié|Copier/, { timeout: 1 });
     });
   }
 
@@ -423,10 +428,7 @@ test.describe('axe : états des lignes', () => {
   test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
   for (const palette of PALETTES.filter((entry) => !entry.highContrast)) {
-    for (const [path, copied] of [
-      ['/', 'Copié'],
-      ['/en', 'Copied'],
-    ] as const) {
+    for (const path of ['/', '/en'] as const) {
       const row = (page: Page, channel: string) =>
         dialog(page, path).locator(`[data-contact-block="${channel}"]`);
 
@@ -441,11 +443,18 @@ test.describe('axe : états des lignes', () => {
         await open(page, path);
       };
 
+      /** D93 : aucun `.contact__word` sur les trois lignes, au repos, au survol et au focus. */
+      const expectNoWord = async (page: Page, channel: string): Promise<void> => {
+        await expect(row(page, channel).locator('.contact__word')).toHaveCount(0);
+        // L'icône seule reste affichée.
+        await expect(row(page, channel).locator('.contact__hint svg')).toHaveCount(1);
+      };
+
       test(`${path}, thème ${palette.name} : ligne survolée`, async ({ page }) => {
         await show(page);
         for (const channel of CHANNELS) {
           await row(page, channel).hover();
-          await expect(row(page, channel).locator('.contact__word')).toHaveCSS('opacity', '1');
+          await expectNoWord(page, channel);
           await expectAxeClean(page, `${path} ${palette.name} survol ${channel}`);
         }
       });
@@ -457,14 +466,14 @@ test.describe('axe : états des lignes', () => {
         for (const channel of CHANNELS) {
           await page.keyboard.press('Tab');
           await expect(row(page, channel)).toBeFocused();
-          await expect(row(page, channel).locator('.contact__word')).toHaveCSS('opacity', '1');
+          await expectNoWord(page, channel);
           await expectAxeClean(page, `${path} ${palette.name} focus ${channel}`);
         }
       });
 
-      test(`${path}, thème ${palette.name} : juste après « ${copied} »`, async ({ page }) => {
-        // « Copié » ne dure que 2 s, moins qu'une analyse axe sur une machine chargée : ce seul délai
-        // est allongé pour analyser l'état. Son retour à « Copier » est vérifié par le test de copie.
+      test(`${path}, thème ${palette.name} : juste après la copie`, async ({ page }) => {
+        // L'état « copié » ne dure que 2 s, moins qu'une analyse axe sur une machine chargée : ce seul
+        // délai est allongé pour analyser l'état. Son retour au repos est vérifié par le test de copie.
         await page.addInitScript((held) => {
           const later = window.setTimeout.bind(window);
           window.setTimeout = ((handler: TimerHandler, delay?: number, ...args: unknown[]) =>
@@ -473,10 +482,17 @@ test.describe('axe : états des lignes', () => {
         await show(page);
         for (const channel of ['email', 'phone'] as const) {
           await row(page, channel).click();
-          await expect(row(page, channel)).toContainText(copied);
+          const check = row(page, channel).locator(
+            '.contact__hint path[d="M5 12.5l4.5 4.5L19 7.5"]',
+          );
+          await expect(check).toBeAttached();
+          await expect(row(page, channel).locator('.contact__word')).toHaveCount(0);
+          // D93 : idem sur LinkedIn, même au survol et au focus.
+          await expectNoWord(page, 'linkedin');
           await expectAxeClean(page, `${path} ${palette.name} copié ${channel}`);
           // L'analyse a bien porté sur l'état « copié ».
-          await expect(row(page, channel)).toContainText(copied, { timeout: 1 });
+          await expect(check).toBeAttached({ timeout: 1 });
+          await expect(row(page, channel)).toHaveClass(/contact__row--copied/, { timeout: 1 });
         }
       });
     }
