@@ -116,7 +116,7 @@ function mosaicLayout(input: LayoutInput): MosaicLayout {
     if (hasSide) {
       return { id, rect: sideSlot(id), visible: true, placement: 'side', push: null };
     }
-    const before = TILE_ORDER.indexOf(id) < TILE_ORDER.indexOf(expanded);
+    const before = TILE_ORDER.slice(0, TILE_ORDER.indexOf(expanded)).includes(id);
     const push = before ? ('left' as const) : ('right' as const);
     return {
       id,

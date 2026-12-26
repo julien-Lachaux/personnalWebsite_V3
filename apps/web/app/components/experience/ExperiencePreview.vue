@@ -96,4 +96,21 @@ const { t } = useI18n();
   color: var(--muted);
   font-size: var(--font-size-small);
 }
+
+/* D76, D93 : sur les écrans peu hauts, le résumé est coupé ; on le retire et on resserre les cartes.
+   Texte agrandi ou espacé : l'aperçu défile, on garde tout le contenu. */
+@media (max-height: 950px) {
+  :root:not([data-text-size='115']):not([data-text-size='130']):not([data-spacing='augmente'])
+    .experience-preview__summary {
+    display: none;
+  }
+}
+
+@media (max-height: 850px) {
+  :root:not([data-text-size='115']):not([data-text-size='130']):not([data-spacing='augmente'])
+    .experience-preview__card {
+    gap: 0.125rem;
+    padding-block: 6px;
+  }
+}
 </style>
