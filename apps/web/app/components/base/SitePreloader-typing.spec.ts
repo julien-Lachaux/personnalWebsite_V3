@@ -51,7 +51,9 @@ describe('commande du préloader', () => {
   });
 
   it('lancée à la fin de l’introduction : le curseur s’éteint', () => {
-    expect(component).toContain('site-preloader-enter 1ms var(--dur-preloader-intro) forwards');
+    expect(component).toContain(
+      'site-preloader-enter 1ms var(--dur-preloader-elastic-intro) forwards',
+    );
     expect(component).toMatch(/@keyframes site-preloader-enter \{\s*to \{\s*opacity: 0;/);
   });
 });

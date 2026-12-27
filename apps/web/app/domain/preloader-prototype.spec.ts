@@ -13,6 +13,7 @@ import {
   SPLIT_OFFSETS,
   splitFrames,
   type PlannedSquare,
+  type PreloaderBlocks,
 } from './preloader.js';
 
 // Préloader : dessin du rang calé sur les maquettes (`design/handoff-v8/preloader/source/`), jalons,
@@ -98,6 +99,13 @@ describe('saut de division', () => {
 
 describe('plan calé sur les maquettes', () => {
   const HIDDEN = { x: 0, y: 0, width: 0, height: 0 };
+  /** Blocs de l'interface relevés à 390 × 844 : titre 0–52,5 ; section 52,5–714 ; actions 714–780 ; navigation 780–844. */
+  const BLOCKS_390: PreloaderBlocks = {
+    header: { x: 0, y: 0, width: 390, height: 52.5 },
+    section: { x: 0, y: 52.5, width: 390, height: 661.5 },
+    actions: { x: 0, y: 714, width: 390, height: 66 },
+    tabs: { x: 0, y: 780, width: 390, height: 64 },
+  };
 
   it('bureau : sauts de 90, 70 et 50 px selon la distance au milieu du rang', () => {
     const plan = planPreloader({
@@ -132,14 +140,15 @@ describe('plan calé sur les maquettes', () => {
         { rect: HIDDEN, ai: true },
         { rect: HIDDEN, ai: false },
       ],
+      blocks: BLOCKS_390,
     });
     expect(plan.layout).toBe('mobile');
     expect(plan.squares.map((square) => [square.tone, square.target])).toEqual([
-      ['window', null],
+      ['window', { x: 0, y: 0, width: 390, height: 52.5 }],
       ['ai', null],
-      ['nav', { x: 0, y: 713, width: 390, height: 131 }],
-      ['window', open],
-      ['window', null],
+      ['nav', { x: 0, y: 714, width: 390, height: 66 }],
+      ['window', { x: 0, y: 52.5, width: 390, height: 661.5 }],
+      ['window', { x: 0, y: 780, width: 390, height: 64 }],
     ]);
     const jumps = plan.squares.map((square) => square.jump);
     [50, 75, 100, 75, 50].forEach((jump, index) => expect(jumps[index]).toBeCloseTo(jump, 9));
@@ -157,13 +166,14 @@ describe('plan calé sur les maquettes', () => {
         { rect: HIDDEN, ai: false },
         { rect: open, ai: true },
       ],
+      blocks: BLOCKS_390,
     });
     expect(plan.squares.map((square) => [square.tone, square.target])).toEqual([
+      ['window', { x: 0, y: 0, width: 390, height: 52.5 }],
       ['window', null],
-      ['window', null],
-      ['nav', { x: 0, y: 713, width: 390, height: 131 }],
-      ['ai', open],
-      ['window', null],
+      ['nav', { x: 0, y: 714, width: 390, height: 66 }],
+      ['ai', { x: 0, y: 52.5, width: 390, height: 661.5 }],
+      ['window', { x: 0, y: 780, width: 390, height: 64 }],
     ]);
   });
 

@@ -21,7 +21,7 @@ import {
 // - le décor (picto, curseur) est `aria-hidden`, le bloc n'a rien d'interactif ;
 // - axe WCAG 2.2 AA, contraste compris, dans les quatre palettes ;
 // - mouvement réduit (préférence système ou réglage) : le curseur reste affiché et fixe ;
-// - captures (mobile 390 clair et sombre, tuile IA du 1280 sombre) dans `F8_CAPTURES_DIR`
+// - captures (mobile 390 clair et sombre, tuile IA du 1920 sombre) dans `F8_CAPTURES_DIR`
 //   (défaut `test-results/f8-captures/`).
 
 const SITE_DIR = resolve(import.meta.dirname, '../node_modules/.cache/site-sans-ia');
@@ -91,7 +91,6 @@ const LOCALES = {
     nav: 'Sections',
     aiTab: 'IA',
     expand: /^Agrandir /,
-    collapse: /^Réduire /,
     options: 'Options d’accessibilité',
   },
   en: {
@@ -99,7 +98,6 @@ const LOCALES = {
     nav: 'Sections',
     aiTab: 'AI',
     expand: /^Expand /,
-    collapse: /^Collapse /,
     options: 'Accessibility options',
   },
 } as const;
@@ -169,7 +167,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       ).toBeNull();
     });
 
-    test('tuile : le placeholder tient réduit puis agrandi (bureau), onglet IA (mobile)', async ({
+    test('tuile : le placeholder tient en aperçu puis ouvert (bureau, D93), onglet IA (mobile)', async ({
       page,
     }) => {
       const section = await openAi(page, siteWithoutAi, code);
@@ -183,8 +181,14 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       await expect(tile).toHaveClass(/tile-grid__tile--expanded/);
       await waitForSettledAnimations(page);
       await expect(section.getByText('placeholder', { exact: true })).toBeInViewport({ ratio: 1 });
-      await tile.getByRole('button', { name: locale.collapse }).click();
-      await expect(page.locator('.tile-grid__tile--expanded')).toHaveCount(0);
+      // D93 : la tuile ouverte n'a plus de bouton « Réduire » ; on rouvre le Profil par son onglet.
+      await expect(tile.locator('.tile__toggle')).toHaveCount(0);
+      await page
+        .locator('.top-bar__nav')
+        .getByRole('button', { name: code === 'fr' ? 'Profil' : 'Profile', exact: true })
+        .click();
+      await expect(page.locator('[data-tile="profile"]')).toHaveClass(/tile-grid__tile--expanded/);
+      await expect(page.locator('.tile-grid__tile--expanded')).toHaveCount(1);
     });
 
     for (const palette of PALETTES) {
@@ -224,7 +228,7 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
           });
         }
 
-        // Captures demandées par le lot : mobile 390 fr clair et sombre, tuile IA du 1280 sombre.
+        // Captures demandées par le lot : mobile 390 fr clair et sombre, tuile IA du 1920 sombre.
         if (code === 'fr' && !palette.highContrast) {
           const name = testInfo.project.name;
           if (name === 'mobile-390') {
@@ -232,11 +236,11 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
               path: join(CAPTURES_DIR, `mobile-390-fr-${palette.name}.png`),
             });
           }
-          if (name === 'desktop-1280' && palette.theme === 'sombre') {
+          if (name === 'fullhd-1920' && palette.theme === 'sombre') {
             await page
               .locator('[data-tile="ai"]')
-              .screenshot({ path: join(CAPTURES_DIR, 'tuile-ia-1280-fr-sombre.png') });
-            await page.screenshot({ path: join(CAPTURES_DIR, 'mosaique-1280-fr-sombre.png') });
+              .screenshot({ path: join(CAPTURES_DIR, 'tuile-ia-1920-fr-sombre.png') });
+            await page.screenshot({ path: join(CAPTURES_DIR, 'mosaique-1920-fr-sombre.png') });
           }
         }
       });

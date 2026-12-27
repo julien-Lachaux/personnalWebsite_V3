@@ -13,7 +13,7 @@ import TileGrid from './TileGrid.vue';
 // jamais lui-même de lien ni de bouton. Le DOM de test ne calcule aucune mise en page : défilement et
 // styles simulés.
 
-const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 /** Tuiles qui fournissent un aperçu, sauf dans le test qui en prive une. */
 const PREVIEWED = TILES;
 /** Deux tuiles agrandies à tour de rôle : à elles deux, les quatre aperçus passent en colonne. */
@@ -22,6 +22,7 @@ const EXPANSIONS = ['recommendations', 'profile'] as const;
 const HEADINGS: Record<(typeof PREVIEWED)[number], string> = {
   profile: 'Profil',
   experience: 'Expérience',
+  projects: 'Projets',
   ai: 'IA',
   recommendations: 'Recommandations',
 };
@@ -114,7 +115,7 @@ afterEach(() => {
 });
 
 async function mountGrid(
-  expanded: TileId | null = 'recommendations',
+  expanded: TileId = 'recommendations',
   previewed: readonly TileId[] = PREVIEWED,
 ): Promise<VueWrapper> {
   const wrapper = await mountSuspended(TileGrid, {
@@ -156,7 +157,7 @@ describe('TileGrid : aperçu qui défile, région atteignable au clavier (P136-1
 
     expect(wrapper.get('[data-tile="ai"]').classes()).toContain('tile-grid__tile--side');
     expect(wrapper.findAll('[data-tile="ai"] [data-preview]')).toHaveLength(0);
-    expect(wrapper.findAll('[role="region"]')).toHaveLength(2);
+    expect(wrapper.findAll('[role="region"]')).toHaveLength(3);
   });
 
   it.each([
@@ -247,13 +248,14 @@ describe('TileGrid : aperçu qui défile, région atteignable au clavier (P136-1
     expect(element.getAttribute('tabindex')).toBe('0');
   });
 
-  it('au retour en mosaïque, plus d’aperçu donc plus de région', async () => {
+  it('sans colonne latérale (1024 px), plus d’aperçu donc plus de région', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('tile-grid') ? 1024 : 0;
+    });
     const wrapper = await mountGrid();
-    expect(wrapper.findAll('[role="region"]')).toHaveLength(3);
-
-    await wrapper.setProps({ expanded: null });
-    await nextTick();
-
+    expect(wrapper.findAll('.tile-grid__tile--side')).toHaveLength(0);
     expect(wrapper.findAll('[data-preview]')).toHaveLength(0);
     expect(wrapper.findAll('[role="region"]')).toHaveLength(0);
   });

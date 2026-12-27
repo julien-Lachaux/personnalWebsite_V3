@@ -3,7 +3,7 @@
 // sa légende (auteur en gras, fonction), puis « N recommandations publiées sur LinkedIn » en `--violet`.
 // La citation est choisie par une donnée (`previewQuote` de `domain/previews.ts`, appelé par la page
 // d'accueil) ; elle garde sa langue d'origine (`lang` de la recommandation, `fr` même sur la page `en`).
-// Le nombre est celui des recommandations publiées. Aucun lien : la tuile s'agrandit par le bouton de
+// Le nombre est celui des recommandations publiées. Aucun lien : la section s'ouvre par le bouton de
 // sa barre de titre, et le lien LinkedIn est dans la section.
 import { useI18n } from '#imports';
 
@@ -106,5 +106,13 @@ const { t } = useI18n();
   margin: 0;
   color: var(--muted);
   font-size: var(--font-size-small);
+}
+
+/* D76, D93 : sur les écrans peu hauts, le compte est coupé ; la citation et l'auteur restent. */
+@media (max-height: 850px) {
+  :root:not([data-text-size='115']):not([data-text-size='130']):not([data-spacing='augmente'])
+    .recos-preview__count {
+    display: none;
+  }
 }
 </style>

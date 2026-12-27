@@ -67,7 +67,7 @@ defineExpose({ scroller: list });
     </div>
     <div
       ref="list"
-      class="experience-section__list"
+      class="experience-section__list scrollbar"
       role="region"
       tabindex="0"
       :aria-label="t('experience.list.label')"
@@ -111,11 +111,11 @@ defineExpose({ scroller: list });
 }
 
 .experience-section__list {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
+  overscroll-behavior: contain;
 }
 
 /* Fenêtre basse (RA-1) : la page défile (voir AppShell), le filtre est statique et la liste prend la

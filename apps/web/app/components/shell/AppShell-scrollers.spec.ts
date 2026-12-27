@@ -14,7 +14,7 @@ import AppShell from './AppShell.vue';
 
 // Adresse de test : un placeholder, jamais une vraie adresse (SPEC § 11).
 const PLACEHOLDER = 'contact@example.org';
-const SECTIONS = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const SECTIONS = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 
 type Scrollers = Partial<Record<(typeof SECTIONS)[number], HTMLElement | null>>;
 
@@ -196,16 +196,16 @@ describe('AppShell : section à défilement propre (onglets)', () => {
 });
 
 describe('AppShell : marge haute des onglets (maquette mobile)', () => {
-  it('28 px pour IA et Recos, 20 px pour Profil et XP', async () => {
+  it('28 px pour IA et Recos, 20 px pour Profil, XP et Projets', async () => {
     width(false);
     const wrapper = await mountShell();
     const roomy: boolean[] = [];
 
-    for (const index of [0, 1, 2, 3]) {
+    for (const index of [0, 1, 2, 3, 4]) {
       await selectTab(wrapper, index);
       roomy.push(wrapper.get('main').classes().includes('app-shell__main--roomy'));
     }
 
-    expect(roomy).toEqual([false, false, true, true]);
+    expect(roomy).toEqual([false, false, false, true, true]);
   });
 });

@@ -8,20 +8,19 @@ import {
   waitForSettledAnimations,
 } from './support/e2e.js';
 
-// Parcours de la section IA branchée sur le CV (L105-01, SPEC v7 § 4.3, § 6), à chaque taille d'écran
+// Parcours de la section IA branchée sur le CV (L105-01, SPEC v7 § 6, D93), à chaque taille d'écran
 // des maquettes, sur les fixtures ; le Statut n'est plus une section (D72). Le mode se déduit de la
 // largeur du projet : chaque test vérifie le comportement de la sienne.
-// - IA : tuile (accroche, bouton « Explorer »), le bouton ouvre la page complète (tuile agrandie) ;
-//   l'onglet la montre sous un h2 visible ; six parties, Tab mène au contact ;
-// - bureau 3 colonnes : le bouton « Explorer » occupe la bande de 72 px du bas de la tuile
-//   (`AI_EXTRA_HEIGHT`), hors du corps mesuré : pas de double comptage (SPEC v7 § 4.3) ;
-// - axe WCAG 2.2 AA sur les vues courtes et complètes, thèmes sombre et clair.
+// - IA : la section montre la page complète dès le départ (D93) ; l'onglet la montre sous un h2
+//   visible ; six parties, Tab mène à « Voir tous les projets » puis au contact ;
+// - axe WCAG 2.2 AA à l'arrivée (Profil ouvert) et sur la section IA ouverte, thèmes sombre et clair.
 
 const FR = {
   ai: 'IA',
   explore: /Explorer ma méthode IA/,
   toc: 'Sommaire de la page IA',
-  contact: 'Lancer l’entretien',
+  contact: 'Me contacter',
+  projects: 'Voir tous les projets',
 };
 
 /** Section de la page par son identifiant. */
@@ -37,7 +36,7 @@ async function open(page: Page, name: string): Promise<void> {
 }
 
 test.describe('IA', () => {
-  test('« Explorer » ouvre la page complète : accroche h2, six parties, Tab mène au contact', async ({
+  test('« Explorer » ouvre la page complète : accroche h2, six parties, Tab mène aux projets puis au contact', async ({
     page,
   }) => {
     await gotoMounted(page, '/');
@@ -48,9 +47,10 @@ test.describe('IA', () => {
       await open(page, FR.ai);
       await expect(ai.getByRole('heading', { level: 2, name: FR.ai, exact: true })).toBeVisible();
     } else {
-      await expect(ai.locator('.ai-tile')).toHaveCount(1);
-      await expect(ai.locator('.ai-page')).toHaveCount(0);
-      await ai.getByRole('button', { name: FR.explore }).click();
+      // D93 : la page IA est le contenu de la section IA dès le départ ; on ouvre la section IA.
+      await expect(ai.locator('.ai-page')).toHaveCount(1);
+      await expect(ai.locator('.ai-tile')).toHaveCount(0);
+      await open(page, FR.ai);
       await waitForSettledAnimations(page);
       await expect(page.locator('.top-bar__nav [aria-current="true"]')).toHaveText(FR.ai);
     }
@@ -68,29 +68,31 @@ test.describe('IA', () => {
         start.focus();
       }
     });
+    const projects = ai.getByRole('button', { name: FR.projects, exact: true });
+    await expect(projects).toHaveCount(1);
+    await page.keyboard.press('Tab');
+    await expect(projects).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(ai.getByRole('link', { name: FR.contact })).toBeFocused();
   });
 
-  test('bureau 3 colonnes : « Explorer » dans la bande de 72 px du bas de la tuile', async ({
+  test('bureau : l’aperçu IA de la colonne latérale garde son bouton « Explorer », qui ouvre la section', async ({
     page,
   }) => {
-    // Seule la mosaïque 3 colonnes ajoute `AI_EXTRA_HEIGHT` à la tuile IA (SPEC v7 § 4.3).
-    if ((page.viewportSize()?.width ?? 0) < 1200) return;
+    // Colonne latérale seulement (fenêtre d'au moins 1244 px).
+    if ((page.viewportSize()?.width ?? 0) < 1244) return;
     await gotoMounted(page, '/');
     await waitForSettledAnimations(page);
 
+    // D93 : au chargement le Profil est ouvert, la tuile IA est un aperçu avec le bouton.
     const tile = page.locator('[data-tile="ai"]');
-    const tileBox = (await tile.boundingBox())!;
-    const bodyBox = (await tile.locator('.tile__body').boundingBox())!;
-    const buttonBox = (await tile.getByRole('button', { name: FR.explore }).boundingBox())!;
-    const tileBottom = tileBox.y + tileBox.height;
-
-    // Corps de la tuile arrêté 72 px au-dessus du bas : la bande du bouton, comptée une seule fois.
-    expect(Math.abs(tileBottom - (bodyBox.y + bodyBox.height) - 72)).toBeLessThanOrEqual(2);
-    // Bouton tout entier dans cette bande, son bas à 16 px du bas de la tuile (planche).
-    expect(buttonBox.y).toBeGreaterThanOrEqual(bodyBox.y + bodyBox.height - 1);
-    expect(Math.abs(tileBottom - (buttonBox.y + buttonBox.height) - 16)).toBeLessThanOrEqual(2);
+    await expect(tile).toHaveClass(/tile-grid__tile--side/);
+    const explore = tile.locator('[data-preview]').getByRole('button', { name: FR.explore });
+    await expect(explore).toBeVisible();
+    await explore.click();
+    await waitForSettledAnimations(page);
+    await expect(tile).toHaveClass(/tile-grid__tile--expanded/);
+    await expect(page.locator('#section-ai')).toBeFocused();
   });
 });
 

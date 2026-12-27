@@ -1,15 +1,11 @@
 <script setup lang="ts">
-// Section Profil (SPEC v8 V8-1 et V8-4, D72, D75, D78), dans cet ordre : pastille de disponibilité, titre
-// et pastille « senior » sur une ligne, sous-titre (un point décoratif devant chaque élément, aucun point
-// orphelin), intro, encadré Statut (qui porte la mission), puis parcours et stack dans le bloc agrandi et
-// l'onglet seulement (en mosaïque, aucun bouton à leur place : D85), enfin les liens de réseaux. Sans
-// `status` (cas que la v8 ne définit pas), ni pastille ni encadré : la mission reste un paragraphe, à sa
-// place d'avant la v8, entre le sous-titre et l'intro. Contenu : vues de
-// `CvView` (jamais le contrat). Le `h2` de la section est celui de la coquille (`AppShell`).
-//
-// Avant le montage (`premount`, page générée, D49), la largeur est inconnue : la forme courte rend aussi
-// parcours et stack, et la CSS choisit (sous 1024 px, la forme de l'onglet ; au-delà, celle de la tuile,
-// sauf sans JavaScript, où la tuile ne s'agrandirait pas).
+// Section Profil (SPEC v8 V8-1 et V8-4, D72, D75, D78, D93), dans cet ordre : pastille de disponibilité,
+// titre et pastille « senior » sur une ligne, sous-titre (un point décoratif devant chaque élément, aucun
+// point orphelin), intro, encadré Statut (qui porte la mission), parcours et stack, enfin les liens de
+// réseaux. Le contenu est toujours complet, sans variante de tuile. Sans `status` (cas que la v8 ne
+// définit pas), ni pastille ni encadré : la mission reste un paragraphe, entre le sous-titre et l'intro.
+// Contenu : vues de `CvView` (jamais le contrat). Le `h2` de la section est celui de la coquille
+// (`AppShell`).
 //
 // Aucune hypothèse de hauteur : le contenu garde sa taille normale et la tuile défile si besoin (D41).
 // Les tailles de texte sont en `rem`, suivent le réglage de taille du texte et reprennent celles de la
@@ -18,7 +14,12 @@ import { computed } from 'vue';
 import { useI18n } from '#imports';
 
 import { type LinksView, type ProfileView } from '../../data/cv-view.js';
-import { type TitleAccent, situationFields, visibleTaglines } from '../../domain/profile.js';
+import {
+  type TitleAccent,
+  introParagraphs,
+  situationFields,
+  visibleTaglines,
+} from '../../domain/profile.js';
 import StatusPill from '../status/StatusPill.vue';
 import ProfileSituation from './ProfileSituation.vue';
 import ProfileStack from './ProfileStack.vue';
@@ -36,20 +37,14 @@ const props = withDefaults(
     titleTag?: 'h1' | 'div';
     /** `CvView.status` : pastille et encadré Statut. */
     status?: StatusView | undefined;
-    /** Faux : tuile de la mosaïque (sans parcours ni stack). */
-    expanded?: boolean;
-    /** Vrai : coquille pas encore montée, les deux formes sont rendues. */
-    premount?: boolean;
-    /** Paragraphes du parcours, bloc agrandi et onglet seulement. */
+    /** Paragraphes du parcours. */
     background?: readonly string[];
-    /** Stack, bloc agrandi et onglet seulement. */
+    /** Stack. */
     stack?: readonly StackItemView[];
   }>(),
   {
     titleTag: 'div',
     status: undefined,
-    expanded: true,
-    premount: false,
     background: () => [],
     stack: () => [],
   },
@@ -60,6 +55,7 @@ const { t } = useI18n();
 // Valeur de `profile.titleAccent`, `first` ou `last` selon la langue.
 const accent = computed(() => t('profile.titleAccent') as TitleAccent);
 const taglines = computed(() => visibleTaglines(props.profile.taglines));
+const paragraphs = computed(() => introParagraphs(props.profile.intro));
 const hasPill = computed(
   () =>
     props.status !== undefined &&
@@ -82,19 +78,16 @@ const hasPill = computed(
       </p>
     </div>
     <p v-if="!status" class="profile__mission">{{ profile.mission }}</p>
-    <p class="profile__intro">{{ profile.intro }}</p>
-    <ProfileSituation v-if="status" :status="status" :sentence="profile.mission" />
-    <template v-if="expanded || premount">
-      <p
-        v-for="(paragraph, index) in background"
-        :key="index"
-        class="profile__background"
-        :class="{ 'profile__premount-full': !expanded }"
-      >
+    <div v-if="paragraphs.length" class="profile__intro">
+      <p v-for="(paragraph, index) in paragraphs" :key="index">
         {{ paragraph }}
       </p>
-      <ProfileStack :items="stack" :class="{ 'profile__premount-full': !expanded }" />
-    </template>
+    </div>
+    <ProfileSituation v-if="status" :status="status" :sentence="profile.mission" />
+    <p v-for="(paragraph, index) in background" :key="index" class="profile__background">
+      {{ paragraph }}
+    </p>
+    <ProfileStack :items="stack" />
     <SocialLinks :github="links.github" :linkedin="links.linkedin" />
   </div>
 </template>
@@ -136,7 +129,7 @@ const hasPill = computed(
 
 .profile__tagline,
 .profile__mission,
-.profile__intro,
+.profile__intro > p,
 .profile__background {
   margin: 0;
 }
@@ -152,26 +145,20 @@ const hasPill = computed(
   font-weight: var(--font-weight-semibold);
 }
 
+/* Un `<p>` par paragraphe (D88) ; un retour simple reste un retour. */
+.profile__intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--paragraph-gap);
+}
+
+.profile__intro > p {
+  white-space: pre-line;
+}
+
 /* 18 px sous 1024 px, 17 px au-delà, comme la maquette v8 (L143). */
 .profile__intro {
   font-size: var(--font-size-lead-mobile);
-}
-
-/* Avant le montage : une forme par largeur, au seuil de la mosaïque. */
-@media (min-width: 1024px) {
-  .profile .profile__premount-full {
-    display: none;
-  }
-}
-
-@media (min-width: 1024px) and (scripting: none) {
-  .profile .profile__premount-full {
-    display: flex;
-  }
-
-  .profile p.profile__premount-full {
-    display: block;
-  }
 }
 
 @media (min-width: 1024px) {

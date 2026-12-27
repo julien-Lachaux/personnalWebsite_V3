@@ -24,12 +24,12 @@ interface Saved {
 let saved: Saved;
 const mounted: VueWrapper[] = [];
 
-/** Bureau (mosaïque) : les quatre sections sont rendues ensemble. */
-function desktop(): void {
+/** Largeur simulée par `matchMedia` : bureau (mosaïque, les cinq sections ensemble) ou onglets. */
+function width(mosaic: boolean): void {
   vi.spyOn(window, 'matchMedia').mockImplementation(
     (query: string) =>
       ({
-        matches: query === MOSAIC_QUERY,
+        matches: mosaic && query === MOSAIC_QUERY,
         addEventListener: () => undefined,
         removeEventListener: () => undefined,
       }) as unknown as MediaQueryList,
@@ -64,7 +64,7 @@ beforeEach(() => {
     configurable: true,
     value: { ready: Promise.resolve() },
   });
-  desktop();
+  width(true);
 });
 
 afterEach(() => {
@@ -97,7 +97,13 @@ describe('page d’accueil (fixtures)', () => {
     expect(experience.text()).toContain('filtrer par techno');
     expect(experience.text()).toContain('OpenClassrooms');
     expect(wrapper.get('#section-recommendations').text()).toContain('Voir sur LinkedIn');
-    expect(wrapper.get('#section-ai').text()).toContain(cvFr.aiOverview!.tile.text);
+    // D93 : contenu complet partout, dès la tuile — la page IA dans la section IA.
+    expect(wrapper.find('#section-ai .ai-page').exists()).toBe(true);
+    expect(wrapper.get('#section-ai').text()).toContain(cvFr.aiOverview!.page.intro);
+    // Projets (carte 155, D93) : la section montre la liste complète (ProjectsSection), pas une tuile.
+    const projects = wrapper.get('#section-projects');
+    expect(projects.find('.projects-section').exists()).toBe(true);
+    expect(projects.text()).toContain('Rustrello');
     expect(wrapper.find('#section-status').exists()).toBe(false);
     expect(profile.find('.status-pill').exists()).toBe(true);
     expect(profile.get('.situation').text()).toContain(cvFr.profile.seekingLocation);
@@ -117,7 +123,8 @@ describe('page d’accueil (fixtures)', () => {
     const experience = wrapper.get('#section-experience');
     expect(experience.get('[role="search"]').attributes('aria-label')).toBe('Filter experiences');
     expect(experience.text()).toContain('filter by tech');
-    expect(wrapper.get('#section-ai').text()).toContain(cvEn.aiOverview!.tile.text);
+    expect(wrapper.find('#section-ai .ai-page').exists()).toBe(true);
+    expect(wrapper.find('#section-projects .projects-section').exists()).toBe(true);
     expect(wrapper.find('#section-status').exists()).toBe(false);
     expect(wrapper.get('#section-profile .situation').text()).toContain(
       cvEn.profile.seekingLocation,
@@ -129,6 +136,35 @@ describe('page d’accueil (fixtures)', () => {
     await flushHead();
 
     expect(document.title).toBe('Prénom Nom · Développeur full-stack');
+  });
+
+  it('le bouton « Voir tous les projets » de la page IA ouvre la section Projets (bureau, D93)', async () => {
+    const wrapper = await mountPage('/');
+
+    // D93 : la page IA est toujours le contenu de la section IA, avec son bouton vers Projets
+    // (SPEC v8 § V8-8, V8-3).
+    await wrapper.get('#section-ai .ai-overview__projects').trigger('click');
+    await nextTick();
+
+    // Le bouton ouvre la section Projets : sa tuile est ouverte, le Profil a cédé sa place.
+    expect(wrapper.get('[data-tile="projects"]').classes()).toContain('tile-grid__tile--expanded');
+    expect(wrapper.get('[data-tile="profile"]').classes()).not.toContain(
+      'tile-grid__tile--expanded',
+    );
+  });
+
+  it('le bouton « Voir tous les projets » de la page IA active l’onglet Projets (mobile)', async () => {
+    width(false);
+    const wrapper = await mountPage('/');
+
+    // Onglets : Profil, XP, Projets, IA, Recos (D73 ; Projets, carte 155) : l'IA est le quatrième.
+    await wrapper.findAll('.bottom-nav button')[3]!.trigger('click');
+    await nextTick();
+    await wrapper.get('#section-ai .ai-overview__projects').trigger('click');
+    await nextTick();
+
+    expect(wrapper.get('#section-projects').attributes('hidden')).toBeUndefined();
+    expect(wrapper.get('#section-ai').attributes('hidden')).toBe('');
   });
 
   it('relie le CV PDF de la langue et la déclaration d’accessibilité localisée', async () => {

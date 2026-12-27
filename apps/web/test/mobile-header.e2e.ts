@@ -6,9 +6,11 @@ import { gotoMounted, storePreferences, tabsMode } from './support/e2e.js';
 // n'affiche que `>_ <fichier de la section>` ; le préfixe `julien-lachaux/` n'occupe aucune place à
 // l'écran mais reste dans le texte lu (nom complet), dans les deux thèmes et les deux langues.
 
+// Fichier de la section Recommandations dans chaque langue (SPEC v8 § V8-2) : `recommandations.md`
+// en français, `recommendations.md` en anglais.
 const LOCALES = {
-  fr: { path: '/', nav: 'Sections', recos: 'Recos' },
-  en: { path: '/en', nav: 'Sections', recos: 'Recs' },
+  fr: { path: '/', nav: 'Sections', recos: 'Recos', file: 'recommandations.md' },
+  en: { path: '/en', nav: 'Sections', recos: 'Recs', file: 'recommendations.md' },
 } as const;
 
 for (const code of Object.keys(LOCALES) as (keyof typeof LOCALES)[]) {
@@ -29,7 +31,7 @@ for (const code of Object.keys(LOCALES) as (keyof typeof LOCALES)[]) {
         .getByRole('button', { name: locale.recos, exact: true })
         .click();
       const title = page.locator('.mobile-header__title');
-      await expect(title).toHaveText('>_ julien-lachaux/recommandations.md');
+      await expect(title).toHaveText(`>_ julien-lachaux/${locale.file}`);
 
       const handle = title.locator('.mobile-header__handle');
       const box = await handle.boundingBox();

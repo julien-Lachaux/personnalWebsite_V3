@@ -7,6 +7,7 @@ describe('MobileHeader', () => {
   it.each([
     ['profile', 'profil.cv'],
     ['experience', 'experience.log'],
+    ['projects', 'projets.md'],
     ['recommendations', 'recommandations.md'],
     ['ai', 'ia.md'],
   ] as const)('affiche >_ julien-lachaux/%s avec le fichier de l’onglet', async (id, file) => {
@@ -45,17 +46,30 @@ describe('MobileHeader', () => {
     expect(wrapper.get('a.a11y-panel__link').attributes('href')).toBe('/accessibilite');
   });
 
-  it('garde les mêmes noms de fichier en anglais', async () => {
+  it('garde le nom de fichier de XP en anglais et nomme le panneau en anglais', async () => {
+    // `experience.log` s'écrit de même dans les deux langues (SPEC v8 § V8-2) ; les fichiers traduits
+    // sont vérifiés juste en dessous.
     const wrapper = await mountSuspended(MobileHeader, {
       route: '/en',
-      props: { active: 'recommendations', declarationUrl: '/en/accessibilite' },
+      props: { active: 'experience', declarationUrl: '/en/accessibilite' },
     });
 
-    expect(wrapper.get('.mobile-header__title').text()).toBe(
-      '>_ julien-lachaux/recommandations.md',
-    );
+    expect(wrapper.get('.mobile-header__title').text()).toBe('>_ julien-lachaux/experience.log');
     expect(wrapper.get('button[aria-haspopup="dialog"]').attributes('aria-label')).toBe(
       'Accessibility options',
     );
+  });
+
+  it.each([
+    ['profile', 'profile.cv'],
+    ['projects', 'projects.md'],
+    ['recommendations', 'recommendations.md'],
+  ] as const)('traduit le nom de fichier en anglais (%s)', async (id, file) => {
+    const wrapper = await mountSuspended(MobileHeader, {
+      route: '/en',
+      props: { active: id, declarationUrl: '/en/accessibilite' },
+    });
+
+    expect(wrapper.get('.mobile-header__title').text()).toBe(`>_ julien-lachaux/${file}`);
   });
 });

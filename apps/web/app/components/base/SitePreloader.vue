@@ -1,79 +1,108 @@
 <script setup lang="ts">
-// Préloader « carrés » (D83, lot 139, maquettes `design/handoff-v8/preloader/`) : surcouche posée par
-// app.vue sur chaque page, affichée seulement si le script de tête (`domain/preloader-script.ts`) a posé
-// `PRELOADER_CLASS` sur `<html>` avant le premier affichage ; sans JavaScript ou avec moins d'animations,
-// elle reste cachée. Dès le premier affichage, la CSS pose le carré vert au centre, l'y fait attendre puis
-// sauter deux fois ; au montage, le
-// composant relève dans le DOM la navigation et les fenêtres, calcule le plan (`planPreloader`) et anime
-// les carrés (opaques) par l'API Web Animations, `transform` (FLIP) et `opacity` (bascules instantanées,
-// fondu final seulement) : saut de division d'où les carrés sortent de derrière le vert,
-// relève par des carrés de vol nés invisibles sur leurs cibles (aucun élément affiché ne change de place :
-// décalage de mise en page nul), vol, attente, puis fondu de la surcouche, qu'il ferme en retirant le
-// marqueur. Chaque carré autre que le vert part `PRELOADER_STAGGER` ms après le précédent (maquettes).
-// Les jalons sont comptés depuis le départ de l'intro CSS du vert (`originOf`), origine commune de toute
-// la chorégraphie ; un montage tardif retarde la division ou rattrape l'animation, au-delà du vol il
-// ferme sans animer. La fermeture de secours (au plus tard 4,2 s),
-// Échap, toute touche et tout appui appartiennent au script de tête : ils marchent avant le montage ;
-// le composant arrête alors ses animations.
+// Préloader « sauts en une seule masse » (cartes Trello 184 et 188, révision de D83) : surcouche posée
+// par app.vue sur chaque page, affichée seulement si le script de tête (`domain/preloader-script.ts`)
+// a posé `PRELOADER_CLASS` sur `<html>` avant le premier affichage ; sans JavaScript ou avec moins
+// d'animations, elle reste cachée. Dès le montage, le composant relève dans le DOM la navigation, les
+// fenêtres et, en mobile, les quatre blocs de l'interface, puis calcule le plan (`planPreloader`).
+// Chaque forme est un unique tracé SVG calculé image par image par `blob` et `outline`, sur l'horloge
+// du document. Le cercle initial, visible dans la page générée, est mesuré puis masqué au premier tracé.
 //
-// Accessibilité : `aria-hidden`, rien de focalisable, le focus n'est jamais déplacé ; le texte du bas est
-// une commande, identique dans les deux langues, marquée `lang="en"`. Position fixe : aucun décalage de
-// mise en page. La page générée ne porte aucun attribut `style` (CSP) : les positions des carrés en vol
-// sont posées par le CSSOM au montage. Fichier partagé, réservé au lead-architecte.
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+// Les pastilles « disponible » et « senior » de la page s'allument en néon par leur propre animation,
+// qui survit à la fermeture de la surcouche et ne laisse rien derrière elle ; Échap, un clic ou un
+// toucher l'annulent : elles sont alors visibles tout de suite.
+//
+// Accessibilité : `aria-hidden`, rien de focalisable, le focus n'est jamais déplacé. Position fixe :
+// aucun décalage de mise en page. La page générée ne porte aucun attribut `style` (CSP). Fichier partagé,
+// réservé au lead-architecte.
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 
 import { SITE_HANDLE } from '../../composables/shell/sections.js';
 import {
-  flyFrames,
+  choreographyOrigin,
+  neonFrames,
   planPreloader,
   PRELOADER_CLASS,
-  PRELOADER_EASING,
-  PRELOADER_MAX_MS,
-  PRELOADER_STAGGER,
-  PRELOADER_TIMELINE,
-  rowRect,
-  SPLIT_OFFSETS,
-  splitFrames,
-  vanishFrames,
+  PRELOADER_ELASTIC_MAX_MS,
+  PRELOADER_ELASTIC_TIMELINE,
   type Frame,
-  type PlannedSquare,
+  type PreloaderBlocks,
+  type PreloaderLayer,
   type PreloaderWindow,
   type Rect,
+  type ShapeSpec,
+  type SquareTone,
 } from '../../domain/preloader.js';
+import { blob, outline } from '../../domain/preloader-morph.js';
 
-/**
- * Texte du bas (carte Trello, D83) : le même en français et en anglais. L'invite `$ ` est là dès le
- * premier affichage, la commande s'écrit lettre à lettre (`--dur-preloader-type`, une étape par
- * caractère, `PRELOADER_COMMAND_LENGTH` de `domain/preloader.ts`), puis se lance à la fin de
- * l'introduction : le curseur s'éteint quand le carré vert se divise.
- */
+/** Texte du bas (carte Trello, D83) : le même en français et en anglais. */
 const PROMPT = '$ ';
 const COMMAND = `npm run ${SITE_HANDLE} --cv`;
+/** Rentrée du contour pour laisser 1,5 px de bordure après le remplissage. */
+const OUTLINE_INSET = 1.5;
+/** Les formes non vertes restent vertes pendant les 80 ms qui suivent la division. */
+const GREEN_DELAY = 80;
+const { rest, jump1, jump2 } = PRELOADER_ELASTIC_TIMELINE;
+const DIVISION_START = rest + jump1.crouch + jump1.air + jump1.land + jump2.crouch;
+const DIVISION_END = DIVISION_START + jump2.air;
 
-/** Navigation affichée : barre du haut (bureau, pages annexes), barre d'actions et onglets du bas. */
-const NAV_SELECTOR = '.top-bar, .action-bar, .bottom-nav, .annex-layout__header';
-/** Fenêtres, par ordre de préférence : tuiles de la mosaïque, onglets, fenêtre d'une page annexe. */
-const WINDOW_SELECTORS = ['[data-tile]', '.app-shell__section', '.annex-page__window'];
+const BLOCK_SELECTORS = {
+  header: '.mobile-header',
+  actions: '.action-bar',
+  tabs: '.bottom-nav',
+  section: '.app-shell__main',
+} as const;
+
+interface Shape {
+  readonly tone: SquareTone;
+  readonly spec: ShapeSpec;
+  readonly layer: PreloaderLayer | undefined;
+}
+
+interface RenderedShape extends Shape {
+  readonly d: string;
+  readonly opacity: number;
+  /** Ombre masquée sous le vert avant la division, sans changer l'opacité de la forme. */
+  readonly shadowOpacity: number;
+  /** Classe verte transitoire, y compris sur les tracés de la fusion. */
+  readonly green: boolean;
+}
 
 const overlay = ref<HTMLElement | null>(null);
-const green = ref<HTMLElement | null>(null);
+const originElement = ref<HTMLElement | null>(null);
 const caption = ref<HTMLElement | null>(null);
-/** Carrés du rang autres que le vert, dans l'ordre du rang (rendus au montage). */
-const others = ref<PlannedSquare[]>([]);
-/** Carrés de vol, un par carré qui a une cible, vert compris (rendus au montage). */
-const flights = ref<PlannedSquare[]>([]);
+/** Formes effectivement tracées, dans l'ordre du rang de gauche à droite (liste remplacée à chaque image). */
+const shapes = shallowRef<RenderedShape[]>([]);
+/** La fusion n'existe que pendant le vol du deuxième saut. */
+const division = ref(false);
+const originHidden = ref(false);
+/** Dans la fusion, le vert est toujours dessiné en dernier. */
+const fusionShapes = computed(() => [
+  ...shapes.value.filter((shape) => !shape.spec.green),
+  ...shapes.value.filter((shape) => shape.spec.green),
+]);
 
+let plannedShapes: Shape[] = [];
 const animations: Animation[] = [];
+const neon: Animation[] = [];
 let observer: MutationObserver | null = null;
+let traceFrame: number | null = null;
 let stopped = false;
 
-function rectOf(element: Element): Rect {
-  const { x, y, width, height } = element.getBoundingClientRect();
-  return { x, y, width, height };
+const rectOf = (element: Element): Rect => element.getBoundingClientRect();
+
+/** Boîte mise en page d'un élément de la surcouche, indépendante de ses transformations. */
+function boxOf(element: HTMLElement): Rect {
+  return {
+    x: element.offsetLeft,
+    y: element.offsetTop,
+    width: element.offsetWidth,
+    height: element.offsetHeight,
+  };
 }
 
 function windowsOf(): PreloaderWindow[] {
-  for (const selector of WINDOW_SELECTORS) {
+  const selectors = ['[data-tile]', '.app-shell__section', '.annex-page__window'];
+  for (const selector of selectors) {
     const elements = [...document.querySelectorAll(selector)];
     if (elements.length > 0) {
       return elements.map((element) => ({
@@ -85,48 +114,25 @@ function windowsOf(): PreloaderWindow[] {
   return [];
 }
 
-/** Origine des jalons sur `document.timeline` (ms), relevée au montage (`originOf`). */
-let origin = 0;
-
-/**
- * Origine commune de la chorégraphie : le départ réel de l'intro CSS du carré vert, qui commence au
- * premier calcul de style et non à 0. Comptée depuis 0, la division lui prendrait la main avant la fin
- * de son deuxième saut (saut de position). Un montage après la fin de l'intro retarde d'autant la
- * division, dans la limite de ce que la fermeture de secours laisse jouer. Sans intro relevée : 0.
- */
-function originOf(element: HTMLElement): number {
-  // Vue suffixe le nom des @keyframes d'un style scoped.
-  const css = element
-    .getAnimations()
-    .find((animation) =>
-      (animation as CSSAnimation).animationName.startsWith('site-preloader-intro'),
-    );
-  if (css === undefined) return 0;
-  const now = Number(document.timeline.currentTime);
-  const started = css.startTime === null ? now : Number(css.startTime);
-  return Math.min(
-    Math.max(started, now - PRELOADER_TIMELINE.intro),
-    PRELOADER_MAX_MS - PRELOADER_TIMELINE.end,
-  );
+/** Quatre blocs de l'accueil en mobile ; une clé absente signifie que le bloc n'est pas rendu. */
+function blocksOf(): PreloaderBlocks {
+  const blocks: { -readonly [K in keyof PreloaderBlocks]: PreloaderBlocks[K] } = {};
+  for (const key of Object.keys(BLOCK_SELECTORS) as (keyof PreloaderBlocks)[]) {
+    const element = document.querySelector(BLOCK_SELECTORS[key]);
+    if (element !== null) blocks[key] = rectOf(element);
+  }
+  return blocks;
 }
 
-/** Lance une animation sur l'horloge du document, comptée depuis l'origine de la chorégraphie. */
+/** Lance une animation sur l'horloge du document, comptée depuis `origin`. */
 function play(
-  element: HTMLElement,
+  element: Element,
   frames: Frame[],
-  from: number,
-  to: number,
-  easing = 'linear',
-  lag = 0,
+  origin: number,
+  options: KeyframeAnimationOptions,
 ): Animation {
-  const animation = element.animate(frames, {
-    delay: from + lag,
-    duration: to - from,
-    easing,
-    fill: 'forwards',
-  });
+  const animation = element.animate(frames, options);
   animation.startTime = origin;
-  animations.push(animation);
   return animation;
 }
 
@@ -134,127 +140,203 @@ function close(): void {
   document.documentElement.classList.remove(PRELOADER_CLASS);
 }
 
-function stop(): void {
+/** Arrête la surcouche : son unique tracé, ses animations et son observation. */
+function stopShapes(): void {
   stopped = true;
   observer?.disconnect();
+  observer = null;
+  if (traceFrame !== null) {
+    cancelAnimationFrame(traceFrame);
+    traceFrame = null;
+  }
+  plannedShapes = [];
+  shapes.value = [];
+  division.value = false;
   animations.forEach((animation) => animation.cancel());
 }
 
-function squaresOf(kind: string): HTMLElement[] {
-  // Ordre du DOM = ordre des listes (les tableaux de `ref` dans un `v-for` ne le garantissent pas).
-  return [...overlay.value!.querySelectorAll<HTMLElement>(`.site-preloader__square--${kind}`)];
+const SKIP_EVENTS = ['keydown', 'pointerdown'] as const;
+
+function releaseSkip(): void {
+  for (const type of SKIP_EVENTS) window.removeEventListener(type, showPills, true);
+}
+
+/** Les pastilles reviennent à leur état de page : visibles, sans trace du préloader. */
+function showPills(): void {
+  releaseSkip();
+  neon.forEach((animation) => animation.cancel());
+}
+
+function stop(): void {
+  stopShapes();
+  showPills();
+}
+
+/** Observe la classe de la racine : quand le script de tête retire `PRELOADER_CLASS`
+ * (Échap, clic, toucher ou délai de secours), le composant arrête ses animations.
+ * Les autres changements de classe de la racine sont ignorés. */
+function watchRoot(): void {
+  const root = document.documentElement;
+  observer = new MutationObserver(() => {
+    if (!root.classList.contains(PRELOADER_CLASS)) stop();
+  });
+  observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+}
+
+/** Allume les pastilles de la page : invisibles jusqu'à leur tour, « senior » après « disponible ». */
+function lightPills(origin: number): void {
+  const { neonStart, neonGap, neonDuration } = PRELOADER_ELASTIC_TIMELINE;
+  for (const [selector, delay] of [
+    ['.status-pill', neonStart],
+    ['.senior-badge', neonStart + neonGap],
+  ] as const) {
+    for (const pill of document.querySelectorAll(selector)) {
+      neon.push(
+        play(pill, neonFrames(), origin, { delay, duration: neonDuration, fill: 'backwards' }),
+      );
+    }
+  }
+  for (const type of SKIP_EVENTS) window.addEventListener(type, showPills, true);
+  void Promise.all(neon.map((animation) => animation.finished))
+    .then(releaseSkip)
+    .catch(() => undefined);
+}
+
+/** Trace toutes les silhouettes dans une seule boucle d'images, jusqu'au fondu. */
+function traceShapes(origin: number): void {
+  const specs = plannedShapes;
+  const draw = (): void => {
+    traceFrame = null;
+    if (stopped) return;
+    const t = Number(document.timeline.currentTime) - origin;
+    shapes.value = specs.map((shape) => {
+      const silhouette = blob(t, shape.spec);
+      return {
+        ...shape,
+        d: outline(silhouette, OUTLINE_INSET),
+        // Avant la division, les autres silhouettes sont identiques sous le vert ; leurs ombres
+        // sont masquées pour ne pas doubler celle du vert. L'opacité du SVG reste celle de `blob`.
+        opacity: silhouette.opacity,
+        shadowOpacity: !shape.spec.green && t < DIVISION_START ? 0 : 1,
+        green: !shape.spec.green && t < DIVISION_START + GREEN_DELAY,
+      };
+    });
+    division.value = t >= DIVISION_START && t < DIVISION_END;
+    originHidden.value = true;
+    if (t < PRELOADER_ELASTIC_TIMELINE.fadeEnd) traceFrame = requestAnimationFrame(draw);
+  };
+  // Le premier tracé est posé dès le montage mesuré ; les images suivantes ont toutes la même boucle.
+  draw();
 }
 
 async function start(): Promise<void> {
-  // La coquille choisit sa disposition à son propre montage (`useShellMode`) : mesurer après son rendu
-  // et une image, onglets ou mosaïque posés.
   await nextTick();
   await new Promise((resolve) => requestAnimationFrame(resolve));
   if (stopped) return;
-  const element = green.value!;
-  const center: Rect = {
-    x: element.offsetLeft,
-    y: element.offsetTop,
-    width: element.offsetWidth,
-    height: element.offsetHeight,
-  };
+  const center = boxOf(originElement.value!);
   const plan = planPreloader({
     viewport: { width: window.innerWidth, height: window.innerHeight },
     square: center.width,
-    nav: [...document.querySelectorAll(NAV_SELECTOR)].map(rectOf),
+    nav: [
+      ...document.querySelectorAll('.top-bar, .action-bar, .bottom-nav, .annex-layout__header'),
+    ].map(rectOf),
     windows: windowsOf(),
+    blocks: blocksOf(),
   });
-  others.value = plan.squares.filter((square) => square.tone !== 'nav');
-  flights.value = plan.squares.filter((square) => square.target !== null);
-  await nextTick();
-  if (stopped) return;
-  // Les carrés de vol naissent invisibles sur leur cible, avant toute image : aucun élément affiché
-  // ne change de place dans la mise en page (décalage nul), le vol n'anime que `transform`.
-  const flyers = squaresOf('flying');
-  flights.value.forEach((square, index) => {
-    const { x, y, width, height } = square.target!;
-    Object.assign(flyers[index]!.style, {
-      left: `${x}px`,
-      top: `${y}px`,
-      width: `${width}px`,
-      height: `${height}px`,
-    });
-  });
-  origin = originOf(element);
-  const rest = squaresOf('row');
-  const { intro, land, caption: hide, vanish, arrive, fade, end } = PRELOADER_TIMELINE;
-  let rank = 0;
-  for (const square of plan.squares) {
-    const row = square.tone === 'nav' ? element : rest.shift()!;
-    // Courbe portée par chaque image clé de la division (`splitFrames`).
-    const lag = square.tone === 'nav' ? 0 : ++rank * PRELOADER_STAGGER;
-    // Saut de division commun, sans décalage : les carrés restent derrière le vert jusqu'au sommet.
-    play(row, splitFrames(square, plan.scale), intro, land);
-    if (square.tone !== 'nav') {
-      // Montré d'un coup au sommet, caché avant (jamais de fondu).
-      const born = intro + SPLIT_OFFSETS.split * (land - intro);
-      play(row, [{ opacity: 1 }, { opacity: 1 }], born, land);
-    }
-    if (square.target === null) {
-      play(row, vanishFrames(square, plan.scale), land, vanish, PRELOADER_EASING, lag);
-      continue;
-    }
-    // Relève : le carré du rang s'efface quand son carré de vol paraît à sa place, puis vole.
-    play(row, [{ opacity: 0 }, { opacity: 0 }], land, arrive, 'linear', lag);
-    const frames = flyFrames(rowRect(center, square, plan.scale), square.target);
-    play(
-      flyers.shift()!,
-      frames.map((frame) => ({ ...frame, opacity: 1 })),
-      land,
-      arrive,
-      PRELOADER_EASING,
-      lag,
-    );
-  }
-  // Texte du bas effacé d'un coup pendant le vol (maquettes : 40 %), jamais en fondu : une opacité
-  // partielle le rendrait illisible (contraste sous 4,5:1, relevé par axe pendant le chargement).
-  play(caption.value!, [{ opacity: 0 }, { opacity: 0 }], hide, end);
-  play(overlay.value!, [{ opacity: 1 }, { opacity: 0 }], fade, end, PRELOADER_EASING).finished.then(
-    close,
-    () => undefined,
+  const originX = center.x + center.width / 2;
+  plannedShapes = plan.squares.map((square, index) => ({
+    tone: square.tone,
+    layer: square.layer,
+    spec: {
+      index,
+      count: plan.squares.length,
+      green: square.tone === 'nav',
+      square: center.width,
+      size: center.width * plan.scale,
+      originX,
+      ground: center.y + center.height,
+      rowX: originX + square.offset,
+      target: square.target,
+      targetRadius: plan.layout === 'mobile' ? 0 : 6,
+    },
+  }));
+
+  const origin = choreographyOrigin(Number(document.timeline.currentTime));
+  const { fadeStart, fadeEnd, captionOff } = PRELOADER_ELASTIC_TIMELINE;
+  // La commande s'efface d'un coup, sans texte à demi transparent.
+  animations.push(
+    play(caption.value!, [{ opacity: 0 }, { opacity: 0 }], origin, {
+      delay: captionOff,
+      duration: fadeEnd - captionOff,
+      fill: 'forwards',
+    }),
   );
+  traceShapes(origin);
+  lightPills(origin);
+
+  // Fondu de la surcouche, puis fermeture ; les pastilles continuent.
+  const fade = play(overlay.value!, [{ opacity: 1 }, { opacity: 0 }], origin, {
+    delay: fadeStart,
+    duration: fadeEnd - fadeStart,
+    fill: 'forwards',
+  });
+  animations.push(fade);
+  fade.finished
+    .then(() => {
+      stopShapes();
+      close();
+    })
+    .catch(() => undefined);
 }
 
 onMounted(() => {
   const root = document.documentElement;
   if (!root.classList.contains(PRELOADER_CLASS)) return;
-  if (Number(document.timeline.currentTime) >= PRELOADER_TIMELINE.arrive) {
+  if (Number(document.timeline.currentTime) >= PRELOADER_ELASTIC_MAX_MS) {
     close();
     return;
   }
-  observer = new MutationObserver(() => {
-    if (!root.classList.contains(PRELOADER_CLASS)) stop();
-  });
-  observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+  watchRoot();
   void start();
 });
 
-onBeforeUnmount(stop);
+onBeforeUnmount(() => {
+  stop();
+});
 </script>
 
 <template>
   <div ref="overlay" class="site-preloader" aria-hidden="true">
-    <span
-      v-for="(square, index) in others"
-      :key="index"
-      class="site-preloader__square site-preloader__square--row"
-      :class="`site-preloader__square--${square.tone}`"
-    ></span>
-    <span
-      ref="green"
-      class="site-preloader__square site-preloader__square--nav site-preloader__square--origin"
-    ></span>
-    <span
-      v-for="(square, index) in flights"
-      :key="index"
-      class="site-preloader__square site-preloader__square--flying"
-      :class="`site-preloader__square--${square.tone}`"
-    ></span>
+    <span ref="originElement" class="site-preloader__origin" :hidden="originHidden"></span>
+    <svg
+      v-for="shape in shapes"
+      :key="shape.spec.index"
+      class="site-preloader__shape"
+      :class="[
+        `site-preloader__shape--${shape.tone}`,
+        shape.layer && `site-preloader__shape--layer-${shape.layer}`,
+        shape.green && 'site-preloader__shape--green',
+      ]"
+      :opacity="shape.opacity"
+      aria-hidden="true"
+    >
+      <path class="site-preloader__shape-shadow" :d="shape.d" :opacity="shape.shadowOpacity" />
+      <path class="site-preloader__shape-stroke" :d="shape.d" />
+      <path class="site-preloader__shape-fill" :d="shape.d" />
+    </svg>
+    <svg v-if="division" class="site-preloader__fusion" aria-hidden="true">
+      <path
+        v-for="shape in fusionShapes"
+        :key="`fusion-${shape.spec.index}`"
+        class="site-preloader__shape-fill"
+        :class="[
+          `site-preloader__shape--${shape.tone}`,
+          shape.green && 'site-preloader__shape--green',
+        ]"
+        :d="shape.d"
+        :opacity="shape.opacity"
+      />
+    </svg>
     <p ref="caption" class="site-preloader__caption" lang="en">
       <span class="site-preloader__line"
         >{{ PROMPT }}<span class="site-preloader__typed">{{ COMMAND }}</span
@@ -265,15 +347,19 @@ onBeforeUnmount(stop);
 </template>
 
 <style scoped>
-/* Cachée par défaut : seule la classe du script de tête l'affiche (rien sans JavaScript). */
 .site-preloader {
+  --preloader-green-fill: var(--preloader-nav-fill);
+  --preloader-green-shadow: var(--preloader-nav-glow);
   display: none;
 }
 
-:root.preloading .site-preloader {
-  /* Côté du carré central : 60 px sur un téléphone, 80 px au bureau (maquettes), mis à l'échelle du texte. */
-  --preloader-square: clamp(3.75rem, 4.2vw, 5rem);
+:root[data-theme='clair'] .site-preloader {
+  --preloader-green-fill: var(--sen-bg);
+  --preloader-green-shadow: 2px 2px 0 var(--line-control);
+}
 
+:root.preloading .site-preloader {
+  --preloader-square: clamp(3.75rem, 4.2vw, 5rem);
   position: fixed;
   z-index: 300;
   display: block;
@@ -282,67 +368,117 @@ onBeforeUnmount(stop);
   inset: 0;
 }
 
-.site-preloader__square {
+/* Cercle de la page générée : aucune taille ni position n'est écrite en attribut style. */
+.site-preloader__origin {
   position: absolute;
+  z-index: 6;
   top: calc(50% - var(--preloader-square) * 0.75);
   left: calc(50% - var(--preloader-square) / 2);
   box-sizing: border-box;
   width: var(--preloader-square);
   height: var(--preloader-square);
-  border: 1.5px solid;
-  border-radius: 0.5rem;
-  opacity: 0;
-  /* Couche propre dès l'affichage : ni promotion au départ d'une animation ou à la relève, ni
-     redessin de l'ombre et de la bordure à chaque échelle. */
-  will-change: transform, opacity;
-}
-
-/* Vert : même dessin que la pastille « senior » dans chaque thème, ombre comprise, mais opaque : sa
-   teinte (translucide en sombre) est posée sur un fond plein `--bg`, le rendu sur la page est le même. */
-.site-preloader__square--nav {
-  border-color: var(--neon);
-  background-color: var(--bg);
-  background-image: linear-gradient(var(--sen-bg), var(--sen-bg));
+  border: 1.5px solid var(--neon);
+  border-radius: 50%;
+  background: var(--preloader-green-fill);
   box-shadow: var(--sen-sh);
-}
-
-/* Carré vert du départ : visible dès le premier affichage au centre, il attend puis saute deux fois.
-   Au-dessus des carrés du rang, qui naissent derrière lui. */
-.site-preloader__square--origin {
-  z-index: 1;
   opacity: 1;
-  animation: site-preloader-intro var(--dur-preloader-intro) cubic-bezier(0.45, 0, 0.55, 1) both;
+  pointer-events: none;
 }
 
-/* Violet : barre de titre des fenêtres. */
-.site-preloader__square--window {
-  border-color: var(--file-line);
-  background: var(--file-bar);
-  box-shadow: var(--shadow);
+.site-preloader__origin[hidden] {
+  display: none;
 }
 
-/* Orange : barre de titre de `ia.md`. */
-.site-preloader__square--ai {
-  border-color: var(--ia-line);
-  background: var(--ia-bar);
-  box-shadow: var(--ia-sh);
+/* Chaque SVG couvre la surcouche ; les coordonnées des tracés sont celles de la page. */
+.site-preloader__shape {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
 }
 
-/* Carré de vol : né invisible sur sa cible (positions par le CSSOM), la transformation part du coin
-   haut gauche. */
-.site-preloader__square--flying {
-  border-radius: var(--radius-window);
-  transform-origin: 0 0;
+.site-preloader__fusion {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
 }
 
-/* Le vert vole au-dessus des fenêtres (maquettes : dessiné en dernier) : en mobile, la section ouverte
-   déborde sous la zone du bas, qui reste visible. */
-.site-preloader__square--flying.site-preloader__square--nav {
-  z-index: 1;
+.site-preloader__shape--nav {
+  --shape-fill: var(--preloader-green-fill);
+  --shape-stroke: var(--neon);
+  --shape-shadow: var(--preloader-green-fill);
+  z-index: 4;
+}
+
+.site-preloader__shape--window {
+  --shape-fill: var(--file-bar);
+  --shape-stroke: var(--file-line);
+  --shape-shadow: var(--preloader-window-shadow-color);
+}
+
+.site-preloader__shape--ai {
+  --shape-fill: var(--ia-bar);
+  --shape-stroke: var(--ia-line);
+  --shape-shadow: var(--preloader-ai-shadow-color);
+}
+
+/* Cette classe est posée sur les formes non vertes jusqu'à 80 ms après la division. */
+.site-preloader__shape--green {
+  --shape-fill: var(--preloader-green-fill);
+  --shape-stroke: var(--neon);
+  --shape-shadow: var(--preloader-green-fill);
+}
+
+.site-preloader__shape-shadow {
+  fill: var(--shape-shadow);
+  stroke: none;
+  transform: translate(4px, 4px);
+  transition: fill var(--dur-preloader-color);
+}
+
+.site-preloader__shape-stroke {
+  fill: none;
+  stroke: var(--shape-stroke);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  transition: stroke var(--dur-preloader-color);
+}
+
+.site-preloader__shape-fill {
+  fill: var(--shape-fill);
+  stroke: none;
+  transition: fill var(--dur-preloader-color);
+}
+
+/* Seul le vert a un halo filtré ; les autres ombres sont les tracés décalés ci-dessus. */
+.site-preloader__shape--nav .site-preloader__shape-shadow {
+  filter: drop-shadow(var(--preloader-green-shadow));
+  transform: none;
+}
+
+/* En mobile : vert devant les barres, formes sans cible devant la section. */
+.site-preloader__shape--layer-front {
+  z-index: 3;
+}
+
+.site-preloader__shape--layer-bar {
+  z-index: 2;
+}
+
+.site-preloader__shape--layer-back {
+  z-index: -1;
 }
 
 .site-preloader__caption {
   position: absolute;
+  z-index: 6;
   top: calc(50% + var(--preloader-square) * 1.125);
   right: 0;
   left: 0;
@@ -354,8 +490,6 @@ onBeforeUnmount(stop);
   text-align: center;
 }
 
-/* Ligne de commande : largeur fixe (invite, commande et curseur, police à chasse fixe), alignée à gauche
-   et centrée en bloc, pour que le texte ne se recentre pas à chaque lettre tapée. */
 .site-preloader__line {
   display: inline-block;
   width: calc(29ch + 0.7em);
@@ -363,8 +497,6 @@ onBeforeUnmount(stop);
   text-align: left;
 }
 
-/* Commande tapée : révélée caractère par caractère (27 étapes, une par caractère), jamais en fondu. Par
-   découpe (`clip-path`) et non par largeur : rien ne bouge dans la mise en page (décalage nul). */
 .site-preloader__typed {
   white-space: nowrap;
   animation: site-preloader-type var(--dur-preloader-type) steps(27, end)
@@ -382,73 +514,27 @@ onBeforeUnmount(stop);
     site-preloader-blink var(--dur-cursor-blink) steps(1) infinite,
     site-preloader-follow var(--dur-preloader-type) steps(27, end) var(--dur-preloader-type-delay)
       both,
-    site-preloader-enter 1ms var(--dur-preloader-intro) forwards;
-}
-
-/* Attente de 167 ms puis deux sauts complets de 667 ms : écrasement sur sa base (+133 ms), étirement au
-   décollage (+225), sommet (+392), contact au sol encore étiré (+500), écrasement (+558), forme rendue
-   (+667) ; transform seulement. Courbe par segment : la vitesse ne retombe à zéro qu'aux points de
-   rebroussement (écrasement d'appel, sommet, forme rendue). */
-@keyframes site-preloader-intro {
-  0%,
-  11.111%,
-  55.556%,
-  100% {
-    transform: none;
-  }
-
-  20%,
-  64.444% {
-    transform: translateY(10%) scale(1.2, 0.8);
-    animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.094);
-  }
-
-  26.111%,
-  70.556% {
-    transform: translateY(-27.5%) scale(0.8375, 1.2);
-    animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1);
-  }
-
-  37.222%,
-  81.667% {
-    transform: translateY(-120%) scale(1, 1);
-    animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333);
-  }
-
-  44.444%,
-  88.889% {
-    transform: translateY(-6%) scale(0.9, 1.12);
-    animation-timing-function: cubic-bezier(0.13, 1, 0.5, 1);
-  }
-
-  48.333%,
-  92.778% {
-    transform: translateY(10%) scale(1.2, 0.8);
-  }
+    site-preloader-enter 1ms var(--dur-preloader-elastic-intro) forwards;
 }
 
 @keyframes site-preloader-type {
   from {
     clip-path: inset(0 100% 0 0);
   }
-
   to {
     clip-path: inset(0);
   }
 }
 
-/* Le curseur suit la dernière lettre tapée, par `transform` (décalage de mise en page nul). */
 @keyframes site-preloader-follow {
   from {
     transform: translateX(-27ch);
   }
-
   to {
     transform: none;
   }
 }
 
-/* Commande lancée (Entrée) : le curseur s'éteint. */
 @keyframes site-preloader-enter {
   to {
     opacity: 0;

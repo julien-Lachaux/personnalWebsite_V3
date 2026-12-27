@@ -2,9 +2,8 @@
 // Aperçu IA de la colonne latérale (D76, SPEC v8 § V8-5) : schéma animé (104 × 56, D63) à gauche de
 // l'accroche de la tuile (18 px, `emphasis` en `--ia`), puis le bouton « Explorer ma méthode IA → ».
 // Textes de la vue (`AiTileView`) : l'accroche v8 viendra des données (lot de la section IA), rien
-// n'est écrit ici. Le bouton demande `explore`, comme celui de la tuile (la coquille agrandit le bloc
-// IA). Néon du bouton : celui de la tuile (`AiTile`, L108-01, docs/05 D64), mêmes tokens, même lueur
-// tournante, coupée sous « réduire les animations ».
+// n'est écrit ici. Le bouton demande `explore` et la coquille ouvre la section IA (D93). Néon du bouton
+// (L108-01, docs/05 D64), mêmes tokens, même lueur tournante, coupée sous « réduire les animations ».
 import { type AiTileView } from '../../composables/ai/ai-view.js';
 import AiDiagram from './AiDiagram.vue';
 
@@ -32,7 +31,7 @@ const emit = defineEmits<{ explore: [] }>();
 </template>
 
 <style scoped>
-/* Angle de l'arc de la lueur tournante, animable une fois enregistré (comme AiTile). */
+/* Angle de l'arc de la lueur tournante, animable une fois enregistré. */
 @property --glow-a {
   syntax: '<angle>';
   inherits: false;
@@ -45,6 +44,14 @@ const emit = defineEmits<{ explore: [] }>();
   align-items: center;
   gap: 0.875rem;
   max-width: 100%;
+}
+
+/* D76, D93 : sur les écrans peu hauts, l'espacement est réduit sans masquer le contenu. */
+@media (max-height: 850px) {
+  :root:not([data-text-size='115']):not([data-text-size='130']):not([data-spacing='augmente'])
+    .ai-preview {
+    gap: 0.5rem;
+  }
 }
 
 .ai-preview__top {
@@ -69,7 +76,7 @@ const emit = defineEmits<{ explore: [] }>();
   color: var(--ia);
 }
 
-/* Bouton néon de la tuile IA (AiTile), à la taille de son texte : 44 px de haut au moins, 15 px. */
+/* Bouton néon de l'aperçu IA, à la taille de son texte : 44 px de haut au moins, 15 px. */
 .ai-preview__button {
   position: relative;
   isolation: isolate;

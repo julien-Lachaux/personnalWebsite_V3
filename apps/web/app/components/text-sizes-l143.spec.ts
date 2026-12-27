@@ -126,6 +126,77 @@ const EXPECTED: readonly (readonly [string, string, string, string])[] = [
     '--font-size-body',
     '--font-size-body',
   ],
+  // Section Projets (lot 150, carte 155) : tailles des planches S-mobile-390 et S-fullhd-1920.
+  [
+    './projects/ProjectsSection.vue',
+    '.projects-section__intro',
+    '--font-size-lead',
+    '--font-size-lead',
+  ],
+  [
+    './projects/ProjectsSection.vue',
+    '.projects-section__group-title',
+    '--font-size-small',
+    '--font-size-small',
+  ],
+  [
+    './projects/ProjectCard.vue',
+    '.project-card__name',
+    '--font-size-project-name',
+    '--font-size-project-name-desktop',
+  ],
+  ['./projects/ProjectCard.vue', '.project-card__period', '--font-size-small', '--font-size-small'],
+  [
+    './projects/ProjectCard.vue',
+    '.project-card__description',
+    '--font-size-lead',
+    '--font-size-body-mobile',
+  ],
+  [
+    './projects/ProjectCard.vue',
+    '.project-card__points li',
+    '--font-size-lead',
+    '--font-size-body-mobile',
+  ],
+  [
+    './projects/ProjectCard.vue',
+    '.project-card__share',
+    '--font-size-body-mobile',
+    '--font-size-body',
+  ],
+  [
+    './projects/ProjectCard.vue',
+    '.project-card__share-label',
+    '--font-size-meta',
+    '--font-size-meta',
+  ],
+  ['./projects/ProjectCard.vue', '.project-card__tech', '--font-size-small', '--font-size-small'],
+  [
+    './projects/ProjectCard.vue',
+    '.project-card .project-card__repo.base-button--link',
+    '--font-size-body',
+    '--font-size-body',
+  ],
+  ['./projects/ProjectCard.vue', '.project-card__note', '--font-size-small', '--font-size-small'],
+  // D93 : `ProjectsTile.vue` n'existe plus (plus de tuile Projets), ses tailles ne sont plus à vérifier.
+  [
+    './projects/ProjectsPreview.vue',
+    '.projects-preview__status',
+    '--font-size-project-label',
+    '--font-size-project-label',
+  ],
+  [
+    './projects/ProjectsPreview.vue',
+    '.projects-preview__name',
+    '--font-size-body-mobile',
+    '--font-size-body-mobile',
+  ],
+  [
+    './projects/ProjectsPreview.vue',
+    '.projects-preview__short',
+    '--font-size-meta',
+    '--font-size-meta',
+  ],
 ];
 
 describe('tailles de texte de la maquette v8 (L143, D84)', () => {

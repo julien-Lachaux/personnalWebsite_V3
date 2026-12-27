@@ -16,7 +16,7 @@ const LOCALES = {
 
 type LocaleCode = keyof typeof LOCALES;
 
-const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 
 /** Nombre maximal d'appuis pour traverser la mosaïque (contenus des tuiles compris). */
 const MAX_STEPS = 400;
@@ -82,7 +82,10 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       if (tabsMode(page)) return;
       await gotoMounted(page, locale.path);
       const tile = page.locator(`[data-tile="${target}"]`);
-      await tile.locator('.tile__toggle').click();
+      // D93 : au chargement le Profil est déjà ouvert (sans bouton) ; on passe alors par son onglet.
+      const toggle = tile.locator('.tile__toggle');
+      if ((await toggle.count()) > 0) await toggle.click();
+      else await page.locator('.top-bar__nav button').nth(TILES.indexOf(target)).click();
       await expect(tile).toHaveClass(/tile-grid__tile--expanded/);
       await waitForSettledAnimations(page);
 

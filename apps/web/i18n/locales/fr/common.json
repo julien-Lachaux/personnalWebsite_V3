@@ -3,7 +3,6 @@
     "close": "Fermer",
     "opensInNewTab": "s'ouvre dans un nouvel onglet",
     "expand": "Agrandir {name}",
-    "collapse": "Réduire {name}",
     "showDetails": "Voir le détail : {name}",
     "skipToContent": "Aller au contenu"
   },
@@ -92,6 +91,9 @@
     "experience": {
       "heading": "Postes récents",
       "summary": "{n} expérience depuis {year} | {n} expériences depuis {year}"
+    },
+    "projects": {
+      "heading": "Projets en cours"
     },
     "recommendations": {
       "count": "{n} recommandation publiée sur LinkedIn | {n} recommandations publiées sur LinkedIn"

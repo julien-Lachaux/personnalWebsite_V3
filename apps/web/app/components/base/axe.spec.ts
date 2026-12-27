@@ -177,7 +177,7 @@ describe('axe sur les éléments de base', () => {
     expect(await violationsIn(host)).toEqual([]);
   });
 
-  it('Tile : agrandie, réduite, sortie, sans défilement', async () => {
+  it('Tile : ouverte (sans bouton, D93), sortie, sans défilement', async () => {
     const Page = {
       render: (): VNode =>
         h('div', [
@@ -187,7 +187,6 @@ describe('axe sur les éléments de base', () => {
               title: 'profil.cv',
               label: 'Profil',
               expandLabel: 'Agrandir Profil',
-              collapseLabel: 'Réduire Profil',
             },
             () => h('p', 'Contenu'),
           ),
@@ -197,7 +196,6 @@ describe('axe sur les éléments de base', () => {
               title: 'experience.log',
               label: 'Expérience',
               expandLabel: 'Agrandir Expérience',
-              collapseLabel: 'Réduire Expérience',
               expanded: true,
               scrollable: false,
             },
@@ -209,7 +207,6 @@ describe('axe sur les éléments de base', () => {
               title: 'ia.md',
               label: 'IA',
               expandLabel: 'Agrandir IA',
-              collapseLabel: 'Réduire IA',
               pushedOut: true,
             },
             () => h('p', 'Contenu'),

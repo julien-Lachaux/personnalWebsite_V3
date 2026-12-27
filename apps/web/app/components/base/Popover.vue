@@ -150,7 +150,7 @@ onBeforeUnmount(() => {
           <span aria-hidden="true">×</span>
         </button>
       </div>
-      <div ref="body" class="popover__body"><slot /></div>
+      <div ref="body" class="popover__body scrollbar"><slot /></div>
     </div>
   </div>
 </template>

@@ -38,7 +38,7 @@ const linkedMainStack = computed(() =>
 <template>
   <div :id="id" class="filter-drawer" :class="{ 'filter-drawer--open': open }" :inert="!open">
     <div class="filter-drawer__clip">
-      <div class="filter-drawer__scroll">
+      <div class="filter-drawer__scroll scrollbar">
         <div v-if="!allOpen" class="filter-drawer__quick">
           <span class="filter-drawer__label">{{ t('experience.drawer.mainStack') }}</span>
           <TechOption
@@ -151,7 +151,6 @@ const linkedMainStack = computed(() =>
   min-height: 0;
   padding: 0.625rem 0.125rem 0.125rem;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 
 .filter-drawer__quick {

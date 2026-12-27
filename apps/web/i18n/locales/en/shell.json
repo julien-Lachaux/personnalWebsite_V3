@@ -1,17 +1,17 @@
 {
   "shell": {
     "nav": {
-      "label": "Sections",
-      "overview": "Overview"
+      "label": "Sections"
     },
     "sections": {
       "profile": "Profile",
       "experience": "XP",
+      "projects": "Projects",
       "recommendations": "Recs",
       "ai": "AI"
     },
     "actions": {
-      "interview": "Start the interview",
+      "interview": "Contact me",
       "cv": "CV PDF",
       "cvMenu": {
         "fr": "French version",
@@ -19,6 +19,31 @@
         "soon": "(coming soon)"
       },
       "subject": "Getting in touch from your website"
+    },
+    "contact": {
+      "label": "Contact me",
+      "close": "Close and return to the CV",
+      "intro": "Pick whichever channel suits you, I reply quickly.",
+      "failed": "Copy failed: select the value below.",
+      "manual": "Value to copy",
+      "linkedin": {
+        "value": "My LinkedIn profile",
+        "name": "LinkedIn: My LinkedIn profile, open (new tab)"
+      },
+      "email": {
+        "label": "e-mail address",
+        "name": "e-mail address {value}: Copy the e-mail address",
+        "copied": "✓ Address copied to the clipboard"
+      },
+      "phone": {
+        "label": "phone",
+        "name": "phone {value}: Copy the number",
+        "copied": "✓ Number copied to the clipboard",
+        "call": "Call",
+        "callName": "Call {value}",
+        "sms": "Text",
+        "smsName": "Send a text (SMS) to {value}"
+      }
     },
     "theme": {
       "toLight": "Dark theme, switch to light theme",
@@ -67,6 +92,7 @@
     "headings": {
       "profile": "Profile",
       "experience": "Experience",
+      "projects": "Projects",
       "recommendations": "Recommendations",
       "ai": "AI"
     }

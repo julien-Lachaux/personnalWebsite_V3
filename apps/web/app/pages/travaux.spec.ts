@@ -64,7 +64,7 @@ describe('page « travaux en cours »', () => {
     const links = wrapper.findAll('main a');
     expect(links.map((link) => [link.text(), link.attributes('href')])).toEqual([
       [
-        'Lancer l’entretien',
+        'Me contacter',
         `mailto:contact@example.org?subject=${encodeURIComponent('Prise de contact depuis votre site')}`,
       ],
       ["Profil LinkedIn (s'ouvre dans un nouvel onglet)", cvFr.socialLinks[0]!.url],
@@ -92,7 +92,7 @@ describe('page « travaux en cours »', () => {
     expect(wrapper.get('h1').text()).toBe('Site under construction');
     expect(wrapper.text()).toContain('In the meantime, you can email me or find me on LinkedIn.');
     const [contact, linkedin] = wrapper.findAll('main a');
-    expect(contact!.text()).toBe('Start the interview');
+    expect(contact!.text()).toBe('Contact me');
     expect(contact!.attributes('href')).toBe(
       `mailto:contact@example.org?subject=${encodeURIComponent('Getting in touch from your website')}`,
     );

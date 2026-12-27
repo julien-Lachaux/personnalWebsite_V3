@@ -145,9 +145,11 @@ repointer `current` puis `caddy reload`.
 
 Variables de génération, toutes dans `.env.prod` (modèle `docker/.env.prod.example`) :
 
-- `WEB_CONTACT_EMAIL` : adresse du bouton « Lancer l'entretien », figée dans les pages à la génération. Le dépôt
+- `WEB_CONTACT_EMAIL` : adresse du bouton « Me contacter », figée dans les pages à la génération. Le dépôt
   ne contient que `contact@example.org` ; **la vraie adresse se renseigne sur le serveur**. Vide ou invalide, la
   génération échoue.
+- `WEB_CONTACT_PHONE` (facultatif) : numéro de la fiche de contact (D87), publié dans les pages. Le dépôt ne
+  contient que le placeholder ; la valeur réelle se renseigne sur le serveur. Absent : ni ligne ni boutons.
 - `PUBLIC_SITE_URL` (facultatif) : URL publique absolue (canonical, hreflang) ; `https://<SITE_DOMAIN>` par défaut.
   En local avec un port non standard, elle porte ce port (`docker/.env.local.example`).
 
@@ -523,10 +525,11 @@ Valeurs publiques figées dans les pages au build, jamais dans le dépôt. Régl
 
 | Nom                  | Valeur                                                                                     |
 | -------------------- | ------------------------------------------------------------------------------------------ |
-| `SITE_CONTACT_EMAIL` | adresse du bouton « Lancer l'entretien » (devient `NUXT_PUBLIC_CONTACT_EMAIL`)             |
+| `SITE_CONTACT_EMAIL` | adresse du bouton « Me contacter » (devient `NUXT_PUBLIC_CONTACT_EMAIL`)             |
 | `SITE_BASE_URL`      | origine publique du site, `https://<domaine>`, sans chemin ni barre finale (devient `NUXT_PUBLIC_I18N_BASE_URL` : canonique, hreflang, plan du site) |
+| `SITE_CONTACT_PHONE` | facultative : numéro de la fiche de contact (devient `NUXT_PUBLIC_CONTACT_PHONE`) ; vide, pas de ligne téléphone et la release n'échoue pas |
 
-Absentes ou vides, le job « site » échoue avant toute génération (message `::error::`) ; la release et l'étiquette
+`SITE_CONTACT_EMAIL` ou `SITE_BASE_URL` absente ou vide, le job « site » échoue avant toute génération (message `::error::`) ; la release et l'étiquette
 existent alors sans archive. Poser les variables puis relancer : `gh run rerun <identifiant> --failed` (le
 job ne rejoue que `site`, l'envoi se fait avec `--clobber`). Le job « site » est en lecture seule ; depuis la PR #26,
 parmi les jobs du site (« site » et « publier »), seul « publier » a `contents: write` (envoi à la release ; le job
@@ -671,8 +674,11 @@ Posés par Julien dans la console Tailscale, hors dépôt. Aucune valeur d'ident
 - Règle d'accès : `tag:spillway-ci` vers `tag:spillway-prod`, `tcp:22` seulement. Les tests de la politique vérifient
   que la CI atteint la production en 22, et ni son 443, ni le serveur de développement, ni le runner.
 - Identité fédérée (_Settings > Trust credentials_) : émetteur GitHub, portée `auth_keys`, tag `tag:spillway-ci`, sujet
-  exact `repo:julien-Lachaux/personnalWebsite_V3:environment:vps-prod-1`. Seul un job de ce dépôt qui déclare
-  l'environnement `vps-prod-1` obtient un jeton. Ses deux valeurs affichées vont dans les secrets
+  exact `repo:julien-Lachaux@24686495/personnalWebsite_V3@1462854840:environment:vps-prod-1`. Le dépôt utilise les
+  sujets OIDC immuables de GitHub, qui ajoutent l'identifiant du compte et celui du dépôt ; le préfixe se lit avec
+  `gh api repos/julien-Lachaux/personnalWebsite_V3/actions/oidc/customization/sub` (`sub_claim_prefix`). Un sujet
+  à l'ancien format (sans identifiants) est refusé : « Cannot validate subject » dans Tailscale, 403 « Unauthorized »
+  dans le job. Seul un job de ce dépôt qui déclare l'environnement `vps-prod-1` obtient un jeton. Ses deux valeurs affichées vont dans les secrets
   `TS_OAUTH_CLIENT_ID` et `TS_AUDIENCE`.
 
 #### Réglages du serveur
@@ -690,8 +696,9 @@ publique. Contrôle final, depuis une machine hors tailnet : le port 22 de l'adr
 
 #### Dépannage du job « Déploiement »
 
-- Échec à l'étape « Nœud éphémère du tailnet » : vérifier que le sujet de l'identité fédérée est exactement celui de
-  l'environnement du job (dépôt et `vps-prod-1`), que `tag:spillway-ci` existe dans la politique et est celui de
+- Échec à l'étape « Nœud éphémère du tailnet » (403 « Unauthorized » à l'échange du jeton) : vérifier que le sujet
+  de l'identité fédérée est exactement celui de l'environnement du job, au format immuable ci-dessus (dépôt et
+  `vps-prod-1`), que `tag:spillway-ci` existe dans la politique et est celui de
   l'identité, puis les secrets `TS_OAUTH_CLIENT_ID` et `TS_AUDIENCE`. Une somme différente (« SHA256 checksum
   mismatch ») se vérifie avant toute modification de `sha256sum`.
 - « une clé d'hôte ed25519 attendue » alors que le nœud a rejoint le tailnet : serveur injoignable. Vérifier la règle
@@ -1010,10 +1017,11 @@ Règles des rulesets de branche :
   rebase) ;
 - contrôles requis, noms exacts des jobs (une matrice donne un contrôle par valeur), sans exiger une branche à
   jour (`strict_required_status_checks_policy: false`) :
-  - communs aux deux branches, quatorze : `Qualité (format, lint, typecheck, build, tests)`,
+  - communs aux deux branches, dix (quatorze avant le lot 148) : `Qualité (format, lint, typecheck, build, tests)`,
     `Garde-fous (intégrité des tests, hooks des agents)`, `Tests e2e et couverture 100 % (PostgreSQL 16)`,
-    `Front (lint, typecheck, couverture 100 %)`, les sept `Front parcours Playwright + axe (<projet>)` (mobile-390,
-    tablette-834, portable-1024, desktop-1280, grand-1440, fullhd-1920, ultra-3440),
+    `Front (lint, typecheck, couverture 100 %)`, les trois `Front parcours Playwright + axe (<projet>)` (mobile-390,
+    tablette-834, fullhd-1920 ; `portable-1024`, `desktop-1280`, `grand-1440` et `ultra-3440` sont retirés,
+    à ôter des règles de branche de GitHub juste avant la fusion du lot 148),
     `Analyse statique (actionlint des workflows, shellcheck des scripts)`, `Image Docker de l'API (build sans push)`,
     `Pile locale complète (Caddy, API, front, PostgreSQL) et scénarios de production` ;
   - `develop` ajoute `Revue PR (Claude)` (le job ne tourne que vers `develop`) ;
@@ -1107,7 +1115,7 @@ cache d'incrément : l'amorçage se fait par `workflow_dispatch` sur `develop`, 
 ### Mesures et budget du JavaScript du front (lot F11, F11-06, D50)
 
 Le job `front-parcours` génère le site sur fixtures ; son étape « Mesures et budget du JavaScript du site
-généré » (entrée `desktop-1280` seulement : le site est le même pour les sept écrans) lance
+généré » (entrée `fullhd-1920` seulement : le site est le même pour les trois écrans) lance
 `node scripts/ci/front-bundle-budget.mjs` sur `apps/web/.output/public`, sans régénérer. Elle échoue si :
 
 - un script de `_nuxt/*.js` contient Zod (`._zod.`, `ZodError`), la lecture de l'API du CV ou un texte long des

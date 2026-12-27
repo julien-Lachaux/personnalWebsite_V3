@@ -1,23 +1,22 @@
 <script setup lang="ts">
 // Coquille de la page (F3-01, F3-03 ; SPEC § 2, § 3 ; notice du lot F3b) : en-têtes, contenu principal et
-// navigation selon le mode, un contenu par section en slot (`profile`, `experience`, `ai`,
-// `recommendations`, SPEC v7 et v8 ; Statut n'est plus une section, D72). Composant partagé, réservé au lead-architecte.
+// navigation selon le mode, un contenu par section en slot (`profile`, `experience`, `projects`, `ai`,
+// `recommendations`, SPEC v7 et v8 ; Statut n'est plus une section, D72 ; Projets, D74 et carte 155).
+// Composant partagé, réservé au lead-architecte.
 //
 // - Mobile et tablette (< 1024 px, mode `tabs`) : `MobileHeader`, `<main>` qui défile (une section à la
 //   fois, glissement de 64 px à chaque changement d'onglet, sens selon l'ordre des onglets), flèche
 //   « faire défiler », `ActionBar` (masquée au défilement), `BottomNav`.
-// - Bureau (≥ 1024 px, mode `mosaic`, lot F6) : `TopBar` et la mosaïque (`TileGrid`) ; la page ne défile
-//   pas, chaque tuile défile seule. Une tuile s'agrandit par son bouton ou par l'onglet de la barre du
-//   haut, la vue d'ensemble revient à la mosaïque (`active` = tuile agrandie). Focus : un onglet de la
-//   barre du haut le met sur le contenu de la tuile agrandie (`#section-<id>`, sans défilement) ; le
-//   bouton de la tuile le garde (il reste sur le bouton, agrandie comme réduite). Le contenu de chaque
-//   tuile est un `div#section-<id>` (cible du focus, `h2` masqué visuellement, puis le slot) : la tuile
-//   est déjà la région nommée.
-// - Avant le montage (page générée, D49) : la mosaïque est déjà là (`TileGrid` tant que le mode n'est pas
-//   `tabs`), dessinée par la CSS de `TileGrid` aux places de la vue d'ensemble ; au bureau, le montage ne
-//   fait que poser les positions calculées, sans rien remplacer. Sans JavaScript, chaque tuile défile
-//   seule et les boutons « agrandir » restent sans effet. Sous 1024 px, la même CSS n'en montre que le
-//   contenu du Profil, comme l'onglet Profil ; le montage le remplace par les sections des onglets.
+// - Bureau (≥ 1024 px, mode `mosaic`, D93) : `TopBar` et la mosaïque (`TileGrid`) ; la page ne défile
+//   pas. Une section est toujours ouverte, le Profil au chargement ; les autres s'ouvrent par leur bouton,
+//   un onglet ou un aperçu. Le bouton activé disparaît et le focus va sur `#section-<id>`, sans
+//   défilement. Le contenu de chaque tuile est un `div#section-<id>` (cible du focus, `h2` masqué
+//   visuellement, puis le slot) : la tuile est déjà la région nommée.
+// - Avant le montage (page générée, D49, D93) : la mosaïque est déjà là (`TileGrid` tant que le mode
+//   n'est pas `tabs`), dessinée par la CSS avec le Profil ouvert ; au bureau, le montage ne fait que poser
+//   les positions calculées. Sans JavaScript, chaque tuile défile seule et les boutons « agrandir »
+//   restent sans effet. Sous 1024 px, la même CSS laisse les cinq contenus complets dans le flux, sans
+//   décor de tuile ni aperçu limité ; le montage les remplace par les sections des onglets (D49).
 // - Un seul jeu d'en-têtes dans le DOM une fois monté (`v-if`) : deux `banner` et deux panneaux
 //   d'accessibilité sinon. Avant le montage (page générée, largeur inconnue), les deux sont rendus et
 //   la CSS n'affiche que celui de la largeur (`display: none` les retire aussi de l'arbre
@@ -26,12 +25,12 @@
 //   lot F5c) : le grand titre visible est celui de la section Profil (`ProfileTitle`, sans balise de
 //   titre), la page n'a qu'un `h1`. La classe `--other-tab` marque l'onglet courant hors Profil (état
 //   seulement, sans style). Un `h2` par section, masqué visuellement sur mobile et tablette
-//   (SPEC § 3.1), sauf celui de l'onglet IA, visible (SPEC v7 § 3.1 ; cette section titre
-//   ses groupes en `h3`). Le lien d'évitement (app.vue) vise `#contenu`.
-// - Slot de chaque section (`SectionSlotProps`) : `expanded` (tuile agrandie, ou onglet : version
-//   complète ; mosaïque et page générée : version courte), `side` (tuile de la colonne latérale),
-//   `premount` (pas encore de mode : la section peut rendre ses deux formes, D49) et `open` (agrandit la tuile et y met le focus comme un onglet de la barre du haut, ou active l'onglet),
-//   que le bouton « Explorer » de la tuile IA appelle (SPEC v7 § 6.1).
+//   (SPEC § 3.1), sauf ceux des onglets IA et Projets, visibles (SPEC v7 § 3.1, SPEC v8 § V8-3 ;
+//   ces sections titrent leurs groupes en `h3`). Le lien d'évitement (app.vue) vise `#contenu`.
+// - Slot de chaque section (`SectionSlotProps`, D93) : contenu toujours complet, sans `expanded`, `side`
+//   ni `premount` ; `open` ouvre la section et y met le focus au bureau, ou active l'onglet sur mobile.
+//   `openSection` (exposé) ouvre une autre section : le bouton « Voir tous les projets » de la page IA
+//   (SPEC v8 § V8-8).
 // - Aperçus limités (D76, SPEC v8 § V8-5) : le slot facultatif `<section>-preview` (reçoit `open`) est
 //   remis à la mosaïque, qui le montre à la place du corps de la tuile dans la colonne latérale. Une
 //   section sans ce slot garde son aperçu rogné (D68).
@@ -40,8 +39,9 @@
 //   et perd ses marges (la section gère les siennes), la barre d'actions et la flèche lisent sa zone.
 //   Sur le bureau, elle remplit sa tuile (qui ne défile pas) : la liste défile, le filtre reste fixe.
 // - Onglets IA et Recos : 28 px au-dessus du contenu, 20 px pour le Profil (maquette mobile).
-// - « Lancer l'entretien » est un `mailto:` vers `NUXT_PUBLIC_CONTACT_EMAIL` : sans adresse valide, la
-//   coquille lève une erreur, et la génération statique échoue (`nitro.prerender.failOnError`).
+// - « Me contacter » ouvre la fiche `contact.sh`, avec repli `mailto:` vers `NUXT_PUBLIC_CONTACT_EMAIL` :
+//   sans adresse valide, la coquille lève une erreur et la génération statique échoue
+//   (`nitro.prerender.failOnError`).
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from '#imports';
 
@@ -51,6 +51,7 @@ import {
   type SectionSlotProps,
 } from '../../composables/shell/sections.js';
 import { useActionBar } from '../../composables/shell/useActionBar.js';
+import { useContactDialog } from '../../composables/shell/useContactDialog.js';
 import { useContactLink } from '../../composables/shell/useContactLink.js';
 import { useLegacyAnchor } from '../../composables/shell/useLegacyAnchor.js';
 import { useLocaleSwitch } from '../../composables/shell/useLocaleSwitch.js';
@@ -76,15 +77,17 @@ const props = withDefaults(
      * `null` tant que la section n'est pas montée).
      */
     scrollers?: Partial<Record<SectionId, HTMLElement | null>>;
+    /** Profil LinkedIn (`social_links` du CV), ligne de la fiche de contact ; absent : pas de ligne. */
+    linkedin?: string | null | undefined;
   }>(),
-  { scrollers: () => ({}) },
+  { scrollers: () => ({}), linkedin: null },
 );
 
 /** Onglets qui laissent 28 px au-dessus du contenu (maquette mobile), au lieu de 20. */
 const ROOMY_TABS: readonly SectionId[] = ['recommendations', 'ai'];
 
-/** Onglets dont le `h2` reste visible sur mobile et tablette (SPEC v7 § 3.1, planche IA). */
-const VISIBLE_HEADINGS: readonly SectionId[] = ['ai'];
+/** Onglets dont le `h2` reste visible sur mobile et tablette (SPEC v7 § 3.1 planche IA ; SPEC v8 § V8-3 Projets). */
+const VISIBLE_HEADINGS: readonly SectionId[] = ['ai', 'projects'];
 
 /** Ce que la coquille passe au slot d'aperçu d'une section (D76). */
 type PreviewSlotProps = Pick<SectionSlotProps, 'open'>;
@@ -92,11 +95,13 @@ type PreviewSlotProps = Pick<SectionSlotProps, 'open'>;
 const slots = defineSlots<{
   profile(props: SectionSlotProps): unknown;
   experience(props: SectionSlotProps): unknown;
+  projects(props: SectionSlotProps): unknown;
   recommendations(props: SectionSlotProps): unknown;
   ai(props: SectionSlotProps): unknown;
   /** Aperçus limités de la colonne latérale (D76), facultatifs. */
   'profile-preview'?(props: PreviewSlotProps): unknown;
   'experience-preview'?(props: PreviewSlotProps): unknown;
+  'projects-preview'?(props: PreviewSlotProps): unknown;
   'recommendations-preview'?(props: PreviewSlotProps): unknown;
   'ai-preview'?(props: PreviewSlotProps): unknown;
 }>();
@@ -110,11 +115,13 @@ function previewIds(): SectionId[] {
 }
 
 const { t } = useI18n();
+// Fiche « contact.sh » : rien avant son chargement à la demande (useContactDialog).
+const { dialog } = useContactDialog();
 
 if (useContactLink().value === null) {
   throw new Error(
     'Adresse de contact absente ou invalide : NUXT_PUBLIC_CONTACT_EMAIL doit être une adresse ' +
-      'e-mail (bouton « Lancer l’entretien », lien mailto:).',
+      'e-mail (bouton « Me contacter », lien mailto:).',
   );
 }
 
@@ -122,13 +129,13 @@ if (useContactLink().value === null) {
 useLegacyAnchor();
 
 const mode = useShellMode();
-// Changement de langue : la page de l'autre langue reprend la tuile agrandie et l'onglet (WCAG 3.2.2).
+// Changement de langue : la page de l'autre langue reprend la section ouverte et l'onglet (WCAG 3.2.2).
 const localeSwitch = useLocaleSwitch();
 const carried = localeSwitch.takeView();
 /** Onglet affiché en mode `tabs`. */
 const tab = ref<SectionId>(carried?.tab ?? 'profile');
-/** Section choisie dans la barre du haut ; `null` : vue d'ensemble. */
-const active = ref<SectionId | null>(carried?.active ?? null);
+/** Section ouverte au bureau, le Profil au chargement (D93). */
+const active = ref<SectionId>(carried?.active ?? 'profile');
 watch(
   [active, tab],
   () => {
@@ -145,7 +152,7 @@ const sections = ref<Partial<Record<SectionId, HTMLElement>>>({});
 const selfScrolling = computed(() => tab.value in props.scrollers);
 /**
  * Zone qui défile : en mode `tabs`, celle de la section courante si elle en a une, sinon `<main>` ;
- * aucune en mosaïque (la page défile).
+ * aucune en mosaïque (chaque tuile défile).
  */
 const scroller = computed(() => {
   if (mode.value !== 'tabs') return null;
@@ -184,10 +191,17 @@ function selectSection(id: SectionId): void {
   void nextTick(() => sections.value[id]?.focus({ preventScroll: true }));
 }
 
-/** Bouton d'une tuile : l'agrandit, ou revient à la mosaïque si elle l'est déjà ; le focus reste dessus. */
-function toggleTile(id: SectionId): void {
-  active.value = active.value === id ? null : id;
+/**
+ * Ouvre une section depuis l'extérieur de sa tuile : le bouton « Voir tous les projets » de la page IA
+ * (SPEC v8 § V8-8, V8-3) ouvre la section Projets au bureau ou active son onglet sur mobile et
+ * tablette. Exposé à la page (`HomePage`), qui tient la référence de la coquille.
+ */
+function openSection(id: SectionId): void {
+  if (mode.value === 'tabs') selectTab(id);
+  else selectSection(id);
 }
+
+defineExpose({ openSection });
 
 function sectionClass(id: SectionId): Record<string, boolean> {
   const current = id === tab.value;
@@ -208,7 +222,6 @@ function sectionClass(id: SectionId): Record<string, boolean> {
       :cv-path="cvPath"
       :declaration-url="declarationUrl"
       @select="selectSection"
-      @overview="active = null"
     />
     <MobileHeader
       v-if="mode !== 'mosaic'"
@@ -225,6 +238,7 @@ function sectionClass(id: SectionId): Record<string, boolean> {
         :class="{
           'app-shell__main--self-scrolling': selfScrolling,
           'app-shell__main--roomy': ROOMY_TABS.includes(tab),
+          scrollbar: mode !== 'mosaic' && !selfScrolling,
         }"
         :tabindex="mode === 'tabs' && !selfScrolling ? 0 : -1"
       >
@@ -234,8 +248,8 @@ function sectionClass(id: SectionId): Record<string, boolean> {
         >
           {{ heading }}
         </h1>
-        <TileGrid v-if="mode !== 'tabs'" :expanded="active" @toggle="toggleTile">
-          <template v-for="id in SECTION_IDS" :key="id" #[id]="{ expanded, side }">
+        <TileGrid v-if="mode !== 'tabs'" :expanded="active" @select="selectSection">
+          <template v-for="id in SECTION_IDS" :key="id" #[id]>
             <div
               :id="`section-${id}`"
               :ref="(element) => setSection(id, element)"
@@ -246,13 +260,7 @@ function sectionClass(id: SectionId): Record<string, boolean> {
               <h2 :id="`titre-${id}`" class="visually-hidden">
                 {{ t(`shell.headings.${id}`) }}
               </h2>
-              <slot
-                :name="id"
-                :expanded="expanded"
-                :side="side"
-                :premount="mode === null"
-                :open="() => selectSection(id)"
-              />
+              <slot :name="id" :open="() => selectSection(id)" />
             </div>
           </template>
           <template v-for="id in previewIds()" :key="`${id}-preview`" #[`${id}-preview`]>
@@ -278,13 +286,7 @@ function sectionClass(id: SectionId): Record<string, boolean> {
             >
               {{ t(`shell.headings.${id}`) }}
             </h2>
-            <slot
-              :name="id"
-              :expanded="true"
-              :side="false"
-              :premount="false"
-              :open="() => selectTab(id)"
-            />
+            <slot :name="id" :open="() => selectTab(id)" />
           </section>
         </div>
       </main>
@@ -308,6 +310,8 @@ function sectionClass(id: SectionId): Record<string, boolean> {
       :active="tab"
       @select="selectTab"
     />
+
+    <component :is="dialog" v-if="dialog" :linkedin="linkedin" />
   </div>
 </template>
 
@@ -320,6 +324,7 @@ function sectionClass(id: SectionId): Record<string, boolean> {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .app-shell__body {
@@ -357,8 +362,12 @@ function sectionClass(id: SectionId): Record<string, boolean> {
     display: none;
   }
 
+  /* D89 : repère des éléments en `position: absolute` (textes masqués), qui sinon allongent la page ;
+     au bout d'une section, rien ne passe à la page (ni défilement ni rebond). */
   .app-shell__main {
+    position: relative;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 1.25rem var(--mobile-gutter) 2rem;
   }
 
@@ -423,6 +432,24 @@ function sectionClass(id: SectionId): Record<string, boolean> {
     font-weight: var(--font-weight-bold);
     letter-spacing: -0.02em;
     line-height: 1.1;
+  }
+}
+
+/* D89 : sans `dvh` (vieux navigateurs), aucune hauteur ne suit la barre d'adresse : la coquille est fixée
+   aux quatre bords de l'écran, sauf en fenêtre basse, où la page défile. */
+@supports not (height: 100dvh) {
+  @media (max-width: 1023px) {
+    .app-shell {
+      position: fixed;
+      inset: 0;
+      height: auto;
+    }
+  }
+
+  @media (max-width: 1023px) and (max-height: 30rem) {
+    .app-shell {
+      position: static;
+    }
   }
 }
 

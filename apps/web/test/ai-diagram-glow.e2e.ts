@@ -12,17 +12,21 @@ import {
 // Néon du schéma IA (L109-02, décision de Julien du 11 déc. 2026) : double halo court aux couleurs de
 // la section en thème sombre (contraste normal ou renforcé), aucun filtre en clair ; sur la tuile de la
 // mosaïque au bureau, sur la page IA de l'onglet sous 1024 px. Le halo est fixe : sous « réduire les
-// animations », les traits ne bougent plus et le halo reste.
+// animations », les traits ne bougent plus et le halo reste. Au bureau, la section IA est ouverte par
+// son onglet (D93 : le Profil est ouvert à l'arrivée).
 
-/** Premier schéma visible de la section IA (tuile de la mosaïque, ou page de l'onglet IA). */
+/** Premier schéma visible de la section IA (page IA ouverte au bureau, onglet IA sous 1024 px). */
 async function diagram(page: Page): Promise<Locator> {
   if (tabsMode(page)) {
     await page
       .getByRole('navigation', { name: 'Sections' })
       .getByRole('button', { name: 'IA', exact: true })
       .click();
-    await waitForSettledAnimations(page);
+  } else {
+    // D93 : au chargement le Profil est ouvert ; on ouvre l'IA par son onglet de la barre du haut.
+    await page.locator('.top-bar__nav').getByRole('button', { name: 'IA', exact: true }).click();
   }
+  await waitForSettledAnimations(page);
   const svg = page.locator('#section-ai svg.ai-diagram').first();
   await expect(svg).toBeVisible();
   return svg;

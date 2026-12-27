@@ -30,6 +30,7 @@ const messageFiles = [
   'profile',
   'status',
   'experience',
+  'projects',
   'recommendations',
   'ai',
 ];
@@ -98,7 +99,15 @@ export default defineNuxtConfig({
   vue: { optionsApi: false },
   // Pas de polyfill de `<link rel="modulepreload">` : un navigateur qui ne le connaît pas charge les mêmes
   // modules à l'import, sans préchargement ; aucun effet sur le rendu. Lot 84 (D50).
-  vite: { build: { modulePreload: { polyfill: false } } },
+  // `cssTarget` (D90) : le CSS reste lisible par les vieux navigateurs (`@media (max-width: …)`, replis
+  // `100vh`) ; la cible du JavaScript ne change pas.
+  vite: {
+    build: {
+      modulePreload: { polyfill: false },
+      // `ios14` à côté de `safari14` : sans lui, `-webkit-text-size-adjust` (propre à l'iPhone) disparaît.
+      cssTarget: ['chrome87', 'edge88', 'firefox78', 'safari14', 'ios14'],
+    },
+  },
   // Page 404 de la langue par défaut rendue côté serveur au prérendu (`/404.html`), au lieu d'une coquille
   // SPA vide ; celle des autres langues est prérendue en plus (`nitro`, plus bas). Lot F7, F7-01.
   experimental: { prerenderErrorPages: [404] },
@@ -164,6 +173,8 @@ export default defineNuxtConfig({
     apiBaseUrl: '',
     public: {
       contactEmail: '',
+      // D87 : numéro de la fiche de contact (NUXT_PUBLIC_CONTACT_PHONE) ; vide, ni ligne ni boutons.
+      contactPhone: '',
       cvFiles,
     },
   },

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fenêtre contact.sh</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.lec-cc button,.lec-cc a{font:inherit;color:inherit}
+.lec-cc button:focus-visible,.lec-cc a:focus-visible{outline:3px solid var(--lec-focus);outline-offset:3px}
+.lec-cc .lec-row{transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s cubic-bezier(.34,1.56,.64,1),border-color .18s ease,background-color .18s ease}
+.lec-cc .lec-ico{transition:transform .28s cubic-bezier(.34,1.56,.64,1),background-color .18s ease}
+.lec-cc .lec-hint{transition:opacity .18s ease,transform .22s cubic-bezier(.34,1.56,.64,1)}
+@media (hover:hover) and (pointer:fine){
+.lec-cc .lec-row:hover,.lec-cc .lec-row:focus-visible{transform:translate(-3px,-3px);box-shadow:7px 7px 0 #215d4b;border-color:var(--lec-vh)}
+.lec-cc .lec-row:hover .lec-ico,.lec-cc .lec-row:focus-visible .lec-ico{transform:rotate(-8deg) scale(1.1);background-color:var(--lec-vbh)}
+.lec-cc .lec-row:hover .lec-hint,.lec-cc .lec-row:focus-visible .lec-hint{opacity:1;transform:none}
+.lec-cc .lec-row:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #215d4b}
+.lec-cc .lec-row-o:hover,.lec-cc .lec-row-o:focus-visible{box-shadow:7px 7px 0 var(--lec-osc);border-color:var(--lec-oh)}
+.lec-cc .lec-row-o:hover .lec-ico,.lec-cc .lec-row-o:focus-visible .lec-ico{background-color:var(--lec-obh)}
+.lec-cc .lec-row-o:active{box-shadow:2px 2px 0 var(--lec-osc)}
+.lec-cc .lec-pill:hover{filter:var(--lec-hov)}
+.lec-cc .lec-x:hover .lec-xi{transform:rotate(90deg)}
+}
+.lec-cc .lec-xi{transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+@keyframes lec-pop{0%,59%{opacity:0;transform:translateY(8px)}64%{opacity:1;transform:translateY(-2px)}67%,90%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
+@media (prefers-reduced-motion:reduce){.lec-cc *{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div class="lec-cc" role="dialog" aria-modal="true" aria-labelledby="cc-title" style="--lec-focus: {{c.accent}}; --lec-vh: {{c.violet}}; --lec-vbh: {{c.vbg2}}; --lec-osc: {{c.osc}}; --lec-oh: {{c.ia}}; --lec-obh: {{c.obg2}}; --lec-hov: {{c.hov}}; box-sizing: border-box; width: {{w}}; height: {{h}}; display: flex; flex-direction: column; font-family: 'Space Grotesk', sans-serif; color: {{c.text}}; background: {{c.card}}; border: 1.5px solid {{c.line}}; border-radius: 12px; box-shadow: 4px 4px 0 #215d4b; overflow: hidden">
+  <div style="flex: none; box-sizing: border-box; height: 48px; display: flex; align-items: center; justify-content: space-between; padding-left: 16px; background: {{c.g}}; border-bottom: 1.5px solid {{c.gline}}">
+    <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 500; color: {{c.gtitle}}; animation: {{anim0}}"><span aria-hidden="true" style="color: {{c.gprompt}}">&gt;_ </span>contact.sh</span>
+    <button class="lec-x" type="button" aria-label="Fermer et revenir au CV" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; color: {{c.gtitle}}; cursor: pointer">
+      <svg class="lec-xi" aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l10 10M14 4L4 14"></path></svg>
+    </button>
+  </div>
+  <div style="flex: 1 1 auto; box-sizing: border-box; padding: {{pad}}; display: flex; flex-direction: column">
+    <div style="height: {{headH}}; display: flex; flex-direction: column; gap: 6px; animation: {{anim0}}">
+      <h2 id="cc-title" tabindex="-1" style="margin: 0; font-size: {{h2}}; line-height: {{h2lh}}; font-weight: 700">Lancer l’entretien</h2>
+      <p style="margin: 0; font-size: {{body}}; line-height: 24px; color: {{c.muted}}">Choisissez le canal qui vous arrange, je réponds vite.</p>
+    </div>
+    <ul style="list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-direction: column; gap: {{rowGap}}">
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+        <li style="display: flex; flex-direction: column; gap: 10px; animation: {{r.anim}}">
+          <sc-if value="{{r.isLink}}" hint-placeholder-val="{{false}}">
+            <a class="lec-row" href="{{r.href}}" target="_blank" rel="noopener noreferrer" aria-label="{{r.aria}}" style="{{rowStyle}}">
+              <span class="lec-ico" aria-hidden="true" style="{{icoStyle}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg></span>
+              <span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; text-align: left"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 18px; color: {{c.muted}}"><span aria-hidden="true"># </span>{{r.label}}</span><span style="font-size: {{valSize}}; line-height: 24px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.value}}</span></span>
+              <span aria-hidden="true" style="flex: none; display: flex; align-items: center; gap: 6px; color: {{c.violet}}; font-size: 14px; font-weight: 600"><span class="lec-hint" style="{{hintStyle}}">Ouvrir</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"></path></svg></span>
+            </a>
+          </sc-if>
+          <sc-if value="{{r.isCopy}}" hint-placeholder-val="{{true}}">
+            <button class="{{r.cls}}" type="button" onClick="{{r.copy}}" aria-label="{{r.aria}}" style="{{r.rowStyle}}">
+              <span class="lec-ico" aria-hidden="true" style="{{r.icoStyle}}">
+                <sc-if value="{{r.isTel}}" hint-placeholder-val="{{false}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"></path></svg></sc-if>
+                <sc-if value="{{r.isMail}}" hint-placeholder-val="{{true}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg></sc-if>
+              </span>
+              <span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; text-align: left"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 18px; color: {{c.muted}}"><span aria-hidden="true"># </span>{{r.label}}</span><span style="font-size: {{valSize}}; line-height: 24px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.value}}</span></span>
+              <span aria-hidden="true" style="flex: none; display: flex; align-items: center; gap: 6px; color: {{r.hintColor}}; font-size: 14px; font-weight: 600"><span class="lec-hint" style="{{r.hintStyle}}">{{r.hintText}}</span>
+                <sc-if value="{{r.done}}" hint-placeholder-val="{{false}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+                <sc-if value="{{r.notDone}}" hint-placeholder-val="{{true}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg></sc-if>
+              </span>
+            </button>
+          </sc-if>
+          <sc-if value="{{r.hasCall}}" hint-placeholder-val="{{false}}">
+            <div style="display: flex; gap: 10px">
+              <a href="tel:+33600000000" aria-label="Appeler le +33 6 00 00 00 00" class="lec-pill" style="{{callStyle}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"></path></svg>Appeler</a>
+              <a href="sms:+33600000000" aria-label="Envoyer un SMS au +33 6 00 00 00 00" class="lec-pill" style="{{smsStyle}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>SMS</a>
+            </div>
+          </sc-if>
+        </li>
+      </sc-for>
+    </ul>
+    <p role="status" style="margin: 12px 0 0; height: 20px; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 20px; color: {{c.accent}}">{{status}}</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["sombre","clair"],"default":"sombre"},"device":{"editor":"enum","options":["bureau","mobile"],"default":"bureau"},"animated":{"editor":"boolean","default":false},"loop":{"editor":null,"default":6.5},"$preview":{"width":680,"height":500}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { copied: null }; }
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const P = {
+      sombre: { card: '#17242d', line: '#3a4b57', text: '#e9eee8', muted: '#a9b6be', accent: '#7fd1b5', on: '#101a21', violet: '#bdb0f2', vb: 'rgba(189,176,242,.45)', vbg: 'rgba(189,176,242,.08)', vbg2: 'rgba(189,176,242,.18)', g: '#1a3a33', gline: 'rgba(77,255,180,.45)', gprompt: '#4dffb4', gtitle: '#4dffb4', ia: '#ffa552', iaOn: '#101a21', ob: 'rgba(255,165,82,.45)', osc: '#734b27', obg: 'rgba(255,165,82,.1)', obg2: 'rgba(255,165,82,.2)', hov: 'brightness(1.12)' },
+      clair: { card: '#ffffff', line: '#14262b', text: '#14262b', muted: '#4f5b5e', accent: '#215d4b', on: '#ffffff', violet: '#6342ae', vb: '#14262b', vbg: 'rgba(99,66,174,.08)', vbg2: 'rgba(99,66,174,.16)', g: '#cfe6dc', gline: '#14262b', gprompt: '#215d4b', gtitle: '#14262b', ia: '#8f4f00', iaOn: '#ffffff', ob: '#8f4f00', osc: '#8f4f00', obg: 'rgba(143,79,0,.1)', obg2: 'rgba(143,79,0,.18)', hov: 'brightness(.9)' }
+    };
+    const c = P[this.props.theme === 'clair' ? 'clair' : 'sombre'];
+    const mob = this.props.device === 'mobile';
+    const loop = this.props.loop ?? 6.5;
+    const an = (d) => this.props.animated ? 'lec-pop ' + loop + 's ' + d + 's cubic-bezier(.34,1.56,.64,1) infinite both' : 'none';
+    const copied = this.state.copied;
+    const doCopy = (id, val) => () => {
+      try { navigator.clipboard && navigator.clipboard.writeText(val); } catch (e) {}
+      clearTimeout(this.t);
+      this.setState({ copied: id });
+      this.t = setTimeout(() => this.setState({ copied: null }), 2000);
+    };
+    const hidden = mob ? 'display: none' : 'display: inline-block; opacity: 0; transform: translateX(8px)';
+    const shown = 'display: inline-block; opacity: 1; transform: none';
+    const mail = 'contact@example.org';
+    const tel = '+33 6 00 00 00 00';
+    const rowStyle = 'box-sizing: border-box; width: 100%; height: ' + (mob ? '76px' : '80px') + '; padding: 0 ' + (mob ? '16px' : '20px') + '; display: flex; align-items: center; gap: 14px; cursor: pointer; text-decoration: none; background: ' + c.card + '; border: 1.5px solid ' + c.vb + '; border-radius: 10px; box-shadow: 4px 4px 0 #215d4b';
+    const rowO = rowStyle.replace('border: 1.5px solid ' + c.vb, 'border: 1.5px solid ' + c.ob).replace('box-shadow: 4px 4px 0 #215d4b', 'box-shadow: 4px 4px 0 ' + c.osc);
+    const icoStyle = 'flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: ' + c.vbg + '; color: ' + c.violet;
+    const icoO = 'flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: ' + c.obg + '; color: ' + c.ia;
+    const copyRow = (id, label, value, what, extra) => {
+      const done = copied === id;
+      return { isCopy: true, isLink: false, isTel: id === 'tel', isMail: id === 'mail', label, value, aria: 'Copier ' + what + ' ' + value, copy: doCopy(id, value), done, notDone: !done, hintText: done ? 'Copié' : 'Copier', hintStyle: done ? shown : hidden, hintColor: done ? c.accent : (id === 'tel' ? c.ia : c.violet), hasCall: false, cls: id === 'tel' ? 'lec-row lec-row-o' : 'lec-row', rowStyle: id === 'tel' ? rowO : rowStyle, icoStyle: id === 'tel' ? icoO : icoStyle, ...extra };
+    };
+    const rows = [
+      { isLink: true, isCopy: false, label: 'linkedin', value: 'Mon profil LinkedIn', href: 'https://www.linkedin.com/', aria: 'Mon profil LinkedIn (nouvel onglet)', hasCall: false },
+      copyRow('mail', 'e-mail', mail, 'l’adresse e-mail', {}),
+      copyRow('tel', 'téléphone', tel, 'le numéro', { hasCall: mob })
+    ].map((r, i) => ({ ...r, anim: an(0.08 * (i + 1)) }));
+    const pill = (primary) => 'flex: 1 1 0; box-sizing: border-box; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 10px; text-decoration: none; font-size: 16px; font-weight: 600; ' + (primary ? 'color: ' + c.iaOn + '; background: ' + c.ia + '; border: 1.5px solid ' + c.ia : 'color: ' + c.text + '; background: transparent; border: 1.5px solid ' + c.ob);
+    return {
+      c, rows, rowStyle,
+      icoStyle,
+      hintStyle: hidden,
+      callStyle: pill(true),
+      smsStyle: pill(false),
+      w: mob ? '366px' : '680px',
+      h: mob ? '530px' : '500px',
+      pad: mob ? '20px 20px 0' : '28px 32px 0',
+      headH: mob ? '84px' : '66px',
+      h2: mob ? '24px' : '30px',
+      h2lh: mob ? '30px' : '36px',
+      body: mob ? '16px' : '15px',
+      valSize: mob ? '16px' : '17px',
+      rowGap: mob ? '12px' : '16px',
+      anim0: an(0),
+      status: copied === 'mail' ? '✓ Adresse copiée dans le presse-papiers' : copied === 'tel' ? '✓ Numéro copié dans le presse-papiers' : ''
+    };
+  }
+}
+</script>
+</body>
+</html>

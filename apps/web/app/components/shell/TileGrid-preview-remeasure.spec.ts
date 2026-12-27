@@ -6,14 +6,14 @@ import { h, nextTick } from 'vue';
 import type { TileId } from '../../domain/layout-types.js';
 import TileGrid from './TileGrid.vue';
 
-// Animation entre deux tuiles agrandies (recette du 17 déc. 2026) : pendant l'animation, l'aperçu d'une
+// Animation entre deux sections ouvertes (recette du 17 déc. 2026, D93) : pendant l'animation, l'aperçu d'une
 // tuile de la colonne latérale change de hauteur à largeur égale (la tuile s'anime, la colonne garde sa
 // largeur). Ce n'est pas un contenu mesuré : il ne relance aucune mesure, qui couperait l'animation en
 // cours (`tile-grid--instant`). Un contenu mesuré qui change de hauteur à largeur égale en relance une. Le
 // DOM de test ne calcule aucune mise en page : tailles rapportées par un `ResizeObserver` de remplacement,
 // mesures comptées par les clones hors écran du contenu.
 
-const TILES = ['profile', 'experience', 'ai', 'recommendations'] as const;
+const TILES = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 
 /** `ResizeObserver` de remplacement : déclenchement manuel, taille choisie. */
 class FakeResizeObserver {

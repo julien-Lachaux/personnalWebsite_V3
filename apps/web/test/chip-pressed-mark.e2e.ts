@@ -1,6 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { gotoMounted, PALETTES, storePreferences } from './support/e2e.js';
+import {
+  gotoMounted,
+  PALETTES,
+  storePreferences,
+  waitForSettledAnimations,
+} from './support/e2e.js';
 
 // Coche de la puce pressée (D35, RA-7, WCAG 1.4.1) : une puce `aria-pressed="true"` porte une coche ✓
 // décorative devant son nom, dans les quatre palettes ; une puce non pressée n'en porte pas. Le nom
@@ -83,6 +88,9 @@ test.describe('1280 px, coche des puces d’une carte', () => {
     page,
   }) => {
     await gotoMounted(page, '/');
+    // D93 : au chargement le Profil est ouvert ; on ouvre XP par son onglet de la barre du haut.
+    await page.locator('.top-bar__nav').getByRole('button', { name: 'XP', exact: true }).click();
+    await waitForSettledAnimations(page);
     const section = page.locator('#section-experience');
     const idle = section.locator('article button.tech-chip[aria-pressed="false"]').first();
     await expect(idle).toBeVisible();

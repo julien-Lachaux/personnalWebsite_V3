@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Lancer l’entretien, animation mobile 390, sombre</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.le-sombre{--le-bg:#101A21;--le-line:#3A4B57;--le-gline:rgba(77,255,180,.45);--le-ia:#FFA552;--le-acc:#7FD1B5;--le-card:#17242D;--le-muted:#A9B6BE;--le-g:#1a3a33;--le-gb:#4DFFB4;--le-v:#2D2750;--le-vb:rgba(189,176,242,.45);--le-o:#3C2B1B;--le-ob:rgba(255,165,82,.45);--le-gs:0 0 14px rgba(77,255,180,.5),inset 0 0 8px rgba(77,255,180,.18);--le-vs:4px 4px 0 #215D4B;--le-os:4px 4px 0 #734B27}
+.le-clair{--le-bg:#E6EBE5;--le-line:#14262B;--le-gline:#14262B;--le-ia:#8F4F00;--le-acc:#215D4B;--le-card:#FFFFFF;--le-muted:#4F5B5E;--le-g:#CFE6DC;--le-gb:#295B43;--le-v:#DAD2EE;--le-vb:#14262B;--le-o:#FAE2CF;--le-ob:#8F4F00;--le-gs:2px 2px 0 #14262B;--le-vs:4px 4px 0 #215D4B;--le-os:4px 4px 0 #8F4F00}
+.le-tile{position:absolute;display:block;box-sizing:border-box;opacity:0}
+@keyframes le-ov{0%,12.5%,18.19%{opacity:0}20.62%,85.62%{opacity:1}91.31%,93.75%,100%{opacity:0}}
+@keyframes le-ov2{0%,12.5%,85.62%{opacity:1}91.31%,93.75%,100%{opacity:0}}
+@keyframes le-win{0%,12.5%,55.56%{opacity:0}56.38%,85.62%{opacity:1}90.5%,93.75%,100%{opacity:0}}
+@keyframes le-cap{0%,12.5%,30.37%{opacity:0}34.44%,48.25%{opacity:1}52.31%,93.75%,100%{opacity:0}}
+@keyframes le-blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.le-ov,.le-ov2,.le-ov2 *{animation:none !important}}
+@keyframes le-m1{0%,12.5%,14.12%{left:0px;top:53px;width:390px;height:605px;border-radius:6px;opacity:0;transform:none}18.19%,22.25%{left:0px;top:53px;width:390px;height:605px;border-radius:6px;opacity:1}33.62%{left:19px;top:376px;width:52px;height:52px;border-radius:12px}35.25%{left:15px;top:382px;width:60px;height:46px;}37.69%,39.31%{left:19px;top:376px;width:52px;height:52px;}42.56%{left:19px;top:316px;width:52px;height:52px;}45.81%{left:19px;top:376px;width:52px;height:52px;}46.62%{left:15px;top:382px;width:60px;height:46px;}48.25%{left:19px;top:376px;width:52px;height:52px;border-radius:12px;opacity:1}56.38%,61.25%{left:12px;top:157px;width:366px;height:530px;background:var(--le-card);border-color:var(--le-line);border-radius:12px;box-shadow:4px 4px 0 #215D4B;opacity:1}67.75%,93.75%,100%{left:12px;top:157px;width:366px;height:530px;background:var(--le-card);border-color:var(--le-line);border-radius:12px;box-shadow:4px 4px 0 #215D4B;opacity:0}}
+@keyframes le-m5{0%,12.5%,14.12%{left:172px;top:664px;width:44px;height:44px;border-radius:6px;opacity:0;transform:none}18.19%,22.25%{left:172px;top:664px;width:44px;height:44px;border-radius:6px;opacity:1}33.62%{left:319px;top:376px;width:52px;height:52px;border-radius:12px}35.25%{left:315px;top:382px;width:60px;height:46px;}37.69%,39.31%{left:319px;top:376px;width:52px;height:52px;}42.56%{left:319px;top:316px;width:52px;height:52px;}45.81%{left:319px;top:376px;width:52px;height:52px;}46.62%{left:315px;top:382px;width:60px;height:46px;}48.25%{left:319px;top:376px;width:52px;height:52px;border-radius:12px;opacity:1}56.38%,61.25%{left:12px;top:157px;width:366px;height:530px;background:var(--le-card);border-color:var(--le-line);border-radius:12px;box-shadow:4px 4px 0 #215D4B;opacity:1}67.75%,93.75%,100%{left:12px;top:157px;width:366px;height:530px;background:var(--le-card);border-color:var(--le-line);border-radius:12px;box-shadow:4px 4px 0 #215D4B;opacity:0}}
+@keyframes le-m2{0%,12.5%,14.12%{left:0px;top:0px;width:390px;height:53px;border-radius:6px;opacity:0;transform:none}18.19%,22.25%{left:0px;top:0px;width:390px;height:53px;border-radius:6px;opacity:1}33.62%{left:79px;top:376px;width:52px;height:52px;border-radius:12px}35.25%{left:75px;top:382px;width:60px;height:46px;}37.69%,39.31%{left:79px;top:376px;width:52px;height:52px;}42.56%{left:79px;top:331px;width:52px;height:52px;}45.81%{left:79px;top:376px;width:52px;height:52px;}46.62%{left:75px;top:382px;width:60px;height:46px;}48.25%{left:79px;top:376px;width:52px;height:52px;border-radius:12px;opacity:1}56.38%,61.25%{left:33.5px;top:330.5px;width:323px;height:76px;background:var(--le-card);border-color:var(--le-vb);border-radius:10px;box-shadow:4px 4px 0 #215D4B;opacity:1}67.75%,93.75%,100%{left:33.5px;top:330.5px;width:323px;height:76px;background:var(--le-card);border-color:var(--le-vb);border-radius:10px;box-shadow:4px 4px 0 #215D4B;opacity:0}}
+@keyframes le-m3{0%,12.5%,14.12%{left:273px;top:722px;width:105px;height:48px;border-radius:6px;opacity:0;transform:none}18.19%,22.25%{left:273px;top:722px;width:105px;height:48px;border-radius:6px;opacity:1}33.62%{left:199px;top:376px;width:52px;height:52px;border-radius:12px}35.25%{left:195px;top:382px;width:60px;height:46px;}37.69%,39.31%{left:199px;top:376px;width:52px;height:52px;}42.56%{left:199px;top:331px;width:52px;height:52px;}45.81%{left:199px;top:376px;width:52px;height:52px;}46.62%{left:195px;top:382px;width:60px;height:46px;}48.25%{left:199px;top:376px;width:52px;height:52px;border-radius:12px;opacity:1}56.38%,61.25%{left:33.5px;top:418.5px;width:323px;height:76px;background:var(--le-card);border-color:var(--le-vb);border-radius:10px;box-shadow:4px 4px 0 #215D4B;opacity:1}67.75%,93.75%,100%{left:33.5px;top:418.5px;width:323px;height:76px;background:var(--le-card);border-color:var(--le-vb);border-radius:10px;box-shadow:4px 4px 0 #215D4B;opacity:0}}
+@keyframes le-m4{0%,12.5%,14.12%{left:12px;top:722px;width:253px;height:48px;border-radius:6px;opacity:0;transform:none}18.19%,22.25%{left:12px;top:722px;width:253px;height:48px;border-radius:6px;opacity:1}33.62%{left:259px;top:376px;width:52px;height:52px;border-radius:12px}35.25%{left:255px;top:382px;width:60px;height:46px;}37.69%,39.31%{left:259px;top:376px;width:52px;height:52px;}42.56%{left:259px;top:316px;width:52px;height:52px;}45.81%{left:259px;top:376px;width:52px;height:52px;}46.62%{left:255px;top:382px;width:60px;height:46px;}48.25%{left:259px;top:376px;width:52px;height:52px;border-radius:12px;opacity:1}56.38%,61.25%{left:33.5px;top:506.5px;width:323px;height:76px;background:var(--le-card);border-color:var(--le-ob);border-radius:10px;box-shadow:var(--le-os);opacity:1}67.75%,93.75%,100%{left:33.5px;top:506.5px;width:323px;height:76px;background:var(--le-card);border-color:var(--le-ob);border-radius:10px;box-shadow:var(--le-os);opacity:0}}
+@keyframes le-m0{0%,12.5%,14.12%{left:0px;top:782px;width:390px;height:62px;border-radius:6px;opacity:0;transform:none}18.19%,22.25%{left:0px;top:782px;width:390px;height:62px;border-radius:6px;opacity:1}33.62%{left:139px;top:376px;width:52px;height:52px;border-radius:12px}35.25%{left:135px;top:382px;width:60px;height:46px;}37.69%,39.31%{left:139px;top:376px;width:52px;height:52px;}42.56%{left:139px;top:331px;width:52px;height:52px;}45.81%{left:139px;top:376px;width:52px;height:52px;}46.62%{left:135px;top:382px;width:60px;height:46px;}48.25%{left:139px;top:376px;width:52px;height:52px;border-radius:12px;opacity:1}56.38%,61.25%{left:13.5px;top:158.5px;width:363px;height:48px;background:var(--le-g);border-color:transparent transparent var(--le-gline) transparent;border-radius:10px 10px 0 0;box-shadow:none;opacity:1}67.75%,93.75%,100%{left:13.5px;top:158.5px;width:363px;height:48px;background:var(--le-g);border-color:transparent transparent var(--le-gline) transparent;border-radius:10px 10px 0 0;box-shadow:none;opacity:0}}
+@keyframes le-press{0%,6%{opacity:0;transform:scale(1)}8.5%{opacity:1;transform:scale(1)}12%,100%{opacity:0;transform:scale(1.3)}}
+</style>
+</helmet>
+<div class="le-sombre" style="width: 390px; height: 844px; position: relative; overflow: hidden">
+<div aria-hidden="true" style="position: absolute; inset: 0; z-index: 0; isolation: isolate"><dc-import name="S-mobile-390-sombre" hint-size="390px,844px"></dc-import></div>
+<div class="le-ov" aria-hidden="true" style="position: absolute; inset: 0; z-index: 10; background: var(--le-bg); animation: le-ov 8s infinite both"></div>
+<div class="le-ov2" style="position: absolute; inset: 0; z-index: 11; animation: le-ov2 8s infinite both">
+<div class="le-win" style="position: absolute; left: 12px; top: 157px; animation: le-win 8s infinite both">
+<dc-import name="ContactCard" theme="sombre" device="mobile" hint-size="366px,530px"></dc-import>
+</div>
+<div aria-hidden="true">
+<span style="position: absolute; left: 12px; top: 722px; width: 253px; height: 48px; box-sizing: border-box; border: 3px solid var(--le-acc); border-radius: 12px; opacity: 0; animation: le-press 8s infinite both"></span>
+<span class="le-tile" style="background: var(--le-v); border: 1.5px solid var(--le-vb); box-shadow: var(--le-vs); animation: le-m1 8s 0s cubic-bezier(.5,0,.3,1) infinite both"></span>
+<span class="le-tile" style="background: var(--le-v); border: 1.5px solid var(--le-vb); box-shadow: var(--le-vs); animation: le-m5 8s 0s cubic-bezier(.5,0,.3,1) infinite both"></span>
+<span class="le-tile" style="background: var(--le-v); border: 1.5px solid var(--le-vb); box-shadow: var(--le-vs); animation: le-m2 8s 0s cubic-bezier(.5,0,.3,1) infinite both"></span>
+<span class="le-tile" style="background: var(--le-v); border: 1.5px solid var(--le-vb); box-shadow: var(--le-vs); animation: le-m3 8s 0s cubic-bezier(.5,0,.3,1) infinite both"></span>
+<span class="le-tile" style="background: var(--le-o); border: 1.5px solid var(--le-ob); box-shadow: var(--le-os); animation: le-m4 8s 0s cubic-bezier(.5,0,.3,1) infinite both"></span>
+<span class="le-tile" style="background: var(--le-g); border: 1.5px solid var(--le-gb); box-shadow: var(--le-gs); animation: le-m0 8s 0s cubic-bezier(.5,0,.3,1) infinite both"></span>
+<p style="position: absolute; left: 0; right: 0; top: 470px; margin: 0; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--le-muted); opacity: 0; animation: le-cap 8s infinite both">$ ./contact.sh --julien<span style="animation: le-blink 1s steps(1) infinite">▌</span></p>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
