@@ -4,6 +4,66 @@ Fichier généré par `scripts/ci/release.mjs` (`pnpm release:prepare`) d'après
 `feat` = version mineure, `fix` et `perf` = correctif, `!` ou `BREAKING CHANGE` = version majeure.
 Les commits `docs`, `chore`, `test`, `ci`, `build`, `refactor`, `style` et de fusion n'y figurent pas.
 
+## [3.3.0] - 2026-12-27
+
+### Nouveautés
+
+- **web** : préloader, sauts en une seule masse étirée (D83, L156) (`b4346e8`)
+- **web** : en mobile, un cube par bloc de l'interface (D83, D89, L156) (`7d822ff`)
+- **web** : arrivée sur le Profil, sans vue mosaïque, et barre de défilement visible (D93, L155) (`e8c684f`)
+- **web** : le message « Adresse copiée » est réservé aux lecteurs d'écran (D92, L155) (`6b10b72`)
+- **web** : le bouton de contact s'appelle « Me contacter » (D92, L155) (`1aa0e45`)
+- **web** : la fiche contact ne montre que l'icône cochée après une copie (D92, L155) (`2d78c22`)
+- **db** : L152 Profil - coupures de l'intro en quatre paragraphes, FR et EN (D88) (`65e9c8d`)
+- **web** : L152 Profil - un paragraphe par ligne vide, retours simples affichés (D88) (`af4cb52`)
+- **web** : « Lancer l'entretien » ouvre la fiche contact.sh, page repliée en cubes (carte 182, L151) (`2db5f83`)
+- **web** : numéro de contact par NUXT_PUBLIC_CONTACT_PHONE (D87, L151) (`ed7fdab`)
+- **web** : ton vert de la fenêtre modale et jetons de la fiche contact.sh (L151) (`293fdc0`)
+- **web** : calculs du repli de la page en fiche de contact et numéro configuré (L151) (`06a55fe`)
+- **web** : préloader sauts élastiques - envol par carré, filet par décollage, pastilles néon (`5168660`)
+- **web** : « Voir tous les projets » de la page IA ouvre Projets (`c025bcb`)
+- **web** : composants de la section Projets (carte 155) (`6f8a86a`)
+- **web** : mosaïque et coquille — cinquième tuile et slot Projets (`ab7e1bf`)
+- **web** : section Projets dans la coquille — libellés, onglets, en-tête (`542147d`)
+- **web** : mapping contrat → vue des projets (carte 155) (`004e52e`)
+- **web** : logique pure des projets — groupes, énumération, période courte (`e3ae9f0`)
+- **web** : géométrie de la mosaïque avec la tuile Projets (D74, carte 155) (`f3ec16c`)
+- **web** : fonctions pures de trajectoire du préloader « sauts élastiques » (carte 184) (`0e3d7d2`)
+
+### Corrections
+
+- **web** : l'aperçu Profil n'est plus coupé sur les petits portables (D76, D93, L155) (`9176650`)
+- **web** : les aperçus ne sont plus coupés sur les petits portables (D76, D93, L155) (`5140672`)
+- **web** : l'aperçu XP n'est plus coupé sur les écrans peu hauts (D76, D93, L155) (`326f4b0`)
+- **web** : retire le mot « Copier » de la fiche contact (`4910bdc`)
+- **web** : le site démarre et se parcourt au clavier sur iOS 15 (D91, L155) (`3c8c5b6`)
+- **web** : les règles mobiles sont lisibles par les vieux navigateurs (D90, L154) (`381eb2f`)
+- **web** : le site reste fixé à l'écran sur les navigateurs sans dvh (D89, L153) (`0498c28`)
+- **web** : la page ne défile plus derrière la barre d'adresse du téléphone (D89, L153) (`652383d`)
+- **web** : le préloader mobile arrive sur tout l'écran au-dessus du menu (D89, L153) (`8cdbc79`)
+- **web** : « Copié » ne fait plus passer l'e-mail et le téléphone à la ligne (D89, L153) (`d023b6b`)
+- **web** : plus de défilement dans le vide sous le menu du bas (D89, L153) (`881d25f`)
+- **web** : cadre de la fiche contact.sh à 3:1 en thème sombre (D12, L151) (`302114d`)
+- **web** : bordures de la fiche contact.sh à 3:1 en thème sombre (D12, L151) (`ea31c9c`)
+- **infra** : téléphone fictif de la fiche contact.sh dans l'environnement Spillway (L151) (`3abe021`)
+- **web** : marge sous le champ de repli de la fiche contact.sh, rayons par les jetons (L151) (`7b84c9d`)
+- **web** : noms accessibles de la fiche contact.sh reprenant aussi « Ouvrir », « Copier » et « Copié » (WCAG 2.5.3, L151) (`53f4281`)
+- **web** : « e-mail » et « SMS » dans les libellés anglais de la fiche contact.sh (L151) (`920f2e3`)
+- **web** : noms accessibles de la fiche contact.sh reprenant le texte visible (WCAG 2.5.3, L151) (`dc48a84`)
+- **web** : le piège de focus de la fenêtre ignore les éléments masqués par la CSS (L151) (`fc53d64`)
+- **web** : L149-184 préloader - vert clair au rendu D83, #152C2D en sombre seulement (`70cb6ce`)
+- **web** : L149-184 préloader - une trajectoire par forme, pastilles néon après la fermeture (`cec1b94`)
+- **web** : flèche SVG du bouton « Voir tous les projets » (axe, carte 155) (`5550b05`)
+- **web** : fichier anglais de Recommandations `recommendations.md` (SPEC v8 § V8-2) (`f0a9054`)
+- **web** : retire les pastilles néon de la surcouche du préloader (`fdba4c3`)
+- **web** : aligne le préloader sur la carte 184 (filet SVG, i18n, empreinte CSP) test(web): met à jour les tests de durée rendus faux par la carte 184 (`b382efb`)
+
+### Performances
+
+- **web** : L152 Profil - quelques octets de JavaScript en moins, à rendu identique (`b21e71d`)
+- **web** : accueil sous le budget JavaScript, fiche montée par les pages (L151) (`ee16c49`)
+- **web** : fiche contact.sh chargée à la demande, hors du JavaScript initial (L151) (`5449764`)
+
 ## [3.2.0] - 2026-12-19
 
 ### Nouveautés
