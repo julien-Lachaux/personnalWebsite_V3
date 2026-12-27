@@ -2,12 +2,12 @@
 // Préloader « sauts élastiques » (carte Trello 184, révision de D83) : surcouche posée par
 // app.vue sur chaque page, affichée seulement si le script de tête (`domain/preloader-script.ts`)
 // a posé `PRELOADER_CLASS` sur `<html>` avant le premier affichage ; sans JavaScript ou avec moins
-// d'animations, elle reste cachée. Dès le montage, le composant relève dans le DOM la navigation et
-// les fenêtres, calcule le plan (`planPreloader`) et anime chaque forme par l'API Web Animations,
-// images clés échantillonnées dans `shapeState` (la seule source des trajectoires). Chaque forme a un
-// élément pour ses sauts, à la taille du carré central, puis, si elle a une fenêtre, un élément à la
-// taille de celle-ci qui le relaie à l'envol (bordure et arrivée exactes). Le filet de pâte est un
-// tracé SVG mis à jour image par image depuis l'horloge du document.
+// d'animations, elle reste cachée. Dès le montage, le composant relève dans le DOM la navigation, les
+// fenêtres et, en mobile, les quatre blocs de l'interface, calcule le plan (`planPreloader`) et anime
+// chaque forme par l'API Web Animations, images clés échantillonnées dans `shapeState` (la seule source
+// des trajectoires). Chaque forme a un élément pour ses sauts, à la taille du carré central, puis, si elle
+// a une cible, un élément à sa taille qui le relaie à l'envol (bordure, couche et arrivée exactes).
+// Le filet de pâte est un tracé SVG mis à jour image par image depuis l'horloge du document.
 //
 // Les pastilles « disponible » et « senior » de la page s'allument en néon par leur propre animation,
 // qui survit à la fermeture de la surcouche et ne laisse rien derrière elle ; Échap, un clic ou un
@@ -33,6 +33,8 @@ import {
   shapeFrames,
   type NeckState,
   type Frame,
+  type PreloaderBlocks,
+  type PreloaderLayer,
   type PreloaderWindow,
   type Rect,
   type ShapeSpec,
@@ -45,9 +47,17 @@ const COMMAND = `npm run ${SITE_HANDLE} --cv`;
 /** Bordure des carrés (px), celle de la feuille de style. */
 const BORDER = 1.5;
 
+const BLOCK_SELECTORS = {
+  header: '.mobile-header',
+  actions: '.action-bar',
+  tabs: '.bottom-nav',
+  section: '.app-shell__main',
+} as const;
+
 interface Shape {
   readonly tone: SquareTone;
   readonly spec: ShapeSpec;
+  readonly layer: PreloaderLayer | undefined;
 }
 
 const overlay = ref<HTMLElement | null>(null);
@@ -60,8 +70,8 @@ const doughs = ref<NeckState[]>([]);
 
 const rows = computed(() => shapes.value.filter((shape) => !shape.spec.green));
 const flyers = computed(() =>
-  shapes.value.flatMap(({ tone, spec }) =>
-    spec.target === null ? [] : [{ tone, spec, target: spec.target }],
+  shapes.value.flatMap(({ tone, spec, layer }) =>
+    spec.target === null ? [] : [{ tone, spec, layer, target: spec.target }],
   ),
 );
 
@@ -94,6 +104,16 @@ function windowsOf(): PreloaderWindow[] {
     }
   }
   return [];
+}
+
+/** Quatre blocs de l'accueil en mobile ; une clé absente signifie que le bloc n'est pas rendu. */
+function blocksOf(): PreloaderBlocks {
+  const blocks: { -readonly [K in keyof PreloaderBlocks]: PreloaderBlocks[K] } = {};
+  for (const key of Object.keys(BLOCK_SELECTORS) as (keyof PreloaderBlocks)[]) {
+    const element = document.querySelector(BLOCK_SELECTORS[key]);
+    if (element !== null) blocks[key] = rectOf(element);
+  }
+  return blocks;
 }
 
 /** Lance une animation sur l'horloge du document, comptée depuis `origin`. */
@@ -191,10 +211,12 @@ async function start(): Promise<void> {
       ...document.querySelectorAll('.top-bar, .action-bar, .bottom-nav, .annex-layout__header'),
     ].map(rectOf),
     windows: windowsOf(),
+    blocks: blocksOf(),
   });
   const originX = center.x + center.width / 2;
   shapes.value = plan.squares.map((square, index) => ({
     tone: square.tone,
+    layer: square.layer,
     spec: {
       index,
       count: plan.squares.length,
@@ -304,7 +326,10 @@ onBeforeUnmount(() => {
       v-for="(flyer, index) in flyers"
       :key="`flyer-${index}`"
       class="site-preloader__square site-preloader__square--flying"
-      :class="`site-preloader__square--${flyer.tone}`"
+      :class="[
+        `site-preloader__square--${flyer.tone}`,
+        flyer.layer && `site-preloader__square--layer-${flyer.layer}`,
+      ]"
       :style="{ width: `${flyer.target.width}px`, height: `${flyer.target.height}px` }"
     ></span>
     <p ref="caption" class="site-preloader__caption" lang="en">
@@ -360,6 +385,19 @@ onBeforeUnmount(() => {
 .site-preloader__square--origin {
   z-index: 1;
   opacity: 1;
+}
+
+/* En mobile : vert devant les barres, cubes sans cible (z-index auto) devant la section. */
+.site-preloader__square--layer-front {
+  z-index: 3;
+}
+
+.site-preloader__square--layer-bar {
+  z-index: 2;
+}
+
+.site-preloader__square--layer-back {
+  z-index: -1;
 }
 
 .site-preloader__square--window {

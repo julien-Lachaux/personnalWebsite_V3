@@ -29,6 +29,17 @@ export interface PreloaderWindow {
   readonly ai: boolean;
 }
 
+/** Blocs de la page en disposition mobile, relevés dans le DOM ; absent : bloc non rendu. */
+export interface PreloaderBlocks {
+  readonly header?: Rect; // .mobile-header
+  readonly actions?: Rect; // .action-bar
+  readonly tabs?: Rect; // .bottom-nav
+  readonly section?: Rect; // .app-shell__main
+}
+
+/** Superposition pendant l'envol en mobile. */
+export type PreloaderLayer = 'front' | 'bar' | 'back';
+
 /** Couleur d'un carré : navigation (vert, pastille « senior »), fenêtre (violet), IA (orange). */
 export type SquareTone = 'nav' | 'window' | 'ai';
 
@@ -44,6 +55,8 @@ export interface PreloaderInput {
   readonly nav: readonly Rect[];
   /** Fenêtres de la page, dans l'ordre du DOM (ordre de lecture). */
   readonly windows: readonly PreloaderWindow[];
+  /** Blocs de l'interface en mobile ; ignorés au bureau. */
+  readonly blocks?: PreloaderBlocks;
 }
 
 /** Un carré du rang. */
@@ -55,6 +68,8 @@ export interface PlannedSquare {
   readonly jump: number;
   /** Cible visible (px, rognée à la fenêtre du navigateur) ; `null` : le carré tourne et disparaît. */
   readonly target: Rect | null;
+  /** Superposition en mobile ; absent sans cible et au bureau. */
+  readonly layer?: PreloaderLayer;
 }
 
 /** Plan de l'animation. */
@@ -147,13 +162,39 @@ function jumpHeight(square: number, distance: number, layout: PreloaderLayout): 
   return square * Math.max(0.5, top - step * distance);
 }
 
+/** Attribue les blocs visibles aux carrés du rang mobile, sans changer leur ordre. */
+function mobileTargets(
+  row: readonly { readonly tone: SquareTone }[],
+  input: PreloaderInput,
+  nav: Rect | null,
+  green: number,
+  opened: number | undefined,
+): Pick<PlannedSquare, 'tone' | 'target' | 'layer'>[] {
+  const visible = (rect: Rect | undefined): Rect | null =>
+    rect === undefined ? null : visiblePart(rect, input.viewport);
+  const actions = visible(input.blocks?.actions);
+  const violets = row.flatMap((square, index) =>
+    square.tone === 'window' && index !== opened ? [index] : [],
+  );
+  const left = violets[0];
+  const right = actions !== null && violets.length > 1 ? violets.at(-1) : undefined;
+  const targets = new Map<number | undefined, { target: Rect; layer: PreloaderLayer }>();
+  const assign = (index: number | undefined, target: Rect | null, layer: PreloaderLayer): void => {
+    if (target !== null) targets.set(index, { target, layer });
+  };
+  assign(green, actions ?? nav, 'front');
+  assign(opened, visible(input.blocks?.section), 'back');
+  assign(left, visible(input.blocks?.header), 'bar');
+  assign(right, visible(input.blocks?.tabs), 'bar');
+  return row.map((square, index) => ({ tone: square.tone, target: null, ...targets.get(index) }));
+}
+
 /**
  * Plan de l'animation : un carré par fenêtre et un pour la navigation, le vert au milieu du rang (à gauche
- * du milieu pour un nombre pair), les fenêtres dans l'ordre du DOM autour de lui. En mobile, comme sur la
- * maquette, le carré de la section affichée se pose juste à droite du vert (il grandit pour l'ouvrir, sur
- * tout l'écran au-dessus de la navigation, D89) et les autres gardent l'ordre du DOM. Ailleurs, chaque carré
- * vise la partie visible de sa fenêtre (la navigation : l'ensemble de ses éléments visibles) ; un carré
- * dont la fenêtre n'est pas visible (onglets mobiles masqués) tourne et disparaît.
+ * du milieu pour un nombre pair), les fenêtres dans l'ordre du DOM autour de lui. En mobile, le carré de la
+ * section affichée se pose juste à droite du vert et `mobileTargets` attribue les blocs visibles. Ailleurs,
+ * chaque carré vise la partie visible de sa fenêtre (la navigation : l'ensemble de ses éléments visibles) ;
+ * un carré dont la fenêtre n'est pas visible tourne et disparaît.
  */
 export function planPreloader(input: PreloaderInput): PreloaderPlan {
   const { viewport, square } = input;
@@ -170,10 +211,6 @@ export function planPreloader(input: PreloaderInput): PreloaderPlan {
     target: visiblePart(window.rect, viewport),
   }));
   const shown = layout === 'mobile' ? windows.filter((window) => window.target) : [];
-  // D89 : en mobile, la section ouverte vise tout l'écran au-dessus de la navigation.
-  for (const window of shown) {
-    window.target = { x: 0, y: 0, width: viewport.width, height: nav!.y };
-  }
   const rest = windows.filter((window) => !shown.includes(window));
   const row = [
     ...rest.slice(0, green),
@@ -181,11 +218,15 @@ export function planPreloader(input: PreloaderInput): PreloaderPlan {
     ...shown,
     ...rest.slice(green),
   ];
+  const targeted =
+    layout === 'mobile'
+      ? mobileTargets(row, input, nav, green, shown.length > 0 ? green + 1 : undefined)
+      : row;
   const middle = (count - 1) / 2;
   return {
     layout,
     scale,
-    squares: row.map((entry, index) => ({
+    squares: targeted.map((entry, index) => ({
       ...entry,
       offset: (index - middle) * step,
       jump: jumpHeight(square * scale, Math.abs(index - middle), layout),
@@ -291,7 +332,7 @@ export const PRELOADER_ELASTIC_TIMELINE = /* @__PURE__ */ Object.freeze({
   jump2: Object.freeze({ crouch: 120, air: 620, land: 300 }),
   /** Saut 3, envol : appel, vol de décollage (pas d'atterrissage). */
   jump3: Object.freeze({ crouch: 100, air: 480 }),
-  /** Envol vers la fenêtre, en gardant la vitesse du saut. */
+  /** Envol vers la cible, en gardant la vitesse du saut. */
   flyToWindow: 720,
   /** Effacement d'un coup de la commande tapée (début de son fondu dans `gen2.py`). */
   captionOff: 2500,
@@ -302,7 +343,7 @@ export const PRELOADER_ELASTIC_TIMELINE = /* @__PURE__ */ Object.freeze({
   neonStart: 3850,
   neonDuration: 1300,
   neonGap: 280,
-  /** Disparition des formes sans fenêtre en mobile : rotation, rétrécissement. */
+  /** Disparition des formes sans cible en mobile : rotation, rétrécissement. */
   vanishMobile: 550,
 });
 
@@ -663,7 +704,7 @@ function onGround(
   return grounded(shape, x, side * scaleX * (2 - squash), side * scaleY * squash, radius);
 }
 
-/** 3e saut puis envol : de l'état en l'air vers la fenêtre en gardant la vitesse du saut ; sans fenêtre,
+/** 3e saut puis envol : de l'état en l'air vers la cible en gardant la vitesse du saut ; sans cible,
  * la forme tombe en tournant et disparaît. Avant l'envol, le temps d'envol est nul et la forme suit
  * son saut. */
 function leaving(shape: ShapeSpec, t: number): FormState {
@@ -828,7 +869,7 @@ export function shapeFrames(shape: ShapeSpec, layer: ShapeLayer, duration: numbe
   return frames;
 }
 
-/** Disparition des formes sans fenêtre en mobile : rotation 60°, rétrécissement, 0,55 s.
+/** Disparition des formes sans cible en mobile : rotation 60°, rétrécissement, 0,55 s.
  * Retourne rotation (degrés) et scale. t en ms. */
 export function vanishMobileState(
   t: number,

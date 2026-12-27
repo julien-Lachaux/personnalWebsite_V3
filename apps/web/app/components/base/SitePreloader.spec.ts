@@ -406,6 +406,7 @@ describe('SitePreloader : trajectoires (bureau)', () => {
 describe('SitePreloader : autres pages et dispositions', () => {
   it('mobile : rayon nul à l’arrivée ; une forme sans fenêtre tourne et disparaît', async () => {
     add('nav', { class: 'bottom-nav' }, [0, 700, 1024, 68]);
+    add('main', { class: 'app-shell__main' }, [0, 0, 1024, 700]);
     add('section', { class: 'app-shell__section', id: 'section-profile' }, [0, 0, 1024, 600]);
     add('section', { class: 'app-shell__section', id: 'section-xp' }, [0, 0, 0, 0]);
     const wrapper = await run();

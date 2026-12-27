@@ -1,21 +1,34 @@
 import { describe, expect, it } from 'vitest';
 
-import { planPreloader, type PreloaderWindow, type Rect } from './preloader.js';
+import {
+  planPreloader,
+  type PreloaderBlocks,
+  type PreloaderInput,
+  type PreloaderWindow,
+  type Rect,
+} from './preloader.js';
 
-// D89 : en mobile (navigation en bas), la section ouverte vise tout l'écran au-dessus de la
-// navigation, de bord à bord, quelle que soit sa propre boîte dans la page.
+// Lot 156 : en mobile (navigation en bas), la section ouverte vise la partie visible de
+// `.app-shell__main`, passée dans `blocks` : de la barre de titre au haut des actions, de bord
+// à bord, quelle que soit sa propre boîte dans la page.
 
 const HIDDEN: Rect = { x: 0, y: 0, width: 0, height: 0 };
 
-function targets(viewport: { width: number; height: number }, nav: Rect[], opened: Rect) {
+function targets(
+  viewport: { width: number; height: number },
+  nav: Rect[],
+  opened: Rect,
+  blocks?: PreloaderBlocks,
+) {
   const windows: PreloaderWindow[] = [
     { rect: opened, ai: false },
     { rect: HIDDEN, ai: true },
   ];
-  return planPreloader({ viewport, square: 60, nav, windows }).squares.map((square) => [
-    square.tone,
-    square.target,
-  ]);
+  const input: PreloaderInput = { viewport, square: 60, nav, windows };
+  // La clé `blocks` n'est posée que si elle est donnée (`exactOptionalPropertyTypes`).
+  return planPreloader(blocks === undefined ? input : { ...input, blocks }).squares.map(
+    (square) => [square.tone, square.target],
+  );
 }
 
 describe('planPreloader : arrivée de la section ouverte en mobile', () => {
@@ -24,22 +37,34 @@ describe('planPreloader : arrivée de la section ouverte en mobile', () => {
     { x: 0, y: 775, width: 412, height: 64 },
   ];
 
-  it('section plus haute que l’écran (Pixel 7) : de bord à bord, jusqu’au haut de la navigation', () => {
+  it('section plus haute que l’écran (Pixel 7) : de la barre de titre au haut des actions, de bord à bord', () => {
     const opened = { x: 20, y: 72, width: 372, height: 1400 };
+    const blocks: PreloaderBlocks = {
+      header: { x: 0, y: 0, width: 412, height: 60 },
+      section: { x: 0, y: 60, width: 412, height: 649 },
+      actions: { x: 0, y: 709, width: 412, height: 66 },
+      tabs: { x: 0, y: 775, width: 412, height: 64 },
+    };
 
-    expect(targets({ width: 412, height: 839 }, nav, opened)).toContainEqual([
+    expect(targets({ width: 412, height: 839 }, nav, opened, blocks)).toContainEqual([
       'window',
-      { x: 0, y: 0, width: 412, height: 709 },
+      { x: 0, y: 60, width: 412, height: 649 },
     ]);
   });
 
-  it('colonne de la tablette : toute la largeur de l’écran', () => {
+  it('colonne de la tablette : de la barre de titre au haut des actions, toute la largeur', () => {
     const bar = [{ x: 0, y: 1000, width: 834, height: 112 }];
     const opened = { x: 97, y: 90, width: 640, height: 500 };
+    const blocks: PreloaderBlocks = {
+      header: { x: 0, y: 0, width: 834, height: 64 },
+      section: { x: 0, y: 64, width: 834, height: 936 },
+      actions: { x: 0, y: 1000, width: 834, height: 56 },
+      tabs: { x: 0, y: 1056, width: 834, height: 56 },
+    };
 
-    expect(targets({ width: 834, height: 1112 }, bar, opened)).toContainEqual([
+    expect(targets({ width: 834, height: 1112 }, bar, opened, blocks)).toContainEqual([
       'window',
-      { x: 0, y: 0, width: 834, height: 1000 },
+      { x: 0, y: 64, width: 834, height: 936 },
     ]);
   });
 

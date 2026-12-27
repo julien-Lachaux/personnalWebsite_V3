@@ -54,6 +54,14 @@ const MOBILE_INPUT: PreloaderInput = {
     { rect: HIDDEN, ai: true },
     { rect: HIDDEN, ai: false },
   ],
+  // Lot 156 : les quatre blocs relevés dans le DOM (repères 390 × 844 : titre 0–52,5 ;
+  // section 52,5–714 ; actions 714–780 ; navigation 780–844).
+  blocks: {
+    header: { x: 0, y: 0, width: 390, height: 52.5 },
+    section: { x: 0, y: 52.5, width: 390, height: 661.5 },
+    actions: { x: 0, y: 714, width: 390, height: 66 },
+    tabs: { x: 0, y: 780, width: 390, height: 64 },
+  },
 };
 
 describe('unionRect', () => {
@@ -230,11 +238,11 @@ describe('planPreloader : mobile (planche 390)', () => {
 
   it('le carré de la section ouverte se pose juste à droite du vert, les autres dans l’ordre du DOM', () => {
     expect(plan.squares.map((square) => square.target)).toEqual([
+      { x: 0, y: 0, width: 390, height: 52.5 },
       null,
-      null,
-      { x: 0, y: 713, width: 390, height: 131 },
-      { x: 0, y: 0, width: 390, height: 713 },
-      null,
+      { x: 0, y: 714, width: 390, height: 66 },
+      { x: 0, y: 52.5, width: 390, height: 661.5 },
+      { x: 0, y: 780, width: 390, height: 64 },
     ]);
   });
 });
@@ -270,7 +278,13 @@ describe('planPreloader : cas limites', () => {
       windows: [],
     });
     expect(plan.squares).toEqual([
-      { tone: 'nav', offset: 0, jump: 100, target: { x: 0, y: 800, width: 390, height: 44 } },
+      {
+        tone: 'nav',
+        offset: 0,
+        jump: 100,
+        target: { x: 0, y: 800, width: 390, height: 44 },
+        layer: 'front',
+      },
     ]);
     expect(plan.layout).toBe('mobile');
   });

@@ -68,12 +68,19 @@ test('saut 1 au centre, formes visibles au saut 2, arrivée sur les fenêtres', 
       Math.max(...bars.map((rect) => rect.right)) - left,
       Math.max(...bars.map((rect) => rect.bottom)) - top,
     );
-    // D89 : navigation en bas, la section ouverte arrive sur tout l'écran au-dessus d'elle.
-    const sections =
-      nav.y + nav.height / 2 > innerHeight / 2
-        ? [new DOMRect(0, 0, innerWidth, nav.y)]
-        : all('[data-tile], .app-shell__section').map((element) => element.getBoundingClientRect());
-    const windows = [nav, ...sections].flatMap(({ left, top, right, bottom }) => {
+    // Lot 156 : navigation en bas, les cibles des carrés sont les quatre blocs de l'interface.
+    const mobile = nav.y + nav.height / 2 > innerHeight / 2;
+    const targets = mobile
+      ? ['.mobile-header', '.app-shell__main', '.action-bar', '.bottom-nav'].map((selector) =>
+          document.querySelector(selector)!.getBoundingClientRect(),
+        )
+      : [
+          nav,
+          ...all('[data-tile], .app-shell__section').map((element) =>
+            element.getBoundingClientRect(),
+          ),
+        ];
+    const windows = targets.flatMap(({ left, top, right, bottom }) => {
       const clipped = {
         x: Math.max(left, 0),
         y: Math.max(top, 0),
@@ -88,17 +95,20 @@ test('saut 1 au centre, formes visibles au saut 2, arrivée sur les fenêtres', 
       second,
       flyers,
       windows,
+      mobile,
       view: { width: innerWidth, height: innerHeight },
     };
   });
 
-  const { apex, low, second, flyers, windows, view } = measured;
+  const { apex, low, second, flyers, windows, mobile, view } = measured;
   for (const green of [apex, low]) {
     expect(Math.abs(green.cx - view.width / 2)).toBeLessThan(1);
     expect(green.y).toBeGreaterThan(view.height / 8);
   }
   expect(second.length).toBeGreaterThan(2);
   expect(second.map((square) => square.opacity)).toEqual(second.map(() => 1));
+  // Lot 156 : navigation en bas, exactement quatre éléments de vol (titre, actions, section, onglets).
+  if (mobile) expect(flyers.length).toBe(4);
   expect(flyers.length).toBeGreaterThan(0);
   for (const flyer of flyers) {
     expect(flyer.opacity).toBe(1);

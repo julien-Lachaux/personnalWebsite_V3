@@ -131,7 +131,7 @@ test.describe('préloader', () => {
 
     if (navCenter > height / 2) {
       expect(flight.greenTop).toBeGreaterThan(height / 2);
-      expect(flight.flying).toBe(1);
+      expect(flight.flying).toBe(3);
       expect(flight.others).toBeGreaterThan(1);
     } else {
       expect(flight.greenTop).toBeLessThan(height / 2);
