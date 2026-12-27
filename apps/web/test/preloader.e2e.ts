@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { analyzeWcag22AA, expectAxeClean, PALETTES, storePreferences } from './support/e2e.js';
 
 // Préloader « carrés » (D83, lot 139) sur la page générée, à chaque taille d'écran des projets :
-// - posé à chaque chargement (rechargement compris, pages annexes comprises), fermé avant 5 s,
-//   sans décalage de mise en page venant de la surcouche ;
+// - posé à chaque chargement (rechargement compris, pages annexes comprises), fermé au plus tard
+//   à 5,485 s, sans décalage de mise en page venant de la surcouche ;
 // - variante selon la disposition affichée : navigation en bas → mobile (le vert part en bas, une
 //   seule fenêtre reçoit un carré), sinon bureau (le vert part en haut, chaque fenêtre reçoit le sien) ;
 // - toute touche (Échap) le ferme sans déplacer le focus ;
@@ -13,8 +13,11 @@ import { analyzeWcag22AA, expectAxeClean, PALETTES, storePreferences } from './s
 // - axe (WCAG 2.2 AA) pendant la surcouche (horloge de la page arrêtée) et après, par thème et langue.
 
 const CLASS = 'preloading';
-/** Surcouche fermée avant 5 s (carte 184, D83) ; le script de tête ferme à 4,9 s. */
-const MAX_MS = 5000;
+/** Marge de mesure de 100 ms au-delà de la fermeture de secours (5 485 ms, carte 188) — comme avant
+ * 5 000 ms pour une fermeture à 4 900 ms. */
+const MAX_MS = 5585;
+/** `PRELOADER_ELASTIC_TIMELINE.fadeStart` (carte 188, table « Après »), figé ici comme dans les autres parcours. */
+const FADE_START = 3864;
 /** Navigation affichée, comme la lit le préloader (barre du haut, barre d'actions, onglets du bas). */
 const NAV = '.top-bar, .action-bar, .bottom-nav, .annex-layout__header';
 
@@ -81,7 +84,7 @@ test.describe('préloader', () => {
     });
   });
 
-  test('posé à chaque chargement, fermé avant 5 s, sans décalage de mise en page', async ({
+  test('posé à chaque chargement, fermé au plus tard à 5,485 s, sans décalage de mise en page', async ({
     page,
   }) => {
     await record(page);
@@ -101,21 +104,42 @@ test.describe('préloader', () => {
   });
 
   test('variante selon la position de la navigation affichée', async ({ page }) => {
+    // Horloge simulée (méthode de preloader-morph.e2e.ts) : l'arrivée des formes se lit à fadeStart.
+    await page.addInitScript(() => {
+      let time = 0;
+      Object.defineProperty(document, 'timeline', {
+        configurable: true,
+        get: () => ({ currentTime: time }),
+      });
+      (window as unknown as { __setTime?: (ms: number) => void }).__setTime = (ms: number) => {
+        time = ms;
+      };
+    });
     await page.goto('/');
-    await page.waitForFunction(() => document.querySelector('.site-preloader__square--flying'));
-    // Éléments de vol, vert compris (`--nav`) : leur arrivée se lit à la fin de leur animation.
+    await page.waitForFunction(() =>
+      document
+        .querySelector('.site-preloader__shape .site-preloader__shape-fill')
+        ?.getAttribute('d'),
+    );
+    await page.evaluate(
+      (ms) => (window as unknown as { __setTime: (m: number) => void }).__setTime(ms),
+      FADE_START,
+    );
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
     const flight = await page.evaluate(() => {
-      const flyers = [...document.querySelectorAll<HTMLElement>('.site-preloader__square--flying')];
-      const green = flyers.find((square) =>
-        square.classList.contains('site-preloader__square--nav'),
-      )!;
-      const [animation] = green.getAnimations();
-      animation!.pause();
-      animation!.currentTime = 3900;
+      const shapes = [...document.querySelectorAll<SVGElement>('.site-preloader__shape')];
+      const visible = shapes.filter((svg) => Number(svg.getAttribute('opacity') ?? '1') > 0);
+      const green = visible.find((svg) => svg.classList.contains('site-preloader__shape--nav'));
+      if (green === undefined) throw new Error('forme verte absente');
+      const path = green.querySelector<SVGGraphicsElement>('.site-preloader__shape-fill');
+      if (path === null) throw new Error('forme sans tracé de remplissage');
+      const box = path.getBBox();
       return {
-        greenTop: green.getBoundingClientRect().top,
-        flying: flyers.length - 1,
-        others: document.querySelectorAll('.site-preloader__square--row').length,
+        greenTop: box.y - 1.5,
+        targeted: visible.length,
+        shapes: shapes.length,
       };
     });
     await waitClosed(page);
@@ -129,13 +153,14 @@ test.describe('préloader', () => {
     }, NAV);
     const height = page.viewportSize()!.height;
 
+    expect(flight.shapes).toBe(6);
     if (navCenter > height / 2) {
       expect(flight.greenTop).toBeGreaterThan(height / 2);
-      expect(flight.flying).toBe(1);
-      expect(flight.others).toBeGreaterThan(1);
+      expect(flight.targeted).toBe(4);
     } else {
       expect(flight.greenTop).toBeLessThan(height / 2);
-      expect(flight.flying).toBeGreaterThan(1);
+      // Bureau : la barre du haut et les cinq tuiles visibles, comme le composant les compte.
+      expect(flight.targeted).toBe(6);
     }
   });
 
@@ -192,14 +217,14 @@ test.describe('préloader', () => {
         await expectAxeClean(page, `après, ${palette.name} ${path}`);
 
         // axe dure plus que la surcouche (et a besoin des minuteries de la page) : elle est
-        // réaffichée dans son état de départ, carré vert et texte du bas, animations du composant
-        // annulées.
+        // réaffichée dans son état de départ, cercle vert et texte du bas, animations du
+        // composant annulées.
         await page.evaluate((cls) => {
           for (const animation of document.getAnimations()) {
             if ((animation.effect as KeyframeEffect | null)?.target?.closest('.site-preloader'))
               animation.cancel();
           }
-          document.querySelector('.site-preloader__square--nav')?.removeAttribute('style');
+          document.querySelector('.site-preloader__origin')?.removeAttribute('hidden');
           document.documentElement.classList.add(cls);
         }, CLASS);
         await expect(page.locator('.site-preloader__caption')).toBeVisible();

@@ -5,7 +5,8 @@
 // contraire) ; sans JavaScript, le marqueur n'est jamais posé et la surcouche, cachée par défaut, ne
 // s'affiche pas. Ni dans un navigateur piloté (`navigator.webdriver`, Playwright compris ; décision de
 // Julien du 16 déc. 2026) : les parcours ne paient pas la chorégraphie à chaque chargement (fermeture de
-// secours à `PRELOADER_ELASTIC_MAX_MS`, 4,9 s < 5 s) ; `preloader.e2e.ts` le rétablit.
+// secours à `PRELOADER_ELASTIC_MAX_MS`, 5,485 s, avec 1 000 ms de marge après le fondu) ;
+// `preloader.e2e.ts` le rétablit.
 //
 // Ne jamais bloquer : il retire le marqueur au plus tard après `PRELOADER_ELASTIC_MAX_MS`, même si
 // l'application ne se charge pas, et dès la première touche ou le premier appui (souris, toucher, stylet),
@@ -47,4 +48,4 @@ export function preloaderScript(): string {
 }
 
 /** Empreinte du script pour la CSP : SHA-256 du texte exact, en base64 (recalculée par le test). */
-export const PRELOADER_SCRIPT_SHA256 = 'sha256-BcPxJ/RvJ8hC8QJjAjR92uWeIR/TAp+fkH5flAQe+ZQ=';
+export const PRELOADER_SCRIPT_SHA256 = 'sha256-aYU0BGxVzh+zv5v2YzhpQaicmC0ivw8aAORxOpmCiZA=';
