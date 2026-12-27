@@ -86,4 +86,20 @@ const subtitle = computed(() => props.profile.taglines.join(TAGLINE_SEPARATOR));
   letter-spacing: -0.01em;
   line-height: 1.4;
 }
+
+/* D76, D93 : sur les petits portables, le sous-titre est coupé ; on le retire et on resserre la pile.
+   Texte agrandi ou espacé : l'aperçu défile, on garde tout le contenu. */
+@media (max-height: 780px), (max-width: 1439px) and (max-height: 880px) {
+  :root:not([data-text-size='115']):not([data-text-size='130']):not([data-spacing='augmente'])
+    .profile-preview__subtitle {
+    display: none;
+  }
+}
+
+@media (max-height: 780px), (max-width: 1439px) {
+  :root:not([data-text-size='115']):not([data-text-size='130']):not([data-spacing='augmente'])
+    .profile-preview {
+    gap: 0.375rem;
+  }
+}
 </style>

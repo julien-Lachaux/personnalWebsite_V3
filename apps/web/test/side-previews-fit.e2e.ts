@@ -17,6 +17,9 @@ import {
 //   l'employeur (`.experience-preview__organisation`) est masqué si étroit ET hauteur ≤ 850 px ;
 //   années et intitulé toujours visibles ;
 // - IA : seul l'espacement est réduit, rien n'est masqué ;
+// - Profil (quand une autre section est ouverte, XP par son onglet) : la ligne des spécialités
+//   (`.profile-preview__subtitle`) est masquée si hauteur ≤ 780 px, OU si étroit (largeur ≤ 1439 px) ET
+//   hauteur ≤ 880 px ; rien d'autre n'est masqué (pastille, titre et badge « senior » restent visibles) ;
 // - texte à 115 ou 130 %, ou espacement augmenté : rien n'est masqué à aucune taille (l'aperçu défile,
 //   WCAG 1.4.4 et 1.4.12). Aucune taille de texte ne change.
 
@@ -32,6 +35,35 @@ const SMALL = [
 
 /** Les quatre tuiles latérales avec un aperçu (Profil ouvert au chargement, D93). */
 const SIDE_TILES = ['experience', 'projects', 'ai', 'recommendations'] as const;
+
+/** Tailles du cas 1 de l'aperçu Profil (ligne des spécialités masquée) et du cas 2 (visible). */
+const PROFILE_LOW = [
+  { width: 1280, height: 800 },
+  { width: 1366, height: 768 },
+  { width: 1440, height: 780 },
+] as const;
+const PROFILE_TALL = [
+  { width: 1280, height: 1024 },
+  { width: 1440, height: 900 },
+  { width: 1920, height: 1080 },
+] as const;
+
+/** Règle de la ligne des spécialités de l'aperçu Profil : masquée si h ≤ 780, ou étroit (≤ 1439) et h ≤ 880. */
+function subtitleHidden(size: { width: number; height: number }): boolean {
+  return size.height <= 780 || (size.width <= 1439 && size.height <= 880);
+}
+
+/** Aperçu Profil de la colonne latérale, XP ouverte par son onglet de la barre du haut. */
+async function profilePreviewWithXpOpen(page: Page, path: string): Promise<Locator> {
+  await gotoMounted(page, path);
+  await page.locator('.top-bar__nav').getByRole('button', { name: 'XP', exact: true }).click();
+  await waitForSettledAnimations(page);
+  const tile = page.locator('[data-tile="profile"]');
+  await expect(tile).toHaveClass(/tile-grid__tile--side/);
+  const preview = tile.locator('[data-preview]');
+  await expect(preview).toBeVisible();
+  return preview;
+}
 
 /** Charge la page et rend les boîtes `[data-preview]` des quatre aperçus de la colonne latérale. */
 async function allPreviews(
@@ -277,6 +309,61 @@ for (const [code, path] of Object.entries(LOCALES)) {
         const previews = await allPreviews(page, path);
         // Rien n'est masqué : chaque texte secondaire est affiché et atteignable par défilement.
         await expectSecondariesScrollReachable(previews);
+      });
+    }
+  });
+
+  // Aperçu Profil quand une autre section est ouverte (XP par son onglet) : la ligne des spécialités
+  // est masquée selon la règle, le reste tient dans la boîte et reste visible.
+  for (const size of PROFILE_LOW) {
+    test.describe(`${code}, ${size.width} × ${size.height}, XP ouverte (ligne des spécialités masquée)`, () => {
+      test.use({ viewport: size });
+
+      test('cas 1 : tout le contenu visible de l’aperçu Profil tient dans sa boîte, la ligne est masquée, pastille/titre/badge visibles', async ({
+        page,
+      }) => {
+        const preview = await profilePreviewWithXpOpen(page, path);
+        await expectPreviewFits(preview);
+        expect(subtitleHidden(size)).toBe(true);
+        await expect(preview.locator('.profile-preview__subtitle')).toBeHidden();
+        await expect(preview.locator('.profile-preview__pill')).toBeVisible();
+        await expect(preview.locator('.profile-preview__title')).toBeVisible();
+        await expect(preview.locator('.senior-badge')).toBeVisible();
+      });
+    });
+  }
+
+  for (const size of PROFILE_TALL) {
+    test.describe(`${code}, ${size.width} × ${size.height}, XP ouverte (ligne des spécialités visible)`, () => {
+      test.use({ viewport: size });
+
+      test('cas 2 : la ligne est visible et tout le contenu tient dans la boîte', async ({
+        page,
+      }) => {
+        const preview = await profilePreviewWithXpOpen(page, path);
+        await expectPreviewFits(preview);
+        expect(subtitleHidden(size)).toBe(false);
+        await expect(preview.locator('.profile-preview__subtitle')).toBeVisible();
+      });
+    });
+  }
+
+  test.describe(`${code}, 1366 × 768, XP ouverte, texte agrandi ou espacement augmenté`, () => {
+    test.use({ viewport: { width: 1366, height: 768 } });
+
+    for (const [label, preferences] of [
+      ['texte 115 %', { textSize: 115 }],
+      ['texte 130 %', { textSize: 130 }],
+      ['espacement augmenté', { textSpacing: true }],
+    ] as const) {
+      test(`cas 3 (${label}) : la ligne des spécialités reste affichée et atteignable par défilement`, async ({
+        page,
+      }) => {
+        await storePreferences(page, preferences);
+        const preview = await profilePreviewWithXpOpen(page, path);
+        const subtitle = preview.locator('.profile-preview__subtitle');
+        await expect(subtitle).toBeVisible();
+        await expectScrollReachable(preview, subtitle, 'ligne des spécialités');
       });
     }
   });
