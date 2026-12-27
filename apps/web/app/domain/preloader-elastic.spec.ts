@@ -4,25 +4,19 @@ import { describe, expect, it } from 'vitest';
 import {
   ARC_MAX,
   ARC_RATIO,
-  CROUCH_SQUASH,
   JUMP1_HEIGHT,
   JUMP2_HEIGHT_MAX,
   JUMP2_HEIGHT_MIN,
   JUMP3_HEIGHT,
-  LAND_DAMP_MS,
-  LAND_PERIOD_MS,
-  LAND_SQUASH,
   PRELOADER_ELASTIC_MAX_MS,
   PRELOADER_ELASTIC_TIMELINE,
   RADIUS_AIR,
   RADIUS_GROUND,
   STRETCH_APEX,
   arcState,
-  crouchState,
   fallState,
   hermiteState,
   jumpArc,
-  landState,
   radiusState,
   stretchState,
   vanishMobileState,
@@ -46,19 +40,20 @@ describe('PRELOADER_ELASTIC_TIMELINE : jalons du préloader élastique', () => {
       neonGap,
       vanishMobile,
     } = PRELOADER_ELASTIC_TIMELINE;
-    expect(rest).toBe(200);
-    expect([jump1.crouch, jump1.air, jump1.land]).toEqual([120, 560, 300]);
-    expect([jump2.crouch, jump2.air, jump2.land]).toEqual([120, 620, 300]);
-    expect([jump3.crouch, jump3.air]).toEqual([100, 480]);
-    expect(flyToWindow).toBe(720);
-    expect([fadeStart, fadeEnd]).toEqual([3360, 3900]);
-    expect([neonStart, neonDuration, neonGap]).toEqual([3850, 1300, 280]);
-    expect(vanishMobile).toBe(550);
+    // Table « Après » de la carte 188 : toute la chorégraphie est ralentie de 15 %.
+    expect(rest).toBe(230);
+    expect([jump1.crouch, jump1.air, jump1.land]).toEqual([138, 644, 345]);
+    expect([jump2.crouch, jump2.air, jump2.land]).toEqual([138, 713, 345]);
+    expect([jump3.crouch, jump3.air]).toEqual([115, 552]);
+    expect(flyToWindow).toBe(828);
+    expect([fadeStart, fadeEnd]).toEqual([3864, 4485]);
+    expect([neonStart, neonDuration, neonGap]).toEqual([4428, 1495, 322]);
+    expect(vanishMobile).toBe(632.5);
   });
 
-  it('fermeture de secours avant 5 s', () => {
-    expect(PRELOADER_ELASTIC_MAX_MS).toBeLessThan(5000);
-    expect(PRELOADER_ELASTIC_MAX_MS).toBe(4900);
+  it('fermeture de secours à 5 485 ms, 1 000 ms après la fin du fondu', () => {
+    expect(PRELOADER_ELASTIC_MAX_MS).toBe(5485);
+    expect(PRELOADER_ELASTIC_MAX_MS - PRELOADER_ELASTIC_TIMELINE.fadeEnd).toBe(1000);
   });
 });
 
@@ -73,46 +68,9 @@ describe('constantes physiques', () => {
   });
 
   it('écrasement, étirement et arcs', () => {
-    expect(CROUCH_SQUASH).toBe(0.3);
     expect(STRETCH_APEX).toBe(0.38);
-    expect(LAND_SQUASH).toBe(0.32);
-    expect(LAND_PERIOD_MS).toBe(190);
-    expect(LAND_DAMP_MS).toBe(80);
     expect(ARC_RATIO).toBe(0.18);
     expect(ARC_MAX).toBe(2.2);
-  });
-});
-
-describe('crouchState : écrasement d’appel', () => {
-  const duration = 120;
-
-  it('départ : forme rendue, bas fixe', () => {
-    const s = crouchState(0, duration);
-    expect(s.scaleY).toBe(1);
-    expect(s.translateY).toBe('0%');
-  });
-
-  it('milieu : écrasement entre 0 et 30 %', () => {
-    const s = crouchState(60, duration);
-    expect(s.scaleY).toBeGreaterThan(0.7);
-    expect(s.scaleY).toBeLessThan(1);
-    expect(s.translateY).not.toBe('0%');
-  });
-
-  it('fin : écrasement à 30 %, bas fixe', () => {
-    const s = crouchState(duration, duration);
-    expect(s.scaleY).toBeCloseTo(1 - CROUCH_SQUASH, 12);
-    expect(Number(s.translateY.replace('%', ''))).toBeCloseTo((CROUCH_SQUASH * 100) / 2, 10);
-  });
-
-  it('clamp : au-delà de la durée, reste à l’écrasement max', () => {
-    const s = crouchState(duration * 2, duration);
-    expect(s.scaleY).toBeCloseTo(1 - CROUCH_SQUASH, 12);
-  });
-
-  it('négatif : au début, forme rendue', () => {
-    const s = crouchState(-10, duration);
-    expect(s.scaleY).toBe(1);
   });
 });
 
@@ -184,6 +142,19 @@ describe('stretchState : étirement vertical selon la vitesse', () => {
     expect(s.scaleX).toBeCloseTo(end.scaleX, 12);
     expect(s.scaleY).toBeCloseTo(end.scaleY, 12);
   });
+
+  // Valeurs calculées depuis la formule de `gen2.py` : v = 1 − 2q,
+  // e = 0,38·exp(−q/0,2)·cos(2πq/0,45) + 0,28·max(0, −v)², scaleX = 1 − 0,6·e, scaleY = 1 + e.
+  it.each([
+    [0.25, 1.0613836291018772, 0.8976939514968711],
+    [0.5, 0.9856631873904872, 1.0238946876825212],
+    [0.75, 0.9606810230275851, 1.0655316282873584],
+    [1, 0.8317332326543855, 1.280444612242691],
+  ])('à %s du vol : les valeurs de la formule de gen2.py', (q, scaleX, scaleY) => {
+    const state = stretchState(q * duration, duration, height);
+    expect(state.scaleX).toBeCloseTo(scaleX, 12);
+    expect(state.scaleY).toBeCloseTo(scaleY, 12);
+  });
 });
 
 describe('radiusState : cercle au sol, carré en l’air', () => {
@@ -207,38 +178,6 @@ describe('radiusState : cercle au sol, carré en l’air', () => {
 
   it('fin : carré en l’air', () => {
     expect(radiusState(duration, duration, square)).toBeCloseTo(RADIUS_AIR * square, 12);
-  });
-});
-
-describe('landState : écrasement à l’atterrissage', () => {
-  const duration = 300;
-
-  it('départ : contact, carré écrasé sur sa base, centre remonté', () => {
-    const s = landState(0, duration);
-    expect(s.scaleX).toBeGreaterThan(1);
-    expect(s.scaleY).toBeLessThan(1);
-    expect(s.scaleX).toBeGreaterThan(s.scaleY);
-    expect(Number(s.translateY.replace('%', ''))).toBeGreaterThan(0);
-  });
-
-  it('milieu : écrasement amorti, scaleX > 1 > scaleY', () => {
-    const s = landState(duration / 2, duration);
-    expect(s.scaleX).toBeGreaterThan(1);
-    expect(s.scaleY).toBeLessThan(1);
-    expect(s.scaleX).toBeGreaterThan(s.scaleY);
-  });
-
-  it('fin : forme rendue, base au sol', () => {
-    const s = landState(duration, duration);
-    expect(s.scaleX).toBeCloseTo(1, 12);
-    expect(s.scaleY).toBeCloseTo(1, 12);
-    expect(s.translateY).toBe('0%');
-  });
-
-  it('clamp : au-delà, forme rendue', () => {
-    const s = landState(duration * 2, duration);
-    expect(s.scaleX).toBeCloseTo(1, 12);
-    expect(s.scaleY).toBeCloseTo(1, 12);
   });
 });
 

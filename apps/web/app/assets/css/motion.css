@@ -39,11 +39,12 @@
  * Flèche « faire défiler » (handoff v7, `motion.scrollBounce`, RC106-2) : un rebond en
  * `--dur-scroll-bounce` (1,4 s), réduit et coupé de même.
  *
- * Préloader « carrés » (D83, lot 139) : attente puis deux sauts complets du carré vert en
- * `--dur-preloader-intro` (1,5 s), premier jalon de `PRELOADER_TIMELINE` (app/domain/preloader.ts, qui le
- * vérifie) ; la commande du bas s'écrit en `--dur-preloader-type` (675 ms) après
- * `--dur-preloader-type-delay` (600 ms), avant d'être lancée à la fin de l'introduction. Sous mouvement réduit, la
- * surcouche ne s'affiche pas (script de tête) ; la durée est réduite comme les autres.
+ * Préloader (D83, lots 139 et 156) : la première version garde `--dur-preloader-intro` (1,5 s),
+ * premier jalon de `PRELOADER_TIMELINE` ; l'animation élastique a son propre `--dur-preloader-elastic-intro`
+ * (1,725 s). La commande du bas s'écrit en `--dur-preloader-type` (776 ms) après
+ * `--dur-preloader-type-delay` (690 ms), et la transition des couleurs de la division en
+ * `--dur-preloader-color` (254 ms). Sous mouvement réduit, la surcouche ne s'affiche pas (script de tête) ;
+ * les durées sont réduites comme les autres.
  *
  * Bandeau mobile ton sur ton (SPEC v8 § V8-6, D76) : au changement de section, fond et trait inférieur
  * passent d'une couleur à l'autre en `--dur-header-tone` (0,2 s), 0,01 ms sous mouvement réduit.
@@ -60,8 +61,10 @@
   --dur-ia-pulse: 2200ms;
   --dur-scroll-bounce: 1400ms;
   --dur-preloader-intro: 1500ms;
-  --dur-preloader-type: 675ms;
-  --dur-preloader-type-delay: 600ms;
+  --dur-preloader-elastic-intro: 1725ms;
+  --dur-preloader-type: 776ms;
+  --dur-preloader-type-delay: 690ms;
+  --dur-preloader-color: 254ms;
   --dur-header-tone: 200ms;
 }
 
@@ -77,8 +80,10 @@
   --dur-ia-pulse: 0.01ms;
   --dur-scroll-bounce: 0.01ms;
   --dur-preloader-intro: 0.01ms;
+  --dur-preloader-elastic-intro: 0.01ms;
   --dur-preloader-type: 0.01ms;
   --dur-preloader-type-delay: 0.01ms;
+  --dur-preloader-color: 0.01ms;
   --dur-header-tone: 0.01ms;
 }
 
@@ -94,8 +99,10 @@
     --dur-ia-pulse: 0.01ms;
     --dur-scroll-bounce: 0.01ms;
     --dur-preloader-intro: 0.01ms;
+    --dur-preloader-elastic-intro: 0.01ms;
     --dur-preloader-type: 0.01ms;
     --dur-preloader-type-delay: 0.01ms;
+    --dur-preloader-color: 0.01ms;
     --dur-header-tone: 0.01ms;
   }
 }

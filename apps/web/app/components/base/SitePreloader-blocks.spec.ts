@@ -6,13 +6,13 @@ import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 
-import { PRELOADER_CLASS } from '../../domain/preloader.js';
+import { PRELOADER_CLASS, PRELOADER_ELASTIC_TIMELINE } from '../../domain/preloader.js';
 import SitePreloader from './SitePreloader.vue';
 
-// Lot 156 : en disposition mobile, quatre blocs de l'interface reçoivent un élément de vol
+// Lot 156 : en disposition mobile, quatre blocs de l'interface reçoivent une forme de l'envol
 // (`.mobile-header`, `.action-bar`, `.app-shell__main`, `.bottom-nav`), qui porte en plus une classe
 // de superposition `--layer-front` (vert), `--layer-bar` (titre, navigation) ou `--layer-back`
-// (section ouverte) ; les cubes sans cible n'en ont aucune, et aucune classe `--layer-` n'est
+// (section ouverte) ; les formes sans cible n'en ont aucune, et aucune classe `--layer-` n'est
 // posée au bureau ni sur une page annexe. Montage repris de `SitePreloader.spec.ts`.
 
 type Frame = Record<string, string | number>;
@@ -25,6 +25,13 @@ interface Played {
   finish: () => void;
   fail: () => void;
   cancel: ReturnType<typeof vi.fn>;
+}
+
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 let played: Played[] = [];
@@ -90,10 +97,29 @@ function setViewport(width: number, height: number): void {
   Object.defineProperty(window, 'innerHeight', { configurable: true, value: height });
 }
 
+/** Boîte du remplissage d'une forme, élargie de 1,5 px : couvre la cible à l'arrivée. */
+function fillBox(shape: Element): Box {
+  const path = shape.querySelector('.site-preloader__shape-fill');
+  if (path === null) throw new Error('forme sans tracé de remplissage');
+  const values = [...(path.getAttribute('d') ?? '').matchAll(/-?\d+(?:\.\d+)?/g)].map((m) =>
+    Number(m[0]),
+  );
+  const xs = values.filter((_, index) => index % 2 === 0);
+  const ys = values.filter((_, index) => index % 2 === 1);
+  const x = Math.min(...xs) - 1.5;
+  const y = Math.min(...ys) - 1.5;
+  return {
+    x,
+    y,
+    width: Math.max(...xs) - Math.min(...xs) + 3,
+    height: Math.max(...ys) - Math.min(...ys) + 3,
+  };
+}
+
 const elements = (wrapper: Awaited<ReturnType<typeof run>>, selector: string): HTMLElement[] =>
   wrapper.findAll(selector).map((found) => found.element as HTMLElement);
 
-const LAYER = 'site-preloader__square--layer-';
+const LAYER = 'site-preloader__shape--layer-';
 
 beforeEach(() => {
   played = [];
@@ -161,70 +187,88 @@ afterEach(() => {
 });
 
 describe('SitePreloader : blocs de l’interface en mobile (lot 156)', () => {
-  it('quatre éléments de vol aux tailles des quatre blocs, avec leur classe de superposition', async () => {
+  it('quatre formes avec leur classe de superposition, et leur tracé sur les quatre blocs à fadeStart', async () => {
     setViewport(390, 844);
     mobileBlocks();
     const wrapper = await run();
-    const flyers = elements(wrapper, '.site-preloader__square--flying');
+    frame(PRELOADER_ELASTIC_TIMELINE.fadeStart);
+    await settle();
 
-    // D'abord qu'ils existent.
-    expect(flyers).toHaveLength(4);
-    // Ordre du rang : titre, actions (vert), section ouverte, navigation.
-    expect(flyers.map((flyer) => [flyer.style.width, flyer.style.height])).toEqual([
-      ['390px', '52.5px'], // .mobile-header
-      ['390px', '66px'], // .action-bar
-      ['390px', '661.5px'], // .app-shell__main
-      ['390px', '64px'], // .bottom-nav
-    ]);
-    expect(flyers.map((flyer) => [...flyer.classList].find((cls) => cls.includes(LAYER)))).toEqual([
-      'site-preloader__square--layer-bar',
-      'site-preloader__square--layer-front',
-      'site-preloader__square--layer-back',
-      'site-preloader__square--layer-bar',
-    ]);
-    expect(flyers.map((flyer) => flyer.classList.contains('site-preloader__square--nav'))).toEqual([
-      false,
+    const shapes = elements(wrapper, '.site-preloader__shape');
+    // D'abord qu'elles existent.
+    expect(shapes).toHaveLength(6);
+    const layered = shapes.filter((shape) =>
+      [...shape.classList].some((cls) => cls.includes(LAYER)),
+    );
+    expect(layered).toHaveLength(4);
+    // Ordre du rang, classe de superposition, ton et bloc visé : titre, actions (vert), section
+    // ouverte, navigation. Chaque forme se compare à SON bloc, par l'ordre du rang.
+    const expected = [
+      {
+        layer: 'site-preloader__shape--layer-bar',
+        nav: false,
+        rect: { x: 0, y: 0, width: 390, height: 52.5 }, // .mobile-header
+      },
+      {
+        layer: 'site-preloader__shape--layer-front',
+        nav: true,
+        rect: { x: 0, y: 714, width: 390, height: 66 }, // .action-bar
+      },
+      {
+        layer: 'site-preloader__shape--layer-back',
+        nav: false,
+        rect: { x: 0, y: 52.5, width: 390, height: 661.5 }, // .app-shell__main
+      },
+      {
+        layer: 'site-preloader__shape--layer-bar',
+        nav: false,
+        rect: { x: 0, y: 780, width: 390, height: 64 }, // .bottom-nav
+      },
+    ];
+    expect(layered.map((shape) => [...shape.classList].find((cls) => cls.includes(LAYER)))).toEqual(
+      expected.map((entry) => entry.layer),
+    );
+    expect(layered.map((shape) => shape.classList.contains('site-preloader__shape--nav'))).toEqual(
+      expected.map((entry) => entry.nav),
+    );
+    // À fadeStart, le tracé de chaque forme couvre son bloc à 0,11 px près (tracé arrondi au
+    // dixième) ; deux formes sur le même bloc feraient échouer ce pairage par rang.
+    for (const [index, shape] of layered.entries()) {
+      expect(Number(shape.getAttribute('opacity'))).toBe(1);
+      const box = fillBox(shape);
+      const entry = expected[index]!;
+      for (const key of ['x', 'y', 'width', 'height'] as const) {
+        expect(
+          Math.abs(box[key] - entry.rect[key]),
+          `${entry.layer} (forme ${index}) ${key} : ${box[key]} au lieu de ${entry.rect[key]}`,
+        ).toBeLessThanOrEqual(0.11);
+      }
+    }
+  });
+
+  it('deux formes sans classe de superposition : six formes au total, quatre avec', async () => {
+    setViewport(390, 844);
+    mobileBlocks();
+    const wrapper = await run();
+    const shapes = elements(wrapper, '.site-preloader__shape');
+
+    expect(shapes).toHaveLength(6);
+    expect(shapes.map((shape) => [...shape.classList].some((cls) => cls.includes(LAYER)))).toEqual([
       true,
       false,
+      true,
+      true,
       false,
+      true,
     ]);
   });
 
-  it('deux cubes sans élément de vol : aucun des six cubes du rang ne porte de classe de superposition, chacun des quatre éléments de vol en porte une', async () => {
-    setViewport(390, 844);
-    mobileBlocks();
-    const wrapper = await run();
-    // `.site-preloader__square` désignerait aussi les éléments de vol : les cubes du rang sont les
-    // `--row` plus le vert `--origin`.
-    const squares = elements(
-      wrapper,
-      '.site-preloader__square--row, .site-preloader__square--origin',
-    );
-    const flyers = elements(wrapper, '.site-preloader__square--flying');
-
-    expect(squares).toHaveLength(6);
-    expect(flyers).toHaveLength(4);
-    expect(squares.length - flyers.length).toBe(2);
-    for (const square of squares) {
-      expect(
-        [...square.classList].some((cls) => cls.includes(LAYER)),
-        'cube du rang',
-      ).toBe(false);
-    }
-    for (const flyer of flyers) {
-      expect(
-        [...flyer.classList].some((cls) => cls.includes(LAYER)),
-        'élément de vol',
-      ).toBe(true);
-    }
-  });
-
-  it('aucune classe de superposition au bureau', async () => {
+  it('aucune classe de superposition au bureau (et il y a des formes)', async () => {
     desktop();
     const wrapper = await run();
 
-    expect(elements(wrapper, '.site-preloader__square--flying').length).toBeGreaterThan(0);
-    expect(wrapper.findAll('[class*="site-preloader__square--layer-"]')).toHaveLength(0);
+    expect(elements(wrapper, '.site-preloader__shape').length).toBeGreaterThan(0);
+    expect(wrapper.findAll('[class*="site-preloader__shape--layer-"]')).toHaveLength(0);
   });
 
   it('aucune classe de superposition sur une page annexe', async () => {
@@ -232,8 +276,8 @@ describe('SitePreloader : blocs de l’interface en mobile (lot 156)', () => {
     add('div', { class: 'annex-page__window' }, [100, 80, 800, 600]);
     const wrapper = await run();
 
-    expect(elements(wrapper, '.site-preloader__square--flying')).toHaveLength(2);
-    expect(wrapper.findAll('[class*="site-preloader__square--layer-"]')).toHaveLength(0);
+    expect(elements(wrapper, '.site-preloader__shape')).toHaveLength(2);
+    expect(wrapper.findAll('[class*="site-preloader__shape--layer-"]')).toHaveLength(0);
   });
 });
 
@@ -249,17 +293,17 @@ describe('SitePreloader : superposition lue dans la feuille de style (lot 156)',
     return match === null ? null : Number(match[1]);
   };
 
-  it('ordre des z-index : front > bar > cubes qui disparaissent > back', () => {
-    const front = zIndex('.site-preloader__square--layer-front');
-    const bar = zIndex('.site-preloader__square--layer-bar');
-    const back = zIndex('.site-preloader__square--layer-back');
+  it('ordre des z-index : front > bar > formes sans layer > back', () => {
+    const front = zIndex('.site-preloader__shape--layer-front');
+    const bar = zIndex('.site-preloader__shape--layer-bar');
+    const back = zIndex('.site-preloader__shape--layer-back');
 
     expect(front, 'z-index de --layer-front').not.toBeNull();
     expect(bar, 'z-index de --layer-bar').not.toBeNull();
     expect(back, 'z-index de --layer-back').not.toBeNull();
-    // Les cubes qui disparaissent n'ont pas de classe de superposition : z-index de la règle des
-    // carrés du rang si elle en pose un, sinon de la règle de base, `auto` comptant pour 0.
-    const plain = zIndex('.site-preloader__square--row') ?? zIndex('.site-preloader__square') ?? 0;
+    // Les formes qui disparaissent n'ont pas de classe de superposition : z-index de la règle de
+    // base des formes, `auto` comptant pour 0.
+    const plain = zIndex('.site-preloader__shape') ?? 0;
 
     expect(front!).toBeGreaterThan(bar!);
     expect(bar!).toBeGreaterThan(plain);

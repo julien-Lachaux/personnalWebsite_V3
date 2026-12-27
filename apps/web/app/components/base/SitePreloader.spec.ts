@@ -14,9 +14,9 @@ import {
 } from '../../domain/preloader.js';
 import SitePreloader from './SitePreloader.vue';
 
-// Préloader « sauts élastiques » (carte 184) : ce que le composant donne à l'API Web Animations,
-// mesuré aux instants clés. Le carré central fait 80 px en (400, 300) ; un élément de vol, posé au
-// même endroit, a la taille de sa fenêtre.
+// Préloader « sauts en une seule masse » (carte 188) : ce que le composant donne au DOM, mesuré
+// aux instants clés sur une horloge simulée. Le cercle d'origine fait 80 px en (400, 300) ; chaque
+// forme est un svg de trois tracés de même `d`, calculé image par image (`blob` + `outline`).
 
 type Frame = Record<string, string | number>;
 
@@ -28,6 +28,13 @@ interface Played {
   finish: () => void;
   fail: () => void;
   cancel: ReturnType<typeof vi.fn>;
+}
+
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 let played: Played[] = [];
@@ -77,26 +84,61 @@ function desktop(): void {
 
 const on = (element: Element): Played[] => played.filter((entry) => entry.element === element);
 
-/** Image clé d'un élément à l'instant `t` (ms) ; la dernière en cas de relève. */
-function at(element: Element, t: number): Frame {
-  const [{ frames }] = on(element) as [Played];
-  return frames.findLast(
-    (entry) => (entry['offset'] as number) * PRELOADER_ELASTIC_TIMELINE.fadeEnd <= t + 0.001,
-  )!;
+/** Boîte d'un tracé `d`, élargie de `inset` px de chaque côté (le contour couvre le remplissage). */
+function traceBox(d: string, inset = 0): Box {
+  const values = [...d.matchAll(/-?\d+(?:\.\d+)?/g)].map((match) => Number(match[0]));
+  const xs = values.filter((_, index) => index % 2 === 0);
+  const ys = values.filter((_, index) => index % 2 === 1);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return {
+    x: x - inset,
+    y: y - inset,
+    width: Math.max(...xs) - x + 2 * inset,
+    height: Math.max(...ys) - y + 2 * inset,
+  };
 }
 
-/** Rectangle affiché d'un élément à l'instant `t`, lu dans ses images clés. */
-function shown(element: HTMLElement, t: number) {
-  const [dx, dy, sx, sy] = /translate\((\S+)px, (\S+)px\).*scale\((\S+), (\S+)\)/
-    .exec(String(at(element, t)['transform']))!
-    .slice(1)
-    .map(Number) as [number, number, number, number];
-  const width = element.offsetWidth * sx;
-  const height = element.offsetHeight * sy;
-  const x = element.offsetLeft + element.offsetWidth / 2 + dx;
-  const y = element.offsetTop + element.offsetHeight / 2 + dy;
-  return { x, y, left: x - width / 2, top: y - height / 2, width, height };
+/** Attribut `d` du tracé de remplissage d'une forme. */
+function fillD(shape: Element): string {
+  const path = shape.querySelector('.site-preloader__shape-fill');
+  if (path === null) throw new Error('forme sans tracé de remplissage');
+  return path.getAttribute('d') ?? '';
 }
+
+/** Boîte du remplissage d'une forme, élargie de 1,5 px : couvre la cible à l'arrivée. */
+function fillBox(shape: Element): Box {
+  return traceBox(fillD(shape), 1.5);
+}
+
+/** Centre horizontal du tracé `d` (la silhouette est symétrique). */
+function traceCenterX(d: string): number {
+  const box = traceBox(d);
+  return box.x + box.width / 2;
+}
+
+/** Rayon du coin lu dans le tracé : écart horizontal entre le premier point `M` et le bord gauche. */
+function cornerGap(d: string): number {
+  const values = [...d.matchAll(/-?\d+(?:\.\d+)?/g)].map((match) => Number(match[0]));
+  const xs = values.filter((_, index) => index % 2 === 0);
+  return values[0]! - Math.min(...xs);
+}
+
+/** Écart d'une boîte à sa cible, par clé, au plus 0,11 px (le tracé est arrondi au dixième). */
+function expectOnTarget(box: Box, target: Box, label: string): void {
+  for (const key of ['x', 'y', 'width', 'height'] as const) {
+    expect(
+      Math.abs(box[key] - target[key]),
+      `${label} ${key} : ${box[key]} au lieu de ${target[key]}`,
+    ).toBeLessThanOrEqual(0.11);
+  }
+}
+
+/** Tonalité d'une forme (`nav`, `window` ou `ai`). */
+const toneOf = (shape: Element): string =>
+  (['nav', 'window', 'ai'] as const).find((tone) =>
+    shape.classList.contains(`site-preloader__shape--${tone}`),
+  )!;
 
 const elements = (wrapper: Awaited<ReturnType<typeof run>>, selector: string): HTMLElement[] =>
   wrapper.findAll(selector).map((found) => found.element as HTMLElement);
@@ -189,7 +231,7 @@ describe('SitePreloader : pose et fermeture', () => {
     await settle();
 
     expect(played).toEqual([]);
-    expect(wrapper.findAll('.site-preloader__square')).toHaveLength(1);
+    expect(wrapper.findAll('.site-preloader__origin')).toHaveLength(1);
   });
 
   it('ferme sans animer un montage arrivé après le délai de secours', async () => {
@@ -215,7 +257,7 @@ describe('SitePreloader : pose et fermeture', () => {
     const overlay = wrapper.get('.site-preloader').element as HTMLElement;
     const [fading] = on(overlay);
     expect(fading!.frames).toEqual([{ opacity: 1 }, { opacity: 0 }]);
-    expect(fading!.options).toEqual({ delay: 3360, duration: 540, fill: 'forwards' });
+    expect(fading!.options).toEqual({ delay: 3864, duration: 621, fill: 'forwards' });
     expect(rootClass()).toBe(true);
 
     fading!.finish();
@@ -248,7 +290,7 @@ describe('SitePreloader : pose et fermeture', () => {
     await settle();
 
     for (const entry of played) expect(entry.cancel).toHaveBeenCalled();
-    expect(wrapper.findAll('.site-preloader__dough')).toHaveLength(0);
+    expect(wrapper.findAll('.site-preloader__shape')).toHaveLength(0);
   });
 
   it('ignore une autre modification des classes de la racine', async () => {
@@ -271,23 +313,27 @@ describe('SitePreloader : pose et fermeture', () => {
     expect(played).toEqual([]);
   });
 
-  it('n’anime rien si la fermeture arrive pendant le rendu des carrés', async () => {
+  it('n’anime rien si la fermeture arrive pendant le rendu des formes', async () => {
     desktop();
     document.documentElement.classList.add(PRELOADER_CLASS);
+    // La première image est retenue : la fermeture tombe pendant l'attente de cette image.
+    const pending: { callback: FrameRequestCallback | null } = { callback: null };
     const spy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
-      callback(0);
-      queueMicrotask(() => document.documentElement.classList.remove(PRELOADER_CLASS));
+      pending.callback = callback;
       return 0;
     });
 
     await mountSuspended(SitePreloader);
+    document.documentElement.classList.remove(PRELOADER_CLASS);
+    await settle();
+    pending.callback?.(0);
     await settle();
 
     expect(spy).toHaveBeenCalledOnce();
     expect(played).toEqual([]);
   });
 
-  it('annule ses animations et le tracé des filets au démontage', async () => {
+  it('annule ses animations et le tracé des formes au démontage', async () => {
     add('p', { class: 'status-pill' });
     const wrapper = await run();
 
@@ -300,68 +346,113 @@ describe('SitePreloader : pose et fermeture', () => {
 });
 
 describe('SitePreloader : trajectoires (bureau)', () => {
-  it('une animation par élément, sur toute la chorégraphie, sans toucher à sa place', async () => {
+  it('une seule boucle d’images met à jour toutes les formes, sans toucher à leur place', async () => {
     desktop();
     const wrapper = await run();
-    const squares = elements(wrapper, '.site-preloader__square');
+    const shapes = elements(wrapper, '.site-preloader__shape');
 
-    expect(squares).toHaveLength(6);
-    for (const square of squares) {
-      expect(on(square)).toHaveLength(1);
-      expect(on(square)[0]!.options).toEqual({ duration: 3900, fill: 'both' });
-      expect(on(square)[0]!.startTime).toBe(100);
-      expect(square.style.left).toBe('');
-      expect(square.style.top).toBe('');
-      expect(square.style.transform).toBe('');
-    }
-  });
-
-  it('saut 1 : le vert reste au centre ; les formes apparaissent au décollage du saut 2', async () => {
-    desktop();
-    const wrapper = await run();
-    const [green] = elements(wrapper, '.site-preloader__square--origin');
-    const rows = elements(wrapper, '.site-preloader__square--row');
-
-    for (const t of [0, 320, 600, 1000, 1290]) {
-      expect(shown(green!, t).x).toBe(440);
-      for (const row of rows) expect(at(row, t)['opacity']).toBe(0);
-    }
-    expect(shown(green!, 600).y).toBeLessThan(200);
-    for (const row of rows) expect(at(row, 1300)['opacity']).toBe(1);
-    // Rang de trois, pas de 80 + 30 px, le vert au milieu.
-    expect(shown(rows[0]!, 2000).x).toBeCloseTo(330, 1);
-    expect(shown(rows[1]!, 2000).x).toBeCloseTo(550, 1);
-  });
-
-  it('envol : chaque fenêtre reçoit un élément à sa taille, qui relaie la forme sans fondu', async () => {
-    desktop();
-    const wrapper = await run();
-    const rows = elements(wrapper, '.site-preloader__square--row');
-    const flyers = elements(wrapper, '.site-preloader__square--flying');
-
-    expect(flyers.map((flyer) => [...flyer.classList].at(-1))).toEqual([
-      'site-preloader__square--window',
-      'site-preloader__square--nav',
-      'site-preloader__square--ai',
+    expect(shapes).toHaveLength(3);
+    // Seules la commande et le fondu passent par l'API Web Animations.
+    expect(played.map((entry) => entry.element)).toEqual([
+      wrapper.get('.site-preloader__caption').element,
+      wrapper.get('.site-preloader').element,
     ]);
-    const targets = [
-      { left: 100, top: 400, width: 300, height: 200 },
-      { left: 0, top: 0, width: 1024, height: 50 },
-      { left: 600, top: 100, width: 300, height: 200 },
-    ];
-    for (const [i, flyer] of flyers.entries()) {
-      expect(flyer.style.width).toBe(`${targets[i]!.width}px`);
-      expect(flyer.style.height).toBe(`${targets[i]!.height}px`);
-      expect(at(flyer, 0)['opacity']).toBe(0);
-      const end = shown(flyer, 3900);
-      for (const [key, value] of Object.entries(targets[i]!)) {
-        expect(Math.abs(end[key as keyof typeof end] - value), key).toBeLessThan(1);
-      }
-      expect(at(flyer, 3900)['borderRadius']).toBe('6px / 6px');
-      expect(at(flyer, 3900)['borderWidth']).toBe('1.5px 1.5px');
-      expect(at(flyer, 3900)['opacity']).toBe(1);
+    expect(played.map((entry) => entry.startTime)).toEqual([100, 100]);
+    for (const shape of shapes) {
+      expect(shape.getAttribute('style')).toBeNull();
+      const paths = [...shape.querySelectorAll('path')];
+      expect(paths).toHaveLength(3);
+      expect(paths.map((path) => path.getAttribute('d'))).toEqual([
+        paths[0]!.getAttribute('d'),
+        paths[0]!.getAttribute('d'),
+        paths[0]!.getAttribute('d'),
+      ]);
     }
-    expect(at(rows[0]!, 3900)['opacity']).toBe(0);
+    // Une seule boucle : un seul rappel d'image en attente, et le tracé change à chaque image.
+    expect(rafCallbacks.size).toBe(1);
+    const before = fillD(shapes[0]!);
+    frame(690); // pendant le vol du saut 1, la forme bouge
+    await settle();
+    expect(fillD(shapes[0]!)).not.toBe(before);
+  });
+
+  it('saut 1 : le vert reste au centre à cinq instants ; avant la division, toutes les formes ont le même tracé', async () => {
+    desktop();
+    const wrapper = await run();
+    const shapes = elements(wrapper, '.site-preloader__shape');
+    const fills = (): string[] => shapes.map(fillD);
+    const green = wrapper.get('.site-preloader__shape--nav');
+
+    // Cinq instants du saut 1 et de l'atterrissage : le vert reste centré sur le cercle d'origine.
+    let step = 0;
+    for (const t of [0, 368, 690, 1150, 1494]) {
+      frame(t - step);
+      step = t;
+      await settle();
+      expect(Math.abs(traceCenterX(fillD(green.element)) - 440), `t=${t} ms`).toBeLessThanOrEqual(
+        0.11,
+      );
+    }
+    // Une seule masse : toutes les formes sont tracées à l'identique, sous le vert.
+    expect(new Set(fills()).size).toBe(1);
+    expect(wrapper.find('.site-preloader__fusion').exists()).toBe(false);
+
+    // Pendant le vol du 2e saut (1 600 ms) : les formes se séparent, la fusion les redessine.
+    frame(1600 - 1494);
+    await settle();
+    expect(new Set(fills()).size).toBe(3);
+    expect(wrapper.findAll('.site-preloader__fusion .site-preloader__shape-fill')).toHaveLength(3);
+  });
+
+  it('places du rang après l’atterrissage du 2e saut : les formes sont immobiles au sol', async () => {
+    desktop();
+    const wrapper = await run();
+    const shapes = elements(wrapper, '.site-preloader__shape');
+    const { rest, jump1, jump2 } = PRELOADER_ELASTIC_TIMELINE;
+    const land2 =
+      rest + jump1.crouch + jump1.air + jump1.land + jump2.crouch + jump2.air + jump2.land;
+
+    // De l'atterrissage du 2e saut (2 553 ms) à juste avant l'appel du 3e : centres à 330, 440
+    // et 550 px, formes immobiles.
+    let step = 0;
+    for (const t of [land2, 2600, 2660]) {
+      frame(t - step);
+      step = t;
+      await settle();
+      const centers = shapes.map((shape) => traceCenterX(fillD(shape)));
+      for (const [index, center] of centers.entries()) {
+        expect(
+          Math.abs(center - [330, 440, 550][index]!),
+          `forme ${index} à ${t} ms : ${center}`,
+        ).toBeLessThanOrEqual(0.11);
+      }
+    }
+  });
+
+  it('arrivée : à fadeStart, chaque forme couvre SA cible (ordre du rang et ton), rayon 6 au bureau', async () => {
+    desktop();
+    const wrapper = await run();
+    frame(PRELOADER_ELASTIC_TIMELINE.fadeStart);
+    await settle();
+
+    // Cibles dans l'ordre du rang, avec le ton de la forme qui les vise.
+    const expected = [
+      { tone: 'window', rect: { x: 100, y: 400, width: 300, height: 200 } }, // tuile profile
+      { tone: 'nav', rect: { x: 0, y: 0, width: 1024, height: 50 } }, // .top-bar
+      { tone: 'ai', rect: { x: 600, y: 100, width: 300, height: 200 } }, // tuile ai
+    ];
+    const shapes = elements(wrapper, '.site-preloader__shape');
+    expect(shapes.map(toneOf)).toEqual(expected.map((entry) => entry.tone));
+    for (const [index, shape] of shapes.entries()) {
+      expect(Number(shape.getAttribute('opacity'))).toBe(1);
+      const entry = expected[index]!;
+      expectOnTarget(fillBox(shape), entry.rect, `${entry.tone} (forme ${index})`);
+      // Rayon du coin lu dans le tracé (écart M – bord gauche) : 6 px au bureau sur les tuiles.
+      if (entry.tone !== 'nav') {
+        const gap = cornerGap(fillD(shape));
+        expect(Math.abs(gap - 6), `rayon du coin ${entry.tone} : ${gap}`).toBeLessThanOrEqual(0.11);
+      }
+    }
   });
 
   it('la commande s’efface d’un coup, sans opacité intermédiaire', async () => {
@@ -369,65 +460,69 @@ describe('SitePreloader : trajectoires (bureau)', () => {
     const [hide] = on(wrapper.get('.site-preloader__caption').element);
 
     expect(hide!.frames).toEqual([{ opacity: 0 }, { opacity: 0 }]);
-    expect(hide!.options).toEqual({ delay: 2500, duration: 1400, fill: 'forwards' });
-  });
-
-  it('un filet par forme au plus, de sa couleur, tracé avec le temps réel puis effacé', async () => {
-    desktop();
-    const wrapper = await run();
-    const drawn = () => elements(wrapper, '.site-preloader__dough[opacity="1"]');
-
-    frame(320 + 50);
-    await settle();
-    expect(elements(wrapper, '.site-preloader__dough')).toHaveLength(3);
-    expect(drawn().map((dough) => dough.classList[1])).toEqual(['site-preloader__dough--nav']);
-    const path = () => drawn()[0]!.querySelector('.site-preloader__dough-fill')!.getAttribute('d');
-    const early = path();
-    expect(early).toMatch(/^M.*C.*L.*Z$/);
-    frame(30);
-    await settle();
-    expect(path()).not.toBe(early);
-
-    frame(1350 - 400);
-    await settle();
-    expect(drawn().map((dough) => dough.classList[1])).toEqual([
-      'site-preloader__dough--window',
-      'site-preloader__dough--nav',
-      'site-preloader__dough--ai',
-    ]);
-
-    frame(3000);
-    await settle();
-    expect(drawn()).toEqual([]);
-    expect(rafCallbacks.size).toBe(0);
+    expect(hide!.options).toEqual({ delay: 2875, duration: 1610, fill: 'forwards' });
   });
 });
 
 describe('SitePreloader : autres pages et dispositions', () => {
-  it('mobile : rayon nul à l’arrivée ; une forme sans fenêtre tourne et disparaît', async () => {
+  it('mobile : à l’arrivée, les formes avec cible couvrent les blocs ; celle sans cible a disparu', async () => {
     add('nav', { class: 'bottom-nav' }, [0, 700, 1024, 68]);
     add('main', { class: 'app-shell__main' }, [0, 0, 1024, 700]);
     add('section', { class: 'app-shell__section', id: 'section-profile' }, [0, 0, 1024, 600]);
     add('section', { class: 'app-shell__section', id: 'section-xp' }, [0, 0, 0, 0]);
     const wrapper = await run();
-    const flyers = elements(wrapper, '.site-preloader__square--flying');
-    const rows = elements(wrapper, '.site-preloader__square--row');
+    frame(PRELOADER_ELASTIC_TIMELINE.fadeStart);
+    await settle();
 
-    expect(flyers).toHaveLength(2);
-    expect(at(flyers[0]!, 3900)['borderRadius']).toBe('0px / 0px');
-    const gone = at(rows[0]!, 3900);
-    expect(gone['opacity']).toBe(0);
-    expect(gone['transform']).toContain('rotate(60deg) scale(0, 0)');
+    const shapes = elements(wrapper, '.site-preloader__shape');
+    expect(shapes).toHaveLength(3);
+    const visible = shapes.filter((shape) => Number(shape.getAttribute('opacity')) > 0);
+    const gone = shapes.filter((shape) => Number(shape.getAttribute('opacity')) === 0);
+    expect(visible).toHaveLength(2);
+    expect(gone).toHaveLength(1);
+    // Cibles dans l'ordre du rang, avec le ton de chaque forme visible.
+    const expected = [
+      { tone: 'nav', rect: { x: 0, y: 700, width: 1024, height: 68 } }, // .bottom-nav (vert)
+      { tone: 'window', rect: { x: 0, y: 0, width: 1024, height: 700 } }, // .app-shell__main
+    ];
+    expect(visible.map(toneOf)).toEqual(expected.map((entry) => entry.tone));
+    for (const [index, shape] of visible.entries()) {
+      const entry = expected[index]!;
+      expectOnTarget(fillBox(shape), entry.rect, `${entry.tone} (forme ${index})`);
+      // Rayon 0 en mobile : le premier point M est sur le bord gauche du tracé.
+      expect(
+        Math.abs(cornerGap(fillD(shape))),
+        `rayon du coin ${entry.tone} en mobile`,
+      ).toBeLessThanOrEqual(0.11);
+    }
+    // Forme sans cible : opacité nulle et plus aucune surface (boîte brute du remplissage
+    // presque nulle : 0,4 × 0,7 px, le col du contour étant planché à 0,4 px).
+    const goneBox = traceBox(fillD(gone[0]!));
+    expect(goneBox.width, `largeur restante : ${goneBox.width}`).toBeLessThan(1);
+    expect(goneBox.height, `hauteur restante : ${goneBox.height}`).toBeLessThan(1);
   });
 
   it('prend la fenêtre d’une page annexe et sa barre d’en-tête', async () => {
     add('header', { class: 'annex-layout__header' }, [0, 0, 1024, 60]);
     add('div', { class: 'annex-page__window' }, [100, 80, 800, 600]);
     const wrapper = await run();
-    const flyers = elements(wrapper, '.site-preloader__square--flying');
+    frame(PRELOADER_ELASTIC_TIMELINE.fadeStart);
+    await settle();
 
-    expect(flyers.map((flyer) => flyer.style.height)).toEqual(['60px', '600px']);
-    expect(flyers[1]!.classList.contains('site-preloader__square--window')).toBe(true);
+    const shapes = elements(wrapper, '.site-preloader__shape');
+    // Cibles dans l'ordre du rang, avec le ton de chaque forme.
+    const expected = [
+      { tone: 'nav', rect: { x: 0, y: 0, width: 1024, height: 60 } }, // barre d'en-tête (vert)
+      { tone: 'window', rect: { x: 100, y: 80, width: 800, height: 600 } }, // fenêtre de la page annexe
+    ];
+    expect(shapes.map(toneOf)).toEqual(expected.map((entry) => entry.tone));
+    for (const [index, shape] of shapes.entries()) {
+      expectOnTarget(
+        fillBox(shape),
+        expected[index]!.rect,
+        `${expected[index]!.tone} (forme ${index})`,
+      );
+    }
   });
 
   it('reconnaît l’onglet IA des onglets', async () => {
@@ -435,31 +530,33 @@ describe('SitePreloader : autres pages et dispositions', () => {
     add('section', { class: 'app-shell__section', id: 'section-xp' }, [0, 0, 0, 0]);
     const wrapper = await run();
 
-    expect(
-      elements(wrapper, '.site-preloader__square--row').map((s) => [...s.classList].at(-1)),
-    ).toEqual(['site-preloader__square--ai', 'site-preloader__square--window']);
-    // Sans navigation, le vert n'a pas de cible : seul l'onglet IA, affiché, a un élément de vol.
-    expect(
-      elements(wrapper, '.site-preloader__square--flying').map((s) => [...s.classList].at(-1)),
-    ).toEqual(['site-preloader__square--ai']);
+    const shapes = elements(wrapper, '.site-preloader__shape');
+    expect(shapes.map(toneOf)).toEqual(['ai', 'nav', 'window']);
+    // Sans navigation, le vert n'a pas de cible : seule l'onglet IA, affiché, a une forme à l'arrivée.
+    frame(PRELOADER_ELASTIC_TIMELINE.fadeStart);
+    await settle();
+    const visible = shapes.filter((shape) => Number(shape.getAttribute('opacity')) > 0);
+    expect(visible.map(toneOf)).toEqual(['ai']);
   });
 });
 
 describe('SitePreloader : pastilles néon de la page', () => {
   const pills = () => [add('p', { class: 'status-pill' }), add('span', { class: 'senior-badge' })];
 
-  it('« disponible » s’allume à 3,85 s, « senior » 0,28 s après, sans rien poser sur la racine', async () => {
+  it('« disponible » s’allume à 4 428 ms, « senior » 322 ms après, sans rien poser sur la racine', async () => {
     const [available, senior] = pills();
     const before = document.documentElement.className;
     await run();
 
+    const { neonStart, neonGap, neonDuration } = PRELOADER_ELASTIC_TIMELINE;
+    expect([neonStart, neonGap]).toEqual([4428, 322]);
     for (const [pill, delay] of [
-      [available!, 3850],
-      [senior!, 4130],
+      [available!, neonStart],
+      [senior!, neonStart + neonGap],
     ] as const) {
       const [lit] = on(pill);
       expect(lit!.frames).toEqual(neonFrames());
-      expect(lit!.options).toEqual({ delay, duration: 1300, fill: 'backwards' });
+      expect(lit!.options).toEqual({ delay, duration: neonDuration, fill: 'backwards' });
       expect(lit!.startTime).toBe(100);
     }
     expect(document.documentElement.className).toBe(`${before} ${PRELOADER_CLASS}`.trim());
@@ -522,21 +619,21 @@ describe('SitePreloader : feuille de style', () => {
   const rule = (selector: string): string =>
     new RegExp(`\\n${selector.replaceAll('.', '\\.')} \\{([^}]*)\\}`).exec(component)![1]!;
 
-  it('les carrés sont cachés par défaut, le vert visible et au-dessus d’eux', () => {
-    expect(rule('.site-preloader__square')).toContain('opacity: 0;');
-    expect(rule('.site-preloader__square')).toContain('will-change: transform, opacity');
-    expect(rule('.site-preloader__square--origin')).toContain('opacity: 1;');
-    expect(rule('.site-preloader__square--origin')).toContain('z-index: 1;');
+  it('la surcouche est cachée par défaut, affichée avec la classe ; le cercle d’origine au-dessus', () => {
+    expect(rule('.site-preloader')).toContain('display: none;');
+    expect(rule(':root.preloading .site-preloader')).toContain('display: block;');
+    expect(rule('.site-preloader__origin')).toContain('opacity: 1;');
+    expect(rule('.site-preloader__origin')).toContain('z-index: 6;');
   });
 
-  it('les carrés du rang précèdent le vert dans le DOM', async () => {
+  it('les formes sont dans l’ordre du rang, dans le DOM', async () => {
     desktop();
     const wrapper = await run();
 
-    expect(
-      elements(wrapper, '.site-preloader__square:not(.site-preloader__square--flying)').map(
-        (square) => square.classList.contains('site-preloader__square--origin'),
-      ),
-    ).toEqual([false, false, true]);
+    expect(elements(wrapper, '.site-preloader__shape').map(toneOf)).toEqual([
+      'window',
+      'nav',
+      'ai',
+    ]);
   });
 });

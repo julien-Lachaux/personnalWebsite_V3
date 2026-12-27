@@ -361,8 +361,7 @@ describe('durées et constantes', () => {
   it('jalons croissants, fondu fini avant la fermeture de secours', () => {
     const { intro, land, arrive, fade, end } = PRELOADER_TIMELINE;
     expect([intro, land, arrive, fade, end]).toEqual([1500, 2500, 3330, 3515, 3705]);
-    expect(PRELOADER_ELASTIC_MAX_MS).toBe(4900);
-    expect(PRELOADER_ELASTIC_MAX_MS).toBeLessThan(5000);
+    expect(PRELOADER_ELASTIC_MAX_MS).toBe(5485);
     expect(PRELOADER_ELASTIC_MAX_MS - PRELOADER_ELASTIC_TIMELINE.fadeEnd).toBe(1000);
   });
 

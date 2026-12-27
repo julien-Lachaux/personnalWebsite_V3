@@ -5,24 +5,25 @@ import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
+  JUMP3_HEIGHT,
+  PRELOADER_ELASTIC_TIMELINE,
   choreographyOrigin,
-  doughEnd,
   envolStart,
   hermiteState,
-  landState,
-  neckState,
+  jumpArc,
   neonFrames,
-  shapeDough,
-  shapeFrames,
   shapeState,
   stretchState,
   type Rect,
   type ShapeSpec,
 } from './preloader.js';
+import { blob } from './preloader-morph.js';
 
-// Trajectoire unique de chaque forme du préloader (carte 184) : état en fonction du temps, filet,
-// images clés. Oracle : les images clés des planches, calculées par `gen2.py` (qui fait foi),
-// variante `b`.
+// Trajectoire de l'envol de chaque forme du préloader (carte 188) : état en fonction du temps,
+// depuis le décollage du 3e saut — avant, c'est `blob` qui calcule les deux premiers sauts (testé
+// par `preloader-morph.spec.ts`). Oracle : les images clés des planches, calculées par `gen2.py`
+// (qui fait foi), variante `b`, avec les durées « Avant » : toute la chorégraphie étant ralentie de
+// exactement 15 %, l'instant `t` d'une planche se compare à `t × 1,15`.
 
 /** Racine du monorepo : le bac à sable de Stryker, sous elle, ne copie pas `design/`. */
 function workspaceRoot(from: string): string {
@@ -35,6 +36,11 @@ const DESIGN = join(
 );
 /** Durée (ms) du cycle des planches. */
 const CYCLE = 6200;
+
+/** Décollage du 3e saut dans la table « Avant » (2 320 ms + 30 ms × rang) : avant, `blob` calcule. */
+const TAKEOFF3_AVANT = (index: number): number => 2320 + 30 * index;
+/** Même instant dans la table « Après » (× 1,15). */
+const takeoff3Apres = (index: number): number => TAKEOFF3_AVANT(index) * 1.15;
 
 interface Board {
   readonly file: string;
@@ -127,75 +133,56 @@ const close = (actual: number, expected: number, label: string): void => {
 };
 
 describe.each(BOARDS)('shapeState comparé à gen2.py ($file)', (board) => {
-  it.each(board.shapes.map((_, i) => i))('forme %i : centre, taille, rayon, opacité', (i) => {
-    const spec = specOf(board, i);
-    const frames = keyframesOf(board.file, `el-b${i}`);
-    expect(frames.length).toBeGreaterThan(90);
-    for (const { t, css } of frames) {
-      // Aux bornes de phase, la planche prend la fin de la phase qui s'achève.
-      const state = shapeState(Math.max(t - 0.05, 0), spec);
-      const at = `forme ${i} à ${t.toFixed(0)} ms`;
-      const shrink = /scale\(([\d.]+)\)/.exec(css);
-      // Une forme sans fenêtre porte son rétrécissement à part, arrondi au dixième dans la planche.
-      const scale = shrink === null ? 1 : 1 - Math.max(0, t - envolStart(spec)) / 550;
-      if (shrink !== null) expect(Math.abs(scale - Number(shrink[1])), at).toBeLessThan(0.06);
-      const width = value(css, 'width');
-      const height = value(css, 'height');
-      close(state.x, value(css, 'left') + width / 2, `${at}, x`);
-      close(state.y, value(css, 'top') + height / 2, `${at}, y`);
-      close(state.width, width * scale, `${at}, largeur`);
-      close(state.height, height * scale, `${at}, hauteur`);
-      close(state.radius, value(css, 'border-radius'), `${at}, rayon`);
-      const turn = /rotate\(([-\d.]+)deg\)/.exec(css);
-      close(state.rotation, turn === null ? 0 : Number(turn[1]), `${at}, rotation`);
-      // La planche arrondit l'opacité au dixième.
-      const gap = Math.abs(shapeState(t + 0.05, spec).opacity - value(css, 'opacity'));
-      expect(gap, `${at}, opacité`).toBeLessThan(0.051);
-    }
-  });
-
-  it.each(board.shapes.map((_, i) => i))('forme %i : filet de pâte', (i) => {
-    const spec = specOf(board, i);
-    let drawn = 0;
-    for (const { t, css } of keyframesOf(board.file, `el-nf${i}`)) {
-      const opacity = value(css, 'opacity');
-      if (opacity < 0.1) continue;
-      // À l'instant exact du décollage, la planche reprend la largeur de la fin de l'appel.
-      if ([320, 1300, 2320 + 30 * spec.index].some((takeoff) => Math.abs(t - takeoff) < 1)) {
-        continue;
+  it.each(board.shapes.map((_, i) => i))(
+    'forme %i : centre, taille, rayon, opacité, à partir du décollage du 3e saut',
+    (i) => {
+      const spec = specOf(board, i);
+      const frames = keyframesOf(board.file, `el-b${i}`);
+      expect(frames.length).toBeGreaterThan(90);
+      let compared = 0;
+      for (const { t, css } of frames) {
+        // Durées ralenties de 15 % : l'instant `t` de la planche se compare à `t × 1,15`.
+        const now = t * 1.15;
+        // `shapeState` ne sert plus qu'à partir du décollage du 3e saut ; à la borne exacte, la
+        // planche retient la fin de l'appel au sol, que `blob` calcule maintenant : on commence
+        // juste après.
+        if (now < takeoff3Apres(spec.index) + 0.05) continue;
+        compared++;
+        // Aux bornes de phase, la planche prend la fin de la phase qui s'achève.
+        const state = shapeState(Math.max(now - 0.05, 0), spec);
+        const at = `forme ${i} à ${t.toFixed(0)} ms`;
+        const shrink = /scale\(([\d.]+)\)/.exec(css);
+        // Une forme sans fenêtre porte son rétrécissement à part, arrondi au dixième dans la planche.
+        const scale =
+          shrink === null
+            ? 1
+            : 1 - Math.max(0, now - envolStart(spec)) / PRELOADER_ELASTIC_TIMELINE.vanishMobile;
+        if (shrink !== null) expect(Math.abs(scale - Number(shrink[1])), at).toBeLessThan(0.06);
+        const width = value(css, 'width');
+        const height = value(css, 'height');
+        close(state.x, value(css, 'left') + width / 2, `${at}, x`);
+        close(state.y, value(css, 'top') + height / 2, `${at}, y`);
+        close(state.width, width * scale, `${at}, largeur`);
+        close(state.height, height * scale, `${at}, hauteur`);
+        close(state.radius, value(css, 'border-radius'), `${at}, rayon`);
+        const turn = /rotate\(([-\d.]+)deg\)/.exec(css);
+        close(state.rotation, turn === null ? 0 : Number(turn[1]), `${at}, rotation`);
+        // La planche arrondit l'opacité au dixième.
+        const gap = Math.abs(shapeState(now + 0.05, spec).opacity - value(css, 'opacity'));
+        expect(gap, `${at}, opacité`).toBeLessThan(0.051);
       }
-      drawn++;
-      // La planche ne trace rien à l'instant exact du décollage : juste après.
-      const dough = shapeDough(t + 0.05, spec);
-      const numbers = (d: string): number[] => (d.match(/-?[\d.]+/g) ?? []).map(Number);
-      const expected = numbers(/d:path\("([^"]*)"\)/.exec(css)![1]!);
-      const actual = numbers(dough.fill);
-      expect(actual).toHaveLength(expected.length);
-      actual.forEach((n, k) => close(n, expected[k]!, `filet ${i} à ${t.toFixed(0)} ms, ${k}`));
-      expect(dough.opacity).toBeCloseTo(opacity, 1);
-    }
-    expect(drawn).toBeGreaterThan(10);
-  });
+      expect(compared).toBeGreaterThan(10);
+    },
+  );
 });
 
 describe('shapeState : ce que la recette mesure', () => {
   const hd = BOARDS[0]!;
 
-  it('saut 1 : le vert reste au centre, les autres sont invisibles', () => {
-    for (const t of [0, 300, 600, 1000, 1299]) {
-      expect(shapeState(t, specOf(hd, 0)).x).toBe(960);
-      expect(shapeState(t, specOf(hd, 0)).opacity).toBe(1);
-      expect(shapeState(t, specOf(hd, 1)).opacity).toBe(0);
-    }
-  });
-
-  it('saut 2 : toutes les formes sont visibles dès le décollage', () => {
-    for (const i of hd.shapes.keys()) expect(shapeState(1300, specOf(hd, i)).opacity).toBe(1);
-  });
-
   it('arrivée : exactement le rectangle de la fenêtre, puis immobile', () => {
+    const { flyToWindow, fadeEnd } = PRELOADER_ELASTIC_TIMELINE;
     for (const [i, [, target]] of hd.shapes.entries()) {
-      for (const t of [envolStart(specOf(hd, i)) + 720, 3900]) {
+      for (const t of [envolStart(specOf(hd, i)) + flyToWindow, fadeEnd]) {
         const { x, y, width, height, radius } = shapeState(t, specOf(hd, i));
         expect([x - width / 2, y - height / 2, width, height, radius]).toEqual([
           target!.x,
@@ -213,99 +200,47 @@ describe('shapeState : ce que la recette mesure', () => {
     const start = envolStart(spec);
     const bottom = (t: number): number => shapeState(t, spec).y + shapeState(t, spec).height / 2;
     const before = bottom(start - 0.001) - bottom(start - 1.001);
-    expect(before).toBeCloseTo((-4 * 1.5 * 80 * 0.4) / 480, 2);
+    expect(before).toBeCloseTo(
+      (-4 * JUMP3_HEIGHT * 80 * 0.4) / PRELOADER_ELASTIC_TIMELINE.jump3.air,
+      2,
+    );
   });
 
   it('une forme seule dans son rang saute au plus haut, une cible confondue ne fait pas d’arc', () => {
     const alone: ShapeSpec = { ...specOf(hd, 0), index: 0, count: 1, rowX: 960 };
-    const apex = shapeState(1300 + 310, alone);
-    expect(apex.y + apex.height / 2).toBeCloseTo(560 - 3 * 80, 5);
+    const { rest, jump1, jump2, flyToWindow } = PRELOADER_ELASTIC_TIMELINE;
+    // Le saut 2 est calculé par `blob` : au sommet du vol, le bas du corps est à sol − hauteur.
+    const takeoff2 = rest + jump1.crouch + jump1.air + jump1.land + jump2.crouch;
+    const apex = blob(takeoff2 + jump2.air / 2, alone);
+    expect(apex.body).toBeCloseTo(560 - 3 * 80, 12);
     const from = shapeState(envolStart(alone) - 0.000001, alone);
     const there = { ...alone, target: rect(from.x - 40, from.y - 40, 80, 80) };
-    expect(shapeState(envolStart(alone) + 360, there).x).toBeCloseTo(from.x, 5);
+    expect(shapeState(envolStart(alone) + flyToWindow / 2, there).x).toBeCloseTo(from.x, 5);
   });
 
-  it('envol et filets : bornes de la chorégraphie', () => {
+  it('bornes de la chorégraphie : départ de l’envol, décalé par rang', () => {
     const specs = [...hd.shapes.keys()].map((i) => specOf(hd, i));
-    expect(envolStart(specs[1]!)).toBe(2464);
-    expect(envolStart(specs[0]!)).toBe(2524);
-    expect(doughEnd(specs)).toBe(2614);
-    expect(shapeDough(0, specs[0]!).opacity).toBe(0);
-    expect(shapeDough(1300, specs[1]!).opacity).toBe(1);
-  });
-});
-
-describe('shapeState : bornes et cas hors planches', () => {
-  const hd = BOARDS[0]!;
-
-  it('à l’instant exact d’un décollage ou d’un atterrissage, la phase qui commence l’emporte', () => {
-    const spec = specOf(hd, 0);
-    // Décollages (320, 1300, 2380 ms) et atterrissages (880, 1920 ms) de la forme de place 2.
-    for (const t of [320, 880, 1300, 1920, 2380]) {
-      expect(shapeState(t, spec).height, `${t} ms`).toBeCloseTo(
-        shapeState(t + 0.000001, spec).height,
-        3,
-      );
-    }
-  });
-
-  it('rang réduit : la taille passe du carré central à celle du rang pendant le saut 2', () => {
-    // À mi-vol, à mi-chemin entre 80 et 40 px.
-    const state = shapeState(1300 + 310, { ...specOf(hd, 1), size: 40 });
-    expect(state.width).toBeCloseTo(60 * stretchState(0.5, 1, 1).scaleX, 9);
+    // Table « Après » : 2 464 × 1,15 = 2 833,6 et 2 524 × 1,15 = 2 902,6 ms.
+    expect(envolStart(specs[1]!)).toBe(2833.6);
+    expect(envolStart(specs[0]!)).toBe(2902.6);
   });
 
   it('cible à la même hauteur : envol adouci, pas une chute', () => {
     const spec = specOf(hd, 0);
     const from = shapeState(envolStart(spec), spec);
-    const target = rect(from.x + 360, from.y - 40, 80, 80);
-    expect(target.y + target.height / 2).toBe(from.y);
-    // Au quart de l'envol : 15,625 % des 400 px (courbe adoucie), et non 25 % (linéaire).
-    expect(shapeState(envolStart(spec) + 180, { ...spec, target }).x).toBeCloseTo(from.x + 62.5, 9);
-  });
-
-  it('au contact, le centre descend de la moitié de la hauteur écrasée (16 %)', () => {
-    expect(Number.parseFloat(landState(0, 300).translateY)).toBeCloseTo(16, 9);
-  });
-});
-
-describe('neckState : filet de pâte', () => {
-  const square = 80;
-  const head = { x: 1000, bottom: 400, width: 60 };
-  const foot = { x: 900, ground: 560 };
-
-  it('pas de filet avant le décollage ni après 30 % du vol', () => {
-    for (const q of [-0.01, 0.31]) {
-      expect(neckState(q, head, foot, square)).toEqual({ fill: '', stroke: '', opacity: 0 });
-    }
-  });
-
-  it('au décollage : du sol au bas de la forme, fond fermé et contour réduit aux côtés', () => {
-    const neck = neckState(0, head, foot, square);
-    expect(neck.opacity).toBe(1);
-    expect(neck.fill).toBe(
-      'M987.4 400C952.4 400 929 424 929 480C929 536 899 560 854 560L946 560' +
-        'C961 560 971 536 971 480C971 424 987.6 400 1012.6 400Z',
-    );
-    expect(neck.stroke).toBe(neck.fill.replace('L946', 'M946').slice(0, -1));
-  });
-
-  it('à 20 % du vol : le centre mesure 2 px', () => {
-    const neck = neckState(0.2, head, foot, square);
-    expect(neck.opacity).toBe(1);
-    // Largeur en haut : 42 % de la forme, réduite de 30 %.
-    expect(neck.fill.startsWith('M991.2 400C')).toBe(true);
-    expect(neck.fill).toContain(' 949 480C949 ');
-    expect(neck.fill).toContain(' 951 480C951 ');
-  });
-
-  it('de 20 à 30 % : il casse et se rétracte vers le sol', () => {
-    const neck = neckState(0.25, head, foot, square);
-    expect(neck.opacity).toBeCloseTo(0.5, 10);
-    expect(neck.fill.startsWith('M999.3 480C')).toBe(true);
-    const last = neckState(0.3, head, foot, square);
-    expect(last.opacity).toBeCloseTo(0, 10);
-    expect(last.fill).toMatch(/^M.*Z$/);
+    // 1e-9 px au-dessus pour que `dy < 0` soit net (à égalité exacte, le signe dépend du dernier
+    // bit du calcul flottant) : la cible est à la même hauteur que le départ, et l'arc ajoute
+    // moins de 1e-9 px en x.
+    const target = rect(from.x + 360, from.y - 40 - 1e-9, 80, 80);
+    expect(target.y + target.height / 2).toBeCloseTo(from.y, 8);
+    // Au quart de l'envol : 15,625 % des 400 px (courbe adoucie, 62,5 px), et non 25 % (linéaire,
+    // 100 px).
+    expect(
+      shapeState(envolStart(spec) + PRELOADER_ELASTIC_TIMELINE.flyToWindow / 4, {
+        ...spec,
+        target,
+      }).x,
+    ).toBeCloseTo(from.x + 62.5, 9);
   });
 });
 
@@ -336,99 +271,64 @@ describe('neonFrames : allumage des pastilles', () => {
   });
 });
 
-describe('shapeFrames : images clés d’un élément', () => {
-  const spec = specOf(BOARDS[0]!, 1);
-  const box = rect(100, 200, 420, 979);
-  const start = envolStart(spec);
-  const frames = shapeFrames(spec, { box, from: start, to: 3900, border: 1.5 }, 3900);
-  const at = (offset: number) => frames.filter((frame) => frame['offset'] === offset);
-
-  it('de 0 à 1, dans l’ordre, avec une relève sans fondu', () => {
-    const offsets = frames.map((frame) => frame['offset'] as number);
-    expect(offsets[0]).toBe(0);
-    expect(offsets.at(-1)).toBe(1);
-    expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
-    expect(at(start / 3900).map((frame) => frame['opacity'])).toEqual([0, 1]);
-    expect(frames[0]!['opacity']).toBe(0);
-    expect(frames.at(-1)!['opacity']).toBe(1);
-  });
-
-  it('arrivée : sans déformation, rayon et bordure d’origine', () => {
-    expect(frames.at(-1)).toEqual({
-      offset: 1,
-      transform: `translate(${462 - 310}px, ${558.5 - 689.5}px) rotate(0deg) scale(1, 1)`,
-      borderRadius: '6px / 6px',
-      borderWidth: '1.5px 1.5px',
-      opacity: 1,
-    });
-  });
-
-  it('rayon et bordure divisés par l’échelle, position depuis le centre de la boîte', () => {
-    expect(frames[0]).toEqual({
-      offset: 0,
-      transform: `translate(${960 - 310}px, ${520 - 689.5}px) rotate(0deg) scale(${80 / 420}, ${80 / 979})`,
-      borderRadius: `${40 * (1 / (80 / 420))}px / ${40 * (1 / (80 / 979))}px`,
-      borderWidth: `${1.5 * (1 / (80 / 979))}px ${1.5 * (1 / (80 / 420))}px`,
-      opacity: 0,
-    });
-  });
-
-  it('relève de sortie, sans bordure compensée', () => {
-    const jumps = shapeFrames(spec, { box, from: 0, to: start, border: null }, 3900);
-    const handover = jumps.filter((frame) => frame['offset'] === start / 3900);
-    expect(handover.map((frame) => frame['opacity'])).toEqual([1, 0]);
-    expect(jumps[0]).not.toHaveProperty('borderWidth');
-    expect(jumps.filter((frame) => frame['offset'] === 0)).toHaveLength(1);
-    expect(jumps.at(-1)!['opacity']).toBe(0);
-  });
-
-  it('forme disparue : ni rayon ni bordure infinis', () => {
-    const gone = specOf(BOARDS[1]!, 2);
-    const last = shapeFrames(gone, { box, from: 0, to: 3900, border: 1.5 }, 3900).at(-1)!;
-    expect(last['borderRadius']).toBe('0px / 0px');
-    expect(last['borderWidth']).toBe('0px 0px');
-  });
-});
-
 describe('cible exactement au point de départ : aucun arc, aucune valeur indéfinie', () => {
   it('la forme reste en place', () => {
     const spec = specOf(BOARDS[0]!, 1);
     const still = shapeState(envolStart(spec), spec);
     const target = rect(still.x - 40, still.y - 40, 80, 80);
-    const state = shapeState(envolStart(spec) + 200, { ...spec, target });
+    const state = shapeState(envolStart(spec) + PRELOADER_ELASTIC_TIMELINE.flyToWindow / 4, {
+      ...spec,
+      target,
+    });
 
     expect(state.x).toBeCloseTo(still.x);
     expect(Number.isFinite(state.y)).toBe(true);
   });
 });
 
-describe('avant tout décollage et avant la relève', () => {
-  it('aucun filet pour une forme qui n’a pas décollé', () => {
-    expect(shapeDough(0, specOf(BOARDS[0]!, 1))).toEqual({ fill: '', stroke: '', opacity: 0 });
-  });
+/** Point de départ de l'envol : la forme au sol de `spec` à 30 % du vol de son 3e saut, calculée
+ * avec les mêmes opérations que le module, pour que dx et dy puissent valoir exactement 0. */
+function departureOf(spec: ShapeSpec): { x: number; y: number } {
+  const hop = JUMP3_HEIGHT * spec.size;
+  const height = spec.size * stretchState(0.3, 1, hop).scaleY;
+  const bottom = spec.ground + jumpArc(0.3, 1, hop).translateY;
+  return { x: spec.rowX, y: bottom - height / 2 };
+}
 
-  it('un élément reste caché avant son tour, même si la forme est visible', () => {
-    const spec = specOf(BOARDS[0]!, 0);
-    const box = rect(100, 200, 80, 80);
-    const frames = shapeFrames(spec, { box, from: 1000, to: 3900, border: null }, 3900);
+/** Écart vertical (px) dû à la seule vitesse du saut quand départ et arrivée sont à la même hauteur :
+ * terme `h10` de Hermite, fois la durée de l'envol, fois la vitesse −4·120·0,4/552 (hop = 1,5 × 80). */
+const lift = (u: number): number =>
+  (u ** 3 - 2 * u ** 2 + u) * PRELOADER_ELASTIC_TIMELINE.flyToWindow * (-192 / 552);
 
-    expect(shapeState(500, spec).opacity).toBe(1);
-    expect(frames.find((frame) => frame['offset'] === 500 / 3900)!['opacity']).toBe(0);
+describe('envol : dx et dy exactement nuls', () => {
+  const spec = specOf(BOARDS[0]!, 1);
+  const from = departureOf(spec);
+
+  it.each([0.25, 0.5, 1])(
+    'cible de taille nulle au point de départ, à %s de l’envol : x et y finis, sans arc',
+    (u) => {
+      const target = rect(from.x, from.y, 0, 0);
+      const t = envolStart(spec) + u * PRELOADER_ELASTIC_TIMELINE.flyToWindow;
+      const state = shapeState(t, { ...spec, target });
+      expect(state.x).toBe(from.x);
+      expect(state.y).toBeCloseTo(from.y + lift(u), 9);
+    },
+  );
+
+  it('cible à la même hauteur exacte : x adouci, y porté par la vitesse du saut et l’arc', () => {
+    const target = rect(from.x + 360, from.y, 0, 0);
+    const state = shapeState(envolStart(spec) + PRELOADER_ELASTIC_TIMELINE.flyToWindow / 4, {
+      ...spec,
+      target,
+    });
+    // 15,625 % des 360 px ; arc de 18 % de la distance, au quart de sa demi-sinusoïde.
+    expect(state.x).toBeCloseTo(from.x + 56.25, 9);
+    expect(state.y).toBeCloseTo(from.y + lift(0.25) + 0.18 * 360 * Math.sin(Math.PI / 4), 9);
   });
 });
 
 describe('hermiteState : valeurs à mi-course', () => {
   it('départ, arrivée et les deux vitesses pèsent chacun leur poids', () => {
     expect(hermiteState(50, 100, 10, 50, 1, 2)).toEqual({ x: 20, y: 17.5 });
-  });
-});
-
-describe('shapeFrames : rien après la fin de l’animation', () => {
-  it('un tour demandé au-delà de la durée ne donne pas d’image hors bornes', () => {
-    const box = rect(100, 200, 80, 80);
-    const layer = { box, from: 0, to: 5000, border: null };
-    const offsets = shapeFrames(specOf(BOARDS[0]!, 0), layer, 3900).map((frame) => frame['offset']);
-
-    expect(Math.max(...(offsets as number[]))).toBe(1);
   });
 });

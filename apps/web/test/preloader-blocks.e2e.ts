@@ -2,13 +2,17 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { storePreferences, tabsMode } from './support/e2e.js';
 
-// Lot 156 : en disposition mobile (onglets), quatre blocs de la page d'accueil reçoivent un cube de
+// Lot 156 : en disposition mobile (onglets), quatre blocs de la page d'accueil reçoivent une forme de
 // l'envol — barre de titre (.mobile-header), section ouverte (.app-shell__main), barre d'actions
-// (.action-bar), navigation (.bottom-nav) — posés exactement dessus à l'arrivée ; les deux autres
-// cubes disparaissent. Méthode de preloader-mobile.e2e.ts : une seule évaluation, animations
-// arrêtées aux instants clés, `navigator.webdriver` à faux.
+// (.action-bar), navigation (.bottom-nav) — posée exactement dessus à l'arrivée ; les deux autres
+// formes disparaissent. Méthode de preloader-morph.e2e.ts : horloge simulée, une seule évaluation,
+// boîte du remplissage élargie de 1,5 px.
 
 const CLASS = 'preloading';
+/** Vol du 2e saut, 1 600 ms. */
+const SPLIT = 1600;
+/** `PRELOADER_ELASTIC_TIMELINE.fadeStart` (carte 188, table « Après »), figé ici comme dans les autres parcours. */
+const FADE_START = 3864;
 
 /** Les quatre blocs relevés dans la page, de haut en bas. */
 const BLOCKS = ['.mobile-header', '.app-shell__main', '.action-bar', '.bottom-nav'] as const;
@@ -30,71 +34,88 @@ interface Flyer {
 interface Measured {
   readonly blocks: Box[];
   readonly atStart: {
-    readonly squares: number;
+    readonly shapes: number;
     readonly opacities: number[];
-    readonly flyers: number;
   };
   readonly flyers: Flyer[];
-  readonly rowsOpacity: number[];
+  readonly hidden: number;
 }
 
-/** Charge `path`, puis mesure en une seule évaluation : blocs, rang à 1 600 ms, envol à 3 900 ms. */
+declare global {
+  interface Window {
+    __setTime?: (ms: number) => void;
+  }
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    // Le script de tête saute le préloader dans un navigateur piloté (`navigator.webdriver`).
+    Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
+    // Horloge simulée : `currentTime` réglable, 0 au chargement (origine de la chorégraphie = 0).
+    let time = 0;
+    Object.defineProperty(document, 'timeline', {
+      configurable: true,
+      get: () => ({ currentTime: time }),
+    });
+    window.__setTime = (ms: number) => {
+      time = ms;
+    };
+  });
+});
+
+/** Charge `path`, puis mesure en une seule évaluation : blocs, rang à 1 600 ms, formes à fadeStart. */
 async function measure(page: Page, path: string): Promise<Measured> {
   await page.goto(path);
   await page.waitForFunction(() =>
-    document.querySelector('.site-preloader__square--flying')?.getAnimations().at(0),
+    document.querySelector('.site-preloader__shape .site-preloader__shape-fill')?.getAttribute('d'),
   );
   // Une seule évaluation : la page ne peut pas fermer la surcouche entre deux mesures.
   return page.evaluate(
-    (selectors) => {
-      const animations = document
-        .getAnimations()
-        .filter((animation) => !(animation instanceof CSSAnimation));
-      const seek = (time: number): void => {
-        for (const animation of animations) {
-          animation.pause();
-          animation.currentTime = time;
-        }
+    async ([selectors, split, fadeStart]) => {
+      const seek = async (t: number): Promise<void> => {
+        window.__setTime!(t);
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       };
       const boxOf = (element: Element): Box => {
         const { x, y, width, height } = element.getBoundingClientRect();
         return { x, y, width, height };
       };
+      /** Boîte du remplissage d'une forme, élargie de 1,5 px : couvre la cible à l'arrivée. */
+      const traceBox = (svg: Element): Box => {
+        const path = svg.querySelector<SVGGraphicsElement>('.site-preloader__shape-fill');
+        if (path === null) throw new Error('forme sans tracé de remplissage');
+        const box = path.getBBox();
+        return { x: box.x - 1.5, y: box.y - 1.5, width: box.width + 3, height: box.height + 3 };
+      };
+      const opacityOf = (svg: Element): number => Number(svg.getAttribute('opacity') ?? '1');
       const blocks = selectors.map((selector) => {
         const element = document.querySelector(selector);
         if (element === null) throw new Error(`bloc absent de la page : ${selector}`);
         return boxOf(element);
       });
-      seek(1600);
-      const squares = [
-        ...document.querySelectorAll(
-          '.site-preloader__square--row, .site-preloader__square--origin',
-        ),
-      ];
+      await seek(split);
+      const shapes = [...document.querySelectorAll('.site-preloader__shape')];
       const atStart = {
-        squares: squares.length,
-        opacities: squares.map((element) => Number(getComputedStyle(element).opacity)),
-        flyers: document.querySelectorAll('.site-preloader__square--flying').length,
+        shapes: shapes.length,
+        opacities: shapes.map(opacityOf),
       };
-      seek(3900);
-      const flyers = [
-        ...document.querySelectorAll<HTMLElement>('.site-preloader__square--flying'),
-      ].map((element) => ({
-        rect: boxOf(element),
-        layer: [...element.classList].find((cls) => cls.includes('--layer-')) ?? null,
-        z: getComputedStyle(element).zIndex,
-        opacity: Number(getComputedStyle(element).opacity),
-      }));
-      const rowsOpacity = [
-        ...document.querySelectorAll<HTMLElement>('.site-preloader__square--row'),
-      ].map((element) => Number(getComputedStyle(element).opacity));
-      return { blocks, atStart, flyers, rowsOpacity };
+      await seek(fadeStart);
+      const flyers = shapes
+        .filter((svg) => opacityOf(svg) > 0)
+        .map((svg) => ({
+          rect: traceBox(svg),
+          layer: [...svg.classList].find((cls) => cls.includes('--layer-')) ?? null,
+          z: getComputedStyle(svg).zIndex,
+          opacity: opacityOf(svg),
+        }));
+      const hidden = shapes.filter((svg) => opacityOf(svg) === 0).length;
+      return { blocks, atStart, flyers, hidden };
     },
-    [...BLOCKS],
+    [[...BLOCKS], SPLIT, FADE_START] as [string[], number, number],
   );
 }
 
-/** Les quatre éléments de vol triés par y sont posés sur les quatre blocs triés par y (< 1 px). */
+/** Les quatre formes avec cible triées par y sont posées sur les quatre blocs triés par y (< 1 px). */
 function expectFlyersOnBlocks(measured: Measured, label: string): void {
   const blocks = [...measured.blocks].sort((a, b) => a.y - b.y);
   const flyers = [...measured.flyers].sort((a, b) => a.rect.y - b.rect.y);
@@ -108,15 +129,8 @@ function expectFlyersOnBlocks(measured: Measured, label: string): void {
   }
 }
 
-test.beforeEach(async ({ page }) => {
-  // Le script de tête saute le préloader dans un navigateur piloté (`navigator.webdriver`).
-  await page.addInitScript(() => {
-    Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
-  });
-});
-
 for (const path of ['/', '/en']) {
-  test(`${path} : quatre éléments de vol posés sur les quatre blocs, qui se suivent sans trou ni chevauchement`, async ({
+  test(`${path} : quatre formes posées sur les quatre blocs, qui se suivent sans trou ni chevauchement`, async ({
     page,
   }) => {
     if (!tabsMode(page)) return;
@@ -125,7 +139,7 @@ for (const path of ['/', '/en']) {
     // D'abord que tout existe.
     expect(measured.blocks).toHaveLength(4);
     expect(measured.flyers).toHaveLength(4);
-    expect(measured.atStart.squares).toBe(6);
+    expect(measured.atStart.shapes).toBe(6);
 
     // Les blocs se suivent sans trou ni chevauchement.
     const blocks = [...measured.blocks].sort((a, b) => a.y - b.y);
@@ -137,26 +151,24 @@ for (const path of ['/', '/en']) {
       ).toBeLessThan(1);
     }
 
-    // Chaque élément de vol est posé sur son bloc, visible à l'arrivée.
+    // Chaque forme avec cible est posée sur son bloc, visible à l'arrivée.
     expectFlyersOnBlocks(measured, path);
     for (const flyer of measured.flyers) expect(flyer.opacity).toBe(1);
 
-    // Six cubes au départ (1 600 ms), dont deux sans élément de vol, invisibles à 3 900 ms.
+    // Six formes au départ (1 600 ms), toutes visibles, dont deux sans cible, invisibles à fadeStart.
     expect(measured.atStart.opacities).toEqual([1, 1, 1, 1, 1, 1]);
-    expect(measured.atStart.flyers).toBe(4);
-    expect(measured.atStart.squares - measured.flyers.length).toBe(2);
-    expect(measured.rowsOpacity).toHaveLength(5);
-    expect(measured.rowsOpacity.every((opacity) => opacity === 0)).toBe(true);
+    expect(measured.atStart.shapes - measured.flyers.length).toBe(2);
+    expect(measured.hidden).toBe(2);
 
     // Superposition réelle : le vert devant les barres, les barres devant la section.
     const zOf = (layer: string): number[] =>
       measured.flyers.filter((flyer) => flyer.layer === layer).map((flyer) => Number(flyer.z));
-    const front = zOf('site-preloader__square--layer-front');
-    const bars = zOf('site-preloader__square--layer-bar');
-    const back = zOf('site-preloader__square--layer-back');
-    expect(front, 'un cube front').toHaveLength(1);
-    expect(bars, 'deux cubes bar').toHaveLength(2);
-    expect(back, 'un cube back').toHaveLength(1);
+    const front = zOf('site-preloader__shape--layer-front');
+    const bars = zOf('site-preloader__shape--layer-bar');
+    const back = zOf('site-preloader__shape--layer-back');
+    expect(front, 'une forme front').toHaveLength(1);
+    expect(bars, 'deux formes bar').toHaveLength(2);
+    expect(back, 'une forme back').toHaveLength(1);
     for (const bar of bars) {
       expect(front[0]!, 'front au-dessus de bar').toBeGreaterThan(bar);
       expect(bar, 'bar au-dessus de back').toBeGreaterThan(back[0]!);
@@ -168,7 +180,7 @@ test.describe('412 × 839', () => {
   test.use({ viewport: { width: 412, height: 839 } });
 
   for (const theme of ['sombre', 'clair'] as const) {
-    test(`thème ${theme} : les quatre blocs reçoivent leur cube à l’arrivée`, async ({ page }) => {
+    test(`thème ${theme} : les quatre blocs reçoivent leur forme à l’arrivée`, async ({ page }) => {
       if (!tabsMode(page)) return;
       await storePreferences(page, { theme });
       const measured = await measure(page, '/');
@@ -218,7 +230,7 @@ for (const path of ['/', '/en']) {
   test(`${path} : surcouche aria-hidden, aucun élément focalisable`, async ({ page }) => {
     if (!tabsMode(page)) return;
     await page.goto(path);
-    await page.waitForFunction(() => document.querySelector('.site-preloader__square--flying'));
+    await page.waitForFunction(() => document.querySelector('.site-preloader__shape'));
 
     const state = await page.evaluate(() => ({
       ariaHidden: document.querySelector('.site-preloader')?.getAttribute('aria-hidden') ?? null,

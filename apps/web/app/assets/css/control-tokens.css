@@ -84,10 +84,13 @@
   --contact-lift-sh-ia: 0 7px 0 #8f4f00;
   --dur-contact-hover: 0.28s;
   --ease-contact: cubic-bezier(0.34, 1.56, 0.64, 1);
-  /* Préloader (D83) : vert opaque du carré et de son filet, hors thème clair (qui prend `--sen-bg`),
-     et halo du filet. */
+  /* Préloader (D83, carte 188) : vert opaque et halo, hors thème clair (qui prend `--sen-bg`).
+     Les couleurs d'ombre SVG sont séparées des jetons `--shadow` et `--ia-sh`, qui portent aussi
+     leur géométrie CSS. */
   --preloader-nav-fill: #152c2d;
   --preloader-nav-glow: 0 0 6px var(--neon-glow);
+  --preloader-window-shadow-color: #215d4b;
+  --preloader-ai-shadow-color: #8f4f00;
 }
 
 :root[data-theme='sombre'] {
@@ -98,6 +101,7 @@
   --contact-control: rgba(189, 176, 242, 0.55);
   --contact-control-ia: rgba(255, 165, 82, 0.55);
   --contact-lift-sh-ia: 0 7px 0 #734b27;
+  --preloader-ai-shadow-color: #734b27;
   --line-control: #66798a;
   --file-bar: #2d2750;
   --file-line: rgba(189, 176, 242, 0.45);
@@ -125,6 +129,7 @@
     --contact-control: rgba(189, 176, 242, 0.55);
     --contact-control-ia: rgba(255, 165, 82, 0.55);
     --contact-lift-sh-ia: 0 7px 0 #734b27;
+    --preloader-ai-shadow-color: #734b27;
     --line-control: #66798a;
     --file-bar: #2d2750;
     --file-line: rgba(189, 176, 242, 0.45);
