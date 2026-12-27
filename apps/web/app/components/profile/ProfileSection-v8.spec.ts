@@ -73,13 +73,13 @@ describe('ProfileSection v8 (V8-1, V8-4)', () => {
     expect(wrapper.find('.profile__mission').exists()).toBe(false);
   });
 
-  it('en mosaïque : intro et encadré, sans parcours, sans stack ni bouton à leur place (D85)', async () => {
-    const wrapper = await mountSuspended(ProfileSection, { props: { ...props, expanded: false } });
+  it('D93 : toujours le contenu complet (parcours, stack), sans prop `expanded`', async () => {
+    const wrapper = await mountSuspended(ProfileSection, { props });
 
     expect(wrapper.find('.situation').exists()).toBe(true);
-    expect(wrapper.find('.profile__background').exists()).toBe(false);
-    expect(wrapper.find('.profile-stack').exists()).toBe(false);
-    // Seuls les liens de réseaux sont des contrôles : aucun bouton dans la tuile.
+    expect(wrapper.findAll('.profile__background')).toHaveLength(props.background.length);
+    expect(wrapper.find('.profile-stack').exists()).toBe(true);
+    // Seuls les liens de réseaux sont des contrôles : aucun bouton dans la section.
     expect(wrapper.findAll('button')).toHaveLength(0);
   });
 
@@ -89,7 +89,7 @@ describe('ProfileSection v8 (V8-1, V8-4)', () => {
   ])('%s : le libellé de l’ancien bouton n’apparaît nulle part (D85)', async (route, label) => {
     const wrapper = await mountSuspended(ProfileSection, {
       route,
-      props: { ...props, expanded: false },
+      props,
     });
 
     expect(wrapper.text()).not.toContain(label);

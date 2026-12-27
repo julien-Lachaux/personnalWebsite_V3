@@ -90,13 +90,17 @@ const CASES = [
     opacity: 'calc(var(--glow-halo) * 0.35)',
   },
   {
-    name: 'bouton « Explorer ma méthode IA »',
-    file: 'components/ai/AiTile.vue',
-    host: '.ai-tile__button',
+    // D93 : le bouton néon « Explorer » est celui de l'aperçu IA (AiPreview), AiTile étant supprimé.
+    name: 'bouton « Explorer ma méthode IA » de l’aperçu',
+    file: 'components/ai/AiPreview.vue',
+    host: '.ai-preview__button',
     color: '--ia',
     spot: '--glow-spot-ia',
-    animation: /^ai-tile-glow var\(--dur-glow-ia\) linear infinite var\(--delay-glow-ia\)$/,
+    animation: /^ai-preview-glow var\(--dur-glow-ia\) linear infinite var\(--delay-glow-ia\)$/,
     spill: '0px',
+    // AiPreview écrit le débord nul du halo sans « + 0px ».
+    haloInset: 'calc(-1 * var(--border-width))',
+    haloPadding: 'var(--border-width)',
     blur: 'blur(2px)',
     opacity: 'calc(var(--glow-halo) * 0.25)',
   },
@@ -144,10 +148,14 @@ describe.each(CASES)('lueur tournante : $name', (glow) => {
   });
 
   it('halo : sous le texte, débord, flou et opacité de la pastille', () => {
-    expect(rules.get(`|${glow.host}::after`)).toEqual({
+    // Le halo partage le bloc de l’arc (`::before, ::after`) pour le positionnement, et précise `::after`.
+    const halo = { ...rules.get(pair), ...rules.get(`|${glow.host}::after`) };
+    expect(halo).toMatchObject({
       'z-index': '-1',
-      inset: `calc(-1 * (var(--border-width) + ${glow.spill}))`,
-      padding: `calc(var(--border-width) + ${glow.spill})`,
+      inset:
+        'haloInset' in glow ? glow.haloInset : `calc(-1 * (var(--border-width) + ${glow.spill}))`,
+      padding:
+        'haloPadding' in glow ? glow.haloPadding : `calc(var(--border-width) + ${glow.spill})`,
       filter: glow.blur,
       opacity: glow.opacity,
     });
@@ -163,11 +171,17 @@ describe.each(CASES)('lueur tournante : $name', (glow) => {
   });
 
   it('« Réduire les animations » et prefers-reduced-motion arrêtent l’arc et le halo', () => {
-    const reduit = `:root[data-motion=reduit]${glow.host}`;
-    expect(rules.get(`|${reduit}::before,${reduit}::after`)).toEqual({ animation: 'none' });
-    const system = `:root:not([data-motion=normal])${glow.host}`;
-    expect(
-      rules.get(`(prefers-reduced-motion: reduce)|${system}::before,${system}::after`),
-    ).toEqual({ animation: 'none' });
+    // Les règles de réduction peuvent grouper plusieurs sélecteurs : on les retrouve par filtrage.
+    for (const source of ['data-motion=reduit', 'prefers-reduced-motion']) {
+      for (const pseudo of ['::before', '::after']) {
+        const stop = [...rules.entries()].find(
+          ([key, block]) =>
+            key.includes(source) &&
+            key.includes(`${glow.host}${pseudo}`) &&
+            block['animation'] === 'none',
+        );
+        expect(stop, `${source} arrête ${pseudo}`).toBeDefined();
+      }
+    }
   });
 });

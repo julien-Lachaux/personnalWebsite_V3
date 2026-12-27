@@ -2,13 +2,17 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.js';
 
-// D89 : dans la fiche contact.sh, « Copier », « Copié » et « Ouvrir » ne prennent aucune place : la
-// valeur garde sa largeur et ses lignes, la ligne sa hauteur, et le mot ne recouvre rien.
+// D93 : dans la fiche contact.sh, plus aucun mot « Ouvrir » (même sur LinkedIn) : l'icône seule sur les
+// trois lignes, au repos, au survol et au focus. D92 : après une copie sur e-mail et téléphone, l'icône
+// cochée en couleur d'accent, sans rien déplacer. D89 : rien ne bouge dans aucun état : la valeur garde
+// sa largeur et ses lignes, la ligne sa hauteur.
 
 const PAGES = [
-  { path: '/', button: 'Lancer l’entretien', done: 'Copié' },
-  { path: '/en', button: 'Start the interview', done: 'Copied' },
+  { path: '/', button: 'Me contacter', words: /Copié|Copier/ },
+  { path: '/en', button: 'Contact me', words: /Copied|Copy/ },
 ] as const;
+/** Coche de la copie. */
+const CHECK = 'M5 12.5l4.5 4.5L19 7.5';
 const SIZES = [
   [320, 700],
   [360, 780],
@@ -42,10 +46,13 @@ async function measure(row: Locator) {
       return [...range.getClientRects()];
     };
     const value = part('.contact__value');
-    const word = part('.contact__word');
+    // D93 : absent des trois lignes, dans tous les états.
+    const word = element.querySelector<HTMLElement>('.contact__word');
     const shown =
-      getComputedStyle(word).display !== 'none' && getComputedStyle(word).opacity !== '0';
-    const box = word.getBoundingClientRect();
+      word !== null &&
+      getComputedStyle(word).display !== 'none' &&
+      getComputedStyle(word).opacity !== '0';
+    const box = (word ?? element).getBoundingClientRect();
     const others = {
       label: textRects('.contact__label'),
       value: textRects('.contact__value'),
@@ -66,6 +73,11 @@ async function measure(row: Locator) {
     const frame = element.getBoundingClientRect();
     return {
       sizes: [value.offsetWidth, value.offsetHeight, element.offsetWidth, element.offsetHeight],
+      word: word !== null,
+      text: element.textContent ?? '',
+      icons: [...element.querySelectorAll('.contact__hint path')].map((path) =>
+        path.getAttribute('d'),
+      ),
       shown,
       covered: shown ? covered : [],
       inside: !shown || (box.right <= frame.right && box.top >= frame.top),
@@ -78,7 +90,7 @@ for (const [width, height] of SIZES) {
     test.describe(`${width} px, ${touch ? 'tactile' : 'souris'}`, () => {
       test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
 
-      for (const { path, button, done } of PAGES) {
+      for (const { path, button, words } of PAGES) {
         test(`${path} : survol, focus et copie ne déplacent rien`, async ({ page }) => {
           await openCard(page, path, button);
           for (const channel of ['linkedin', 'email', 'phone']) {
@@ -93,12 +105,33 @@ for (const [width, height] of SIZES) {
             }
             if (channel !== 'linkedin') {
               await row.click();
-              await expect(row.locator('.contact__word')).toHaveText(done);
+              const check = row.locator(`.contact__hint path[d="${CHECK}"]`);
+              await expect(check).toBeAttached();
+              // Le focus (et le survol à la souris) restent sur la ligne.
               const copied = await measure(row);
-              expect(copied.shown, channel).toBe(true);
+              expect(copied.icons, channel).toEqual([CHECK]);
               states.push(copied);
+              const accent = await row.evaluate((element) => {
+                const probe = element.appendChild(document.createElement('span'));
+                probe.style.color = 'var(--accent)';
+                const { color } = getComputedStyle(probe);
+                probe.remove();
+                return color;
+              });
+              await expect(row.locator('.contact__hint svg')).toHaveCSS('stroke', accent);
+              const status = page.getByRole('dialog').getByRole('status');
+              await expect(status).not.toHaveText('');
+              // Deux secondes plus tard, retour au repos.
+              await expect(check).toHaveCount(0, { timeout: 4000 });
+              await expect(status).toHaveText('');
+              const back = await measure(row);
+              expect(back.icons, channel).toEqual(rest.icons);
+              states.push(back);
             }
             for (const state of states) {
+              // D93 : aucun mot « Ouvrir » nulle part, l'icône seule.
+              expect(state.word, channel).toBe(false);
+              expect(state.text, channel).not.toMatch(words);
               expect(state.sizes, channel).toEqual(rest.sizes);
               expect(state.covered, channel).toEqual([]);
               expect(state.inside, channel).toBe(true);

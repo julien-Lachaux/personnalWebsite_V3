@@ -63,9 +63,10 @@ interface RunOptions {
   matchMediaThrows?: boolean;
 }
 
-/** Exécute le script dans un contexte neuf ; rend les attributs de la racine et les clés lues. */
+/** Exécute le script dans un contexte neuf ; rend les attributs de la racine, `data-js`, et les clés lues. */
 function run({ storage, system, matchMediaThrows = false }: RunOptions): {
   attributes: Record<string, string | null>;
+  js: string | null;
   keys: string[];
 } {
   const root = new FakeRoot();
@@ -97,7 +98,7 @@ function run({ storage, system, matchMediaThrows = false }: RunOptions): {
     };
   }
   runInNewContext(themeScript(), sandbox);
-  return { attributes: root.snapshot(), keys };
+  return { attributes: root.snapshot(), js: root.attributes.get('data-js') ?? null, keys };
 }
 
 /** Ce que pose le montage (`usePreferencesSync`) pour le même stockage et le même système. */
@@ -241,6 +242,18 @@ describe('script de thème (D5)', () => {
     });
 
     expect(attributes).toEqual(Object.fromEntries(ATTRIBUTES.map((name) => [name, 'perime'])));
+  });
+
+  it('pose data-js en premier : même si matchMedia ou localStorage lève ensuite, le repli sans-JavaScript (:root:not([data-js])) ne s’active pas', () => {
+    const cases: RunOptions[] = [
+      { storage: { kind: 'value', raw: null }, system: SYSTEMS[0]!, matchMediaThrows: true },
+      { storage: { kind: 'getItem-throws' }, system: SYSTEMS[0]! },
+      { storage: { kind: 'localStorage-throws' }, system: SYSTEMS[0]! },
+      { storage: STORAGE_CASES['document complet, tout activé']!, system: SYSTEMS[3]! },
+    ];
+    for (const options of cases) {
+      expect(run(options).js, JSON.stringify(options.storage)).toBe('');
+    }
   });
 
   it('ne lève pas sans document', () => {

@@ -6,10 +6,11 @@ import { h, nextTick } from 'vue';
 import type { TileId } from '../../domain/layout-types.js';
 import TileGrid from './TileGrid.vue';
 
-// Aperçus limités de la colonne latérale (lot 136, D76, SPEC v8 § V8-5) : une tuile latérale dont le
-// slot `<tuile>-preview` est fourni montre ce bloc (`data-preview`) ; son contenu reste monté (masqué en
-// CSS). Sans ce slot, hors colonne latérale ou en mosaïque, rien ne change. Zone simulée de
-// 1280 × 788 px (le DOM de test ne calcule aucune mise en page).
+// Aperçus limités de la colonne latérale (lot 136, D76, SPEC v8 § V8-5, D93) : une tuile latérale dont
+// le slot `<tuile>-preview` est fourni montre ce bloc (`data-preview`) ; son contenu reste monté (masqué en
+// CSS). Sans ce slot ou hors colonne latérale (tuile poussée, pas de colonne), rien ne change. Au départ
+// la section ouverte est le Profil (D93). Zone simulée de 1280 × 788 px (le DOM de test ne calcule
+// aucune mise en page).
 
 const TILES = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 /** Tuiles qui fournissent un aperçu, sauf dans le test qui en prive une. */
@@ -55,7 +56,7 @@ afterEach(() => {
 });
 
 async function mountGrid(
-  expanded: TileId | null,
+  expanded: TileId = 'profile',
   previewed: readonly TileId[] = PREVIEWED,
 ): Promise<VueWrapper> {
   const wrapper = await mountSuspended(TileGrid, {
@@ -80,9 +81,15 @@ function sideTiles(wrapper: VueWrapper): TileId[] {
 }
 
 describe('TileGrid : aperçus limités de la colonne latérale (D76)', () => {
-  it('mosaïque : aucun aperçu, chaque tuile montre son contenu', async () => {
-    const wrapper = await mountGrid(null);
+  it('pas de colonne latérale (1024 px) : aucune tuile latérale, aucun aperçu, chaque tuile montre son contenu', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('tile-grid') ? 1024 : 0;
+    });
+    const wrapper = await mountGrid('profile');
 
+    expect(wrapper.findAll('.tile-grid__tile--side')).toHaveLength(0);
     expect(wrapper.findAll('[data-preview]')).toHaveLength(0);
     expect(wrapper.findAll('.tile-grid__tile--preview')).toHaveLength(0);
     for (const id of TILES) expect(wrapper.find(`.corps-${id}`).exists()).toBe(true);
@@ -122,13 +129,17 @@ describe('TileGrid : aperçus limités de la colonne latérale (D76)', () => {
     );
   });
 
-  it('l’aperçu disparaît quand la tuile revient en mosaïque', async () => {
+  it('quand XP s’ouvre, c’est XP qui perd son aperçu et le Profil (devenu latéral) qui en gagne un', async () => {
     const wrapper = await mountGrid('profile');
-    expect(wrapper.findAll('[data-preview]').length).toBeGreaterThan(0);
+    // Profil ouvert : XP a un aperçu.
+    expect(wrapper.find('[data-tile="experience"] [data-preview]').exists()).toBe(true);
+    expect(wrapper.find('[data-tile="profile"] [data-preview]').exists()).toBe(false);
 
-    await wrapper.setProps({ expanded: null });
+    await wrapper.setProps({ expanded: 'experience' });
     await nextTick();
 
-    expect(wrapper.findAll('[data-preview]')).toHaveLength(0);
+    // XP ouverte : plus d'aperçu pour elle ; le Profil, latéral, en gagne un.
+    expect(wrapper.find('[data-tile="experience"] [data-preview]').exists()).toBe(false);
+    expect(wrapper.find('[data-tile="profile"] [data-preview]').exists()).toBe(true);
   });
 });

@@ -156,12 +156,14 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
         // h1 toujours présent pour les lecteurs d'écran, masqué visuellement hors du Profil.
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(locale.heading);
       } else {
+        // D93 : cinq onglets (Profil en premier), le Profil est l'onglet courant à l'arrivée.
         const tabs = page.locator('.top-bar__nav button');
+        await expect(tabs).toHaveCount(5);
         await expect(tabs.nth(0)).toHaveAttribute('aria-current', 'true');
         await tabs.nth(2).focus();
         await page.keyboard.press('Enter');
         await expect(tabs.nth(2)).toHaveAttribute('aria-current', 'true');
-        await expect(page.locator('#section-experience')).toBeFocused();
+        await expect(page.locator('#section-projects')).toBeFocused();
       }
     });
 
@@ -172,8 +174,8 @@ for (const code of Object.keys(LOCALES) as LocaleCode[]) {
       const tabs = tabsMode(page)
         ? page.getByRole('navigation', { name: 'Sections' }).getByRole('button')
         : page.locator('.top-bar__nav button');
-      // La barre du haut commence par « vue d'ensemble » : décalage d'un cran.
-      const offset = tabsMode(page) ? 0 : 1;
+      // D93 : la barre du haut n'a que les cinq onglets de section (plus de « Vue d'ensemble »).
+      const offset = 0;
       /** Couleur calculée d'un token, lue sur un témoin. */
       const token = (name: string): Promise<string> =>
         page.evaluate((variable) => {

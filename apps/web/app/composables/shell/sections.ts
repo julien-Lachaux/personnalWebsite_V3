@@ -32,20 +32,8 @@ export function sectionFile(id: SectionId, locale: string): string {
   return SECTION_FILES[id][locale as Locale];
 }
 
-/**
- * Ce que la coquille passe au slot de chaque section (`AppShell`, `TileGrid`) : la section choisit sa
- * version courte (tuile de la mosaïque) ou complète (tuile agrandie, onglet).
- */
+/** Ce que la coquille passe au slot de chaque section (`AppShell`) : contenu toujours complet (D93). */
 export interface SectionSlotProps {
-  /** Tuile agrandie (bureau) ou onglet (mobile, tablette) : version complète. */
-  readonly expanded: boolean;
-  /** Tuile dans la colonne latérale (une autre est agrandie). */
-  readonly side: boolean;
-  /**
-   * Coquille pas encore montée (page générée, D49) : la largeur est inconnue ; une section dont la tuile
-   * et l'onglet diffèrent rend les deux formes et laisse sa CSS choisir.
-   */
-  readonly premount: boolean;
-  /** Ouvre la section : agrandit sa tuile (bureau) ou active son onglet (mobile, tablette). */
+  /** Ouvre la section : l'ouvre au bureau ou active son onglet (mobile, tablette), avec le focus. */
   readonly open: () => void;
 }

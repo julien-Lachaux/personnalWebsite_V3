@@ -1,4 +1,4 @@
-// Ouverture de la fiche `contact.sh` (D87) : le bouton « Lancer l'entretien » reste un lien `mailto:`
+// Ouverture de la fiche `contact.sh` (D87) : le bouton « Me contacter » reste un lien `mailto:`
 // (repli sans JavaScript) ; une fois la page montée, un clic ou Entrée ouvre la fiche à la place.
 // L'état est le bouton qui l'a ouverte (`null` : fiche fermée), pour lui rendre le focus.
 // La fiche est hors du JavaScript initial (budget D50) : chargée à la demande, et d'avance au survol, au

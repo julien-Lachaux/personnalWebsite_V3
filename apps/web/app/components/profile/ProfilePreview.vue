@@ -3,7 +3,7 @@
 // pastille « senior » sur une ligne centrée (36 px), puis les accroches en `--violet` sur une ligne. Tout
 // vient de la vue (`ProfileView`, `StatusView.availability`) : le titre « Ingénieur en IA » et le
 // sous-titre des planches v8 viendront des données (D75), rien n'est écrit ici. Aucun lien : la tuile
-// s'agrandit par le bouton de sa barre de titre.
+// s'ouvre par le bouton de sa barre de titre (D93).
 import { computed } from 'vue';
 
 import { type ProfileView } from '../../data/cv-view.js';
@@ -85,5 +85,21 @@ const subtitle = computed(() => props.profile.taglines.join(TAGLINE_SEPARATOR));
   font-weight: var(--font-weight-medium);
   letter-spacing: -0.01em;
   line-height: 1.4;
+}
+
+/* D76, D93 : sur les petits portables, le sous-titre est coupé ; on le retire et on resserre la pile.
+   Texte agrandi ou espacé : l'aperçu défile, on garde tout le contenu. */
+@media (max-height: 780px), (max-width: 1439px) and (max-height: 880px) {
+  :root:not([data-text-size='115']):not([data-text-size='130']):not([data-spacing='augmente'])
+    .profile-preview__subtitle {
+    display: none;
+  }
+}
+
+@media (max-height: 780px), (max-width: 1439px) {
+  :root:not([data-text-size='115']):not([data-text-size='130']):not([data-spacing='augmente'])
+    .profile-preview {
+    gap: 0.375rem;
+  }
 }
 </style>

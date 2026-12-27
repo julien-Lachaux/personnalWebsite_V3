@@ -1,11 +1,11 @@
 <script setup lang="ts">
-// Barre du haut du bureau, dès 1024 px (F3-02, SPEC § 3.4 et § 3.5) : nom du site, vue d'ensemble,
-// onglets des sections (Profil · XP · Projets · IA · Recos, SPEC v7 § 3.4, D73 ; Projets, D74), « Lancer
-// l'entretien », CV PDF, accessibilité, langue, thème. Le contenu s'aligne sur la zone de 1440 px (la
-// barre elle-même, fond et bordure, couvre toute la largeur).
-// Composant sans état : `active` est la section agrandie (`null` : mosaïque, « vue d'ensemble »), la
-// page écoute `select` et `overview`. Hauteur 56 px (`--desktop-header`, bordure comprise) ; elle ne
-// grandit que si le texte agrandi ne tient plus sur une ligne.
+// Barre du haut du bureau, dès 1024 px (F3-02, SPEC § 3.4 et § 3.5, D93) : nom du site, onglets des
+// sections (Profil · XP · Projets · IA · Recos, D73, D74), « Me contacter », CV PDF, accessibilité,
+// langue, thème. Le contenu s'aligne sur la zone de 1440 px (la barre elle-même, fond et bordure,
+// couvre toute la largeur).
+// Composant sans état : `active` est la section ouverte, le Profil au chargement ; la page écoute
+// `select`. Hauteur 56 px (`--desktop-header`, bordure comprise) ; elle ne grandit que si le texte
+// agrandi ne tient plus sur une ligne.
 import { useI18n } from '#imports';
 
 import { SECTION_IDS, SITE_HANDLE, type SectionId } from '../../composables/shell/sections.js';
@@ -14,15 +14,15 @@ import CvButton from './CvButton.vue';
 import HeaderControls from './HeaderControls.vue';
 
 defineProps<{
-  /** Section agrandie ; `null` : vue d'ensemble. */
-  active: SectionId | null;
+  /** Section ouverte (D93). */
+  active: SectionId;
   /** Lien du CV PDF. */
   cvPath: string;
   /** Page de la déclaration d'accessibilité (adresse localisée). */
   declarationUrl: string;
 }>();
 
-defineEmits<{ select: [id: SectionId]; overview: [] }>();
+defineEmits<{ select: [id: SectionId] }>();
 
 const { t } = useI18n();
 </script>
@@ -33,30 +33,6 @@ const { t } = useI18n();
       <span aria-hidden="true" class="top-bar__prompt">&gt;_</span> {{ SITE_HANDLE }}
     </p>
     <nav :aria-label="t('shell.nav.label')" class="top-bar__nav">
-      <button
-        type="button"
-        class="top-bar__tab top-bar__tab--overview shell-press"
-        :aria-label="t('shell.nav.overview')"
-        :aria-current="active === null ? 'true' : undefined"
-        @click="$emit('overview')"
-      >
-        <svg
-          aria-hidden="true"
-          focusable="false"
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <rect x="3" y="3" width="7" height="18" rx="1.5" />
-          <rect x="14" y="3" width="7" height="8" rx="1.5" />
-          <rect x="14" y="14" width="7" height="7" rx="1.5" />
-        </svg>
-      </button>
       <button
         v-for="id in SECTION_IDS"
         :key="id"
@@ -133,14 +109,6 @@ const { t } = useI18n();
   font-weight: var(--font-weight-medium);
 }
 
-.top-bar__tab--overview {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--desktop-control);
-  padding: 0;
-}
-
 .top-bar__tab:hover {
   color: var(--text);
 }
@@ -165,8 +133,8 @@ const { t } = useI18n();
   gap: 0.5rem;
 }
 
-/* De 1024 à 1279 px, « Start the interview » dépasse son équivalent français : sans resserrement, la
-   barre risque de passer sur deux lignes en anglais (onglet « AI » replié, F12-BARRE). Intervalles entre
+/* De 1024 à 1279 px, la barre est à l'étroit : sans resserrement, elle risque de passer sur deux lignes
+   (onglet « AI » replié en anglais, F12-BARRE, relevé avec l'ancien libellé du bouton). Intervalles entre
    blocs 8 px, marges internes des onglets 8 px, marge gauche 16 px ; les cibles restent à 40 px de haut
    et au moins 24 px de large (D17). Vérifié par `test/top-bar-height.e2e.ts`. */
 @media (min-width: 1024px) and (max-width: 1279px) {

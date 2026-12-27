@@ -140,3 +140,67 @@ export async function waitForSettledAnimations(page: Page, scope?: Locator): Pro
     await root?.dispose();
   }
 }
+
+/**
+ * Boîte d'aperçu `[data-preview]` de la tuile `id` de la colonne latérale, Profil ouvert au chargement
+ * (D93) : la page est chargée, la tuile est bien un aperçu latéral, l'aperçu est visible et les
+ * animations sont finies.
+ */
+export async function sidePreview(page: Page, path: string, id: string): Promise<Locator> {
+  await gotoMounted(page, path);
+  const tile = page.locator(`[data-tile="${id}"]`);
+  await expect(tile).toHaveClass(/tile-grid__tile--side/);
+  const preview = tile.locator('[data-preview]');
+  await expect(preview).toBeVisible();
+  await waitForSettledAnimations(page);
+  return preview;
+}
+
+/** Vrai si `element` et tout son contenu tiennent entièrement dans la boîte `box` (0,5 px de tolérance). */
+export async function fitsIn(box: Locator, element: Locator): Promise<boolean> {
+  const frame = await box.elementHandle();
+  try {
+    return await element.evaluate((el, boxElement) => {
+      const boxRect = boxElement.getBoundingClientRect();
+      return [el, ...el.querySelectorAll('*')].every((node) => {
+        const rect = node.getBoundingClientRect();
+        if (rect.width === 0 && rect.height === 0) return true;
+        return (
+          rect.top >= boxRect.top - 0.5 &&
+          rect.bottom <= boxRect.bottom + 0.5 &&
+          rect.left >= boxRect.left - 0.5 &&
+          rect.right <= boxRect.right + 0.5
+        );
+      });
+    }, frame);
+  } finally {
+    await frame.dispose();
+  }
+}
+
+/** Tout le contenu visible de l'aperçu `preview` tient entièrement dans sa boîte (0,5 px de tolérance). */
+export async function expectPreviewFits(preview: Locator): Promise<void> {
+  const fits = await preview.evaluate((box) => {
+    const frame = box.getBoundingClientRect();
+    return [...box.querySelectorAll<HTMLElement>('*')]
+      .filter((node) => {
+        const style = getComputedStyle(node);
+        const rect = node.getBoundingClientRect();
+        return (
+          style.display !== 'none' &&
+          style.visibility !== 'hidden' &&
+          (rect.width > 0 || rect.height > 0)
+        );
+      })
+      .every((node) => {
+        const rect = node.getBoundingClientRect();
+        return (
+          rect.top >= frame.top - 0.5 &&
+          rect.bottom <= frame.bottom + 0.5 &&
+          rect.left >= frame.left - 0.5 &&
+          rect.right <= frame.right + 0.5
+        );
+      });
+  });
+  expect(fits, 'tout le contenu visible de l’aperçu tient dans sa boîte [data-preview]').toBe(true);
+}

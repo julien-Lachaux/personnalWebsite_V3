@@ -145,7 +145,7 @@ repointer `current` puis `caddy reload`.
 
 Variables de génération, toutes dans `.env.prod` (modèle `docker/.env.prod.example`) :
 
-- `WEB_CONTACT_EMAIL` : adresse du bouton « Lancer l'entretien », figée dans les pages à la génération. Le dépôt
+- `WEB_CONTACT_EMAIL` : adresse du bouton « Me contacter », figée dans les pages à la génération. Le dépôt
   ne contient que `contact@example.org` ; **la vraie adresse se renseigne sur le serveur**. Vide ou invalide, la
   génération échoue.
 - `WEB_CONTACT_PHONE` (facultatif) : numéro de la fiche de contact (D87), publié dans les pages. Le dépôt ne
@@ -525,7 +525,7 @@ Valeurs publiques figées dans les pages au build, jamais dans le dépôt. Régl
 
 | Nom                  | Valeur                                                                                     |
 | -------------------- | ------------------------------------------------------------------------------------------ |
-| `SITE_CONTACT_EMAIL` | adresse du bouton « Lancer l'entretien » (devient `NUXT_PUBLIC_CONTACT_EMAIL`)             |
+| `SITE_CONTACT_EMAIL` | adresse du bouton « Me contacter » (devient `NUXT_PUBLIC_CONTACT_EMAIL`)             |
 | `SITE_BASE_URL`      | origine publique du site, `https://<domaine>`, sans chemin ni barre finale (devient `NUXT_PUBLIC_I18N_BASE_URL` : canonique, hreflang, plan du site) |
 | `SITE_CONTACT_PHONE` | facultative : numéro de la fiche de contact (devient `NUXT_PUBLIC_CONTACT_PHONE`) ; vide, pas de ligne téléphone et la release n'échoue pas |
 

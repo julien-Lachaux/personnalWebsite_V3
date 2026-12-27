@@ -8,10 +8,12 @@ import { type SectionSlotProps } from '../../composables/shell/sections.js';
 import { MOSAIC_QUERY } from '../../composables/shell/useShellMode.js';
 import AppShell from './AppShell.vue';
 
-// Aperçus limités (lot 136, D76) : la coquille remet à la mosaïque le slot `<section>-preview` que la
-// page fournit, avec `open` (agrandit la tuile de la section) ; une section sans ce slot n'en a pas, et
-// les onglets (mobile, tablette) ne l'affichent jamais. Largeur simulée par `matchMedia`, zone de
-// 1280 × 788 px (le DOM de test ne calcule aucune mise en page).
+// Aperçus limités (lot 136, D76, D93) : la coquille remet à la mosaïque le slot `<section>-preview` que la
+// page fournit, avec `open` (ouvre la section, focus sur son contenu) ; une section sans ce slot n'en a
+// pas, une tuile poussée hors zone non plus (pas de colonne latérale), et les onglets (mobile, tablette)
+// ne l'affichent jamais. Au chargement le Profil est la section ouverte (D93), donc les quatre autres sont
+// des aperçus. Largeur simulée par `matchMedia`, zone de 1280 × 788 px (le DOM de test ne calcule aucune
+// mise en page).
 
 const PLACEHOLDER = 'contact@example.org';
 const SECTIONS = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
@@ -104,33 +106,38 @@ async function settle(): Promise<void> {
 }
 
 describe('AppShell : aperçus de la colonne latérale (D76)', () => {
-  it('mosaïque : aucun aperçu', async () => {
+  it('au chargement (Profil ouvert, D93) : aperçus des sections latérales qui en fournissent, pas des autres', async () => {
     width(true);
-    const wrapper = await mountShell();
+    const wrapper = await mountShell(PREVIEWED.filter((id) => id !== 'experience'));
 
-    expect(wrapper.findAll('[data-preview]')).toHaveLength(0);
-  });
-
-  it('tuile agrandie : aperçus des sections latérales qui en fournissent, pas des autres', async () => {
-    width(true);
-    const wrapper = await mountShell(PREVIEWED.filter((id) => id !== 'profile'));
-
-    await wrapper.get('.ouvrir-recommendations').trigger('click');
-    await settle();
-
+    // Profil ouvert : les quatre autres sont en colonne latérale.
     const side = SECTIONS.filter((id) =>
       wrapper.get(`[data-tile="${id}"]`).classes().includes('tile-grid__tile--side'),
     );
-    expect(side).toContain('profile');
+    expect(side).toEqual(['experience', 'projects', 'ai', 'recommendations']);
     for (const id of side) {
       expect(wrapper.find(`[data-tile="${id}"] [data-preview] .apercu-${id}`).exists()).toBe(
-        id !== 'profile',
+        id !== 'experience',
       );
     }
-    expect(wrapper.find('.apercu-recommendations').exists()).toBe(false);
+    // La section ouverte n'a pas d'aperçu.
+    expect(wrapper.find('[data-tile="profile"] [data-preview]').exists()).toBe(false);
   });
 
-  it('`open` de l’aperçu agrandit la tuile de sa section', async () => {
+  it('pas de colonne latérale (1024 px) : aucune tuile latérale, aucun aperçu', async () => {
+    width(true);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('tile-grid') ? 1024 : 0;
+    });
+    const wrapper = await mountShell();
+
+    expect(wrapper.findAll('.tile-grid__tile--side')).toHaveLength(0);
+    expect(wrapper.findAll('[data-preview]')).toHaveLength(0);
+  });
+
+  it('`open` de l’aperçu ouvre la section et met le focus sur son contenu (D93)', async () => {
     width(true);
     const wrapper = await mountShell();
     await wrapper.get('.ouvrir-experience').trigger('click');
@@ -138,9 +145,11 @@ describe('AppShell : aperçus de la colonne latérale (D76)', () => {
 
     await wrapper.get('.apercu-ai').trigger('click');
     await settle();
+    await nextTick();
 
     expect(wrapper.get('[data-tile="ai"]').classes()).toContain('tile-grid__tile--expanded');
     expect(wrapper.get('.top-bar__nav [aria-current="true"]').text()).toBe('IA');
+    expect(document.activeElement).toBe(wrapper.get('#section-ai').element);
   });
 
   it('onglets : aucun aperçu', async () => {

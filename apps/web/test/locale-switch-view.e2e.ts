@@ -2,11 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { expectAxeClean, gotoMounted, tabsMode, waitForSettledAnimations } from './support/e2e.js';
 
-// Recette du 17 déc. 2026 : (1) changer de langue garde la vue (tuile agrandie au bureau, onglet sous
-// 1024 px) et met le focus sur le lien de langue de la nouvelle page, pas sur `<body>` (WCAG 3.2.2,
-// 2.4.3) ; (2) passer d'une tuile agrandie à une autre s'anime toujours : la mosaïque ne passe jamais en
-// `tile-grid--instant` pendant ces déplacements (un aperçu latéral qui change de hauteur ne relance pas
-// la mesure qui coupait l'animation).
+// Recette du 17 déc. 2026, D93 : (1) changer de langue garde la section ouverte au bureau (le Profil au
+// chargement compris) et l'onglet sous 1024 px, et met le focus sur le lien de langue de la nouvelle
+// page, pas sur `<body>` (WCAG 3.2.2, 2.4.3) ; (2) passer d'une section ouverte à une autre s'anime
+// toujours : la mosaïque ne passe jamais en `tile-grid--instant` pendant ces déplacements (un aperçu
+// latéral qui change de hauteur ne relance pas la mesure qui coupait l'animation).
 
 const LOCALES = [
   { code: 'fr', path: '/', link: 'EN', target: /\/en\/?$/ },
@@ -20,6 +20,35 @@ function languageLink(page: Page, text: string) {
 
 for (const locale of LOCALES) {
   test.describe(`changement de langue depuis ${locale.code}`, () => {
+    test('depuis l’arrivée (Profil ouvert au bureau, D93), la section ouverte est gardée', async ({
+      page,
+    }) => {
+      await gotoMounted(page, locale.path);
+      if (!tabsMode(page)) {
+        await expect(page.locator('[data-tile="profile"]')).toHaveClass(
+          /tile-grid__tile--expanded/,
+        );
+      }
+
+      const link = languageLink(page, locale.link);
+      await link.focus();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(locale.target);
+      await expect(page.locator('.app-shell[data-mode]')).toHaveCount(1);
+
+      if (!tabsMode(page)) {
+        // Toujours le Profil ouvert sur la nouvelle page, et onglet courant « Profil ».
+        await expect(page.locator('[data-tile="profile"]')).toHaveClass(
+          /tile-grid__tile--expanded/,
+        );
+        // Libellé dans la langue de la page d'arrivée (l'autre langue que celle de départ).
+        await expect(page.locator('.top-bar__nav [aria-current="true"]')).toHaveText(
+          locale.code === 'fr' ? 'Profile' : 'Profil',
+        );
+      }
+      await expect(page.locator('.language-switch a:visible')).toBeFocused();
+    });
+
     test('la vue est gardée et le focus reste sur le sélecteur de langue', async ({ page }) => {
       await gotoMounted(page, locale.path);
       const tabs = tabsMode(page);
@@ -27,7 +56,8 @@ for (const locale of LOCALES) {
         // Onglets : Profil, XP, Projets, IA, Recos (D73 ; Projets, carte 155) : l'IA est le quatrième.
         await page.locator('.bottom-nav button').nth(3).click();
       } else {
-        await page.locator('[data-tile="ai"] .tile__toggle').click();
+        // D93 : on ouvre l'IA par son onglet de la barre du haut (présent à toutes les largeurs).
+        await page.locator('.top-bar__nav button').nth(3).click();
         await waitForSettledAnimations(page, page.locator('.tile-grid'));
       }
 
@@ -70,10 +100,10 @@ test('d’une tuile agrandie à l’autre, la mosaïque ne coupe jamais l’anim
     }).observe(root, { attributes: true, attributeFilter: ['class'] });
   });
 
-  // Par la barre du haut : à 1024 px, la tuile agrandie occupe toute la mosaïque et les autres tuiles
+  // Par la barre du haut : à 1024 px, la section ouverte occupe toute la mosaïque et les autres tuiles
   // n'ont plus de bouton visible ; l'onglet de la barre fait le même déplacement à toutes les tailles.
-  // Menu : vue d'ensemble, Profil, XP, Projets, IA, Recos (D73 ; Projets, carte 155).
-  const tabs = { profile: 1, experience: 2, projects: 3, ai: 4, recommendations: 5 } as const;
+  // Menu (D93) : Profil, XP, Projets, IA, Recos — plus de « Vue d'ensemble ».
+  const tabs = { profile: 0, experience: 1, projects: 2, ai: 3, recommendations: 4 } as const;
   for (const id of [
     'experience',
     'projects',

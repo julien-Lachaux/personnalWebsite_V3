@@ -13,10 +13,6 @@
     "detail": {
       "show": "Show details of {name}",
       "hide": "Hide details of {name}"
-    },
-    "tile": {
-      "completed": "And {count} completed project: {names}. | And {count} completed projects: {names}.",
-      "viewAll": "See {count} project | See all {count} projects"
     }
   }
 }

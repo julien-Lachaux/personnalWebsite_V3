@@ -6,9 +6,9 @@ import { defineComponent, h, shallowRef, type PropType, type ShallowRef } from '
 import type { MosaicLayout, TileId, TileLayout } from '../../domain/layout-types.js';
 import { tabStops, useTileFocusOrder } from './useTileFocusOrder.js';
 
-// RA-2 (WCAG 2.4.3, décision de Julien du 11 déc. 2026) : une tuile agrandie, Tab et Maj+Tab suivent
-// l'ordre visuel des tuiles aux frontières de tuile, l'ordre du document ailleurs. jsdom ne calcule pas la
-// visibilité : `checkVisibility` est remplacé par l'attribut `data-hidden`.
+// RA-2 (WCAG 2.4.3, décision de Julien du 11 déc. 2026) : une section ouverte (D93 : toujours une
+// section ouverte), Tab et Maj+Tab suivent l'ordre visuel des tuiles aux frontières de tuile, l'ordre du
+// document ailleurs. jsdom ne calcule pas la visibilité : `checkVisibility` est remplacé par `data-hidden`.
 
 const TILES: readonly TileId[] = ['profile', 'experience', 'projects', 'ai', 'recommendations'];
 
@@ -41,26 +41,26 @@ afterEach(() => {
   for (const element of elements.splice(0)) element.remove();
 });
 
-/** Mise en page : tuile agrandie et tuiles visibles, une colonne chacune dans l'ordre de `columns`. */
-function layoutOf(expanded: TileId | null, columns: readonly TileId[]): MosaicLayout {
+/** Mise en page : section ouverte et tuiles visibles, une colonne chacune dans l'ordre de `columns`. */
+function layoutOf(expanded: TileId, columns: readonly TileId[]): MosaicLayout {
   const tiles = Object.fromEntries(
     TILES.map((id): [TileId, TileLayout] => {
       const index = columns.indexOf(id);
+      const visible = index >= 0;
       return [
         id,
         {
           id,
-          rect: { x: index * 100, y: 0, width: 90, height: 90 },
-          visible: index >= 0,
-          placement: 'mosaic',
-          push: null,
+          rect: { x: Math.max(index, 0) * 100, y: 0, width: 90, height: 90 },
+          visible,
+          placement: id === expanded ? 'expanded' : visible ? 'side' : 'pushed',
+          push: visible ? null : 'left',
         },
       ];
     }),
   ) as Record<TileId, TileLayout>;
   return {
     mode: 'mosaic',
-    columns: 3,
     area: { x: 0, y: 0, width: 1000, height: 800 },
     expanded,
     tiles,
@@ -147,13 +147,6 @@ describe('tabStops', () => {
 });
 
 describe('useTileFocusOrder', () => {
-  it('vue d’ensemble : rien n’est intercepté', async () => {
-    const { stops } = await setup(layoutOf(null, TILES));
-    stops.experience[1]!.focus();
-    expect(press()).toBe(false);
-    expect(document.activeElement).toBe(stops.experience[1]);
-  });
-
   it('avant le premier placement (aucune mise en page) : rien n’est intercepté', async () => {
     const { stops } = await setup(null);
     stops.ai[1]!.focus();
@@ -266,7 +259,7 @@ describe('useTileFocusOrder', () => {
   });
 
   it('suit la mise en page courante', async () => {
-    const { stops, layout } = await setup(layoutOf(null, TILES));
+    const { stops, layout } = await setup(layoutOf('profile', TILES));
     layout.value = layoutOf('ai', SIDE);
     stops.ai[1]!.focus();
     expect(press()).toBe(true);

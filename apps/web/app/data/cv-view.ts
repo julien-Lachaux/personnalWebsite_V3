@@ -274,7 +274,7 @@ export interface AiPageView {
   readonly team: AiTeamPartView;
   readonly examples: AiExamplesPartView;
   readonly product: AiProductPartView;
-  /** Appel final, avant le bouton « Lancer l'entretien » (libellé et lien du front). */
+  /** Appel final, avant le bouton « Me contacter » (libellé et lien du front). */
   readonly closingQuestion: string;
 }
 

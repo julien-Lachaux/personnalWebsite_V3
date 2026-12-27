@@ -1,8 +1,7 @@
 {
   "shell": {
     "nav": {
-      "label": "Sections",
-      "overview": "Overview"
+      "label": "Sections"
     },
     "sections": {
       "profile": "Profile",
@@ -12,7 +11,7 @@
       "ai": "AI"
     },
     "actions": {
-      "interview": "Start the interview",
+      "interview": "Contact me",
       "cv": "CV PDF",
       "cvMenu": {
         "fr": "French version",
@@ -25,9 +24,6 @@
       "label": "Contact me",
       "close": "Close and return to the CV",
       "intro": "Pick whichever channel suits you, I reply quickly.",
-      "open": "Open",
-      "copy": "Copy",
-      "copiedShort": "Copied",
       "failed": "Copy failed: select the value below.",
       "manual": "Value to copy",
       "linkedin": {
@@ -37,13 +33,11 @@
       "email": {
         "label": "e-mail address",
         "name": "e-mail address {value}: Copy the e-mail address",
-        "copiedName": "e-mail address {value}: Copied, copy the e-mail address",
         "copied": "✓ Address copied to the clipboard"
       },
       "phone": {
         "label": "phone",
         "name": "phone {value}: Copy the number",
-        "copiedName": "phone {value}: Copied, copy the number",
         "copied": "✓ Number copied to the clipboard",
         "call": "Call",
         "callName": "Call {value}",

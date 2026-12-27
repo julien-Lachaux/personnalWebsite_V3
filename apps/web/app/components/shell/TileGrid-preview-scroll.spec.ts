@@ -115,7 +115,7 @@ afterEach(() => {
 });
 
 async function mountGrid(
-  expanded: TileId | null = 'recommendations',
+  expanded: TileId = 'recommendations',
   previewed: readonly TileId[] = PREVIEWED,
 ): Promise<VueWrapper> {
   const wrapper = await mountSuspended(TileGrid, {
@@ -248,13 +248,14 @@ describe('TileGrid : aperçu qui défile, région atteignable au clavier (P136-1
     expect(element.getAttribute('tabindex')).toBe('0');
   });
 
-  it('au retour en mosaïque, plus d’aperçu donc plus de région', async () => {
+  it('sans colonne latérale (1024 px), plus d’aperçu donc plus de région', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('tile-grid') ? 1024 : 0;
+    });
     const wrapper = await mountGrid();
-    expect(wrapper.findAll('[role="region"]')).toHaveLength(4);
-
-    await wrapper.setProps({ expanded: null });
-    await nextTick();
-
+    expect(wrapper.findAll('.tile-grid__tile--side')).toHaveLength(0);
     expect(wrapper.findAll('[data-preview]')).toHaveLength(0);
     expect(wrapper.findAll('[role="region"]')).toHaveLength(0);
   });

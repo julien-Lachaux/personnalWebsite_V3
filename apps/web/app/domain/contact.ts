@@ -1,7 +1,7 @@
 // Données de la fiche `contact.sh` (D87) : numéro de téléphone de la configuration publique
-// (`NUXT_PUBLIC_CONTACT_PHONE`) et durée de l'état « Copié ». Logique pure.
+// (`NUXT_PUBLIC_CONTACT_PHONE`) et durée de l'état « copié ». Logique pure.
 
-/** Durée (ms) pendant laquelle « Copié ✓ » reste sur la ligne. */
+/** Durée (ms) pendant laquelle l'icône cochée reste sur la ligne après une copie. */
 export const COPIED_MS = 2000;
 
 /** Numéro admis : « + » facultatif puis chiffres, avec espaces, points ou tirets. */

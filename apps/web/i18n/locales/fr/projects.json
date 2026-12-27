@@ -13,10 +13,6 @@
     "detail": {
       "show": "Voir le détail de {name}",
       "hide": "Masquer le détail de {name}"
-    },
-    "tile": {
-      "completed": "Et {count} projet terminé : {names}. | Et {count} projets terminés : {names}.",
-      "viewAll": "Voir le projet | Voir les {count} projets"
     }
   }
 }

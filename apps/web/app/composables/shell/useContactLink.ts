@@ -1,4 +1,4 @@
-// Lien du bouton « Lancer l'entretien » : un `mailto:` construit depuis l'adresse de la configuration
+// Lien du bouton « Me contacter » : un `mailto:` construit depuis l'adresse de la configuration
 // publique (`NUXT_PUBLIC_CONTACT_EMAIL`, valeur figée au build ; jamais d'adresse dans le code) avec un
 // sujet prérempli et traduit.
 import { computed, type ComputedRef } from 'vue';

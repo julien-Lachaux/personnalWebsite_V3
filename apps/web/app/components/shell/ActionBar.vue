@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Barre d'actions du mobile et de la tablette (F3-02, SPEC § 3.1) : « Lancer l'entretien » et « CV PDF »
+// Barre d'actions du mobile et de la tablette (F3-02, SPEC § 3.1) : « Me contacter » et « CV PDF »
 // au-dessus de la navigation du bas. Composant sans état : `hidden` vient de `useActionBar` (masquage au
 // défilement vers le bas, retour au défilement vers le haut et au changement d'onglet). Masquée, la
 // barre se replie (hauteur animée, 260 ms), est retirée de l'affichage après l'animation et rendue
@@ -81,7 +81,7 @@ defineProps<{
   min-width: 0;
 }
 
-/* Bouton « CV PDF » de la barre mobile à 15 px, « Lancer l'entretien » restant à 16 px (maquette v8,
+/* Bouton « CV PDF » de la barre mobile à 15 px, « Me contacter » restant à 16 px (maquette v8,
    L143). */
 .action-bar__cv :deep(.cv-menu__trigger) {
   min-width: 0;

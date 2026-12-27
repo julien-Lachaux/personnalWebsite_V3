@@ -69,9 +69,9 @@ test.describe('tailles de texte du Profil et de l’IA (maquette v8, D84)', () =
     await expect(page.locator('.profile__intro').first()).toHaveCSS('font-size', '17px');
     // La mission est la phrase de l'encadré Statut du Profil (V8-1).
     await expect(page.locator('.situation__sentence').first()).toHaveCSS('font-size', '16px');
-    // Texte courant de la section IA (SPEC v8 § V8-8), hors cartes, sur la page affichée dans la tuile
-    // agrandie par « Explorer » : note de la partie 01 et phrases de la partie 04.
-    await page.locator('.ai-tile__button').click();
+    // Texte courant de la section IA (SPEC v8 § V8-8), hors cartes, sur la page affichée dans la
+    // section ouverte (D93 : la page IA est toujours le contenu de la section IA).
+    await page.locator('.top-bar__nav').getByRole('button', { name: 'IA', exact: true }).click();
     await expect(page.locator('.ai-page')).toHaveCount(1);
     for (const selector of ['.ai-scale__note', '.ai-crew__principles']) {
       const text = page.locator(`.ai-page ${selector}`);

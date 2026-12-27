@@ -16,7 +16,7 @@ bloque pas les lots. Julien retire une ligne quand il l'a traitée.
 | CV PDF conforme PDF/UA (D33) | Exporter le CV en PDF/UA (contenu décoratif en artefact, description des liens, listes `Lbl`/`LBody`, flux XMP), le préparer par `apps/web/scripts/clean-cv-pdf.sh`, le vérifier par veraPDF (`--flavour ua1`), puis retirer la mention du PDF de la déclaration d'accessibilité | `cv-fr.pdf` et `cv-en.pdf` balisés (14 déc. 2026) mais non conformes PDF/UA, signalés dans la déclaration, la page web servant d'alternative |
 | Adresse de contact (D31) | Mettre l'alias Gmail `<identifiant>+contact@gmail.com` dans `NUXT_PUBLIC_CONTACT_EMAIL` au build de production (jamais dans le dépôt) ; éventuellement un filtre Gmail sur cet alias | Placeholder `contact@example.org` ; l'adresse est forcément en clair dans le `mailto:` |
 | Retouches visuelles | Comparer le site aux maquettes et lister les écarts | Rendu de la V1 ; captures de référence protégées dans `apps/web/design/handoff-v6/` |
-| Contact évolué | Décider de la fonctionnalité qui remplacera le `mailto:` | Bouton « Lancer l'entretien » = `mailto:` |
+| Contact évolué | Décider de la fonctionnalité qui remplacera le `mailto:` | Bouton « Me contacter » = `mailto:` |
 | Cinquième entrée de navigation | Décider de son contenu | Non affichée |
 
 Lot d'optimisation (F11, `docs/05-front-organisation.md`) : planifié en fin de chantier, ne demande
@@ -78,7 +78,7 @@ relevés au lot F7 (21 nov. 2026). Les libellés identiques dans les deux langue
 | shell | `shell.sections.profile` | Profil | Profile |
 | shell | `shell.sections.recommendations` | Recos | Recs |
 | shell | `shell.sections.ai` | IA | AI |
-| shell | `shell.actions.interview` | Lancer l’entretien | Start the interview |
+| shell | `shell.actions.interview` | Me contacter | Contact me |
 | shell | `shell.actions.cvInFrench` | (en français) | (in French) |
 | shell | `shell.actions.subject` | Prise de contact depuis votre site | Getting in touch from your website |
 | shell | `shell.theme.toLight` | Thème sombre, passer en thème clair | Dark theme, switch to light theme |

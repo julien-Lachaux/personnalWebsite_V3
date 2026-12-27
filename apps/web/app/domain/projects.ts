@@ -1,7 +1,5 @@
-// Logique pure de la section Projets (SPEC v8 § V8-3, D74, carte 155) : regroupement par avancement
-// pour les deux groupes « en cours » et « terminés », et énumération de noms pour la ligne de la tuile
-// en mosaïque. Sans Vue ni Nuxt : la page d'accueil et les composants de la section s'en servent.
-import { type Locale } from './format.js';
+// Logique pure de la section Projets (SPEC v8 § V8-3, D74, D93) : regroupement par avancement pour les
+// deux groupes « en cours » et « terminés ». Sans Vue ni Nuxt.
 
 /** Avancement d'un projet (contrat `Project.status`). */
 export type ProjectStatus = 'in_progress' | 'done';
@@ -12,21 +10,6 @@ export interface ProjectGroups<P extends { readonly status: ProjectStatus }> {
   readonly inProgress: readonly P[];
   /** Projets terminés, dans l'ordre des données. */
   readonly done: readonly P[];
-}
-
-/** Séparateur avant le dernier nom d'une énumération, par langue. */
-const LAST_SEPARATOR: Record<Locale, string> = { fr: ' et ', en: ' and ' };
-
-/**
- * Énumération de noms : « A, B et C » en français, « A, B and C » en anglais ; le nom seul, ou la
- * chaîne vide. Sert à la ligne « Et N projets terminés : … » de la tuile en mosaïque (D86 : calculée
- * depuis les données, pas de phrase rédigée en dur).
- */
-export function joinNames(names: readonly string[], locale: Locale): string {
-  if (names.length === 0) return '';
-  const last = names[names.length - 1]!;
-  if (names.length === 1) return last;
-  return `${names.slice(0, -1).join(', ')}${LAST_SEPARATOR[locale]}${last}`;
 }
 
 /**

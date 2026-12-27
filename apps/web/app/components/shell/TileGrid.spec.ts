@@ -7,9 +7,11 @@ import { computeLayout } from '../../domain/layout.js';
 import type { TileId, Zone } from '../../domain/layout-types.js';
 import TileGrid from './TileGrid.vue';
 
-// Mosaïque (lot F6) : tuiles placées par computeLayout, mesures sur clone hors écran, Profil réduit par
-// S, tuiles sorties inertes, nouvelles mesures (ResizeObserver, réglages de <html>, polices). Le DOM de
-// test ne calcule aucune mise en page : tailles de la zone et des clones simulées.
+// Mosaïque (lot F6, D93) : toujours une section ouverte (`expanded` n'est jamais nul, le Profil au
+// départ), tuiles placées par computeLayout, mesures sur clone hors écran, tuiles poussées hors zone
+// inertes, nouvelles mesures (ResizeObserver, réglages de <html>, polices). La tuile ouverte n'a plus de
+// bouton ; les autres émettent `select`. Le DOM de test ne calcule aucune mise en page : tailles de la
+// zone et des clones simulées.
 
 const TILES = ['profile', 'experience', 'projects', 'ai', 'recommendations'] as const;
 
@@ -128,7 +130,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function mountGrid(expanded: TileId | null = null, route = '/'): Promise<VueWrapper> {
+async function mountGrid(expanded: TileId = 'profile', route = '/'): Promise<VueWrapper> {
   const wrapper = await mountSuspended(TileGrid, {
     route,
     props: { expanded },
@@ -149,7 +151,7 @@ function tile(wrapper: VueWrapper, id: TileId) {
   return wrapper.get(`[data-tile="${id}"]`);
 }
 
-function expectedRect(id: TileId, expanded: TileId | null) {
+function expectedRect(id: TileId, expanded: TileId) {
   const layout = computeLayout({
     zone,
     expanded,
@@ -175,10 +177,10 @@ describe('TileGrid : tuiles', () => {
       'ia.md',
       'recommandations.md',
     ]);
+    // D93 : la section ouverte (Profil) n'a pas de bouton ; les quatre autres ont « Agrandir … ».
     expect(
       wrapper.findAll('.tile__toggle').map((button) => button.attributes('aria-label')),
     ).toEqual([
-      'Agrandir Profil',
       'Agrandir Expérience',
       'Agrandir Projets',
       'Agrandir IA',
@@ -188,7 +190,7 @@ describe('TileGrid : tuiles', () => {
   });
 
   it('barre de titre dans la langue de la page : les fichiers anglais (SPEC v8 § V8-2)', async () => {
-    const wrapper = await mountGrid(null, '/en');
+    const wrapper = await mountGrid('profile', '/en');
 
     expect(wrapper.findAll('.tile__title').map((title) => title.text())).toEqual([
       'profile.cv',
@@ -199,28 +201,30 @@ describe('TileGrid : tuiles', () => {
     ]);
   });
 
-  it('le bouton d’une tuile demande son agrandissement', async () => {
+  it('le bouton d’une tuile demande l’ouverture de sa section (événement `select`, D93)', async () => {
     const wrapper = await mountGrid();
 
     await tile(wrapper, 'recommendations').get('.tile__toggle').trigger('click');
 
-    expect(wrapper.emitted('toggle')).toEqual([['recommendations']]);
+    expect(wrapper.emitted('select')).toEqual([['recommendations']]);
+    expect(wrapper.emitted('toggle')).toBeUndefined();
   });
 
-  it('place chaque tuile selon computeLayout (desktop 1280, mosaïque)', async () => {
+  it('place chaque tuile selon computeLayout (desktop 1280, Profil ouvert au départ)', async () => {
     const wrapper = await mountGrid();
 
     for (const id of TILES) {
-      expect(tile(wrapper, id).attributes('style')).toBe(expectedRect(id, null));
+      expect(tile(wrapper, id).attributes('style')).toBe(expectedRect(id, 'profile'));
     }
   });
 
-  it('agrandie : bouton « Réduire », classe de la tuile agrandie ; les autres en colonne latérale (aperçus)', async () => {
+  it('section ouverte : plus de bouton sur sa tuile, classe de la tuile ouverte ; les autres en colonne latérale (aperçus)', async () => {
     const wrapper = await mountGrid('experience');
 
     const experience = tile(wrapper, 'experience');
     expect(experience.classes()).toContain('tile-grid__tile--expanded');
-    expect(experience.get('.tile__toggle').attributes('aria-label')).toBe('Réduire Expérience');
+    // D93 : plus de bouton « Réduire » sur la tuile ouverte.
+    expect(experience.find('.tile__toggle').exists()).toBe(false);
     for (const id of TILES) {
       expect(tile(wrapper, id).attributes('style')).toBe(expectedRect(id, 'experience'));
       expect(tile(wrapper, id).attributes('inert')).toBeUndefined();
@@ -240,15 +244,38 @@ describe('TileGrid : tuiles', () => {
     }
   });
 
-  it('XP ne défile pas (sa liste défile seule) ; Projets, IA et Recos défilent au clavier', async () => {
+  it('seule la section ouverte a un corps atteignable au clavier (tabindex 0) ; les aperçus non (D68) ; XP ne défile pas', async () => {
     const wrapper = await mountGrid();
+    const others = TILES.filter((id) => id !== 'profile');
 
-    expect(tile(wrapper, 'experience').get('.tile__body').attributes('tabindex')).toBeUndefined();
-    expect(tile(wrapper, 'projects').get('.tile__body').attributes('tabindex')).toBe('0');
-    expect(tile(wrapper, 'ai').get('.tile__body').attributes('tabindex')).toBe('0');
-    expect(tile(wrapper, 'recommendations').get('.tile__body').attributes('tabindex')).toBe('0');
-    expect(tile(wrapper, 'ai').find('.tile-grid__fade').exists()).toBe(true);
+    // Au chargement, le Profil est la section ouverte.
+    expect(tile(wrapper, 'profile').get('.tile__body').attributes('tabindex')).toBe('0');
+    for (const id of others) {
+      expect(
+        tile(wrapper, id).get('.tile__body').attributes('tabindex'),
+        `${id} aperçu`,
+      ).toBeUndefined();
+    }
+
+    // Ouvre Projets, puis IA, puis Recos : chacune ouverte a le seul corps atteignable.
+    for (const opened of ['projects', 'ai', 'recommendations'] as const) {
+      await wrapper.setProps({ expanded: opened });
+      await nextTick();
+      expect(
+        tile(wrapper, opened).get('.tile__body').attributes('tabindex'),
+        `${opened} ouverte`,
+      ).toBe('0');
+      for (const id of TILES.filter((other) => other !== opened)) {
+        expect(
+          tile(wrapper, id).get('.tile__body').attributes('tabindex'),
+          `${id} aperçu quand ${opened} ouverte`,
+        ).toBeUndefined();
+      }
+    }
+
+    // XP ne défile jamais (sa liste défile seule) ; les tuiles qui défilent ont la fade.
     expect(tile(wrapper, 'experience').find('.tile-grid__fade').exists()).toBe(false);
+    expect(tile(wrapper, 'ai').find('.tile-grid__fade').exists()).toBe(true);
   });
 });
 
@@ -274,7 +301,7 @@ describe('TileGrid : Profil', () => {
 });
 
 describe('TileGrid : aperçus de la colonne latérale (D68)', () => {
-  it('XP agrandie : Profil, Projets, IA et Recos en aperçus (corps lu, non inerte, sans arrêt de tabulation)', async () => {
+  it('XP ouverte : Profil, Projets, IA et Recos en aperçus (corps lu, non inerte, sans arrêt de tabulation)', async () => {
     const wrapper = await mountGrid('experience');
 
     for (const id of ['profile', 'projects', 'ai', 'recommendations'] as const) {
@@ -290,7 +317,7 @@ describe('TileGrid : aperçus de la colonne latérale (D68)', () => {
     expect(body.attributes('aria-hidden')).toBeUndefined();
   });
 
-  it('Recos agrandie : Profil, XP, Projets et IA en aperçus, aucun corps inerte', async () => {
+  it('Recos ouverte : Profil, XP, Projets et IA en aperçus, aucun corps inerte', async () => {
     const wrapper = await mountGrid('recommendations');
 
     expect(tile(wrapper, 'experience').get('.tile__body').attributes('inert')).toBeUndefined();
@@ -298,7 +325,7 @@ describe('TileGrid : aperçus de la colonne latérale (D68)', () => {
     expect(tile(wrapper, 'projects').get('.tile__body').attributes('inert')).toBeUndefined();
     expect(tile(wrapper, 'ai').get('.tile__body').attributes('inert')).toBeUndefined();
     expect(tile(wrapper, 'recommendations').get('.tile__body').attributes('inert')).toBeUndefined();
-    // La tuile agrandie défile toujours au clavier.
+    // La tuile ouverte défile toujours au clavier.
     expect(tile(wrapper, 'recommendations').get('.tile__body').attributes('tabindex')).toBe('0');
   });
 
@@ -306,7 +333,7 @@ describe('TileGrid : aperçus de la colonne latérale (D68)', () => {
     const side = (wrapper: VueWrapper) =>
       TILES.filter((id) => tile(wrapper, id).classes().includes('tile-grid__tile--side'));
 
-    expect(side(await mountGrid())).toEqual([]);
+    expect(side(await mountGrid())).toEqual(['experience', 'projects', 'ai', 'recommendations']);
     expect(side(await mountGrid('recommendations'))).toEqual([
       'profile',
       'experience',
@@ -321,14 +348,14 @@ describe('TileGrid : aperçus de la colonne latérale (D68)', () => {
     ]);
   });
 
-  it('le bouton de chaque aperçu demande son agrandissement', async () => {
+  it('le bouton de chaque aperçu demande l’ouverture de sa section', async () => {
     const wrapper = await mountGrid('experience');
 
     for (const id of ['profile', 'projects', 'ai', 'recommendations'] as const) {
       await tile(wrapper, id).get('.tile__toggle').trigger('click');
     }
 
-    expect(wrapper.emitted('toggle')).toEqual([
+    expect(wrapper.emitted('select')).toEqual([
       ['profile'],
       ['projects'],
       ['ai'],
@@ -336,19 +363,20 @@ describe('TileGrid : aperçus de la colonne latérale (D68)', () => {
     ]);
   });
 
-  it('le bouton d’une tuile de la colonne latérale demande son agrandissement', async () => {
+  it('le bouton d’une tuile de la colonne latérale demande l’ouverture de sa section', async () => {
     const wrapper = await mountGrid('experience');
 
     await tile(wrapper, 'recommendations').get('.tile__toggle').trigger('click');
 
-    expect(wrapper.emitted('toggle')).toEqual([['recommendations']]);
+    expect(wrapper.emitted('select')).toEqual([['recommendations']]);
   });
 
-  it('mosaïque : aucun corps inerte', async () => {
+  it('avec colonne latérale (1280) : aucun corps inerte, aucune tuile poussée', async () => {
     const wrapper = await mountGrid();
 
     for (const id of TILES) {
       expect(tile(wrapper, id).get('.tile__body').attributes('inert')).toBeUndefined();
+      expect(tile(wrapper, id).classes().includes('tile-grid__tile--out')).toBe(false);
     }
   });
 });
@@ -366,12 +394,13 @@ describe('TileGrid : mesures', () => {
         transform: 'none',
       });
     }
-    // Trois groupes de colonnes (Profil, XP et Projets, IA et Recos), aucun clone resté.
-    expect(wrapper.get('.tile-grid').element.children).toHaveLength(3);
+    // D93 : plus de groupes de colonnes ; les cinq tuiles sont directement dans la grille, dans
+    // l'ordre des sections (TILE_ORDER), et aucun clone n'est resté.
+    expect(wrapper.get('.tile-grid').element.children).toHaveLength(5);
     expect(wrapper.find('#contenu-profile').exists()).toBe(true);
   });
 
-  it('observe la zone et les contenus mesurés, puis s’en détache au démontage', async () => {
+  it('observe la zone et les contenus mesurés (Profil et Recos), puis s’en détache au démontage', async () => {
     const wrapper = await mountGrid();
     const observer = FakeResizeObserver.last!;
     const attributes = FakeMutationObserver.last!;
@@ -380,8 +409,6 @@ describe('TileGrid : mesures', () => {
       wrapper.get('.tile-grid').element,
       wrapper.get('.tile-grid__content--profile').element,
       wrapper.get('.tile-grid__content--recommendations').element,
-      wrapper.get('.tile-grid__content--ai').element,
-      wrapper.get('.tile-grid__content--projects').element,
     ]);
     expect(attributes.target).toBe(document.documentElement);
     expect(attributes.options).toEqual({
@@ -404,12 +431,14 @@ describe('TileGrid : mesures', () => {
     ]);
     await nextTick();
 
-    expect(tile(wrapper, 'experience').attributes('style')).toBe(expectedRect('experience', null));
+    expect(tile(wrapper, 'experience').attributes('style')).toBe(
+      expectedRect('experience', 'profile'),
+    );
   });
 
   it('contenu qui change de hauteur à largeur égale : remesuré ; qui change de largeur : rien', async () => {
     const wrapper = await mountGrid();
-    const target = wrapper.get('.tile-grid__content--ai').element;
+    const target = wrapper.get('.tile-grid__content--recommendations').element;
     const observer = FakeResizeObserver.last!;
     observer.fire([{ target, width: 380, height: 300 }]);
     measured = [];
@@ -419,6 +448,32 @@ describe('TileGrid : mesures', () => {
 
     observer.fire([{ target, width: 400, height: 340 }]);
     expect(measured.length).toBeGreaterThan(0);
+  });
+
+  it('contenu masqué par un aperçu limité (0 × 0) : aucune remesure', async () => {
+    const wrapper = await mountGrid();
+    const target = wrapper.get('.tile-grid__content--profile').element;
+    const observer = FakeResizeObserver.last!;
+    observer.fire([{ target, width: 370, height: 900 }]);
+    measured = [];
+
+    observer.fire([{ target, width: 0, height: 0 }]);
+
+    expect(measured).toEqual([]);
+  });
+
+  it('observateur déclenché après le démontage : rien (garde racine nulle)', async () => {
+    const wrapper = await mountGrid();
+    const gridElement = wrapper.get('.tile-grid').element;
+    const observer = FakeResizeObserver.last!;
+    wrapper.unmount();
+    mounted.splice(0);
+    measured = [];
+
+    observer.fire([{ target: gridElement, width: 1920, height: 1000 }]);
+    await nextTick();
+
+    expect(measured).toEqual([]);
   });
 
   it('réglage du texte changé sur <html> : remesuré', async () => {
@@ -437,9 +492,9 @@ describe('TileGrid : mesures', () => {
     await nextTick();
     await nextTick();
 
-    expect(tile(wrapper, 'profile').attributes('style')).toBe(expectedRect('profile', null));
-    // 220000 / 417 = 527,6 → 529 (arrondi, + 0,5 px de décor) + 48 de barre et bordures.
-    expect(tile(wrapper, 'profile').attributes('style')).toContain('height: 577px');
+    expect(tile(wrapper, 'profile').attributes('style')).toBe(expectedRect('profile', 'profile'));
+    // 220000 / 820 = 268,3 → 269 (arrondi, + 0,5 px de décor) + 48 de barre et bordures.
+    expect(tile(wrapper, 'profile').attributes('style')).toContain('height: 317px');
   });
 
   it('polices chargées après le démontage : rien n’est mesuré', async () => {

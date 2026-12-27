@@ -1,4 +1,4 @@
-// Types de la mise en page des tuiles (`layout.ts`). Types seuls : aucun code exécutable.
+// Types de la mise en page du bureau (`layout.ts`). Types seuls : aucun code exécutable.
 
 /**
  * Les sections (SPEC v8 § V8-1 et § V8-2, D72, D73) : Statut n'en est plus une, son contenu passe au
@@ -23,41 +23,27 @@ export interface Zone {
 /**
  * Hauteur (px) du contenu d'une tuile, hors barre de titre et bordures, composé à la largeur
  * intérieure donnée ; `undefined` tant que la mesure n'est pas faite (la tuile prend alors toute la
- * hauteur). `expanded` : hauteur de la tuile agrandie elle-même, dont le contenu peut changer de forme
- * (page IA, L107-01 ; Profil complet, V8-4) ; faux partout ailleurs (vue d'ensemble).
+ * hauteur). Depuis D93, le contenu garde toujours la même forme.
  */
-export type ContentHeight = (
-  tile: TileId,
-  innerWidth: number,
-  expanded: boolean,
-) => number | undefined;
-
-/**
- * Hauteur (px, boîte de bordure) du bouton « Explorer » du pied de la tuile IA quand le contenu est
- * composé à `innerWidth` px ; `undefined` : pas de bouton mesuré (L113-01).
- */
-export type AiButtonHeight = (innerWidth: number) => number | undefined;
+export type ContentHeight = (tile: TileId, innerWidth: number) => number | undefined;
 
 export interface LayoutInput {
   zone: Zone;
-  /** Tuile agrandie, ou `null` pour la mosaïque (ignoré hors mosaïque). */
-  expanded: TileId | null;
+  /** Section ouverte : il y en a toujours une, le Profil au chargement (D93). */
+  expanded: TileId;
   contentHeight: ContentHeight;
-  /** Bouton du pied de la tuile IA, en mosaïque 3 colonnes ; absent : une ligne (46 px). */
-  aiButtonHeight?: AiButtonHeight;
 }
 
 /**
- * - `mosaic` : place de la mosaïque ;
- * - `expanded` : tuile agrandie ;
- * - `side` : aperçu dans la colonne latérale à droite de la tuile agrandie : les quatre autres tuiles,
+ * - `expanded` : section ouverte ;
+ * - `side` : aperçu dans la colonne latérale à droite de la section ouverte : les quatre autres tuiles,
  *   de même hauteur, dans l'ordre des sections (D68) ;
  * - `pushed` : sortie de la zone (invisible, non focalisable).
  */
-export type Placement = 'mosaic' | 'expanded' | 'side' | 'pushed';
+export type Placement = 'expanded' | 'side' | 'pushed';
 
-/** Côté de la zone par lequel une tuile est poussée. */
-export type PushDirection = 'left' | 'right' | 'top' | 'bottom';
+/** Côté de la zone par lequel une tuile est poussée (D93). */
+export type PushDirection = 'left' | 'right';
 
 export interface TileLayout {
   id: TileId;
@@ -79,11 +65,9 @@ export interface TabsLayout {
 
 export interface MosaicLayout {
   mode: 'mosaic';
-  /** 2 colonnes de 1024 à 1199 px, 3 colonnes à partir de 1200 px. */
-  columns: 2 | 3;
   /** Zone des tuiles, plafonnée à 1440 px et centrée ; marges et gouttières comprises. */
   area: Rect;
-  expanded: TileId | null;
+  expanded: TileId;
   tiles: Record<TileId, TileLayout>;
 }
 
