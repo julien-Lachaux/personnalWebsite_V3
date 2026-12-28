@@ -92,8 +92,8 @@ services:
       - no-new-privileges:true
     mem_limit: 512m
     pids_limit: 100
-    # Déclaré ici et non seulement dans le Dockerfile (HEALTHCHECK) : `wait_for_api_health` et les
-    # `depends_on: service_healthy` ne dépendent ainsi pas du format de l'image (Docker v2 ou OCI).
+    # Déclaré ici et non seulement dans le Dockerfile (HEALTHCHECK) : les `depends_on:
+    # service_healthy` ne dépendent ainsi pas du format de l'image (Docker v2 ou OCI).
     healthcheck:
       test:
         [

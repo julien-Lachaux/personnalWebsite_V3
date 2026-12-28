@@ -50,7 +50,7 @@ init_compose() {
   COMPOSE+=(--env-file "${ENV_FILE}")
 }
 
-# Fonctions attendues par site.sh (publication du front, partagée avec le déploiement).
+# Fonctions attendues par site.sh (publication du front, partagée avec spillway-env.sh).
 # Sous podman, docker-compose construit sans BuildKit : il ignore docker/web.Dockerfile.dockerignore
 # et prendrait le .dockerignore racine (celui de l'API), sans le front. L'image du front est alors
 # construite par `podman build`, avec son propre fichier d'exclusion et le nom attendu par compose.
