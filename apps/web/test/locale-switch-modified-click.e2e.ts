@@ -46,8 +46,10 @@ for (const locale of LOCALES) {
       await page.getByRole('link', { name: locale.declaration, exact: true }).click();
       await expect(page).toHaveURL(locale.declarationUrl);
 
-      const link = page.locator('.language-switch a:visible');
+      // L'URL change avant le DOM : attendre la page d'arrivée, sinon l'ancien lien satisfait tout.
+      const link = page.locator('.annex-layout .language-switch a:visible');
       await expect(link).toHaveText(locale.link);
+      await expect(page.locator('.app-shell')).toHaveCount(0);
       await expect(link).not.toBeFocused();
       await expectAxeClean(page, `${locale.code} déclaration après Ctrl+clic`);
     });
@@ -58,7 +60,10 @@ for (const locale of LOCALES) {
       await page.keyboard.press('Enter');
 
       await expect(page).toHaveURL(locale.target);
-      await expect(page.locator('.language-switch a:visible')).toBeFocused();
+      // Le texte du lien de la nouvelle page est la langue quittée : ce n'est pas l'ancien lien.
+      const link = page.locator('.language-switch a:visible');
+      await expect(link).toHaveText(locale.code.toUpperCase());
+      await expect(link).toBeFocused();
     });
   });
 }
