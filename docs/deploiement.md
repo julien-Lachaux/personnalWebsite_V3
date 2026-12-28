@@ -1,24 +1,15 @@
 # Déploiement en production (VPS)
 
 > **Depuis le lot 33 (25 nov. 2026), la production est tout statique** : ni API, ni base, ni génération sur le
-> VPS. La procédure à suivre est « Production tout statique » (plus bas). Le reste de ce document (pile complète
-> `compose.prod.yml`, `first-install.sh`, `update.sh`, sauvegardes) décrit la pile que reproduit `pnpm stack:up` en
-> local et que les tests exercent ; il ne sert plus au serveur.
+> VPS. La procédure à suivre est « Production tout statique » (plus bas). Le reste de ce document sur la pile
+> complète `compose.prod.yml` décrit celle que reproduit `pnpm stack:up` en local et que les tests exercent ; il
+> ne sert plus au serveur.
 
 La pile complète tourne avec `docker/compose.prod.yml` : Caddy (TLS automatique, seul service qui publie
 des ports 80/443), l'API (réseaux internes, `TRUST_PROXY=uniquelocal`), un service `migrate` à usage unique
 (migrations, seeds, rôle de lecture seule de l'API) et PostgreSQL 16 (volume nommé, aucun port publié). Le front
 statique est généré par un conteneur à usage unique (`web-build`) dans un volume que Caddy sert ; Caddy
 proxifie `/api/*` vers l'API (voir « Front statique »).
-
-## Prérequis
-
-- Un VPS avec Docker et le plugin `docker compose` (rien d'autre : Node est dans l'image).
-- Un enregistrement DNS A/AAAA du domaine vers le VPS, ports 80 et 443 ouverts (Caddy obtient le
-  certificat tout seul). Pour un essai local, `HTTP_PORT` et `HTTPS_PORT` (dans `.env.prod`) changent les
-  ports hôte publiés (défaut 80/443).
-- Le dépôt cloné sur le VPS **sur la branche `main`** (`git clone --branch main <dépôt>`) ; les scripts se
-  trouvent dans `scripts/deploy/`.
 
 ## Branche déployée (git flow)
 
@@ -28,69 +19,11 @@ depuis `main`, qui n'avance qu'avec l'accord explicite de Julien : une branche `
 pull request, `release.yml` pose alors l'étiquette de version et son job « Déploiement » met la version en ligne,
 sans geste manuel (« Déploiement automatique », plus bas). Restent réservés à Julien : le push direct de `main`
 (correctif urgent, voir « Hotfix poussé directement sur `main` »), les étiquettes de version posées à la main et
-les gestes sur le serveur (mise à jour du clone, retour arrière). `first-install.sh` et `update.sh` refusent
-(code 1) un dépôt qui n'est pas sur `main` (branche fixée dans `scripts/deploy/common.sh`, non surchargeable) ;
-avec `DRY_RUN=1`, ils l'avertissent seulement, pour répéter la procédure depuis une autre branche.
+les gestes sur le serveur (mise à jour du clone, retour arrière). `deploy-static.sh` refuse (code 1) un dépôt qui
+n'est pas sur `main` (branche fixée dans `scripts/deploy/common.sh`, non surchargeable) ; avec `DRY_RUN=1`, il
+l'avertit seulement, pour répéter la procédure depuis une autre branche.
 
-## Premier déploiement
-
-```sh
-scripts/deploy/first-install.sh
-```
-
-Le script est idempotent. Il vérifie Docker, crée le dossier de déploiement (`DEPLOY_DIR`, par défaut
-`/opt/siteperso-v3`, droits 700), puis crée `DEPLOY_DIR/.env.prod` depuis `docker/.env.prod.example` avec un
-mot de passe PostgreSQL du propriétaire (`POSTGRES_PASSWORD`) et un mot de passe du rôle de l'API
-(`API_DB_PASSWORD`) générés par `openssl rand`. Il s'arrête alors avec le **code de sortie 10** : éditer
-`.env.prod` (`SITE_DOMAIN`, `CORS_ORIGIN`, **`WEB_CONTACT_EMAIL`**, éventuellement `RATE_LIMIT_*`) puis relancer le
-script. Il construit l'image, lance la pile, attend que l'API soit `healthy` (`HEALTH_TIMEOUT`, 180 s par défaut),
-génère le front contre elle et bascule Caddy (voir « Front statique ») puis affiche l'état.
-
-| Code | Sens                                                               |
-| ---- | ------------------------------------------------------------------ |
-| 0    | terminé                                                            |
-| 1    | erreur (Docker absent, configuration invalide, API jamais healthy) |
-| 10   | `.env.prod` créé ou encore au modèle : à remplir, puis relancer    |
-
-`DRY_RUN=1` affiche les commandes qui modifient l'état au lieu de les exécuter (utile pour répéter la
-procédure avec `DEPLOY_DIR=$(mktemp -d)`).
-
-Vérification : `curl https://<domaine>/api/v1/health` renvoie `{"status":"ok","checks":{"database":"up"}}`.
-
-## Mise à jour
-
-```sh
-scripts/deploy/update.sh
-```
-
-Sauvegarde préalable (`backup.sh`, l'échec arrête la mise à jour avant toute modification ; `SKIP_BACKUP=1`
-la saute), `git pull --ff-only origin main` (le dépôt doit être sur `main`, voir « Branche déployée »),
-reconstruction de l'image, `compose run --rm migrate` (migrations et seeds),
-`compose up -d`, attente de l'API `healthy`, génération du front et bascule de Caddy (si la génération échoue, le
-script s'arrête et le site précédent reste servi). Une migration déjà appliquée ne doit jamais être modifiée : le runner compare les
-checksums et échoue (voir `db/README.md`).
-
-## Sauvegarde et restauration
-
-```sh
-scripts/deploy/backup.sh          # DEPLOY_DIR/backups/siteperso-AAAAMMJJ-HHMMSS.sql.gz
-```
-
-`pg_dump` est exécuté dans le conteneur `postgres` ; les `BACKUP_KEEP` (14) sauvegardes les plus récentes
-sont conservées (`BACKUP_KEEP` doit être un entier >= 1, le script refuse toute autre valeur). Pour planifier :
-une ligne `crontab` quotidienne appelant le script avec `DEPLOY_DIR`.
-
-**Copie hors du VPS** (indispensable : une sauvegarde sur le disque du VPS ne protège pas de sa perte).
-Exemple, une heure après la sauvegarde, vers une machine ou un stockage objet distinct :
-
-```sh
-0 3 * * * DEPLOY_DIR=/opt/siteperso-v3 /opt/siteperso-v3/repo/scripts/deploy/backup.sh
-0 4 * * * rsync -a --delete /opt/siteperso-v3/backups/ sauvegarde@hote-distant:siteperso-v3/
-```
-
-L'image de production ne contient pas `db:reset` (commande destructrice, réservée aux bases de dev et de test).
-
-### Entités supprimées (soft delete)
+## Entités supprimées (soft delete)
 
 Une entité qui disparaît des seeds n'est pas supprimée : le seed la marque `deleted_at` et l'API ne la sert
 plus (docs/01). Le nettoyage physique est manuel, jamais automatique, avec le rôle propriétaire (comme
@@ -105,16 +38,8 @@ docker compose -f docker/compose.prod.yml --env-file DEPLOY_DIR/.env.prod run --
 ```
 
 Sans `--confirm`, `deleted-purge` ne fait que simuler. En production, la suppression est refusée sans
-`ALLOW_PRODUCTION_PURGE=yes`. Faire une sauvegarde avant (`scripts/deploy/backup.sh`) : la suppression est
+`ALLOW_PRODUCTION_PURGE=yes`. Faire un `pg_dump` de la base avant : la suppression est
 définitive. En dev : `pnpm db:deleted:list`, `pnpm db:deleted:purge --older-than 30 [--confirm]`.
-
-Restauration (la sauvegarde contient `DROP … IF EXISTS`) :
-
-```sh
-gunzip -c DEPLOY_DIR/backups/<fichier>.sql.gz | \
-  docker compose -f docker/compose.prod.yml --env-file DEPLOY_DIR/.env.prod \
-  exec -T postgres psql -U siteperso -d siteperso
-```
 
 ## Front statique (BF-13 à BF-15)
 
@@ -134,10 +59,10 @@ connexions) à chaque génération. Avec un volume, la bascule est un renommage 
 | service `web-build`          | profil `build` : `compose up` ne le lance jamais ; réseau `app` seul (joint l'API, jamais la base ni Internet) ; lecture seule, `cap_drop: ALL` |
 | volume `web_site`            | écrit par `web-build` (`/site`), lu par Caddy en lecture seule (`/srv/web`)                                                                 |
 | `scripts/deploy/web-generate.sh` | dans l'image : génère, contrôle les pages, relève les empreintes CSP, publie `releases/<id>/{public,csp.caddy}`, bascule `current`, garde 3 versions |
-| `scripts/deploy/site.sh`     | `publish_site` : construit l'image, joue `compose run --rm web-build`, recharge Caddy ; partagé par `first-install.sh`, `update.sh` et `pnpm stack:up` |
+| `scripts/deploy/site.sh`     | `publish_site` : construit l'image, joue `compose run --rm web-build`, recharge Caddy ; partagé par `pnpm stack:up` et `spillway-env.sh` |
 
 **Ordre au déploiement** : base, migrations et seeds (`migrate`), API `healthy`, génération du front, bascule de
-Caddy. `first-install.sh`, `update.sh` et `pnpm stack:up` l'appliquent. Un échec de génération (API injoignable,
+Caddy. `pnpm stack:up` et `spillway-env.sh` l'appliquent. Un échec de génération (API injoignable,
 adresse de contact vide ou invalide, page attendue absente) arrête le script avant la bascule : le lien `current`
 n'a pas bougé et Caddy continue de servir la version précédente (`apps/api/test/web-generate.e2e-spec.ts` le
 prouve avec un faux `nuxt`). Retour arrière manuel : `releases/<id précédent>` est conservé (3 versions) ;
@@ -349,8 +274,9 @@ valeur de l'en-tête est copiée, dans `csp.txt`, et l'hôte la relit comme une 
 dans le Caddyfile de l'hôte : ce fichier, écrit par le compte de l'appli, pourrait alors porter n'importe quelle
 directive dans la configuration de l'hôte.
 Sur la pile d'essai, `bash scripts/deploy/vps-stack.sh errors` rejoue la copie ci-dessous vers le volume
-`frontal_errors` du frontal simulé (`/srv/site-perso-errors`). Copie, à ajouter à `update.sh` côté hôte (ou à lancer après chaque `update.sh`, dossier créé une fois en 0755 par
-l'administrateur et appartenant à l'appli) :
+`frontal_errors` du frontal simulé (`/srv/site-perso-errors`). En production, `deploy-static.sh` fait la copie à
+chaque déploiement (dossier créé une fois en 0755 par l'administrateur et appartenant à l'appli). Équivalent pour
+la pile complète :
 
 ```sh
 docker-compose -f docker/compose.prod.yml -f docker/compose.vps.yml --env-file .env.prod exec -T caddy \
@@ -464,23 +390,8 @@ réseau `edge`, noms d'image complets, `restart: always`, `oom_score_adj`), `doc
 (`bind unix//run/prod/web.sock|0660`, `servers { trusted_proxies_unix }`, `auto_https off`). Pas de `user:` sur le
 Caddy de la pile : seul le root du conteneur (le compte de l'appli sur l'hôte) crée le socket dans le dossier 2750.
 
-Variables du compte de l'appli (environnement de la session ou de `~/.profile`) :
-
-```sh
-export DEPLOY_DIR=/srv/apps/site-perso     # clone du dépôt, .env.prod, sauvegardes
-export DEPLOY_COMPOSE=docker-compose       # Compose v2 (Go) ; défaut « docker compose »
-export DEPLOY_INSPECT="podman inspect"     # défaut « docker inspect »
-export DEPLOY_VARIANT=vps                  # ajoute docker/compose.vps.yml
-export DEPLOY_WEB_BUILD=podman             # le front se construit par podman build (docker-compose ignore
-                                           # web.Dockerfile.dockerignore : pas de BuildKit)
-```
-
-Procédure (Julien, sous `app-site-perso`) : cloner le dépôt sur `main`, exporter ces variables, lancer
-`bash scripts/deploy/first-install.sh` (code 10 : remplir `.env.prod`, relancer), puis `update.sh` à chaque mise à
-jour. Relance au démarrage : `restart: always` (relancé par `podman-restart.service`). Vérifier ensuite :
-`curl -I https://<domaine>/api/v1/health`, `curl -4`/`curl -6`, `docker-compose … ps`, et l'absence de `ports`
-(`docker-compose -f docker/compose.prod.yml -f docker/compose.vps.yml --env-file … config | grep -c published`
-doit afficher 0).
+Variables du compte de l'appli et procédure : « Production tout statique » (« Variables du serveur »). Relance au
+démarrage : `restart: always` (relancé par `podman-restart.service`).
 
 Contrôles rootless (essai sur Podman 6.2 sans privilèges, poste de développement) : `mem_limit` et `pids_limit`
 fonctionnent (cgroups délégués : cpu, memory, pids ; pas io) ; `cap_add` de PostgreSQL (CHOWN, DAC_OVERRIDE, FOWNER,
@@ -552,7 +463,6 @@ export STATIC_RELEASE_REPO=<propriétaire>/<dépôt>   # dépôt GitHub public d
 # facultatif : STATIC_ERRORS_DIR=/srv/site-perso-errors (défaut), PROD_RUN_DIR=/run/prod/site-perso (défaut)
 ```
 
-`DEPLOY_VARIANT`, `DEPLOY_INSPECT` et `DEPLOY_WEB_BUILD` ne servent plus (pas d'API, pas d'image à construire).
 `DEPLOY_DIR/.env.prod`, s'il existe, n'est lu que pour le mode travaux (`WIP_*`, `docker/.env.prod.example`).
 Aucun secret PostgreSQL ni `CORS_ORIGIN` : ces variables ne servent plus à la production.
 
@@ -772,14 +682,13 @@ socket.
 Deux rôles, pour que l'API en lecture seule ne puisse rien écrire même si elle est compromise :
 
 - `siteperso` (`POSTGRES_PASSWORD`) : superutilisateur de l'image PostgreSQL, propriétaire du schéma.
-  Utilisé par le service `migrate` (migrations, seeds) et par `backup.sh` (`pg_dump`). L'API ne le voit pas.
+  Utilisé par le service `migrate` (migrations, seeds). L'API ne le voit pas.
 - `siteperso_api` (`API_DB_PASSWORD`) : `login`, ni superutilisateur ni propriétaire, `select` seul sur les
   tables du schéma `public` (présentes et futures). Créé ou mis à jour à chaque déploiement par
   `node dist/cli/provision-api-role.js` (dernière étape du service `migrate`) ; c'est le rôle de
   `DATABASE_URL` du service `api`. Il ne peut ni écrire, ni créer d'objet, ni exécuter `copy … program`.
 
-Un déploiement antérieur sans `API_DB_PASSWORD` : `update.sh` le génère dans `.env.prod`, puis `migrate`
-crée le rôle. Vérification : `docker compose … exec postgres psql -U siteperso -d siteperso -c "select
+Vérification : `docker compose … exec postgres psql -U siteperso -d siteperso -c "select
 rolname, rolsuper from pg_roles where rolname like 'siteperso%'"`.
 
 ## Secrets
@@ -826,7 +735,6 @@ Toutes passent par `docker/.env.local` ; aucune ne modifie un fichier compose ou
 | Mots de passe PostgreSQL | secrets du serveur              | générés au hasard, propres au poste      | aucun secret réel hors du serveur                                      |
 | Contact et URL du front  | `WEB_CONTACT_EMAIL` réelle, `https://<domaine>` | `contact@example.org`, `https://localhost:8443` (`PUBLIC_SITE_URL`) | la vraie adresse n'est jamais dans le dépôt |
 | `alt-svc` (HTTP/3)       | `h3=":443"` correct             | annonce `:443` alors que le port publié est 8443 | Caddy annonce son port interne ; sans effet pour curl (HTTP/1.1 et 2) |
-| Sauvegardes, `restart`   | `backup.sh`, `unless-stopped`   | non planifiées ; `restart` identique     | scripts de déploiement réservés au serveur                             |
 | Quota (`RATE_LIMIT_*`)   | 100 par 60 s                    | idem                                     | volontairement identique : le 429 se reproduit avec 100 requêtes      |
 
 Rien d'autre ne diffère : même image, mêmes réseaux `edge`/`app`/`data`, mêmes durcissements, mêmes en-têtes,
@@ -903,7 +811,7 @@ pages générées) et `SPILLWAY_EDGE_NETWORK`. Chaque valeur est vérifiée cont
 écrite (slug DNS, nom `env-<slug>`, hôte qui commence par le slug, URL `https://<hôte>`).
 
 - `up` : `compose up -d --build`, attente du healthcheck de l'API par le moteur (aucun port sur l'hôte), puis
-  publication du front par `site.sh` comme la pile locale et la production (génération contre l'API de
+  publication du front par `site.sh` comme la pile locale (génération contre l'API de
   l'environnement, rechargement de Caddy). Idempotent : relancé, il reconstruit et republie. Les mots de
   passe de la base sont conservés d'un `up` à l'autre.
 - `down` : `compose down --volumes --remove-orphans` (base comprise), suppression des images `env-<slug>` et
