@@ -7,12 +7,13 @@ paths:
 
 Nuxt 4 (`@siteperso/web`), TypeScript strict (options de `tsconfig.base.json` reportées dans
 `nuxt.config.ts`), génération statique (`nuxt generate` → `.output/public`) : aucun serveur Node du
-front en production. Référence du design : `apps/web/design/handoff-v7/` (D52 : cinq sections
-Profil · Statut · XP · IA · Recos, couleurs de section, page IA, corrections du 9 déc. 2026 ;
-`SPEC.md` v7 fait foi pour ce qu'elle décrit, planches `.dc.html` de `design/reference/`, sans
+front en production. Référence du design : `apps/web/design/handoff-v8/` (delta de la v7, D72 à D81 :
+cinq sections Profil · XP · Projets · IA · Recos, Statut fusionné dans Profil), puis
+`apps/web/design/handoff-v7/` (D52 : couleurs de section, corrections du 9 déc. 2026 ; `SPEC.md` v7
+fait foi pour ce que la v8 ne change pas, planches `.dc.html` de `design/reference/`, sans
 capture), puis `apps/web/design/handoff-v6/` pour le reste (copie versionnée du handoff v6, D7 ;
 captures de `design/reference/` = oracles de régression visuelle) ; les décisions de docs/05
-priment sur les deux ; dossiers exclus de Prettier et d'ESLint.
+priment sur les trois ; dossiers exclus de Prettier et d'ESLint.
 
 ```
 apps/web/
@@ -33,8 +34,9 @@ apps/web/
     data/                 port CvSource, ApiCvSource, FixtureCvSource, mapping contrat → vue
                           (docs/04) ; n'importe aucun composant ni aucune page
     components/base/      éléments de base (partagés, lead-architecte)
-    components/<section>/ un dossier par section : profile, status (Statut, D53), experience,
-                          recommendations, ai, shell
+    components/<section>/ un dossier par section : profile, experience, projects, ai,
+                          recommendations, shell ; status ne garde que StatusPill, la pastille de
+                          disponibilité du Profil (D72)
     components/shell/AppShell.vue   coquille de la page : en-têtes selon le mode, <main id="contenu">,
                           onglets et glissement, un slot par section (partagé, lead)
     components/home/      HomePage : CV lu au build (useCv), mapCv, sections dans AppShell (partagé)
@@ -53,14 +55,15 @@ apps/web/
                           bordure des contrôles D12, cible minimale D17), base.css (reset, focus,
                           réglages), motion.css (@keyframes partagés : glissement des onglets ;
                           durées hors handoff --dur-slide, --dur-egg-line, --dur-egg-bar,
-                          --dur-preloader-drop, réduites avec les autres) ; fichiers partagés
+                          --dur-preloader-*…, réduites avec les autres) ; fichiers partagés
   i18n/locales/<langue>/  libellés d'interface, fr/ et en/ : common.json (partagé) et un fichier
-                          par section (shell, profile, status, experience, recommendations, ai) qui ne
-                          porte que son espace de clés ; mêmes clés dans les deux langues
+                          par section (shell, profile, status, experience, projects, recommendations,
+                          ai) qui ne porte que son espace de clés ; mêmes clés dans les deux langues
                           (app/i18n-messages.spec.ts)
-  public/                 fonts/<police>/ (woff2 + OFL.txt, D6), cv/cv-<langue>.pdf (D22), favicon
+  public/                 fonts/<police>/ (woff2 + OFL.txt, D6), cv/CV-Julien-Lachaux-FR.pdf et
+                          cv/CV-Julien-Lachaux-EN.pdf (D22, D82)
   scripts/clean-cv-pdf.sh nettoyage des métadonnées d'un CV PDF (qpdf en conteneur)
-  test/                   parcours Playwright (*.e2e.ts), support et fixtures de test ;
+  test/                   parcours Playwright (*.e2e.ts) et leur support ;
                           support/e2e.ts : assistants communs des parcours (axe WCAG 2.2 AA,
                           préférences, palettes, tabsMode, gotoMounted, waitForHydration,
                           waitForSettledAnimations), exercés par e2e-support.e2e.ts ;
@@ -138,15 +141,16 @@ apps/web/
   et entre dans la pile du bureau.
 - **Configuration et données personnelles** : valeurs publiques en `NUXT_PUBLIC_*`, figées au build,
   modèle `apps/web/.env.example` (à copier en `apps/web/.env`, jamais commité). L'adresse du bouton
-  « Lancer l'entretien » est `NUXT_PUBLIC_CONTACT_EMAIL` (`useRuntimeConfig().public.contactEmail`) :
+  « Me contacter » est `NUXT_PUBLIC_CONTACT_EMAIL` (`useRuntimeConfig().public.contactEmail`) :
   jamais de vraie adresse dans le dépôt (code, tests, fixtures), placeholder `contact@example.org` ;
   vide ou invalide, la génération échoue (`AppShell`). Source du contenu en configuration privée
   (absente des pages) : `NUXT_CV_SOURCE` (`api` par défaut, ou `fixtures`) et `NUXT_API_BASE_URL`
   (sans `/api/v1`) ; une API injoignable fait échouer `nuxt generate` avec sa cause, jamais de repli
   sur les fixtures. Liens externes en `rel="noopener noreferrer"`.
-- **CV PDF (D22)** : seule exception à la règle des données personnelles, décidée par Julien :
-  `apps/web/public/cv/cv-fr.pdf` et `cv-en.pdf` sont ses CV tels quels, e-mail et téléphone visibles
-  compris ; ce n'est pas une fuite et aucune revue ne le signale comme telle. Seule la localisation est
+- **CV PDF (D22, D82)** : seule exception à la règle des données personnelles, décidée par Julien :
+  `apps/web/public/cv/CV-Julien-Lachaux-FR.pdf` et `CV-Julien-Lachaux-EN.pdf` sont ses CV tels quels,
+  e-mail et téléphone visibles compris ; ce n'est pas une fuite et aucune revue ne le signale comme
+  telle. Seule la localisation est
   retirée des métadonnées, titre, langue et balisage gardés (D67 ;
   `bash apps/web/scripts/clean-cv-pdf.sh <source> <destination>`, vérifié par `app/cv-pdf.spec.ts`).
   Le bouton « CV PDF » est un menu des deux versions (D44) : une version absente de `public/cv/`
@@ -159,18 +163,25 @@ apps/web/
   par `scripts/deploy/csp-hashes.mjs`, qui relève les empreintes sur les pages générées.
 - **Préloader (D83)** : second script de tête (`app/domain/preloader-script.ts`, posé juste après
   celui du thème, empreinte `PRELOADER_SCRIPT_SHA256` vérifiée par un test) : classe `preloading`
-  posée sur `<html>` seulement si `data-motion="normal"`, retirée au plus tard à 1,8 s, à toute
-  touche et à tout appui ; surcouche `components/base/SitePreloader.vue` (app.vue, après
-  `<NuxtLayout>`), plan calculé dans `app/domain/preloader.ts` depuis le DOM affiché. `transform` et
-  `opacity` seulement ; aucun élément affiché ne change de place (carrés de vol nés sur leur cible) ;
-  aucun texte en opacité partielle (contraste relevé par axe pendant le chargement). Parcours :
-  `test/preloader.e2e.ts`.
-- **Mosaïque avant le montage (D49)** : tant que la coquille n'a pas de mode (page générée,
-  sans JavaScript), `AppShell` rend `TileGrid`, que sa CSS place en grille aux rectangles de la vue
-  d'ensemble de `computeLayout` (px, `round()`, requêtes média aux seuils de `BREAKPOINTS`) ; sous
-  1024 px elle n'en montre que le contenu du Profil, comme l'onglet Profil. Le montage ne déplace
-  rien au bureau (`tile-grid--placed`, positions calculées) et remplace la grille par les onglets
-  dessous. Toute modification de la géométrie de `computeLayout` (ou de cette CSS) se reporte dans
+  posée sur `<html>` seulement si `data-motion="normal"` et hors navigateur piloté
+  (`navigator.webdriver` : les parcours du préloader le remettent à faux), retirée au plus tard après
+  `PRELOADER_ELASTIC_MAX_MS` (5 485 ms, `app/domain/preloader.ts`), à toute touche et à tout appui ;
+  surcouche `components/base/SitePreloader.vue` (app.vue, après `<NuxtLayout>`), plan calculé dans
+  `app/domain/preloader.ts` depuis le DOM affiché. Formes en tracés SVG calculés image par image
+  (`app/domain/preloader-morph.ts`), du centre de l'écran vers leur cible ; pastilles néon en
+  `opacity` et `filter` ; aucun élément de la page ne change de place (surcouche en position fixe) ;
+  la commande du bas s'efface d'un coup avant le fondu, jamais en opacité partielle (contraste relevé
+  par axe, surcouche affichée). Parcours : `test/preloader.e2e.ts`, `preloader-blocks.e2e.ts`,
+  `preloader-elastic.e2e.ts`, `preloader-mobile.e2e.ts` et `preloader-morph.e2e.ts`.
+- **Mosaïque avant le montage (D49, D93)** : tant que la coquille n'a pas de mode (page générée,
+  sans JavaScript), `AppShell` rend `TileGrid`, que sa CSS place en grille aux rectangles de
+  `computeLayout` avec le Profil ouvert (px, `round()`) : dès 1244 px (`EXPANDED_MAX_WIDTH`,
+  `SIDE_MIN_WIDTH` et `GAP`), Profil à gauche et quatre aperçus à droite ; de 1024 à 1243 px, Profil
+  seul et centré ; sous 1024 px, les cinq contenus complets dans le flux, sans décor de tuile ni
+  aperçu. Sans JavaScript au bureau, les cinq tuiles côte à côte, contenu complet, chacune défile
+  (`scripting: none`, repli sur l'absence de `data-js`, D91). Le montage ne déplace rien au bureau
+  (`tile-grid--placed`, positions calculées) et remplace la grille par les onglets sous 1024 px.
+  Toute modification de la géométrie de `computeLayout` (ou de cette CSS) se reporte dans
   l'autre : `TileGrid-premount.spec.ts` évalue la CSS livrée et la compare à `computeLayout`,
   `test/hydration-shift.e2e.ts` compare avant et après le montage. La page générée n'a aucun
   attribut `style` (CSP). Un style de section qui surcharge celui d'un élément de base le fait par
@@ -211,11 +222,12 @@ apps/web/
 - Après un changement de `nuxt.config.ts` (module, i18n), relancer
   `pnpm --filter @siteperso/web exec nuxt prepare` (fait aussi par `pnpm install`, `dev` et
   `generate`) pour régénérer `.nuxt/` (types et tsconfig lus par le lint et le typecheck).
-- Configuration du front dans `apps/web/.env` (modèle `apps/web/.env.example`, facultatif : des
-  valeurs par défaut sans donnée réelle sont dans `nuxt.config.ts`).
+- Configuration du front dans `apps/web/.env` (modèle `apps/web/.env.example`), facultatif si
+  l'environnement fournit les mêmes variables : `nuxt.config.ts` laisse l'adresse de contact et l'URL
+  de l'API vides ; sans l'adresse, ou sans l'URL avec la source `api`, la génération échoue.
 - `TEST_MAX_WORKERS` (entier positif ou pourcentage des cœurs) borne aussi les projets `unit` et
-  `nuxt` de `apps/web/vitest.config.ts` (seule clé lue dans le `.env` racine ; sous Turborepo,
-  `@siteperso/web#test` ne la reçoit que par ce `.env`) et les `workers` de
+  `nuxt` de `apps/web/vitest.config.ts` (environnement, transmis par `passThroughEnv` de
+  `turbo.json`, puis `.env` racine, dont c'est la seule clé lue) et les `workers` de
   `apps/web/playwright.config.ts` (environnement puis `.env` racine ; `--workers` l'emporte ; sans
   valeur, CI comprise, max(1, floor((cœurs logiques − 2) / 2)) ; invalide, Playwright s'arrête :
   `app/playwright-workers.spec.ts`).

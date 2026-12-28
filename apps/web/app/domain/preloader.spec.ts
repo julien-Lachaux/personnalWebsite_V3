@@ -1,7 +1,3 @@
-/// <reference types="node" />
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
@@ -9,12 +5,9 @@ import {
   PRELOADER_CLASS,
   PRELOADER_ELASTIC_MAX_MS,
   PRELOADER_ELASTIC_TIMELINE,
-  PRELOADER_TIMELINE,
   preloaderLayout,
-  splitFrames,
   unionRect,
   visiblePart,
-  type PlannedSquare,
   type PreloaderInput,
   type PreloaderPlan,
 } from './preloader.js';
@@ -167,10 +160,6 @@ describe('planPreloader : bureau (planche full HD)', () => {
     expect(plan.squares.map((square) => square.offset)).toEqual([-275, -165, -55, 55, 165, 275]);
   });
 
-  it('sauts plus hauts près du milieu du rang (maquette : 90, 70 et 50 px)', () => {
-    expect(plan.squares.map((square) => square.jump)).toEqual([50, 70, 90, 90, 70, 50]);
-  });
-
   it('cibles : la barre du haut pour le vert, chaque fenêtre pour son carré', () => {
     expect(plan.squares.map((square) => square.target)).toEqual([
       DESKTOP_INPUT.windows[0]?.rect,
@@ -232,8 +221,6 @@ describe('planPreloader : mobile (planche 390)', () => {
       'window',
     ]);
     expect(plan.squares.map((square) => square.offset)).toEqual([-144, -72, 0, 72, 144]);
-    const jumps = plan.squares.map((square) => square.jump);
-    [50, 75, 100, 75, 50].forEach((jump, index) => expect(jumps[index]).toBeCloseTo(jump, 9));
   });
 
   it('le carré de la section ouverte se pose juste à droite du vert, les autres dans l’ordre du DOM', () => {
@@ -259,8 +246,6 @@ describe('planPreloader : cas limites', () => {
     expect(plan.scale).toBeCloseTo(scale, 12);
     expect(plan.squares[0]?.offset).toBeCloseTo(-2.5 * 72 * scale, 9);
     expect(plan.squares[5]?.offset).toBeCloseTo(2.5 * 72 * scale, 9);
-    expect(plan.squares[2]?.jump).toBeCloseTo(60 * scale * (5 / 3 - 5 / 24), 9);
-    expect(plan.squares[0]?.jump).toBeCloseTo(60 * scale * (5 / 3 - 25 / 24), 9);
     // Depuis le milieu de l'écran (160 px) : le rang s'arrête à 12 px de chaque bord.
     const half = (60 * plan.scale) / 2;
     expect(160 + plan.squares[0]!.offset - half).toBeCloseTo(12, 9);
@@ -281,7 +266,6 @@ describe('planPreloader : cas limites', () => {
       {
         tone: 'nav',
         offset: 0,
-        jump: 100,
         target: { x: 0, y: 800, width: 390, height: 44 },
         layer: 'front',
       },
@@ -298,76 +282,20 @@ describe('planPreloader : cas limites', () => {
     });
     expect(plan.layout).toBe('desktop');
     expect(plan.squares).toEqual([
-      { tone: 'nav', offset: -55, jump: 90, target: null },
+      { tone: 'nav', offset: -55, target: null },
       {
         tone: 'window',
         offset: 55,
-        jump: 90,
         target: { x: 100, y: 100, width: 600, height: 400 },
       },
     ]);
   });
 });
 
-describe('images clés', () => {
-  const square: PlannedSquare = { tone: 'window', offset: -110, jump: 80, target: null };
-
-  it('division : un carré de fenêtre sort du vert, saute et se pose à sa place, à l’échelle du rang', () => {
-    const at = (x: number, y: string, sx: number, sy: number): string =>
-      `translate(${x}px, ${y}) scale(${sx}, ${sy})`;
-    expect(splitFrames(square, 0.5)).toEqual([
-      { offset: 0, transform: at(0, '0%', 1, 1), easing: 'cubic-bezier(0.45, 0, 0.55, 1)' },
-      {
-        offset: 0.15,
-        transform: at(0, '10%', 1.2, 0.8),
-        easing: 'cubic-bezier(0.333, 0, 0.667, 0.687)',
-      },
-      {
-        offset: 0.242,
-        transform: at(0, '-27.5%', 0.8375, 1.2),
-        easing: 'cubic-bezier(0.333, 0.424, 0.667, 0.76)',
-      },
-      {
-        offset: 0.433,
-        transform: at(0, '-85%', 0.4, 0.4),
-        easing: 'cubic-bezier(0.333, 0.667, 0.667, 1)',
-      },
-      {
-        offset: 0.683,
-        transform: at(-110, '-80px', 0.5, 0.5),
-        easing: 'cubic-bezier(0.333, 0, 0.667, 0.333)',
-      },
-      {
-        offset: 0.833,
-        transform: at(-110, `${(0.5 * (1 - 1.12) * 100) / 2}%`, 0.45, 0.56),
-        easing: 'cubic-bezier(0.13, 1, 0.5, 1)',
-      },
-      {
-        offset: 0.9,
-        transform: at(-110, '3.125%', 0.58125, 0.4375),
-        easing: 'cubic-bezier(0.45, 0, 0.55, 1)',
-      },
-      { offset: 1, transform: at(-110, '0px', 0.5, 0.5) },
-    ]);
-  });
-
-  it('division : le vert saute à sa taille, sans la réduction de naissance', () => {
-    const frames = splitFrames({ ...square, tone: 'nav' }, 1);
-    expect(frames[3]?.['transform']).toBe('translate(0px, -85%) scale(1, 1)');
-  });
-});
-
 describe('durées et constantes', () => {
-  it('jalons croissants, fondu fini avant la fermeture de secours', () => {
-    const { intro, land, arrive, fade, end } = PRELOADER_TIMELINE;
-    expect([intro, land, arrive, fade, end]).toEqual([1500, 2500, 3330, 3515, 3705]);
+  it('fondu fini avant la fermeture de secours', () => {
     expect(PRELOADER_ELASTIC_MAX_MS).toBe(5485);
     expect(PRELOADER_ELASTIC_MAX_MS - PRELOADER_ELASTIC_TIMELINE.fadeEnd).toBe(1000);
-  });
-
-  it('l’introduction CSS dure exactement le premier jalon (`--dur-preloader-intro` de motion.css)', () => {
-    const css = readFileSync(join(import.meta.dirname, '../assets/css/motion.css'), 'utf8');
-    expect(css).toContain(`--dur-preloader-intro: ${PRELOADER_TIMELINE.intro}ms;`);
   });
 
   it('marqueur de <html>', () => {

@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import {
   PRELOADER_ELASTIC_STAGGER,
   PRELOADER_ELASTIC_TIMELINE,
-  PRELOADER_STAGGER,
   envolStart,
   type Rect,
   type ShapeSpec,
@@ -443,9 +442,8 @@ describe('durées de la carte 188 (table « Après »)', () => {
     });
   });
 
-  it('PRELOADER_ELASTIC_STAGGER vaut 34,5 ms ; PRELOADER_STAGGER reste à 30 ms', () => {
+  it('PRELOADER_ELASTIC_STAGGER vaut 34,5 ms', () => {
     expect(PRELOADER_ELASTIC_STAGGER).toBe(34.5);
-    expect(PRELOADER_STAGGER).toBe(30);
   });
 
   it('le mouvement des six formes est fini avant 5 000 ms', () => {

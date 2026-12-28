@@ -39,8 +39,7 @@
  * Flèche « faire défiler » (handoff v7, `motion.scrollBounce`, RC106-2) : un rebond en
  * `--dur-scroll-bounce` (1,4 s), réduit et coupé de même.
  *
- * Préloader (D83, lots 139 et 156) : la première version garde `--dur-preloader-intro` (1,5 s),
- * premier jalon de `PRELOADER_TIMELINE` ; l'animation élastique a son propre `--dur-preloader-elastic-intro`
+ * Préloader (D83, lots 139 et 156) : l'introduction dure `--dur-preloader-elastic-intro`
  * (1,725 s). La commande du bas s'écrit en `--dur-preloader-type` (776 ms) après
  * `--dur-preloader-type-delay` (690 ms), et la transition des couleurs de la division en
  * `--dur-preloader-color` (254 ms). Sous mouvement réduit, la surcouche ne s'affiche pas (script de tête) ;
@@ -60,7 +59,6 @@
   --dur-ia-nudge: 1600ms;
   --dur-ia-pulse: 2200ms;
   --dur-scroll-bounce: 1400ms;
-  --dur-preloader-intro: 1500ms;
   --dur-preloader-elastic-intro: 1725ms;
   --dur-preloader-type: 776ms;
   --dur-preloader-type-delay: 690ms;
@@ -79,7 +77,6 @@
   --dur-ia-nudge: 0.01ms;
   --dur-ia-pulse: 0.01ms;
   --dur-scroll-bounce: 0.01ms;
-  --dur-preloader-intro: 0.01ms;
   --dur-preloader-elastic-intro: 0.01ms;
   --dur-preloader-type: 0.01ms;
   --dur-preloader-type-delay: 0.01ms;
@@ -98,7 +95,6 @@
     --dur-ia-nudge: 0.01ms;
     --dur-ia-pulse: 0.01ms;
     --dur-scroll-bounce: 0.01ms;
-    --dur-preloader-intro: 0.01ms;
     --dur-preloader-elastic-intro: 0.01ms;
     --dur-preloader-type: 0.01ms;
     --dur-preloader-type-delay: 0.01ms;

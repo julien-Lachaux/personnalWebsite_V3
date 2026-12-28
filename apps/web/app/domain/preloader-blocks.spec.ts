@@ -336,7 +336,7 @@ describe('planPreloader avec blocks : le rang ne change pas', () => {
       expect(withBlocks.layout).toBe(without.layout);
       expect(withBlocks.scale).toBe(without.scale);
       const shapeOf = (plan: PreloaderPlan): unknown[] =>
-        plan.squares.map(({ tone, offset, jump }) => ({ tone, offset, jump }));
+        plan.squares.map(({ tone, offset }) => ({ tone, offset }));
       expect(shapeOf(withBlocks)).toEqual(shapeOf(without));
     });
   }

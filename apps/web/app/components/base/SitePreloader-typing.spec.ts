@@ -5,8 +5,9 @@ import { join } from 'node:path';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { describe, expect, it } from 'vitest';
 
-import { PRELOADER_COMMAND_LENGTH } from '../../domain/preloader.js';
 import SitePreloader from './SitePreloader.vue';
+
+const PRELOADER_COMMAND_LENGTH = 27;
 
 // Commande du bas du préloader tapée puis lancée (demande de Julien du 16 déc.) : invite affichée
 // d'emblée, commande révélée caractère par caractère (une étape par caractère, sans fondu), curseur

@@ -26,6 +26,13 @@ onMounted(() => {
   if (element.getClientRects().length > 0 && localeSwitch.takeFocus()) element.focus();
 });
 
+// Clic modifié ou autre bouton : l'autre langue s'ouvre ailleurs, cette page ne change pas de langue.
+// Entrée au clavier émet un clic du bouton principal. Pas `defaultPrevented` : NuxtLink le pose aussi.
+function onClick({ button, metaKey, ctrlKey, shiftKey, altKey }: MouseEvent): void {
+  if (button !== 0 || metaKey || ctrlKey || shiftKey || altKey) return;
+  localeSwitch.start();
+}
+
 const current = computed<'fr' | 'en'>(() => (locale.value === 'fr' ? 'fr' : 'en'));
 const target = computed<'fr' | 'en'>(() => (current.value === 'fr' ? 'en' : 'fr'));
 </script>
@@ -41,7 +48,7 @@ const target = computed<'fr' | 'en'>(() => (current.value === 'fr' ? 'en' : 'fr'
         :lang="target"
         :hreflang="target"
         class="shell-icon-button shell-press"
-        @click="localeSwitch.start()"
+        @click="onClick"
         >EN</NuxtLink
       >
     </template>
@@ -52,7 +59,7 @@ const target = computed<'fr' | 'en'>(() => (current.value === 'fr' ? 'en' : 'fr'
         :lang="target"
         :hreflang="target"
         class="shell-icon-button shell-press"
-        @click="localeSwitch.start()"
+        @click="onClick"
         >FR</NuxtLink
       >
       <span class="language-switch__separator" aria-hidden="true">|</span>
