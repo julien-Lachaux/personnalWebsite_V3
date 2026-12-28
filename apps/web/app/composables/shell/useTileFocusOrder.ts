@@ -62,6 +62,9 @@ export function useTileFocusOrder(
     const direction: TabDirection = event.shiftKey ? -1 : 1;
     const grid = root.value!;
     const active = document.activeElement!;
+    // Fenêtre modale : Tab y reste, ce n'est pas une entrée dans la mosaïque (le focus rendu à la
+    // fermeture serait détourné).
+    if (active.closest('[aria-modal="true"]') !== null) return;
     const from = active.closest('[data-tile]');
     if (from === null) {
       entering = direction;
