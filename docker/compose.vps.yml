@@ -1,5 +1,5 @@
 # Surcharge de docker/compose.prod.yml pour le VPS sous Podman sans privilèges (lot 29), jamais en local :
-#   DEPLOY_VARIANT=vps (scripts/deploy/common.sh) ajoute ce fichier après compose.prod.yml.
+#   à passer après compose.prod.yml (scripts/deploy/vps-stack.sh le fait pour l'essai local).
 # Deux niveaux de Caddy : celui de l'HÔTE tient 80/443 (ports < 1024 interdits à un compte sans
 # privilèges), le TLS, la redirection HTTP vers HTTPS et relaie vers le socket Unix de celui de la pile
 # (`/run/prod/site-perso/web.sock` sur l'hôte, `/run/prod/web.sock` dans le conteneur).
